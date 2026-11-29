@@ -347,7 +347,7 @@ pub fn init(app: &AppHandle) {
                     // The settings go first: a plugin may only know its symbols once it has them (#371: the
                     // OpenAlgo plugin dropped a watchlist subscription that came before its exchanges). The
                     // subscriptions follow from this same task, so they reach the plugin in this order.
-                    configure(&handle, &plugin);
+                    configure_async(handle.clone(), plugin.clone()).await;
                     clock_to(&handle, &plugin);
                     data::connected(&handle, &plugin);
                     broker::connected(&handle, &plugin);
@@ -409,21 +409,69 @@ pub fn init(app: &AppHandle) {
     apply(app);
 }
 
+/// The secret values of a plugin, keyed by the manifest's secret keys. A key without a stored entry maps to
+/// an empty string, the same way a plugin that was never given a password receives one.
+fn read_secrets(app: &AppHandle, id: &str) -> BTreeMap<String, String> {
+    installed_manifest(app, id)
+        .map(|m| secret_keys(&m))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|key| {
+            let value = read_secret(app, id, &key).unwrap_or_default();
+            (key, value)
+        })
+        .collect()
+}
+
+/// The three layers a plugin's settings are built from: the manifest's defaults, the values stored in the
+/// config, and the secrets. Later layers win, and a secret is always inserted — an empty one included.
+fn merged(
+    defaults: BTreeMap<String, String>,
+    settings: BTreeMap<String, String>,
+    secrets: BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let mut all = defaults;
+    all.extend(settings);
+    all.extend(secrets);
+    all
+}
+
 /// Send the plugin its settings and what it is used for (`plugin.configure`).
 fn configure(app: &AppHandle, id: &str) {
+    let secrets = read_secrets(app, id);
+    configure_with(app, id, secrets);
+}
+
+fn configure_with(app: &AppHandle, id: &str, secrets: BTreeMap<String, String>) {
     let state = app.state::<Plugins>();
     let (settings, off) = state.config.locked().plugins.get(id).map(|c| (c.settings.clone(), c.off.clone())).unwrap_or_default();
     let defaults: BTreeMap<String, String> = installed_manifest(app, id)
         .map(|m| m.settings.into_iter().filter_map(|f| f.default.map(|d| (f.key, d))).collect())
         .unwrap_or_default();
-    let mut all = defaults;
-    all.extend(settings);
-    for key in installed_manifest(app, id).map(|m| secret_keys(&m)).unwrap_or_default() {
-        let value = read_secret(app, id, &key).unwrap_or_default();
-        all.insert(key, value);
-    }
+    let all = merged(defaults, settings, secrets);
     let provides = installed_manifest(app, id).map(|m| in_use(&m, &off)).unwrap_or_default();
     let _ = state.hub.notify(id, "plugin.configure", serde_json::json!({ "settings": all, "provides": provides }));
+}
+
+/// `configure` for the event loop, which runs on a tokio worker: the credential store is reached over a
+/// blocking D-Bus call that starts a runtime of its own, and doing that inside a running runtime panics
+/// (zbus: "Cannot start a runtime from within a runtime"), which would kill the whole plugin task. So the
+/// secrets are read on the blocking pool and the loop only awaits the result.
+async fn configure_async(app: AppHandle, id: String) {
+    let keys: Vec<String> = installed_manifest(&app, &id).map(|m| secret_keys(&m)).unwrap_or_default();
+    let handle = app.clone();
+    let plugin = id.clone();
+    let secrets = match tauri::async_runtime::spawn_blocking(move || read_secrets(&handle, &plugin)).await {
+        Ok(secrets) => secrets,
+        Err(e) => {
+            // A cancelled task only happens while the app is going down: not worth a line in the log.
+            if !matches!(&e, tauri::Error::JoinError(j) if j.is_cancelled()) {
+                log(&app, &id, format!("Could not read the settings from the credential store ({e}); the plugin is configured without them"));
+            }
+            keys.into_iter().map(|k| (k, String::new())).collect()
+        }
+    };
+    configure_with(&app, &id, secrets);
 }
 
 /// The app's server clock for a plugin (`plugin.clock`, Plugin API 12): a plugin that stamps its quotes with the
@@ -1032,8 +1080,33 @@ pub fn plugin_logs(app: AppHandle, id: String) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::plugin_toast;
+    use super::{merged, plugin_toast};
     use serde_json::json;
+    use std::collections::BTreeMap;
+
+    fn map(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+        pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn merged_lets_stored_settings_beat_the_defaults() {
+        let all = merged(map(&[("host", "127.0.0.1"), ("port", "4001")]), map(&[("port", "7497")]), map(&[]));
+        assert_eq!(all.get("host").map(String::as_str), Some("127.0.0.1"));
+        assert_eq!(all.get("port").map(String::as_str), Some("7497"));
+    }
+
+    #[test]
+    fn merged_lets_a_secret_beat_both_other_layers() {
+        let all = merged(map(&[("password", "")]), map(&[("password", "stored")]), map(&[("password", "secret")]));
+        assert_eq!(all.get("password").map(String::as_str), Some("secret"));
+    }
+
+    #[test]
+    fn merged_keeps_a_secret_key_that_has_no_stored_entry() {
+        // read_secrets maps a missing entry to "", so the key reaches the plugin instead of disappearing.
+        let all = merged(map(&[("host", "127.0.0.1")]), map(&[]), map(&[("password", "")]));
+        assert_eq!(all.get("password").map(String::as_str), Some(""));
+    }
 
     fn toast(params: serde_json::Value) -> Option<super::PluginToast> {
         plugin_toast("p".into(), "P".into(), &params)
