@@ -203,13 +203,16 @@ export function DrawingsOverlay(props: OverlayProps) {
     return undefined;
   }
 
-  // While a tool is armed the overlay captures the whole pane (to receive
-  // placement clicks), which otherwise swallows wheel scroll/zoom. Forward the
-  // wheel to the chart element beneath so it stays scrollable/zoomable while
-  // armed — clicks still place points. No-op when not armed (the
-  // overlay is pointer-events:none then and the chart gets the wheel directly).
+  const capturesPointer = () => !!armedSpec() || !!regionTool() || cmode() === "eraser";
+
+  // While a drawing tool, Measure, Zoom in or the eraser is armed the overlay
+  // captures the whole pane (to receive the clicks), which otherwise swallows
+  // wheel scroll/zoom. Forward the wheel to the chart element beneath so it
+  // stays scrollable/zoomable, a measure in progress included (its first point
+  // follows the chart). No-op otherwise (the overlay is pointer-events:none
+  // then and the chart gets the wheel directly).
   function forwardWheel(e: WheelEvent) {
-    if (!armedSpec()) return;
+    if (!capturesPointer()) return;
     const beneath = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el !== svg && !svg.contains(el));
     if (!beneath) return;
     e.preventDefault();
@@ -259,10 +262,7 @@ export function DrawingsOverlay(props: OverlayProps) {
       style={{
         left: `${props.leftInset ?? 0}px`,
         width: `calc(100% - ${props.leftInset ?? 0}px)`,
-        "pointer-events":
-          armedSpec() || regionTool() || cmode() === "eraser"
-            ? "auto"
-            : "none",
+        "pointer-events": capturesPointer() ? "auto" : "none",
         cursor: svgCursor(),
       }}
       on:wheel={{ handleEvent: forwardWheel, passive: false }}
