@@ -22,6 +22,7 @@ import type { SessionId } from "../../data/datafeed";
 import type { IndicatorStyleOverrides } from "../chart/indicators/indicator-layer";
 import type { IndicatorOptions } from "../chart/indicators/indicator-options";
 import { currentStudies } from "../chart/indicators/retired-ids";
+import { revivePaneSizes, type PaneSizes } from "../chart/pane-sizes";
 import { scriptIdOfStudy, withoutDeletedScripts } from "../chart/indicators/script-studies";
 import { COMPARE_COLORS, reviveCompareStyle, type CompareStyleState } from "../chart/compare/compare-style";
 
@@ -154,6 +155,9 @@ export type PaneChart = {
   /** Pane group of the study pane the main series was dragged into (it
    *  shares that pane, on its own scale); absent = a pane of its own. */
   seriesPane?: string;
+  /** Sizes and collapsed states of the panes, by the source ids each pane holds (pane-sizes.ts); absent = the
+   *  chart's default sizes. */
+  paneSizes?: PaneSizes;
   /** Scale the main series is pinned to (series menu "Pin to scale": scale-layout.ts key or "none"); absent = the
    *  chart's scales side. */
   seriesScale?: ScaleKey | "none";
@@ -409,7 +413,7 @@ export function makeTab(partial: MakeTabPartial = {}): TabChart {
 
 /** Studies of a stored chart: ids the indicator library retired come back
  *  as their replacement, with their settings and places in the orders. */
-export function reviveStudies(p: Partial<PaneChart>): Pick<PaneChart, "indicators" | "indicatorSettings" | "paneOrder" | "sourceOrder" | "seriesPane"> {
+export function reviveStudies(p: Partial<PaneChart>): Pick<PaneChart, "indicators" | "indicatorSettings" | "paneOrder" | "sourceOrder" | "seriesPane" | "paneSizes"> {
   const studies = currentStudies(
     Array.isArray(p.indicators) ? [...p.indicators] : [],
     p.indicatorSettings && typeof p.indicatorSettings === "object" ? p.indicatorSettings : undefined,
@@ -419,7 +423,14 @@ export function reviveStudies(p: Partial<PaneChart>): Pick<PaneChart, "indicator
   const seriesPane = typeof p.seriesPane === "string" && p.seriesPane ? studies.renamed.get(p.seriesPane) ?? p.seriesPane : undefined;
   // A script deleted since: its study has nothing to run, and no legend row to remove it by.
   const kept = withoutDeletedScripts(studies.ids, studies.settings);
-  return { indicators: kept.ids, indicatorSettings: kept.settings, paneOrder: order(p.paneOrder), sourceOrder: order(p.sourceOrder), seriesPane };
+  return {
+    indicators: kept.ids,
+    indicatorSettings: kept.settings,
+    paneOrder: order(p.paneOrder),
+    sourceOrder: order(p.sourceOrder),
+    seriesPane,
+    paneSizes: revivePaneSizes(p.paneSizes, studies.renamed),
+  };
 }
 
 /** One stored chart read back into the current shape. */
@@ -437,6 +448,7 @@ function revivePane(p: Partial<PaneChart>): PaneChart {
     compare: reviveCompare(p.compare),
     paneOrder: studies.paneOrder,
     seriesPane: studies.seriesPane,
+    paneSizes: studies.paneSizes,
     seriesScale: p.seriesScale === "none" || isScaleKey(p.seriesScale) ? p.seriesScale : undefined,
     sourceOrder: studies.sourceOrder,
     linkGroup: Number.isInteger(p.linkGroup) && (p.linkGroup as number) >= 0 && (p.linkGroup as number) <= 4 ? p.linkGroup : undefined,

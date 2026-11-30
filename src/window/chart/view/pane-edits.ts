@@ -10,6 +10,7 @@ import type { ChartEdits, SourcesPatch } from "../../shell/chart-edits";
 import type { DrawingStore } from "../../drawings/drawing-store";
 import type { ComparePatch, PaneChart, PaneIndicatorSettings } from "../../shell/tabs";
 import type { SyncMode } from "../../drawings/DrawingToolbar";
+import type { PaneSizes } from "../pane-sizes";
 
 /** Where a chart's edits go. */
 export type PaneEditsTarget = {
@@ -38,6 +39,9 @@ export function createPaneEdits(t: PaneEditsTarget) {
       live() && t.chartEdits.editStudySettings(t.tabId, t.paneIndex, id, patch, label, opts),
     editSources: (patch: SourcesPatch, label: string, opts?: { coalesce?: string }) =>
       live() && t.chartEdits.editSources(t.tabId, t.paneIndex, patch, label, opts),
+    /** Panes resized or collapsed (one undo step; `before` = their sizes when the change began). */
+    changePaneSizes: (before: PaneSizes | undefined, after: PaneSizes | undefined, label: string) =>
+      live() && t.chartEdits.changePaneSizes(t.tabId, t.paneIndex, before, after, label),
     /** A Settings dialog's Cancel: the steps of its session taken back. */
     rollbackSources: (session: string) => t.chartEdits.rollbackSources(session),
     patchCompare: (id: string, patch: ComparePatch) => live() && t.chartEdits.patchCompare(t.tabId, t.paneIndex, id, patch),

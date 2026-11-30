@@ -217,8 +217,9 @@ export function createCompare(cx: ChartCx): CompareApi {
   function renderCompareAll() {
     for (const sym of new Set([...compareLayers.values()].map((l) => l.entry.symbol))) coverChart(sym);
     for (const layer of compareLayers.values()) renderCompare(layer);
-    // Study panes drawn after the last sync take their stacking place.
+    // Study panes drawn after the last sync take their stacking place and their saved sizes.
     cx.controller?.applyPaneOrder();
+    cx.schedulePaneSizes();
   }
   // The saved pane order, applied when the chart is ready and when it changes (not again on other edits of the
   // chart: a move that saves it later, like the series dropped on another pane, would be undone).

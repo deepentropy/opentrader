@@ -42,6 +42,7 @@ export function chartSources(p: ChartSources): ChartSources {
     sourceOrder: p.sourceOrder?.slice(),
     seriesScale: p.seriesScale,
     seriesPane: p.seriesPane,
+    paneSizes: clone(p.paneSizes),
   };
 }
 

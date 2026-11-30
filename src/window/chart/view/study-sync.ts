@@ -54,6 +54,8 @@ export function createStudySync(cx: ChartCx): StudySyncApi {
         cx.syncSideScales();
         cx.syncScaleLayout();
         cx.setAlertSeriesEpoch((n) => n + 1);
+        // A study drawn for the first time made its pane: it takes its saved size.
+        cx.schedulePaneSizes();
       },
       drawingsData: () => cx.setCoordEpoch((n) => n + 1),
       redrawn: legendAtCrosshair,

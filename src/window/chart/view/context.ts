@@ -25,6 +25,7 @@ import type { CompareEntry, PaneIndicatorSettings } from "../../shell/tabs";
 import type { ChartEdits } from "../../shell/chart-edits";
 import type { DrawingStore } from "../../drawings/drawing-store";
 import type { PaneEdits } from "./pane-edits";
+import type { PaneSizes } from "../pane-sizes";
 import type { Draft } from "../../header/chart-settings";
 import { appearanceFrom } from "../../header/chart-settings";
 import { readChartTokens } from "../chart-tokens";
@@ -119,6 +120,8 @@ export type ChartViewProps = {
   /** Pane group of the study pane the main series was dragged into (absent
    *  = the series has a pane of its own). */
   seriesPane?: string;
+  /** Saved sizes and collapsed states of the panes (pane-sizes.ts). */
+  paneSizes?: PaneSizes;
   /** Scale the main series is pinned to (series menu "Pin to scale"), absent = the scales side. */
   seriesScale?: string;
   /** Persisted drawing order of the sources, front first (Object tree). */

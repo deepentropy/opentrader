@@ -2,10 +2,12 @@
  * Panes of a chart view: their boxes, the panes the drawings live in, and the
  * pane controls (move up / down, delete, collapse / restore).
  */
-import { For, Show, createMemo, createSignal, untrack } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { Tooltip } from "../../../components/Tooltip";
 import { studyPaneCoords, type DrawingPane } from "../../drawings/pane-coords";
 import { PANE_ICONS } from "./pane-icons";
+import { MAIN_SOURCE_ID } from "../object-tree-sources";
+import { capturePaneSizes, sameFactor, savedPaneSize, type PaneSizes } from "../pane-sizes";
 import { type ChartCx } from "./context";
 import type { Accessor, JSX, Setter } from "solid-js";
 
@@ -24,6 +26,7 @@ export type PaneBox = { index: number; top: number; height: number };
 /** What createPanes adds to the chart context. */
 export interface PanesApi {
   PaneControls: () => JSX.Element;
+  /** Collapsed panes by index: the stretch factor each one is restored to. */
   collapsedPanes: Accessor<Map<number, number>>;
   deletePane: (i: number) => void;
   drawingPanes: Accessor<DrawingPane[]>;
@@ -39,7 +42,10 @@ export interface PanesApi {
   paneBoxes: Accessor<PaneBox[]>;
   paneEpoch: Accessor<number>;
   refreshPaneBoxes: () => void;
-  setCollapsedPanes: Setter<Map<number, number>>;
+  /** Pane separator drags saved (installed once the chart exists). */
+  installPaneResize: () => void;
+  /** The panes take their saved sizes once they settle (a study's pane made when it is first drawn). */
+  schedulePaneSizes: () => void;
   setHoverPane: Setter<number | null>;
   setPaneEpoch: Setter<number>;
   toggleCollapse: (i: number) => void;
@@ -136,7 +142,6 @@ export function createPanes(cx: ChartCx): PanesApi {
     );
     setPaneEpoch((n) => n + 1);
     refreshIndicatorLegend(cx.crosshairActive ? cx.lastLegendTime : undefined);
-    setCollapsedPanes(new Map());
     queueMicrotask(refreshPaneBoxes);
     // The panes are laid out again on the next frame.
     requestAnimationFrame(() => requestAnimationFrame(refreshPaneBoxes));
@@ -148,15 +153,113 @@ export function createPanes(cx: ChartCx): PanesApi {
       else cx.edits.removeIndicator(id);
     }
   }
+  /** Collapse / restore a pane: one undo step, saved with the panes' sizes (reference: "toggle collapsed pane
+   *  state"). A collapsed pane is restored to the share of the chart it had. */
   function toggleCollapse(i: number) {
     if (!cx.chart) return;
-    const pn = cx.chart.panes()[i];
+    const panes = cx.chart.panes();
+    const pn = panes[i];
     if (!pn) return;
+    const before = livePaneSizes();
     const m = new Map(collapsedPanes());
-    if (m.has(i)) { pn.setHeight(m.get(i)!); m.delete(i); }
-    else { m.set(i, pn.getHeight()); pn.setHeight(PANE_COLLAPSED_H); }
+    const prev = m.get(i);
+    if (prev !== undefined) {
+      // Its share of the chart height before it was collapsed (collapsing keeps the panes' total factor).
+      const factors = panes.reduce((sum, p) => sum + p.getStretchFactor(), 0);
+      const total = panes.reduce((sum, p) => sum + p.getHeight(), 0);
+      pn.setHeight(Math.round((total * prev) / factors));
+      m.delete(i);
+    } else {
+      m.set(i, pn.getStretchFactor());
+      pn.setHeight(PANE_COLLAPSED_H);
+    }
     setCollapsedPanes(m);
+    cx.edits.changePaneSizes(before, livePaneSizes(), "toggle collapsed pane state");
     queueMicrotask(refreshPaneBoxes);
+  }
+
+  // ── Pane sizes (pane-sizes.ts) ─────────────────────────────────────────
+  /** Source ids of pane `i` (`_series` for the price pane). */
+  function paneIds(i: number): string[] {
+    const ids = cx.controller?.idsInPane(i) ?? [];
+    return i === cx.mainPane() ? [MAIN_SOURCE_ID, ...ids] : ids;
+  }
+  /** The sizes of the panes drawn now, over the saved ones (hidden indicators keep theirs). */
+  function livePaneSizes(): PaneSizes | undefined {
+    if (!cx.chart) return props.paneSizes;
+    const collapsed = collapsedPanes();
+    const panes = cx.chart.panes().map((pn, i) => ({ ids: paneIds(i), f: pn.getStretchFactor(), collapsed: collapsed.get(i) }));
+    const sources = new Set([MAIN_SOURCE_ID, ...(props.indicators ?? []), ...(props.compare ?? []).map((c) => c.id)]);
+    return capturePaneSizes(panes, props.paneSizes, sources);
+  }
+  /** The panes take their saved sizes and collapsed states (drawn again after "Hide indicators", a load, an undo). A
+   *  pane without one keeps the size the chart gave it. */
+  function applyPaneSizes() {
+    if (!cx.chart || !cx.controller) return;
+    // Not under a separator being dragged: asked again once it is let go.
+    if (pressed) { sizesSkipped = true; return; }
+    const saved = props.paneSizes;
+    const collapsed = new Map<number, number>();
+    let moved = false;
+    cx.chart.panes().forEach((pn, i) => {
+      const s = savedPaneSize(paneIds(i), saved);
+      if (!s) return;
+      if (!sameFactor(pn.getStretchFactor(), s.f)) {
+        pn.setStretchFactor(s.f);
+        moved = true;
+      }
+      if (s.collapsed !== undefined) collapsed.set(i, s.collapsed);
+    });
+    setCollapsedPanes((prev) => (JSON.stringify([...prev]) === JSON.stringify([...collapsed]) ? prev : collapsed));
+    if (moved) requestAnimationFrame(refreshPaneBoxes);
+  }
+  /** The saved sizes applied once the panes settle (several studies drawn in a row ask once). */
+  let sizesQueued = false;
+  /** A mouse button is down on the chart (a separator may be dragged); an apply was asked meanwhile. */
+  let pressed = false;
+  let sizesSkipped = false;
+  function schedulePaneSizes() {
+    if (sizesQueued) return;
+    sizesQueued = true;
+    queueMicrotask(() => {
+      sizesQueued = false;
+      applyPaneSizes();
+    });
+  }
+  // After the panes change (studies synced, panes moved) and when the saved sizes change. A study's pane is made when
+  // it is first drawn (its bars loaded): the study sync asks again then (schedulePaneSizes).
+  createEffect(() => {
+    cx.chartReady();
+    paneEpoch();
+    void props.paneSizes;
+    schedulePaneSizes();
+  });
+  /** A pane separator dragged: the panes' new sizes are saved as one undo step (reference: a step without a name). */
+  function installPaneResize() {
+    let before: { sizes: PaneSizes | undefined; factors: string } | null = null;
+    const factors = () => JSON.stringify(cx.chart?.panes().map((p) => p.getStretchFactor()) ?? []);
+    const onDown = (e: MouseEvent) => {
+      before = e.button === 0 && (cx.chart?.panes().length ?? 0) > 1 ? { sizes: livePaneSizes(), factors: factors() } : null;
+      pressed = before !== null;
+    };
+    const onUp = () => {
+      const was = before;
+      before = null;
+      pressed = false;
+      if (sizesSkipped) {
+        sizesSkipped = false;
+        schedulePaneSizes();
+      }
+      if (!was || factors() === was.factors) return;
+      cx.edits.changePaneSizes(was.sizes, livePaneSizes(), "");
+      queueMicrotask(refreshPaneBoxes);
+    };
+    cx.host.addEventListener("mousedown", onDown, true);
+    window.addEventListener("mouseup", onUp, true);
+    onCleanup(() => {
+      cx.host.removeEventListener("mousedown", onDown, true);
+      window.removeEventListener("mouseup", onUp, true);
+    });
   }
   const paneActions = (i: number) => {
     const n = cx.chart?.panes().length ?? 0;
@@ -229,7 +332,8 @@ export function createPanes(cx: ChartCx): PanesApi {
     paneBoxes,
     paneEpoch,
     refreshPaneBoxes,
-    setCollapsedPanes,
+    installPaneResize,
+    schedulePaneSizes,
     setHoverPane,
     setPaneEpoch,
     toggleCollapse,

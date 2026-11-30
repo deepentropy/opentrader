@@ -340,7 +340,6 @@ export function createSources(cx: ChartCx): SourcesApi {
   /** The panes changed: their controls and the legend follow. */
   function panesChanged() {
     cx.setPaneEpoch((n) => n + 1);
-    cx.setCollapsedPanes(new Map());
     queueMicrotask(cx.refreshPaneBoxes);
     refreshIndicatorLegend(cx.crosshairActive ? cx.lastLegendTime : undefined);
   }
@@ -402,7 +401,6 @@ export function createSources(cx: ChartCx): SourcesApi {
     cx.appliedSeriesPane = group;
     cx.edits.editSources({ studies, compare, paneOrder: next, seriesPane: group }, label);
     cx.setPaneEpoch((n) => n + 1);
-    cx.setCollapsedPanes(new Map());
     queueMicrotask(cx.refreshPaneBoxes);
     requestAnimationFrame(() => requestAnimationFrame(cx.refreshPaneBoxes));
     refreshIndicatorLegend(cx.crosshairActive ? cx.lastLegendTime : undefined);

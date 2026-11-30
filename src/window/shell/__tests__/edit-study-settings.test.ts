@@ -152,3 +152,41 @@ describe("editSources", () => {
       dispose();
     }));
 });
+
+describe("changePaneSizes (#425)", () => {
+  it("saves resized panes as one step; undo gives back the sizes the panes had when the drag began", () =>
+    createRoot((dispose) => {
+      const { edits, undo, pane } = setup(undefined, { paneOrder: ["_series", "rsi"] });
+      // Nothing saved yet: the drag began on the chart's own sizes.
+      const before = { _series: { f: 2 }, rsi: { f: 1 } };
+      edits.changePaneSizes("t1", 0, before, { _series: { f: 1.6 }, rsi: { f: 1.4 } }, "");
+      expect(pane().paneSizes).toEqual({ _series: { f: 1.6 }, rsi: { f: 1.4 } });
+      expect(pane().paneOrder).toEqual(["_series", "rsi"]);
+      expect(undo.undoLabel()).toBe("Undo ");
+      undo.undo();
+      expect(pane().paneSizes).toEqual(before);
+      undo.redo();
+      expect(pane().paneSizes?.rsi).toEqual({ f: 1.4 });
+      dispose();
+    }));
+
+  it("records nothing when the sizes are the saved ones", () =>
+    createRoot((dispose) => {
+      const sizes = { _series: { f: 2 }, rsi: { f: 1 } };
+      const { edits, undo } = setup(undefined, { paneSizes: sizes });
+      edits.changePaneSizes("t1", 0, sizes, { ...sizes }, "toggle collapsed pane state");
+      expect(undo.canUndo()).toBe(false);
+      dispose();
+    }));
+
+  it("keeps the sizes through a pane move and its undo", () =>
+    createRoot((dispose) => {
+      const sizes = { _series: { f: 1.5 }, rsi: { f: 0.5, collapsed: 1 } };
+      const { edits, undo, pane } = setup(undefined, { paneSizes: sizes, paneOrder: ["_series", "rsi"] });
+      edits.editSources("t1", 0, { paneOrder: ["rsi", "_series"] }, "move pane up");
+      expect(pane().paneSizes).toEqual(sizes);
+      undo.undo();
+      expect(pane().paneSizes).toEqual(sizes);
+      dispose();
+    }));
+});

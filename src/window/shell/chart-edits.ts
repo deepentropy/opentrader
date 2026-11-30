@@ -27,6 +27,7 @@ import { COMPARE_COLORS, newCompareStyle } from "../chart/compare/compare-style"
 import { MAIN_SOURCE_ID } from "../chart/object-tree-sources";
 import type { LayoutId } from "../chart/layouts";
 import type { Sizing } from "../chart/layout-sizes";
+import type { PaneSizes } from "../chart/pane-sizes";
 import { newCompareId, type CompareEntry, type ComparePatch, type ComparePlacement, type PaneChart, type PaneIndicatorSettings } from "./tabs";
 import type { AppTabs } from "./app-tabs";
 import type { ChartSources, CompareUndoEntry, DrawingSlice, LayoutSizesUndoEntry, StudyUndoEntry, UndoEntry, UndoHistory } from "./undo-history";
@@ -166,6 +167,22 @@ export function createChartEdits(
       label,
       at: Date.now(),
       ...opts,
+    });
+  }
+  /** The panes of a SPECIFIC chart resized or collapsed as one undo step named `label`: `before` = their sizes when
+   *  the change began (the saved ones may be older: panes added since keep the size the chart gave them). */
+  function changePaneSizes(tabId: string, paneIndex: number, before: PaneSizes | undefined, after: PaneSizes | undefined, label: string) {
+    const pane = tabOf(tabId)?.panes[paneIndex];
+    if (!pane || JSON.stringify(after) === JSON.stringify(pane.paneSizes)) return;
+    const sources = chartSources(pane);
+    undo.commit({
+      kind: "layout-sources",
+      tabId,
+      before: { [paneIndex]: { ...sources, paneSizes: before } },
+      after: { [paneIndex]: { ...sources, paneSizes: after } },
+      slices: [],
+      label,
+      at: Date.now(),
     });
   }
   /** A Settings dialog's Cancel: the steps made in its session are taken back (not left to redo). */
@@ -627,6 +644,7 @@ export function createChartEdits(
     removeIndicatorFromPane,
     setIndicatorSettingsForPane,
     editSources,
+    changePaneSizes,
     rollbackSources,
     editStudySettings,
     patchStudyInputs,

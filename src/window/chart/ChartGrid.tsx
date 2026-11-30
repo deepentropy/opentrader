@@ -404,6 +404,7 @@ export function ChartGrid(props: Props) {
                 onChangeCompareSymbol={(id) => live() && props.onChangeCompareSymbol?.(i, id)}
                 paneOrder={pane().paneOrder}
                 seriesPane={pane().seriesPane}
+                paneSizes={pane().paneSizes}
                 seriesScale={pane().seriesScale}
                 sourceOrder={pane().sourceOrder}
                 cursorMode={props.cursorMode}
