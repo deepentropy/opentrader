@@ -913,17 +913,42 @@ export const watchlistStore = {
     if (!cur || cur.source) return [];
     const raw = unwrap(cur);
     const has = (t: string) =>
-      raw.groups.some((g) => g.rows.some((r) => r.ticker === t || r.ticker === shortOf(t))) ||
-      raw.extras.some((r) => r.ticker === t || r.ticker === shortOf(t));
+      isSectionId(t)
+        ? raw.groups.some((g) => g.name === sectionNameOf(t))
+        : raw.groups.some((g) => g.rows.some((r) => r.ticker === t || r.ticker === shortOf(t))) ||
+          raw.extras.some((r) => r.ticker === t || r.ticker === shortOf(t));
     const fresh: Row[] = [];
     for (const r of rows) {
-      if (has(r.ticker) || fresh.some((f) => f.ticker === r.ticker)) continue;
+      if ((isSectionId(r.ticker) && !sectionNameOf(r.ticker)) || has(r.ticker) || fresh.some((f) => f.ticker === r.ticker)) continue;
       fresh.push(r);
     }
     if (!fresh.length) return [];
     if (listItemCount(raw) + fresh.length > MAX_LIST_ITEMS) {
       listFull();
       return null;
+    }
+    // A `###NAME` item (typed in Add symbol, as in the reference) starts a section: the list is read as one
+    // sequence, the items go in after the anchor, and every row after a new header up to the next one joins it.
+    if (fresh.some((r) => isSectionId(r.ticker))) {
+      const items = listItems(raw);
+      const from = anchor ? items.indexOf(anchor.after ?? sectionId(anchor.section)) : -1;
+      items.splice(from >= 0 ? from + 1 : items.length, 0, ...fresh.map((r) => r.ticker));
+      const rowOf = new Map([...rowsOf(raw), ...fresh].map((r) => [r.ticker, r]));
+      const extras: Row[] = [];
+      const groups: Group[] = [];
+      let into = extras;
+      for (const id of items) {
+        if (isSectionId(id)) {
+          const g: Group = { name: sectionNameOf(id), rows: [] };
+          groups.push(g);
+          into = g.rows;
+        } else into.push(rowOf.get(id)!);
+      }
+      openGrown(activeIndex(), () => mutateActive((l) => {
+        l.groups = groups;
+        l.extras = extras;
+      }));
+      return fresh.map((r) => r.ticker);
     }
     openGrown(activeIndex(), () => mutateActive((l) => {
       const bucket = (s: string | null) => (s == null ? l.extras : l.groups.find((g) => g.name === s)?.rows);

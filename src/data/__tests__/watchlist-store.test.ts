@@ -305,6 +305,23 @@ describe("watchlistStore: symbols", () => {
     expect(items()[items().length - 1]).toBe("W");
   });
 
+  it("a ###NAME item starts a section at the anchor; the rows after it join it (#434)", () => {
+    fresh(["A", "#S1", "B"]);
+    expect(wl.addSymbols([row(S("NEW")), row("X:N"), row("X:Z")], null)).toEqual([S("NEW"), "X:N", "X:Z"]);
+    expect(items()).toEqual(["A", S("S1"), "B", S("NEW"), "X:N", "X:Z"]);
+    // After a row: the section's later rows move under the new header, as in the reference.
+    fresh(["A", "#S1", "B", "C"]);
+    wl.addSymbols([row(S("MID")), row("X:M")], { section: "S1", after: "B" });
+    expect(items()).toEqual(["A", S("S1"), "B", S("MID"), "X:M", "C"]);
+    // A section already in the list and an empty name are skipped; its symbols still go in at the anchor.
+    wl.addSymbols([row(S("S1")), row(S("")), row("X:Q")], { section: "S1" });
+    expect(items()).toEqual(["A", S("S1"), "X:Q", "B", S("MID"), "X:M", "C"]);
+    // In a list with no section: the ungrouped rows stay before it.
+    fresh(["A"]);
+    wl.addSymbols([row(S("TECH")), row("X:T")], null);
+    expect(items()).toEqual(["A", S("TECH"), "X:T"]);
+  });
+
   it("removed symbols go to Deleted symbols (newest last, no duplicates, no flags)", () => {
     fresh(["X:A1", "X:A2", "#S1", "X:A3"]);
     wl.removeSymbol("X:A1");

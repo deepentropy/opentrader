@@ -5,7 +5,7 @@
  */
 import { createSignal, onCleanup } from "solid-js";
 import { type Row } from "../../../data/watchlist";
-import { watchlistStore } from "../../../data/watchlist-store";
+import { isSectionId, sectionId, sectionNameOf, watchlistStore } from "../../../data/watchlist-store";
 import { isFullSymbol, resolveSymbol, tickerOf } from "../../../data/datafeed";
 import { type WatchlistCx } from "./context";
 import type { Accessor } from "solid-js";
@@ -55,15 +55,18 @@ export function createAddSymbols(cx: WatchlistCx): AddSymbolsApi {
   };
   // Comma mode: resolve each bare name to "EXCHANGE:TICKER" (a name that
   // does not resolve is kept as typed), then insert them all, in order, at
-  // the anchor.
+  // the anchor. A `###NAME` item is a section header, not resolved.
   const addMany = (names: string[]) => {
     const anchor = addAnchor();
     void Promise.all(
-      names.map((n) => (isFullSymbol(n) ? Promise.resolve(n) : resolveSymbol(n).then((i) => i.fullName).catch(() => n))),
+      names.map((n) =>
+        isFullSymbol(n) || isSectionId(n) ? Promise.resolve(n) : resolveSymbol(n).then((i) => i.fullName).catch(() => n),
+      ),
     ).then((full) => {
       afterAdd(watchlistStore.addSymbols(
         full.map((name) => ({
-          ticker: name, short: tickerOf(name), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null,
+          ticker: isSectionId(name) ? sectionId(sectionNameOf(name).trim()) : name,
+          short: tickerOf(name), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null,
         })),
         anchor,
       ));

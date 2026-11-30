@@ -59,12 +59,13 @@ export const HAS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" 
 
 /** Symbol tokens of a comma list (tokenizer subset): a
  *  token runs from its first non-space character to the next comma, so it
- *  keeps trailing spaces ("MSFT " in "AAPL,MSFT , KO"). */
+ *  keeps trailing spaces ("MSFT " in "AAPL,MSFT , KO"). A section header's `###` is not part of its token
+ *  ("###TECH" searches "TECH"). */
 function symbolTokens(text: string): { value: string; offset: number }[] {
   const out: { value: string; offset: number }[] = [];
   let start = 0;
   for (const part of text.split(",")) {
-    const lead = part.length - part.trimStart().length;
+    const lead = /^\s*(?:###\s*)?/.exec(part)![0].length;
     if (part.length > lead) out.push({ value: part.slice(lead), offset: start + lead });
     start += part.length + 1;
   }
