@@ -237,12 +237,21 @@ export function forgetSymbolSessions(symbol: string): void {
 /** Ask the data plugins' symbols already resolved for their sessions again (a plugin connected, maybe as another
  *  version: #340's bar grid came with an update), or those `which` names (a plugin reloaded them, #400), and keep the
  *  new answers. True when one changed: the charts must load their bars again. A plugin that does not answer
- *  (disconnected) keeps what it said. */
+ *  (disconnected) keeps what it said; a symbol no source knows now (its plugin turned off or removed, or its exchange
+ *  gone to another plugin that does not know it, #428) is forgotten, refused as any unknown symbol. */
 export async function refreshPluginSessions(which?: (symbol: string) => boolean): Promise<boolean> {
   let changed = false;
   await Promise.all(
     [...pluginInfos].filter(([key]) => !which || which(key)).map(async ([key, before]) => {
       const r = await commands.getSymbolSession(key).catch(() => null);
+      if (r?.status === "error" && isNotFoundError(r.error)) {
+        resolved.delete(key);
+        pluginInfos.delete(key);
+        refused.add(key);
+        noteSymbolError(key, r.error);
+        changed = true;
+        return;
+      }
       if (r?.status !== "ok" || JSON.stringify(r.data) === before) return;
       resolved.set(key, new SymbolSessions(r.data));
       pluginInfos.set(key, JSON.stringify(r.data));

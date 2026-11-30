@@ -211,3 +211,27 @@ describe("a data plugin that connects again with other symbol info (#340)", () =
     mocks.getSymbolSession.mockImplementation(before);
   });
 });
+
+describe("a data plugin turned off, removed or replaced (#428)", () => {
+  it("forgets the sessions of its symbols no source knows now, and keeps those of a plugin not connected yet", async () => {
+    const GONE = "TESTX:GONE";
+    const WAITING = "TESTX:WAITING";
+    const before = mocks.getSymbolSession.getMockImplementation()!;
+    mocks.getSymbolSession.mockImplementation(async () => ({ status: "ok", data: session(["1"]) }));
+    await symbolSessions(GONE);
+    await symbolSessions(WAITING);
+    expect(cachedSymbolSessions(GONE)).not.toBeNull();
+    mocks.getSymbolSession.mockImplementation(async (symbol: string) =>
+      symbol === GONE
+        ? { status: "error", error: `${GONE}: unknown symbol (NOT_FOUND)` }
+        : symbol === WAITING
+        ? { status: "error", error: "The plugin feed is not connected (PLUGIN_OFFLINE)" }
+        : before(symbol),
+    );
+    expect(await refreshPluginSessions()).toBe(true);
+    expect(cachedSymbolSessions(GONE)).toBeNull();
+    expect(cachedSymbolSessions(WAITING)).not.toBeNull();
+    expect(await refreshPluginSessions()).toBe(false);
+    mocks.getSymbolSession.mockImplementation(before);
+  });
+});
