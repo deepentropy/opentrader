@@ -72,6 +72,9 @@ const RELOAD_AFTER_TIER_MS = 1_500;
 const CHECKOUT_POLL = 10_000;
 /** The dialog said it is paid: sooner. */
 const PAID_POLL = 2_500;
+/** At start, a handed pass waits this long for the live stream's real-time session before the tier shows as
+ *  delayed (ms). */
+const LIVE_WAIT_AT_START = 20_000;
 /** A connection lost for less than this changes nothing on screen (ms). */
 const RECONNECT_WITHIN = 5_000;
 const CHECKOUT_POLL_FOR = 10 * 60_000;
@@ -85,12 +88,29 @@ const [live, setLive] = createSignal(false);
 const [elsewhere, setElsewhere] = createSignal(false);
 /** The gateway refused the account's pass: no pass is handed over until the next try. */
 const [refused, setRefused] = createSignal(false);
+/** The tier at start is known: delayed, or real-time once the live stream says so. Until then the title bar shows
+ *  no tier, so a live account does not see "delayed" first. */
+const [startKnown, setStartKnown] = createSignal(false);
+let liveWait: ReturnType<typeof setTimeout> | undefined;
 
 /** The account's plan, once read (null: signed out or not read yet). */
 export { info as planInfo, elsewhere as realtimeElsewhere, offer as paidOffer };
 
 /** Market data comes real-time on this device now. */
 export const realtimeActive = () => handed() && live() && !elsewhere() && !refused();
+
+/** The tier at start is known (the title bar's badge waits for it). */
+export const tierKnown = startKnown;
+
+/** The first pass answer at start: no pass is the delayed tier; a pass waits for the live stream, at most a while. */
+function settleStart(): void {
+  if (startKnown() || liveWait) return;
+  if (!handed() || live() || elsewhere() || refused()) {
+    setStartKnown(true);
+    return;
+  }
+  liveWait = setTimeout(() => setStartKnown(true), LIVE_WAIT_AT_START);
+}
 
 /** The live data beta's end (UNIX seconds) while this user is on it, or may sign in for it; null otherwise. */
 export const betaEnds = (): number | null => {
@@ -163,6 +183,7 @@ export async function refreshPass(): Promise<void> {
     setInfo(null);
     clearRefused();
     await handOver(null);
+    settleStart();
     return;
   }
   try {
@@ -171,15 +192,18 @@ export async function refreshPass(): Promise<void> {
     // The plan came back: what was refused before says nothing about it.
     if (r.plan === "rt" && info()?.plan === "free") clearRefused();
     await handOver(r.plan === "rt" && !refused() ? r : null);
+    settleStart();
     void loadPlan();
     timer = setTimeout(() => void refreshPass(), Math.max(10, r.exp - nowSec() - RENEW_BEFORE) * 1000);
   } catch (e) {
     // No paid tier on this server, or the session ended: free, no retry.
     if (e instanceof CommunityError && (e.status === 404 || e.status === 401)) {
       await handOver(null);
+      settleStart();
       return;
     }
     // Unreachable: the pass handed over stays good until it expires.
+    settleStart();
     timer = setTimeout(() => void refreshPass(), retry);
     retry = Math.min(retry * 2, RETRY_MAX);
   }
@@ -194,6 +218,9 @@ export function onMarketTier(payload: MarketTier): void {
   }
   clearTimeout(lostTimer);
   lostTimer = undefined;
+  // The stream's answer settles the tier at start.
+  clearTimeout(liveWait);
+  if (liveWait) setStartKnown(true);
   if (payload.tier === "realtime") {
     setLive(true);
     setElsewhere(false);
@@ -229,6 +256,7 @@ let started = false;
 export function initPaid(): void {
   // The app's own symbols have ticks while data comes real-time.
   setRealtimeData(realtimeActive);
+  if (!COMMUNITY_ENABLED || !isTauri()) setStartKnown(true);
   if (!COMMUNITY_ENABLED || !isTauri() || started) return;
   started = true;
   createRoot(() => {

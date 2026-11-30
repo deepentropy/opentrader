@@ -14,7 +14,7 @@ import { updateReady } from "../../data/app-update";
 import { zoom } from "../../data/app-zoom";
 import { track } from "../../data/analytics";
 import { isTauri, openNewWindow } from "./window-bridge";
-import { betaEnds, betaPrompt, initPaid, paidShown, realtimeActive, realtimeElsewhere } from "../../data/paid/plan";
+import { betaEnds, betaPrompt, initPaid, paidShown, realtimeActive, realtimeElsewhere, tierKnown } from "../../data/paid/plan";
 import { me, ready } from "../../data/community/session";
 import { getItem, setItem } from "../../data/kv";
 import { betaDay, betaText, showPlanDialog } from "../paid/PlanDialog";
@@ -71,7 +71,9 @@ export function TabPanelActions(props: Props) {
   return (
     <div class="tab-panel-actions">
       {/* Market data delay notice (the gateway serves 15-minute delayed data);
-          with the paid tier (#252), the plan's state, which opens its dialog. */}
+          with the paid tier (#252), the plan's state, which opens its dialog.
+          Shown once the tier at start is known: a live account never sees "delayed" first. */}
+      <Show when={tierKnown()}>
       <Show
         when={paidShown()}
         fallback={
@@ -93,6 +95,7 @@ export function TabPanelActions(props: Props) {
               : realtimeElsewhere() ? "Live elsewhere" : "Delayed 15 min"}
           </button>
         </Tooltip>
+      </Show>
       </Show>
       {/* Web version: where to get the desktop app (the desktop shows its window
           controls in this place). */}

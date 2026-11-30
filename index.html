@@ -43,15 +43,6 @@
         color: #6a6d78;
         font-size: 13px;
       }
-      .splash-warning {
-        margin-top: 16px;
-        padding: 8px 12px;
-        border-radius: 6px;
-        background: #fff3e0;
-        color: #8a4b00;
-        font-size: 13px;
-        line-height: 18px;
-      }
       .splash-web {
         margin-top: 10px;
         color: #555;
@@ -60,7 +51,7 @@
         text-align: center;
       }
       /* The text waits for the interface language (index.tsx), so it is not shown in English first. */
-      #splash:not(.is-translated) :is(.splash-version, .splash-warning, .splash-web) {
+      #splash:not(.is-translated) :is(.splash-version, .splash-web) {
         color: transparent;
       }
     </style>
@@ -72,7 +63,6 @@
       <div class="splash-card">
         <img src="/docs/assets/banner.png" alt="OpenTrader" />
         <div class="splash-version">Version <span data-no-translate>__APP_VERSION__</span></div>
-        <div class="splash-warning">Market data is delayed by 15 minutes.</div>
         <!--web-desktop-app-->
       </div>
     </div>

@@ -274,3 +274,43 @@ describe("cancelling", () => {
     expect(planInfo()?.cancel_at_period_end).toBe(false);
   });
 });
+
+describe("the tier at start", () => {
+  // Each start with a fresh module: the tier at start is settled once.
+  const fresh = async () => {
+    vi.resetModules();
+    return import("../plan");
+  };
+
+  it("is known at once signed out or without a paid pass", async () => {
+    session.me = null;
+    let p = await fresh();
+    expect(p.tierKnown()).toBe(false);
+    await p.refreshPass();
+    expect(p.tierKnown()).toBe(true);
+    session.me = { user: { name: "owner" } };
+    server.answers["/auth/pass"] = { pass: "otp1.a.b", plan: "free", exp: exp() };
+    p = await fresh();
+    await p.refreshPass();
+    expect(p.tierKnown()).toBe(true);
+  });
+
+  it("with a paid pass, waits for the live stream: a live account never shows delayed first", async () => {
+    server.answers["/auth/pass"] = { pass: "otp1.a.b", plan: "rt", exp: exp() };
+    server.answers["/me/plan"] = plan("rt");
+    let p = await fresh();
+    await p.refreshPass();
+    expect(p.tierKnown()).toBe(false);
+    p.onMarketTier({ tier: "realtime", reason: null });
+    expect(p.tierKnown()).toBe(true);
+    expect(p.realtimeActive()).toBe(true);
+    // No answer of the stream: delayed after a while.
+    p = await fresh();
+    await p.refreshPass();
+    await vi.advanceTimersByTimeAsync(19_000);
+    expect(p.tierKnown()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(p.tierKnown()).toBe(true);
+    expect(p.realtimeActive()).toBe(false);
+  });
+});
