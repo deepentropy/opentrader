@@ -26,8 +26,8 @@ vi.mock("../../bindings", async () => {
     commands: {
       localSeriesList: () => typed(c.local_series_list({})),
       localSeriesSave: (meta: unknown, rows: unknown) => typed(c.local_series_save({ meta, rows })),
-      localSeriesRead: (name: string) => typed(c.local_series_read({ name })),
-      localSeriesDelete: (name: string) => typed(c.local_series_delete({ name })),
+      localSeriesRead: (name: string, base: string) => typed(c.local_series_read({ name, base })),
+      localSeriesDelete: (name: string, base: string | null) => typed(c.local_series_delete({ name, base })),
       localSeriesRename: (from: string, to: string) => typed(c.local_series_rename({ from, to })),
       localFolderScan: async (folder: string) =>
         folder === "D:/data"
@@ -104,15 +104,37 @@ describe("synced folders", () => {
     addLocalFolder("D:/data", "UTC");
     const s = await syncLocalFolder("D:/data");
     expect(s.imported).toBe(1);
-    expect(s.errors).toEqual([{ file: "bbb.csv", message: "LOCAL:BBB comes from bbb.csv in E:/other." }]);
+    expect(s.errors).toEqual([{ file: "bbb.csv", message: "The 1D bars of LOCAL:BBB come from bbb.csv in E:/other." }]);
     const aaa = localSeriesList().find((x) => x.name === "AAA");
-    expect(aaa).toMatchObject({ bars: 2, description: "Mine", source: { file: "aaa.csv" } });
+    expect(aaa).toMatchObject({ bars: 2, description: "Mine", timeframes: [{ source: { file: "aaa.csv" } }] });
 
     await renameLocalSeries("AAA", "ALPHA");
     disk.set("aaa.csv", { text: daily([1, 2, 3]), mtime: 2 });
     await syncLocalFolder("D:/data");
     expect(await names()).toEqual(["ALPHA", "BBB"]);
     expect(localSeriesList().find((x) => x.name === "ALPHA")?.bars).toBe(3);
+  });
+
+  it("feeds one series from the files of its bar sizes (#431)", async () => {
+    const minutes = "time,open,high,low,close\n" + [0, 1, 2].map((i) => `2024-01-05 10:0${i},${i},${i},${i},${i}`).join("\n");
+    disk.set("AAPL_1D.csv", { text: daily([1, 2, 3]), mtime: 1 });
+    disk.set("AAPL_1.csv", { text: minutes, mtime: 1 });
+    disk.set("AAPL, 1.csv", { text: minutes, mtime: 1 });
+    addLocalFolder("D:/data", "UTC");
+    const s = await syncLocalFolder("D:/data");
+    expect(s).toMatchObject({ imported: 2 });
+    expect(s.errors).toEqual([{ file: "AAPL, 1.csv", message: "Another file of the folder is LOCAL:AAPL (1)." }]);
+    const aapl = localSeriesList().find((x) => x.name === "AAPL");
+    expect(aapl?.timeframes.map((f) => [f.base, f.bars, f.source?.file])).toEqual([
+      ["1", 3, "AAPL_1.csv"],
+      ["1D", 3, "AAPL_1D.csv"],
+    ]);
+    // The minute file goes: only its bars do.
+    disk.delete("AAPL, 1.csv");
+    disk.delete("AAPL_1.csv");
+    setLocalFolderOptions("D:/data", { removeDeleted: true });
+    expect(await syncLocalFolder("D:/data")).toMatchObject({ removed: 1 });
+    expect(localSeriesList().find((x) => x.name === "AAPL")?.timeframes.map((f) => f.base)).toEqual(["1D"]);
   });
 
   it("keeps the series of deleted files unless asked, and reports a folder it cannot read", async () => {

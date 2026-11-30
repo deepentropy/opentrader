@@ -8,10 +8,12 @@ import { numberText } from "../i18n/format";
  * thousands of files costs one directory listing. One file at a time is read,
  * parsed and stored, with the same reader as the Import CSV dialog.
  *
- * A file's series is the one whose source is that file (so a renamed series
- * keeps following it), else the series named after the file: one imported by
- * hand of that name is taken over, one another file feeds is an error. Series
- * of deleted files stay unless the folder's "remove" option is on.
+ * A file feeds one bar size of a series (#431): the one whose source is that
+ * file (so a renamed series keeps following it), else the bar size of the
+ * file in the series named after the file, without a word telling its bar
+ * size ("AAPL_15.csv" and "AAPL_1D.csv" both feed LOCAL:AAPL). That bar size
+ * imported by hand is taken over; fed by another file, it is an error. The
+ * bars of deleted files stay unless the folder's "remove" option is on.
  *
  * The main window syncs every folder once the app has started, then every few
  * minutes; Settings syncs one on demand.
@@ -19,7 +21,7 @@ import { numberText } from "../i18n/format";
 import { createSignal } from "solid-js";
 import { commands, type LocalSeries } from "../bindings";
 import { getItem, onExternalChange, setItem } from "./kv";
-import { parseSeedSymbolInfo, seriesNameFromFile } from "./local-series-csv";
+import { fileStemName, parseBarsCsv, parseSeedSymbolInfo, seriesNameFromFile } from "./local-series-csv";
 import { deleteLocalSeries, importLocalSeries, localSeriesChanged } from "./local-series";
 import { translate, translatePlural, translateWith } from "../i18n/translator";
 
@@ -113,6 +115,9 @@ export const localFolderProgress = progress;
 let queue: Promise<unknown> = Promise.resolve();
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** A file whose series and bar size another file feeds. */
+class Conflict extends Error {}
 const isInfoFile = (file: string) => /\.json$/i.test(file);
 
 /** Sync one folder (after the syncs already asked for in this window). */
@@ -157,38 +162,30 @@ async function doSync(path: string): Promise<FolderSyncStatus> {
       }
     }
 
+    // Each stored bar size by its file and by "NAME@BASE"; each series' description.
     const byFile = new Map<string, LocalSeries>();
-    const byName = new Map<string, LocalSeries>();
+    const byKey = new Map<string, LocalSeries>();
+    const described = new Map<string, string>();
     for (const s of listed.data) {
-      byName.set(s.name, s);
+      byKey.set(`${s.name}@${s.base}`, s);
+      if (s.description) described.set(s.name, s.description);
       if (s.source && s.source.folder === path) byFile.set(s.source.file, s);
     }
     const before = new Map((folder.status?.errors ?? []).map((e) => [e.file, e]));
     const taken = new Set<string>();
+    for (const s of byFile.values()) taken.add(`${s.name}@${s.base}`);
 
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       if (i % 25 === 0) setProgress({ path, done: i, total: files.length });
       const own = byFile.get(f.file);
-      const name = own?.name ?? seriesNameFromFile(f.file);
-      if (taken.has(name)) {
-        status.errors.push({ file: f.file, message: `Another file of the folder is LOCAL:${name}.` });
-        continue;
-      }
-      taken.add(name);
-      const other = own ? undefined : byName.get(name);
-      if (other?.source) {
-        status.errors.push({ file: f.file, message: `LOCAL:${name} comes from ${other.source.file} in ${other.source.folder}.` });
-        continue;
-      }
-      const seed = info.get(seriesNameFromFile(f.file)) ?? info.get(name);
-      const description = seed?.description ?? (own ?? other)?.description ?? "";
+      const seed = info.get(fileStemName(f.file)) ?? info.get(seriesNameFromFile(f.file)) ?? (own ? info.get(own.name) : undefined);
       if (
         own?.source &&
         own.source.mtime === f.mtime &&
         own.source.size === f.size &&
         own.timezone === folder.timeZone &&
-        description === own.description &&
+        (seed?.description ?? own.description) === own.description &&
         (seed?.pricescale === undefined || seed.pricescale === own.pricescale)
       ) {
         status.unchanged++;
@@ -203,20 +200,36 @@ async function doSync(path: string): Promise<FolderSyncStatus> {
       try {
         const text = await commands.localFolderRead(path, f.file);
         if (text.status === "error") throw new Error(text.error);
+        const bars = parseBarsCsv(text.data, folder.timeZone);
+        const name = own?.name ?? seriesNameFromFile(f.file, bars.base);
+        const key = `${name}@${bars.base}`;
+        const other = byKey.get(key);
+        if (other?.source && !(other.source.folder === path && other.source.file === f.file)) {
+          const inFolder = other.source.folder === path;
+          throw new Conflict(inFolder ? `Another file of the folder is LOCAL:${name} (${bars.base}).` : `The ${bars.base} bars of LOCAL:${name} come from ${other.source.file} in ${other.source.folder}.`);
+        }
+        if (taken.has(key) && own?.base !== bars.base) throw new Conflict(`Another file of the folder is LOCAL:${name} (${bars.base}).`);
+        taken.add(key);
         const r = await importLocalSeries({
           name,
-          csv: text.data,
+          csv: bars,
           timeZone: folder.timeZone,
-          description,
-          pricescale: seed?.pricescale,
+          description: (seed ?? info.get(name))?.description ?? described.get(name) ?? "",
+          pricescale: (seed ?? info.get(name))?.pricescale,
           source: { folder: path, file: f.file, mtime: f.mtime, size: f.size },
           deferRefresh: true,
         });
+        // The file now holds another bar size: its bars of the former one go.
+        if (own && own.base !== bars.base) {
+          await deleteLocalSeries(own.name, { base: own.base, deferRefresh: true });
+          taken.delete(`${own.name}@${own.base}`);
+        }
         status.imported++;
         status.bars += r.series.bars;
         changed.push(name);
       } catch (e) {
-        status.errors.push({ file: f.file, message: message(e), mtime: f.mtime, size: f.size });
+        // A file whose bars another file feeds is read again on the next sync: that file may go meanwhile.
+        status.errors.push(e instanceof Conflict ? { file: f.file, message: message(e) } : { file: f.file, message: message(e), mtime: f.mtime, size: f.size });
       }
     }
 
@@ -225,7 +238,7 @@ async function doSync(path: string): Promise<FolderSyncStatus> {
       for (const [file, s] of byFile) {
         if (present.has(file)) continue;
         try {
-          await deleteLocalSeries(s.name, true);
+          await deleteLocalSeries(s.name, { base: s.base, deferRefresh: true });
           status.removed++;
           changed.push(s.name);
         } catch (e) {

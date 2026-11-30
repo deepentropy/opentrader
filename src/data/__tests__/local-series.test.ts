@@ -17,8 +17,8 @@ vi.mock("../../bindings", async () => {
     commands: {
       localSeriesList: () => typed(c.local_series_list({})),
       localSeriesSave: (meta: unknown, rows: unknown) => typed(c.local_series_save({ meta, rows })),
-      localSeriesRead: (name: string) => typed(c.local_series_read({ name })),
-      localSeriesDelete: (name: string) => typed(c.local_series_delete({ name })),
+      localSeriesRead: (name: string, base: string) => typed(c.local_series_read({ name, base })),
+      localSeriesDelete: (name: string, base: string | null) => typed(c.local_series_delete({ name, base })),
       localSeriesRename: (from: string, to: string) => typed(c.local_series_rename({ from, to })),
     },
   };
@@ -31,7 +31,10 @@ import {
   localBarsBefore,
   localDailyBars,
   localIntradayBars,
+  localPeriodBars,
+  localSeriesList,
   localServesResolution,
+  mergeCoverage,
   localSession,
   localSnapshot,
   localTradingDays,
@@ -75,7 +78,7 @@ describe("local series", () => {
     expect(daily[1]).toMatchObject({ open: 100, high: 110, low: 99, close: 109.5, volume: 100 });
 
     expect(await localIntradayBars("LOCAL:MIN1", "30S")).toEqual([]);
-    const before = await localBarsBefore("LOCAL:MIN1", "1", Date.UTC(2024, 0, 3) / 1000, 1);
+    const before = localBarsBefore(await localIntradayBars("LOCAL:MIN1", "1"), Date.UTC(2024, 0, 3) / 1000, 1);
     expect(before).toHaveLength(10);
 
     expect(await localSession("LOCAL:MIN1")).toMatchObject({ timezone: "Etc/UTC", session: "0000-0000:34", holidays: "", pricescale: 10 });
@@ -90,6 +93,98 @@ describe("local series", () => {
     await deleteLocalSeries("NEW");
     await expect(localDailyBars("LOCAL:NEW")).rejects.toThrow();
     await expect(importLocalSeries({ name: "bad name", csv: "time,close\n2024-01-01,1", timeZone: "Etc/UTC" })).rejects.toThrow();
+  });
+});
+
+/** Daily bars ("YYYY-MM-DD,close") of the weekdays from `from` to `to` (UTC dates). */
+function dailyCsv(from: string, to: string, close = (i: number) => 50 + i): string {
+  const lines = ["time,open,high,low,close,volume"];
+  let i = 0;
+  for (let t = Date.parse(from); t <= Date.parse(to); t += 86400000) {
+    const d = new Date(t);
+    if (d.getUTCDay() % 6 === 0) continue;
+    const c = close(i++);
+    lines.push(`${d.toISOString().slice(0, 10)},${c},${c + 1},${c - 1},${c},1000`);
+  }
+  return lines.join("\n");
+}
+
+const sec = (iso: string) => Date.parse(iso) / 1000;
+
+describe("bar sizes of a series (#431)", () => {
+  it("keeps a file per bar size: the same size replaces, another adds", async () => {
+    await importLocalSeries({ name: "MIX", csv: dailyCsv("2023-12-01", "2024-01-02"), timeZone: "Etc/UTC" });
+    await importLocalSeries({ name: "MIX", csv: minuteCsv(), timeZone: "Etc/UTC", description: "Mixed" });
+    const mix = localSeriesList().find((s) => s.name === "MIX")!;
+    expect(mix.timeframes.map((f) => f.base)).toEqual(["1", "1D"]);
+    expect(mix).toMatchObject({ base: "1", description: "Mixed", first: sec("2023-12-01") });
+    // Again the daily file, shorter: replaces the daily bars only.
+    await importLocalSeries({ name: "MIX", csv: dailyCsv("2023-12-20", "2024-01-02"), timeZone: "Etc/UTC" });
+    expect(localSeriesList().find((s) => s.name === "MIX")!.timeframes.map((f) => [f.base, f.first])).toEqual([
+      ["1", sec("2024-01-02T10:00:00Z")],
+      ["1D", sec("2023-12-20")],
+    ]);
+    await deleteLocalSeries("MIX");
+  });
+
+  it("builds an interval from the coarsest file, the finer ones after it", async () => {
+    // Daily bars to 02/01/2024 (close 1000 on its last day), 1-minute bars on 02/01 and 03/01.
+    const daily = dailyCsv("2023-12-01", "2024-01-02", (i) => (i === 22 ? 1000 : 50 + i));
+    await importLocalSeries({ name: "BOTH", csv: daily, timeZone: "Etc/UTC" });
+    await importLocalSeries({ name: "BOTH", csv: minuteCsv(), timeZone: "Etc/UTC" });
+    expect(localServesResolution("LOCAL:BOTH", "1D")).toBe(true);
+    expect(localServesResolution("LOCAL:BOTH", "5")).toBe(true);
+    expect(localServesResolution("LOCAL:BOTH", "30S")).toBe(false);
+
+    const days = await localDailyBars("LOCAL:BOTH");
+    expect(days).toHaveLength(23 + 1);
+    expect(days[0].time).toBe(sec("2023-12-01"));
+    // 02/01 is the daily file's bar; 03/01 is built from the minute bars.
+    expect(days[22]).toMatchObject({ time: sec("2024-01-02"), close: 1000 });
+    expect(days[23]).toMatchObject({ time: sec("2024-01-03"), open: 100, close: 109.5, volume: 100 });
+    // Intraday intervals: the minute bars only.
+    expect(await localIntradayBars("LOCAL:BOTH", "5")).toHaveLength(4);
+    await deleteLocalSeries("BOTH", { base: "1" });
+    expect(await localDailyBars("LOCAL:BOTH")).toHaveLength(23);
+    expect(localServesResolution("LOCAL:BOTH", "5")).toBe(false);
+    await deleteLocalSeries("BOTH");
+  });
+
+  it("a monthly file serves months, the daily bars fill the months after it", async () => {
+    const monthly = ["time,open,high,low,close", "2020-01-01,1,2,0.5,1.5", "2020-02-01,1.5,3,1,2", "2020-03-02,2,4,1.5,3"].join("\n");
+    const { series } = await importLocalSeries({ name: "MON", csv: monthly, timeZone: "Etc/UTC" });
+    expect(series.base).toBe("1M");
+    expect(localServesResolution("LOCAL:MON", "1M")).toBe(true);
+    expect(localServesResolution("LOCAL:MON", "1W")).toBe(false);
+    expect(localServesResolution("LOCAL:MON", "1D")).toBe(false);
+    expect(await localDailyBars("LOCAL:MON")).toEqual([]);
+    expect((await localSnapshot("LOCAL:MON")).last).toBe(3);
+
+    await importLocalSeries({ name: "MON", csv: dailyCsv("2020-03-02", "2020-04-30"), timeZone: "Etc/UTC" });
+    expect(localServesResolution("LOCAL:MON", "1D")).toBe(true);
+    const monthOf = (t: number) => {
+      const d = new Date(t * 1000);
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000;
+    };
+    const source = await localPeriodBars("LOCAL:MON", "month", monthOf);
+    // The three monthly bars, then the daily bars of April (March is the monthly file's).
+    expect(source.slice(0, 3).map((b) => b.close)).toEqual([1.5, 2, 3]);
+    expect(source.slice(3).every((b) => monthOf(b.time as number) === sec("2020-04-01"))).toBe(true);
+    expect(source).toHaveLength(3 + 22);
+    await deleteLocalSeries("MON");
+  });
+
+  it("mergeCoverage keeps each period from one input, the first that has it", () => {
+    const bar = (time: number, close: number) => ({ time, open: close, high: close, low: close, close, volume: 0 });
+    const coarse = [bar(10, 1), bar(20, 2)];
+    const fine = [bar(5, 9), bar(10, 9), bar(15, 9), bar(20, 9), bar(25, 9)];
+    expect(mergeCoverage([coarse, fine]).map((b) => [b.time, b.close])).toEqual([
+      [5, 9],
+      [10, 1],
+      [20, 2],
+      [25, 9],
+    ]);
+    expect(mergeCoverage([[], fine])).toEqual(fine);
   });
 });
 

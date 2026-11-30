@@ -1,14 +1,18 @@
 /*
- * Imported bar series (#266): "LOCAL:<NAME>" symbols whose bars come from a
- * CSV file the user imported, not from the market-data server. The desktop app
- * keeps them in its data folder (`local_series_*` commands); the web version
- * keeps them for the browser session only (src/web/tauri-core.ts).
+ * Imported bar series (#266): "LOCAL:<NAME>" symbols whose bars come from
+ * CSV files the user imported, not from the market-data server. The desktop
+ * app keeps them in its data folder (`local_series_*` commands); the web
+ * version keeps them for the browser session only (src/web/tauri-core.ts).
  *
  * The datafeed routes a local symbol here for its bars, session, reference
  * data and quote, so charts, studies, scripts, the strategy tester and bar
  * replay read it like any symbol, with no connection. A series has no live
- * data and serves the intervals at or above its file's bar size (a 5-minute
- * file: 5, 10, 15… minutes, and every daily interval, built from its bars).
+ * data. It holds one file of bars per bar size (#431): a few weeks of minute
+ * bars and years of daily or monthly bars under one symbol. An interval is
+ * built from the files that can build it (a 5-minute file: 5, 10, 15…
+ * minutes and every daily interval; a monthly file: months), the coarsest
+ * first: where it has no bars, the finer ones fill in. A daily chart shows the
+ * daily file's years, then the days the minute bars build after them.
  */
 import { createSignal } from "solid-js";
 import { listen, emit } from "@tauri-apps/api/event";
@@ -19,9 +23,30 @@ import { weekdayOf } from "./session/spec";
 import { parseBarsCsv, ROW, SERIES_NAME, type ParsedBars } from "./local-series-csv";
 import { emitAppEvent } from "./app-events";
 import { forgetSymbolSessions } from "./session/symbol-sessions";
-import { intervalSeconds, isDailyInterval, parseInterval } from "./interval";
+import { intervalSeconds, parseInterval } from "./interval";
 
 export type { LocalSeries, LocalSource } from "../bindings";
+
+/** A series: its files (one per bar size) and what they make together. */
+export type LocalSeriesInfo = {
+  name: string;
+  /** The last imported file's that has one. */
+  description: string;
+  /** Zone of the series' days and sessions: the last imported file's. */
+  timezone: string;
+  /** Finest bar size. */
+  base: string;
+  /** Finest price grid of its files. */
+  pricescale: number;
+  /** A file has volume. */
+  hasVolume: boolean;
+  /** Bars of every file, and the first / last bar time (UNIX seconds). */
+  bars: number;
+  first: number;
+  last: number;
+  /** Its files, finest bar size first. */
+  timeframes: LocalSeries[];
+};
 
 /** Exchange part of an imported series' symbol. */
 export const LOCAL_EXCHANGE = "LOCAL";
@@ -40,15 +65,54 @@ function nameOf(symbol: string): string {
   return symbol.trim().replace(/^LOCAL:/i, "").toUpperCase();
 }
 
-const [list, setList] = createSignal<LocalSeries[]>([]);
+/** What a bar size is: seconds or minutes ("intraday", its length in
+ *  seconds), a day, a week or a month. */
+type Size = { kind: "intraday"; sec: number } | { kind: "day" | "week" | "month" };
+
+function sizeOf(base: string): Size | null {
+  const iv = parseInterval(base);
+  if (!iv) return null;
+  if (iv.unit === "day" || iv.unit === "week" || iv.unit === "month") return iv.count === 1 ? { kind: iv.unit } : null;
+  const sec = intervalSeconds(iv);
+  return sec ? { kind: "intraday", sec } : null;
+}
+
+/** Bar length in seconds, to order bar sizes (a month: 30 days). */
+const lengthOf = (base: string) => intervalSeconds(base) ?? Infinity;
+
+/** The series of the stored files: each name's files together. */
+export function groupSeries(files: LocalSeries[]): LocalSeriesInfo[] {
+  const byName = new Map<string, LocalSeries[]>();
+  for (const f of files) byName.set(f.name, [...(byName.get(f.name) ?? []), f]);
+  return [...byName.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([name, tf]) => {
+      tf.sort((a, b) => lengthOf(a.base) - lengthOf(b.base));
+      const recent = [...tf].sort((a, b) => (b.imported ?? 0) - (a.imported ?? 0));
+      return {
+        name,
+        description: recent.find((f) => f.description)?.description ?? "",
+        timezone: recent[0].timezone,
+        base: tf[0].base,
+        pricescale: Math.max(...tf.map((f) => f.pricescale)),
+        hasVolume: tf.some((f) => f.hasVolume),
+        bars: tf.reduce((n, f) => n + f.bars, 0),
+        first: Math.min(...tf.map((f) => f.first ?? Infinity)),
+        last: Math.max(...tf.map((f) => f.last ?? -Infinity)),
+        timeframes: tf,
+      };
+    });
+}
+
+const [list, setList] = createSignal<LocalSeriesInfo[]>([]);
 let loaded: Promise<void> | null = null;
-/** Bars of each series, read once per run. */
+/** Bars of each file ("NAME@BASE"), read once per run. */
 const barsCache = new Map<string, Promise<Candle[]>>();
-/** Built daily bars of each intraday series. */
+/** Daily bars of each series, from its files. */
 const dailyCache = new Map<string, Promise<Candle[]>>();
 
 /** The imported series (reactive; loaded on first use). */
-export function localSeriesList(): LocalSeries[] {
+export function localSeriesList(): LocalSeriesInfo[] {
   void ensureLoaded();
   return list();
 }
@@ -64,17 +128,17 @@ async function reload(): Promise<void> {
     loaded = null;
     throw new Error(r.error);
   }
-  setList(r.data);
+  setList(groupSeries(r.data));
 }
 
 /** The description of a local symbol's series, when known (reactive). */
-export function localSeriesMeta(symbol: string | null | undefined): LocalSeries | undefined {
+export function localSeriesMeta(symbol: string | null | undefined): LocalSeriesInfo | undefined {
   if (!isLocalSymbol(symbol)) return undefined;
   const name = nameOf(symbol!);
   return localSeriesList().find((s) => s.name === name);
 }
 
-async function metaOf(symbol: string): Promise<LocalSeries> {
+async function metaOf(symbol: string): Promise<LocalSeriesInfo> {
   await ensureLoaded();
   const name = nameOf(symbol);
   const meta = list().find((s) => s.name === name);
@@ -82,24 +146,26 @@ async function metaOf(symbol: string): Promise<LocalSeries> {
   return meta;
 }
 
-/** Seconds of an interval id, or "daily" for the day / week / month family. */
-function barSeconds(id: string): number | "daily" | null {
-  const iv = parseInterval(id);
-  if (!iv) return null;
-  return isDailyInterval(iv) ? "daily" : intervalSeconds(iv);
+/** Whether a file of bar size `base` builds bars of `resolution`: an intraday
+ *  file the intraday sizes it divides and every daily interval, a daily file
+ *  the daily intervals, a weekly file weeks, a monthly file months. */
+function builds(base: string, resolution: string): boolean {
+  const from = sizeOf(base);
+  const iv = parseInterval(resolution);
+  if (!from || !iv) return false;
+  if (iv.unit === "week" || iv.unit === "month") return from.kind === "intraday" || from.kind === "day" || from.kind === iv.unit;
+  if (iv.unit === "day") return from.kind === "intraday" || from.kind === "day";
+  const sec = intervalSeconds(iv);
+  return from.kind === "intraday" && !!sec && sec % from.sec === 0;
 }
 
-/** Whether a local symbol has bars on `resolution`: every daily interval, and
- *  the intraday sizes that are a multiple of its file's bar size. Unknown
- *  series (not loaded yet): true, so a restored chart keeps its interval. */
+/** Whether a local symbol has bars on `resolution`: one of its files builds
+ *  them. Unknown series (not loaded yet): true, so a restored chart keeps its
+ *  interval. */
 export function localServesResolution(symbol: string, resolution: string): boolean {
-  const res = barSeconds(resolution);
-  if (res === null) return false;
-  if (res === "daily") return true;
+  if (!parseInterval(resolution)) return false;
   const meta = localSeriesMeta(symbol);
-  if (!meta) return true;
-  const base = barSeconds(meta.base);
-  return base !== "daily" && base !== null && res % base === 0;
+  return !meta || meta.timeframes.some((f) => builds(f.base, resolution));
 }
 
 function toCandles(rows: ArrayLike<number | null>): Candle[] {
@@ -110,18 +176,17 @@ function toCandles(rows: ArrayLike<number | null>): Candle[] {
   return out;
 }
 
-/** The file's bars of a local symbol. */
-export function localBaseBars(symbol: string): Promise<Candle[]> {
-  const name = nameOf(symbol);
-  let p = barsCache.get(name);
+/** The bars of one file of a series. */
+function fileBars(name: string, base: string): Promise<Candle[]> {
+  const key = `${name}@${base}`;
+  let p = barsCache.get(key);
   if (!p) {
-    p = metaOf(symbol).then(async () => {
-      const r = await commands.localSeriesRead(name);
+    p = commands.localSeriesRead(name, base).then((r) => {
       if (r.status === "error") throw new Error(r.error);
       return toCandles(r.data);
     });
-    p.catch(() => barsCache.delete(name));
-    barsCache.set(name, p);
+    p.catch(() => barsCache.delete(key));
+    barsCache.set(key, p);
   }
   return p;
 }
@@ -156,30 +221,75 @@ function bucketBars(bars: Candle[], step: number, timeZone: string): Candle[] {
   return out;
 }
 
-/** Daily bars of a local symbol: the file's, or built from its intraday bars
- *  (one per day in the series' time zone, stamped at its local midnight). */
+/**
+ * One series of bars from several, the coarsest file's first: each takes the
+ * periods outside the spans of the ones before it (`periodOf`: a bar's period;
+ * its time when none is given), so that a period holds one file's bars. Each
+ * input is time-ascending; so is the result.
+ */
+export function mergeCoverage(parts: Candle[][], periodOf: (sec: number) => number = (t) => t): Candle[] {
+  const spans: [number, number][] = [];
+  const out: Candle[] = [];
+  for (const bars of parts) {
+    if (bars.length === 0) continue;
+    for (const b of bars) {
+      const k = periodOf(b.time as number);
+      if (!spans.some(([lo, hi]) => k >= lo && k <= hi)) out.push(b);
+    }
+    spans.push([periodOf(bars[0].time as number), periodOf(bars[bars.length - 1].time as number)]);
+  }
+  return spans.length > 1 ? out.sort((a, b) => (a.time as number) - (b.time as number)) : out;
+}
+
+/** Daily bars of a local symbol: its daily file's, and the days its intraday
+ *  files build (one per day in the series' time zone, stamped at its local
+ *  midnight) where the coarser files have none. Empty for a series of weekly
+ *  or monthly files only. */
 export function localDailyBars(symbol: string): Promise<Candle[]> {
   const name = nameOf(symbol);
   let p = dailyCache.get(name);
   if (!p) {
-    p = Promise.all([metaOf(symbol), localBaseBars(symbol)]).then(([meta, bars]) =>
-      meta.base === "1D" ? bars : bucketBars(bars, 86400, meta.timezone),
-    );
+    p = metaOf(symbol).then(async (meta) => {
+      const files = meta.timeframes.filter((f) => builds(f.base, "1D")).reverse();
+      const parts = await Promise.all(
+        files.map(async (f) => {
+          const bars = await fileBars(name, f.base);
+          return sizeOf(f.base)?.kind === "day" ? bars : bucketBars(bars, 86400, meta.timezone);
+        }),
+      );
+      return mergeCoverage(parts);
+    });
     p.catch(() => dailyCache.delete(name));
     dailyCache.set(name, p);
   }
   return p;
 }
 
-/** Intraday bars of a local symbol on `resolution` (seconds or minutes);
- *  empty when its file's bars are coarser. */
+/** The bars weeks or months are built from: the weekly or monthly file's own
+ *  bars, then the daily bars (localDailyBars) of the periods it has none of.
+ *  `periodOf` gives the start of the week or month of a bar. */
+export async function localPeriodBars(symbol: string, unit: "week" | "month", periodOf: (sec: number) => number): Promise<Candle[]> {
+  const meta = await metaOf(symbol);
+  const own = meta.timeframes.find((f) => sizeOf(f.base)?.kind === unit);
+  const daily = await localDailyBars(symbol);
+  if (!own) return daily;
+  return mergeCoverage([await fileBars(meta.name, own.base), daily], periodOf);
+}
+
+/** Intraday bars of a local symbol on `resolution` (seconds or minutes), from
+ *  the files that build them, the coarsest first; empty when none does. */
 export async function localIntradayBars(symbol: string, resolution: string): Promise<Candle[]> {
   const meta = await metaOf(symbol);
-  const res = barSeconds(resolution);
-  const base = barSeconds(meta.base);
-  if (typeof res !== "number" || typeof base !== "number" || res % base !== 0) return [];
-  const bars = await localBaseBars(symbol);
-  return res === base ? bars : bucketBars(bars, res, meta.timezone);
+  const step = intervalSeconds(resolution);
+  if (!step) return [];
+  const files = meta.timeframes.filter((f) => sizeOf(f.base)?.kind === "intraday" && builds(f.base, resolution)).reverse();
+  const parts = await Promise.all(
+    files.map(async (f) => {
+      const bars = await fileBars(meta.name, f.base);
+      return lengthOf(f.base) === step ? bars : bucketBars(bars, step, meta.timezone);
+    }),
+  );
+  return mergeCoverage(parts);
 }
 
 /** First index of time-ascending `bars` at or after `sec`. */
@@ -194,11 +304,10 @@ function lowerBound(bars: Candle[], sec: number): number {
   return lo;
 }
 
-/** Bars of a local symbol before `beforeSec` over about `spanDays` trading
- *  days (raw daily bars for the daily family), for bar replay's windows; the
- *  chart itself loads the whole series at once. */
-export async function localBarsBefore(symbol: string, resolution: string, beforeSec: number, spanDays: number): Promise<Candle[]> {
-  const bars = barSeconds(resolution) === "daily" ? await localDailyBars(symbol) : await localIntradayBars(symbol, resolution);
+/** Of a local symbol's bars on an interval (the daily ones for the daily
+ *  family), those before `beforeSec` over about `spanDays` trading days, for
+ *  bar replay's windows; the chart itself loads the whole series at once. */
+export function localBarsBefore(bars: Candle[], beforeSec: number, spanDays: number): Candle[] {
   // Trading days to calendar days, with room for holidays.
   const from = beforeSec - Math.ceil((spanDays * 7) / 5 + 3) * 86400;
   return bars.slice(lowerBound(bars, from), lowerBound(bars, beforeSec));
@@ -230,7 +339,7 @@ export function localTradingDays(dailyTimes: number[], timeZone: string): { sess
 }
 
 /** A local series trades all day in its time zone, on the days of its bars
- *  (localTradingDays); its price grid is the file's. */
+ *  (localTradingDays); its price grid is its files' finest. */
 export async function localSession(symbol: string): Promise<SymbolSession> {
   const [meta, daily] = await Promise.all([metaOf(symbol), localDailyBars(symbol)]);
   const { session, holidays } = localTradingDays(
@@ -278,10 +387,12 @@ export async function localTickerInfo(symbol: string): Promise<TickerInfo> {
   };
 }
 
-/** Last daily bar of a local symbol and its change from the day before. */
+/** Last daily bar of a local symbol (its weekly or monthly file's for a
+ *  series without daily bars) and its change from the bar before. */
 export async function localSnapshot(symbol: string): Promise<Snapshot> {
   const meta = await metaOf(symbol);
-  const daily = await localDailyBars(symbol);
+  let daily = await localDailyBars(symbol);
+  if (daily.length === 0 && meta.timeframes.length > 0) daily = await fileBars(meta.name, meta.timeframes[0].base);
   const last = daily[daily.length - 1];
   if (!last) throw new Error("no bar");
   const prev = daily.length > 1 ? daily[daily.length - 2] : last;
@@ -302,7 +413,8 @@ export async function localSnapshot(symbol: string): Promise<Snapshot> {
 
 export type ImportResult = { series: LocalSeries; skipped: number };
 
-/** Read a CSV file into the series `name` (replacing one of that name).
+/** Read a CSV file into the series `name`: its bars of the file's bar size,
+ *  replacing the series' bars of that size (its other bar sizes stay).
  *  Throws with a message for the user. */
 export async function importLocalSeries(opts: {
   name: string;
@@ -341,11 +453,12 @@ export async function importLocalSeries(opts: {
   return { series, skipped: parsed.skipped };
 }
 
-/** Remove a series. `deferRefresh`: see importLocalSeries. */
-export async function deleteLocalSeries(name: string, deferRefresh = false): Promise<void> {
-  const r = await commands.localSeriesDelete(name);
+/** Remove a series, or one bar size of it (`base`). `deferRefresh`: see
+ *  importLocalSeries. */
+export async function deleteLocalSeries(name: string, opts: { base?: string; deferRefresh?: boolean } = {}): Promise<void> {
+  const r = await commands.localSeriesDelete(name, opts.base ?? null);
   if (r.status === "error") throw new Error(r.error);
-  if (!deferRefresh) await localSeriesChanged([name]);
+  if (!opts.deferRefresh) await localSeriesChanged([name]);
 }
 
 export async function renameLocalSeries(from: string, to: string): Promise<void> {
@@ -386,7 +499,7 @@ if (HAS_TAURI) {
 /** Drop what was read of a series: its charts read it again on the
  *  "chart-reload-data" that follows (as the ADJ toggle). */
 function forget(name: string): void {
-  barsCache.delete(name);
+  for (const key of [...barsCache.keys()]) if (key.startsWith(`${name}@`)) barsCache.delete(key);
   dailyCache.delete(name);
   forgetSymbolSessions(localSymbol(name));
 }

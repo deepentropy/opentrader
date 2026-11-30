@@ -12,14 +12,14 @@ import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid
 import { Dialog } from "../../components/Dialog";
 import { CATEGORIES, TYPE_FILTERS, type FilteredRow } from "../../data/symbol-search";
 import { ECONOMIC_CATEGORIES } from "../../data/datafeed";
-import { deleteLocalSeries, localSymbol, renameLocalSeries } from "../../data/local-series";
-import { ImportSeriesHost, pickSeriesFiles, pickSeriesFolder } from "./ImportSeriesDialog";
+import { deleteLocalSeries, localSeriesChanged, localSeriesList, localSymbol, renameLocalSeries } from "../../data/local-series";
+import { baseText, ImportSeriesHost, pickSeriesFiles, pickSeriesFolder } from "./ImportSeriesDialog";
 import { showConfirm, showNotice, showRename } from "../../components/Dialogs";
 import { flagUrl } from "../../data/country-flags";
 import { ECONOMIC_DATA_NOTICE } from "../../data/economic-notice";
 import { Tooltip } from "../../components/Tooltip";
 import { isRtl } from "../../components/reading-direction";
-import { CheckBox } from "../../components/form";
+import { CheckBox, CheckField } from "../../components/form";
 import type { ComparePlacement } from "../shell/tabs";
 import { createPopover } from "../../components/popover";
 import { CountryPanel } from "./symbol-search/CountryPanel";
@@ -166,14 +166,43 @@ export function SymbolSearchDialog(props: Props) {
     });
   }
 
+  /** Local tab: remove an imported series, or some of its bar sizes (#431). */
   function removeSeries(name: string) {
+    const sizes = localSeriesList().find((s) => s.name === name)?.timeframes.map((f) => f.base) ?? [];
+    const [kept, setKept] = createSignal<string[]>([]);
+    const failed = (e: unknown) => showNotice({ title: "Remove series", text: e instanceof Error ? e.message : String(e) });
     showConfirm({
       title: "Remove series",
-      text: translateWith("Do you really want to remove {0}? Its bars are deleted.", localSymbol(name)),
+      text:
+        sizes.length > 1
+          ? translateWith("Do you really want to remove these bars of {0}? They are deleted.", localSymbol(name))
+          : translateWith("Do you really want to remove {0}? Its bars are deleted.", localSymbol(name)),
       mainText: "Remove",
       intent: "danger",
+      body:
+        sizes.length > 1
+          ? () => (
+              <div class="ls-remove-sizes" data-name="remove-bar-sizes">
+                <For each={sizes}>
+                  {(base) => (
+                    <CheckField
+                      variant="settings"
+                      label={baseText(base)}
+                      checked={!kept().includes(base)}
+                      onChange={(on) => setKept((k) => (on ? k.filter((b) => b !== base) : [...k, base]))}
+                    />
+                  )}
+                </For>
+              </div>
+            )
+          : undefined,
       onConfirm: () => {
-        deleteLocalSeries(name).catch((e) => showNotice({ title: "Remove series", text: e instanceof Error ? e.message : String(e) }));
+        const removed = sizes.filter((b) => !kept().includes(b));
+        if (removed.length === 0) return;
+        if (removed.length === sizes.length) return void deleteLocalSeries(name).catch(failed);
+        void Promise.all(removed.map((base) => deleteLocalSeries(name, { base, deferRefresh: true })))
+          .catch(failed)
+          .finally(() => void localSeriesChanged([name]).catch(() => {}));
       },
     });
   }

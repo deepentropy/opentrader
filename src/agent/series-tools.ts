@@ -13,10 +13,12 @@ export function createSeriesTools(): AgentTool[] {
       name: "import_series",
       title: "Import bars (CSV)",
       description:
-        "Read bars given as CSV text into the symbol LOCAL:<name> (replacing a series of that name), for charts, studies, " +
-        "scripts, the Strategy Tester and bar replay, with no live data. Columns: time, open, high, low, close, volume (or " +
-        "time and one value), a header line optional; times are UNIX seconds or ms, dates, \"YYYY-MM-DD HH:MM[:SS]\" or ISO " +
-        "with an offset. The bar size is found from the times; the chart offers it and every larger interval. " +
+        "Read bars given as CSV text into the symbol LOCAL:<name>, for charts, studies, scripts, the Strategy Tester and bar " +
+        "replay, with no live data. Columns: time, open, high, low, close, volume (or time and one value), a header line " +
+        "optional; times are UNIX seconds or ms, dates, \"YYYY-MM-DD HH:MM[:SS]\" or ISO with an offset. The bar size is found " +
+        "from the times (seconds, minutes, day, week, month). A series holds one set of bars per bar size: bars of another " +
+        "size add to the series (e.g. recent 1-minute bars and years of daily bars), bars of the same size replace those. " +
+        "Each interval is built from the bar sizes that can build it, the coarsest first and the finer ones where it has no bars. " +
         "Show it with set_symbol. In scripts, request.seed(source, name, expression) reads it too.",
       inputSchema: {
         type: "object",
@@ -43,7 +45,8 @@ export function createSeriesTools(): AgentTool[] {
             timeZone,
             description: typeof args.description === "string" ? args.description : undefined,
           });
-          return { symbol: localSymbol(series.name), barSize: series.base, bars: series.bars, first: series.first, last: series.last, hasVolume: series.hasVolume, skippedLines: skipped };
+          const sizes = localSeriesList().find((s) => s.name === series.name)?.timeframes.map((f) => f.base) ?? [series.base];
+          return { symbol: localSymbol(series.name), barSize: series.base, bars: series.bars, first: series.first, last: series.last, hasVolume: series.hasVolume, skippedLines: skipped, seriesBarSizes: sizes };
         } catch (e) {
           throw new AgentError(message(e));
         }
@@ -52,37 +55,45 @@ export function createSeriesTools(): AgentTool[] {
     {
       name: "list_series",
       title: "List imported series",
-      description: "The imported series (LOCAL:<name> symbols): bar size, bar count, first and last bar time (UNIX seconds), time zone.",
+      description:
+        "The imported series (LOCAL:<name> symbols): time zone and, for each bar size it holds, the bar count and first and last bar time (UNIX seconds).",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
       run: async () => ({
         series: localSeriesList().map((s) => ({
           symbol: localSymbol(s.name),
           description: s.description,
-          barSize: s.base,
-          bars: s.bars,
-          first: s.first,
-          last: s.last,
           timeZone: s.timezone,
           hasVolume: s.hasVolume,
+          barSizes: s.timeframes.map((f) => ({ barSize: f.base, bars: f.bars, first: f.first, last: f.last })),
         })),
       }),
     },
     {
       name: "delete_series",
       title: "Delete an imported series",
-      description: "Remove an imported series and its bars (cannot be undone: ask the user first).",
-      inputSchema: { type: "object", properties: { name: { type: "string", description: "Its name, with or without LOCAL:." } }, required: ["name"] },
+      description: "Remove an imported series and its bars, or only its bars of one bar size (cannot be undone: ask the user first).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "Its name, with or without LOCAL:." },
+          barSize: { type: "string", description: "One bar size of list_series (\"15\", \"1D\"…); none: the whole series." },
+        },
+        required: ["name"],
+      },
       annotations: { destructiveHint: true },
       run: async (args) => {
         const name = typeof args.name === "string" ? args.name.trim().replace(/^LOCAL:/i, "").toUpperCase() : "";
-        if (!localSeriesList().some((s) => s.name === name)) throw new AgentError(`No imported series "${name}": see list_series.`);
+        const series = localSeriesList().find((s) => s.name === name);
+        if (!series) throw new AgentError(`No imported series "${name}": see list_series.`);
+        const base = typeof args.barSize === "string" && args.barSize.trim() ? args.barSize.trim().toUpperCase() : undefined;
+        if (base && !series.timeframes.some((f) => f.base === base)) throw new AgentError(`${localSymbol(name)} has no ${base} bars: see list_series.`);
         try {
-          await deleteLocalSeries(name);
+          await deleteLocalSeries(name, { base });
         } catch (e) {
           throw new AgentError(message(e));
         }
-        return { removed: localSymbol(name) };
+        return base ? { removed: localSymbol(name), barSize: base } : { removed: localSymbol(name) };
       },
     },
   ];

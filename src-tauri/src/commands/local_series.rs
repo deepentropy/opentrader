@@ -16,8 +16,8 @@ pub fn local_series_list(app: tauri::AppHandle) -> Result<Vec<LocalSeries>, Stri
     Ok(local_series::list(&series_dir(&app)?)?)
 }
 
-/// Store an imported series (replacing one of the same name); `rows` = time,
-/// open, high, low, close, volume per bar.
+/// Store one bar size of an imported series (replacing the bars of that
+/// size); `rows` = time, open, high, low, close, volume per bar.
 #[tauri::command]
 #[specta::specta]
 pub async fn local_series_save(app: tauri::AppHandle, meta: LocalSeries, rows: Vec<f64>) -> Result<(), String> {
@@ -26,19 +26,20 @@ pub async fn local_series_save(app: tauri::AppHandle, meta: LocalSeries, rows: V
     Ok(saved.map_err(|e| e.to_string())??)
 }
 
-/// The bars of an imported series, six values each.
+/// The bars of one bar size of an imported series, six values each.
 #[tauri::command]
 #[specta::specta]
-pub async fn local_series_read(app: tauri::AppHandle, name: String) -> Result<Vec<f64>, String> {
+pub async fn local_series_read(app: tauri::AppHandle, name: String, base: String) -> Result<Vec<f64>, String> {
     let dir = series_dir(&app)?;
-    let bars = tauri::async_runtime::spawn_blocking(move || local_series::read(&dir, &name)).await;
+    let bars = tauri::async_runtime::spawn_blocking(move || local_series::read(&dir, &name, &base)).await;
     Ok(bars.map_err(|e| e.to_string())??)
 }
 
+/// Remove one bar size of an imported series, or all of it (`base` none).
 #[tauri::command]
 #[specta::specta]
-pub fn local_series_delete(app: tauri::AppHandle, name: String) -> Result<(), String> {
-    Ok(local_series::delete(&series_dir(&app)?, &name)?)
+pub fn local_series_delete(app: tauri::AppHandle, name: String, base: Option<String>) -> Result<(), String> {
+    Ok(local_series::delete(&series_dir(&app)?, &name, base.as_deref())?)
 }
 
 #[tauri::command]

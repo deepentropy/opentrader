@@ -43,7 +43,7 @@ import { providerCapabilities, providerServes } from "./providers/capabilities";
 import { getFundamentals, hasFundamentals, isoDaySec } from "./fundamentals";
 import { localDay, localToUtc, symbolSessions, cachedSymbolSessions, type SessionId, type SessionInterval, type SessionSpec, type SymbolSessions } from "./session";
 import { aggregateCandles, periodStart, type AggregatePeriod } from "../window/chart/chart-aggregate";
-import { isLocalSymbol, localBarsBefore, localDailyBars, localIntradayBars, localSeriesMeta, localServesResolution } from "./local-series";
+import { isLocalSymbol, localBarsBefore, localDailyBars, localIntradayBars, localPeriodBars, localSeriesMeta, localServesResolution } from "./local-series";
 import { builtFromServed, finestServed, intervalSeconds, parseInterval, servedMinuteSizes } from "./interval";
 import { tickBarMs, tickBars, tickCount, ticksPerPage, type TickRow } from "./tick-bars";
 import { translateWith } from "../i18n/translator";
@@ -274,8 +274,8 @@ function servesTicks(symbol: string | null | undefined): boolean {
 
 /** Text of an interval `symbol` has no bars on: tick intervals for a symbol
  *  without ticks; else the ones under its finest bars (an imported series'
- *  file, a data plugin's finest served interval), under D for an economic
- *  series. */
+ *  finest file, a data plugin's finest served interval), under D for an
+ *  economic series. */
 export function unsupportedIntervalMessage(symbol: string | null | undefined, resolution?: string): string {
   if (resolution && tickCount(resolution) !== null) return translateWith("Tick-based intervals are not available for {0}.", splitSymbol(symbol ?? "").ticker);
   const finest = isLocalSymbol(symbol) ? (localSeriesMeta(symbol)?.base ?? "1D") : (finestServed(pluginIntervals(symbol) ?? []) ?? "D");
@@ -285,7 +285,7 @@ export function unsupportedIntervalMessage(symbol: string | null | undefined, re
 /** Whether `symbol` has bars on `resolution`: a served interval, daily or
  *  coarser for an economic series, what a data plugin serves or builds from it. */
 export function symbolServesResolution(symbol: string | null | undefined, resolution: string): boolean {
-  // An imported series: the intervals its file's bars build (../local-series).
+  // An imported series: the intervals its files build (../local-series).
   if (isLocalSymbol(symbol)) return localServesResolution(symbol!, resolution);
   if (tickCount(resolution) !== null) return servesTicks(symbol);
   if (!isSupportedResolution(resolution)) return false;
@@ -882,9 +882,19 @@ async function spreadBars(symbol: string, resolution: string, session: SessionId
 async function localBars(symbol: string, resolution: string): Promise<BarsResult> {
   const cfg = dailyFamily(resolution);
   if (!cfg) return { bars: await localIntradayBars(symbol, resolution), daily: null, aggregate: null };
-  const [daily, sessions] = await Promise.all([localDailyBars(symbol), symbolSessions(symbol)]);
+  const sessions = await symbolSessions(symbol);
+  const daily = await localDailySource(symbol, cfg.aggregate, sessions.regular);
   const bars = cfg.aggregate ? aggregateCandles(daily, cfg.aggregate, sessions.regular) : daily;
   return { bars, daily, aggregate: cfg.aggregate ?? null };
+}
+
+/** The bars an imported series' daily-family interval is built from: its
+ *  daily bars, with a weekly or monthly file's own bars for weeks or months
+ *  (#431). */
+function localDailySource(symbol: string, aggregate: AggregatePeriod | undefined, spec: SessionSpec): Promise<Candle[]> {
+  const unit = aggregate?.unit;
+  if (unit === "week" || unit === "month") return localPeriodBars(symbol, unit, (t) => periodStart(t, { unit, n: 1 }, spec));
+  return localDailyBars(symbol);
 }
 
 /** Scroll-back pager: one older window of source rows ending strictly before
@@ -914,7 +924,11 @@ export async function getBarsBefore(
   }
   const ticks = tickCount(resolution);
   if (ticks !== null) return tickHistory(symbol, ticks, tickBarMs(beforeSec), session);
-  if (isLocalSymbol(symbol)) return localBarsBefore(symbol, resolution, beforeSec, spanDays ?? dailyConfig(resolution).days);
+  if (isLocalSymbol(symbol)) {
+    const cfg = dailyFamily(resolution);
+    const bars = cfg ? await localDailySource(symbol, cfg.aggregate, (await symbolSessions(symbol)).regular) : await localIntradayBars(symbol, resolution);
+    return localBarsBefore(bars, beforeSec, spanDays ?? dailyConfig(resolution).days);
+  }
   const adjusted = isAdjusted();
   const second = SECOND_INTERVALS[resolution];
   if (second) {

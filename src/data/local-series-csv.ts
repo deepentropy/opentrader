@@ -15,7 +15,7 @@ import { detectDateOrder, parseClock, parseCsv, parseStamp, type DateOrder } fro
 export type ParsedBars = {
   /** time, open, high, low, close, volume per bar, time-ascending, one bar per time. */
   rows: number[];
-  /** Bar size of the file, as an interval id ("1D", "5", "1S"…). */
+  /** Bar size of the file, as an interval id ("1D", "5", "1S", "1W", "1M"…). */
   base: string;
   hasVolume: boolean;
   /** 10^decimals of the prices as written (at most 8). */
@@ -30,11 +30,50 @@ export const ROW = 6;
 /** Ticker name of a series: A-Z, 0-9, '.', '_' or '-', at most 42 (also its file name). */
 export const SERIES_NAME = /^[A-Z0-9._-]{1,42}$/;
 
-/** A valid series name from a file name ("btc dev activity.csv" → "BTC_DEV_ACTIVITY"). */
-export function seriesNameFromFile(fileName: string): string {
+/** A valid series name from a file name ("btc dev activity.csv" →
+ *  "BTC_DEV_ACTIVITY"), without a last word that tells the bar size of the
+ *  file (#431: "AAPL_15.csv", "AAPL, 1D.csv" → "AAPL", the files of one
+ *  series). With `base` (the bar size read from the file), the word must be
+ *  that size; without, any bar size word is left out. */
+export function seriesNameFromFile(fileName: string, base?: string): string {
+  const name = fileStemName(fileName);
+  const m = /^(.*[A-Z0-9])[_.-]+([A-Z0-9]+)$/.exec(name);
+  if (m) {
+    const sizes = barSizesOfWord(m[2]);
+    if (base === undefined ? sizes.length > 0 : sizes.includes(base)) return m[1];
+  }
+  return name;
+}
+
+/** A valid series name from the whole of a file name (a symbol_info file names
+ *  its symbols so). */
+export function fileStemName(fileName: string): string {
   const stem = fileName.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
-  const name = stem.toUpperCase().replace(/[^A-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 42);
-  return name || "SERIES";
+  return stem.toUpperCase().replace(/[^A-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 42) || "SERIES";
+}
+
+/** Bar sizes (interval ids, as ParsedBars.base) a file name's word may stand
+ *  for: "15", "15MIN" or "M15" 15 minutes, "1H" or "H1" 60, "30S", "1D", "D1"
+ *  or "DAILY", "1W", "MN1" a month, "1M" a minute or a month. */
+export function barSizesOfWord(word: string): string[] {
+  const w = word.toUpperCase();
+  const named: Record<string, string> = { D: "1D", DAY: "1D", DAILY: "1D", W: "1W", WEEK: "1W", WEEKLY: "1W", M: "1M", MONTH: "1M", MONTHLY: "1M", HOURLY: "60" };
+  if (named[w]) return [named[w]];
+  // A count then its unit ("15MIN"), or the unit first ("M15").
+  const after = /^(\d{1,5})([A-Z]*)$/.exec(w);
+  const before = /^([A-Z]+)(\d{1,5})$/.exec(w);
+  if (!after && !before) return [];
+  const n = Number(after ? after[1] : before![2]);
+  const unit = after ? after[2] : before![1];
+  if (n === 0) return [];
+  const out: string[] = [];
+  if (["", "M", "MIN", "MINS", "MINUTE", "MINUTES"].includes(unit)) out.push(String(n));
+  if (["S", "SEC", "SECS", "SECOND", "SECONDS"].includes(unit)) out.push(`${n}S`);
+  if (["H", "HR", "HOUR", "HOURS"].includes(unit)) out.push(String(n * 60));
+  if (n === 1 && ["D", "DAY", "DAYS"].includes(unit)) out.push("1D");
+  if (n === 1 && ["W", "WK", "WEEK", "WEEKS"].includes(unit)) out.push("1W");
+  if (n === 1 && ["M", "MN", "MO", "MONTH", "MONTHS"].includes(unit) && (after || unit === "MN")) out.push("1M");
+  return out;
 }
 
 type Cell = string;
@@ -113,11 +152,12 @@ function gcd(a: number, b: number): number {
   return a;
 }
 
-/** Bar size of time-ascending bar times: daily when every bar is a date or
- *  a day or more lies between any two bars, else the largest second count
+/** Bar size of time-ascending bar times: monthly when 25 days or more lie
+ *  between any two bars, each in its own month; weekly when 6 days or more
+ *  do (a holiday moves a week's bar by a day); daily when every bar is a date
+ *  or a day or more lies between any two bars; else the largest second count
  *  dividing every gap ("5" = 5 minutes, "30S"). */
 export function detectBase(times: number[], dateOnly: boolean, timeZone: string): string {
-  if (dateOnly) return "1D";
   let g = 0;
   let minGap = Infinity;
   for (let i = 1; i < times.length; i++) {
@@ -125,6 +165,17 @@ export function detectBase(times: number[], dateOnly: boolean, timeZone: string)
     if (g !== 1) g = gcd(g, gap);
     if (gap < minGap) minGap = gap;
   }
+  if (times.length > 1 && minGap >= 25 * 86400) {
+    const months = new Set(
+      times.map((t) => {
+        const d = new Date(localDay(timeZone, t) * 86400000);
+        return d.getUTCFullYear() * 12 + d.getUTCMonth();
+      }),
+    );
+    if (months.size === times.length) return "1M";
+  }
+  if (times.length > 1 && minGap >= 6 * 86400) return "1W";
+  if (dateOnly) return "1D";
   if (g === 0) return localToUtc(timeZone, localDay(timeZone, times[0]), 0) === times[0] ? "1D" : "1";
   // 23 hours: a DST change shortens one day of daily bars stamped at a zone's midnight.
   if (minGap >= 82800) return "1D";
@@ -188,8 +239,8 @@ export function parseBarsCsv(text: string, timeZone: string): ParsedBars {
   if (skipped > byTime.size) throw new Error(`Most lines are not bars (${skipped} of ${skipped + byTime.size}).`);
   let bars = [...byTime.values()].sort((a, b) => a[0] - b[0]);
   const base = detectBase(bars.map((b) => b[0]), dateOnly, timeZone);
-  // Daily bars stamp the local midnight of their day (the app's daily-bar convention).
-  if (base === "1D" && !dateOnly) {
+  // Daily, weekly and monthly bars stamp the local midnight of their day (the app's daily-bar convention).
+  if ((base === "1D" || base === "1W" || base === "1M") && !dateOnly) {
     const byDay = new Map<number, number[]>();
     for (const b of bars) {
       const t = localToUtc(timeZone, localDay(timeZone, b[0]), 0);

@@ -138,3 +138,10 @@
   margin-inline-end: auto;
   color: var(--color-text-secondary);
 }
+/* Remove series (#431): the bar sizes of a series with several, to keep or remove. */
+.ls-remove-sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
