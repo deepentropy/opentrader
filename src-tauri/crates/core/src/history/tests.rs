@@ -31,6 +31,21 @@ fn before_window_jumps_the_weekend() {
     assert_eq!(aggregates_before_window(&us(), mon, 2), (thu, mon));
 }
 
+/// A recent seconds or minutes window holds its past sessions whatever the
+/// day it is opened: on a Sunday, on a Monday before the first bars, the day
+/// after a holiday (#429).
+#[test]
+fn recent_window_holds_past_sessions() {
+    let d = |m: u32, day: u32| NaiveDate::from_ymd_opt(2026, m, day).unwrap();
+    // Sunday 29/11/2026 and Monday 30/11/2026: Friday 27/11 is the last session.
+    assert_eq!(recent_window(&us(), d(11, 29), 1), (d(11, 27), d(11, 29)));
+    assert_eq!(recent_window(&us(), d(11, 30), 1), (d(11, 27), d(11, 30)));
+    // 10S/15S: two sessions, Thanksgiving (Thursday 26/11) jumped.
+    assert_eq!(recent_window(&us(), d(11, 30), 2), (d(11, 25), d(11, 30)));
+    // Tuesday 08/09/2026, after Labor Day: Friday 04/09.
+    assert_eq!(recent_window(&us(), d(9, 8), 1), (d(9, 4), d(9, 8)));
+}
+
 fn bar(day: i64) -> Candle {
     Candle { time: (day * 86_400) as f64, open: 1.0, high: 1.0, low: 1.0, close: 1.0, volume: 1.0 }
 }

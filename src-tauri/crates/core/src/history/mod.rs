@@ -199,9 +199,7 @@ pub async fn get_minute_history(
         return Err(Error::invalid(DAILY_ONLY));
     }
     let cal = calendar_of(provider, &sym).await?;
-    let dates = cal.last_trading_days(days.max(1) as usize);
-    let to = cal.window_end();
-    let from = *dates.first().unwrap_or(&to);
+    let (from, to) = recent_window(&cal, cal.window_end(), days);
     let Some((from, to)) = clamp_to_floor(BarFamily::Minute, from, to).await else {
         return Err(no_data("minute", &sym, days));
     };
@@ -214,8 +212,8 @@ pub async fn get_minute_history(
     Ok(History { bars, partial })
 }
 
-/// Fetch second-granularity bars for `symbol` over the trailing `days`
-/// calendar days, bucketed to `mult`-second candles via the gateway's REST
+/// Fetch second-granularity bars for `symbol` over the last `days` trading
+/// days and today, bucketed to `mult`-second candles via the gateway's REST
 /// aggregates endpoint. Used for the sub-minute interval rows (1S / 5S /
 /// 10S / …) where no per-ticker flat file exists.
 pub async fn get_second_history(
@@ -230,10 +228,9 @@ pub async fn get_second_history(
         return Err(Error::invalid(DAILY_ONLY));
     }
     let cal = calendar_of(provider, &sym).await?;
-    let to = cal.window_end();
-    // Pad the lookback by a day so a `days = 1` request still spans the
-    // most recent full session even before today's bars exist.
-    let from = to - Duration::days((days.max(1) as i64) + 1);
+    // Trading days, not calendar days: a 1S/5S chart opened before the first
+    // bars of a Monday or of the day after a holiday shows the last session.
+    let (from, to) = recent_window(&cal, cal.window_end(), days);
     let Some((from, to)) = clamp_to_floor(BarFamily::Second, from, to).await else {
         return Ok(History { bars: Vec::new(), partial: false });
     };
@@ -284,6 +281,14 @@ fn aggregates_before_window(cal: &SessionCalendar, to: NaiveDate, span_days: u32
         .first()
         .unwrap_or(&to);
     (from, to)
+}
+
+/// The dates of a recent intraday window ending on `end` (today): the last
+/// `days` trading days before it, and `end` itself (its bars so far). Weekends
+/// and holidays are jumped, so the window always holds `days` past sessions.
+fn recent_window(cal: &SessionCalendar, end: NaiveDate, days: u32) -> (NaiveDate, NaiveDate) {
+    let from = *cal.trading_days_before(end - Duration::days(1), days.max(1) as usize).first().unwrap_or(&end);
+    (from, end)
 }
 
 /// Scroll-back pager for the REST-sourced frames (seconds + minutes): one older

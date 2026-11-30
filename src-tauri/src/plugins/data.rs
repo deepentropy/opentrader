@@ -45,6 +45,8 @@ const BUSY: i64 = -32005;
 const RECENT_FRESH: Duration = Duration::from_secs(10);
 /// Series kept at most (the one read longest ago goes first).
 const RECENT_KEPT: usize = 32;
+/// Trading days asked before the recent window when it holds no bars.
+const STAND_IN_DAYS: usize = 5;
 /// How long a scroll-back page is kept, and how many at most.
 const PAGE_KEPT_FOR: Duration = Duration::from_secs(600);
 const PAGES_KEPT: usize = 64;
@@ -751,7 +753,18 @@ async fn read_recent(app: &AppHandle, r: &Route, key: &RecentKey, unit: &str, mu
             let newer = bars(app, r, unit, mult, last, to, newer_count).await?;
             keep(app, key, kept_days, with_newer(&series, newer))
         }
-        None => keep(app, key, days, bars(app, r, unit, mult, from, to, count).await?),
+        None => {
+            let mut fresh = bars(app, r, unit, mult, from, to, count).await?;
+            // No bars in the last sessions the calendar knows of (a holiday the plugin does not list): the newest bars
+            // of the week before stand in for them, as a chart opened that day shows the last session (#429).
+            if fresh.is_empty() && unit != "day" {
+                let earlier = cal.trading_days_before(first - chrono::Duration::days(1), STAND_IN_DAYS).first().copied();
+                if let Some(earlier) = earlier {
+                    fresh = bars(app, r, unit, mult, cal.day_start(earlier) as f64, to, count).await?;
+                }
+            }
+            keep(app, key, days, fresh)
+        }
     };
     Ok(window_of(&series, from, count))
 }
@@ -778,9 +791,12 @@ fn with_newer(bars: &[Candle], newer: Vec<Candle>) -> Vec<Candle> {
     out
 }
 
-/// The newest `count` bars of a series from `from` on.
+/// The newest `count` bars of a series from `from` on; none from then on, the newest `count` (the sessions before
+/// stand in for days without bars).
 fn window_of(bars: &[Candle], from: f64, count: u64) -> Vec<Candle> {
-    let start = bars.partition_point(|b| b.time < from).max(bars.len().saturating_sub(count as usize));
+    let newest = bars.len().saturating_sub(count as usize);
+    let after = bars.partition_point(|b| b.time < from);
+    let start = if after < bars.len() { after.max(newest) } else { newest };
     bars[start..].to_vec()
 }
 
@@ -1739,6 +1755,8 @@ mod tests {
         let kept: Vec<Candle> = (1..=10).map(|t| c(t as f64, t as f64)).collect();
         assert_eq!(window_of(&kept, 7.0, 100).iter().map(|b| b.time).collect::<Vec<_>>(), vec![7.0, 8.0, 9.0, 10.0]);
         assert_eq!(window_of(&kept, 0.0, 2).iter().map(|b| b.time).collect::<Vec<_>>(), vec![9.0, 10.0]);
+        // Nothing from `from` on: the newest bars stand in (a holiday the plugin does not list, #429).
+        assert_eq!(window_of(&kept, 50.0, 2).iter().map(|b| b.time).collect::<Vec<_>>(), vec![9.0, 10.0]);
     }
 
     #[test]
