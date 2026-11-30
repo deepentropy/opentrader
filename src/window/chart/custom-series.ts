@@ -1,7 +1,7 @@
 /*
  * Custom-series renderers for the chart types lightweight-charts has no
  * built-in for: Kagi, Point & Figure, Session Volume Profile, TPO (market
- * profile), Volume Footprint, HLC Area, Volume Candles, and Hi-Lo.
+ * profile), HLC Area, Volume Candles, and Hi-Lo (Volume footprint: footprint-view.ts).
  *
  * Data honesty:
  *   • kagi / pnf     — pure close-price transforms (reversal/box from ATR,
@@ -11,10 +11,6 @@
  *                      uniformly across the price rows its range covers.
  *                      Session unit is inferred from the bar spacing: day for
  *                      intraday, month for daily, year for weekly/monthly.
- *   • volFootprint   — per-bar buy/sell cells need SUB-bar data; ChartView
- *                      feeds 1-minute bars (up/down split by the minute's
- *                      direction — the standard aggregate approximation).
- *                      Bars without sub-data render as plain candles.
  *   • hlcArea        — HLC Area: high + low lines with a band fill
  *                      between them and the close line on top.
  *   • volCandles     — Volume Candles: standard candles whose BODY WIDTH
@@ -563,175 +559,6 @@ export class ProfilePaneView implements ICustomSeriesPaneView<Time, ProfileItem,
 /** A theme colour (hex or rgb/rgba) at `opacity` percent. */
 function fade(color: string, opacity: number): string {
   return applyOpacity(parseColor(color).hex, opacity);
-}
-
-// ── Volume footprint ────────────────────────────────────────────────────────
-
-export type FootprintItem = {
-  time: Time;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  /** Buy/sell volume per price cell, from 1-minute sub-bars. Absent when no
-   *  sub-data covers this bar (renders as a plain candle). */
-  cells?: { p0: number; p1: number; up: number; down: number }[];
-  maxCell?: number;
-};
-
-const FOOTPRINT_ROWS = 12;
-
-/** Build per-bar buy/sell-by-price cells from 1-minute sub-bars: each minute's
- *  volume spreads uniformly over the cells its range covers and counts as buy
- *  (close >= open) or sell — the standard aggregate approximation of tick
- *  footprints. */
-export function toFootprint(raw: OHLC[], subMinute: OHLC[] | undefined): FootprintItem[] {
-  const items: FootprintItem[] = raw.map((r) => ({
-    time: r.time,
-    open: r.open,
-    high: r.high,
-    low: r.low,
-    close: r.close,
-  }));
-  if (!subMinute || subMinute.length === 0 || raw.length === 0) return items;
-  const delta = medianDelta(raw);
-  if (delta >= 86400) return items; // footprint is intraday-only (sub-data infeasible)
-  // Index sub-bars by owning chart bar (bars are time-ascending).
-  let j = 0;
-  const subsByBar: OHLC[][] = raw.map(() => []);
-  const times = raw.map((r) => toSeconds(r.time));
-  for (const sb of subMinute) {
-    const t = toSeconds(sb.time);
-    while (j < raw.length - 1 && t >= times[j + 1]) j++;
-    if (t >= times[j] && t < times[j] + delta) subsByBar[j].push(sb);
-    else if (t < times[0]) continue;
-  }
-  // j only walks forward; restart for out-of-order safety.
-  for (let i = 0; i < raw.length; i++) {
-    const subs = subsByBar[i];
-    if (subs.length === 0) continue;
-    const r = raw[i];
-    const top = r.high;
-    const bottom = r.low;
-    if (!(top > bottom)) continue;
-    const rowH = (top - bottom) / FOOTPRINT_ROWS;
-    const up = new Array<number>(FOOTPRINT_ROWS).fill(0);
-    const down = new Array<number>(FOOTPRINT_ROWS).fill(0);
-    for (const sb of subs) {
-      const lo = Math.max(0, Math.floor((sb.low - bottom) / rowH));
-      const hi = Math.min(FOOTPRINT_ROWS - 1, Math.floor((sb.high - bottom - 1e-9) / rowH));
-      const w = (sb.volume ?? 0) / (hi - lo + 1);
-      const buy = sb.close >= sb.open;
-      for (let k = lo; k <= hi; k++) {
-        if (buy) up[k] += w;
-        else down[k] += w;
-      }
-    }
-    const cells = up.map((u, k) => ({
-      p0: bottom + rowH * k,
-      p1: bottom + rowH * (k + 1),
-      up: u,
-      down: down[k],
-    }));
-    const maxCell = cells.reduce((m, c) => Math.max(m, c.up, c.down), 0);
-    if (maxCell > 0) {
-      items[i].cells = cells;
-      items[i].maxCell = maxCell;
-    }
-  }
-  return items;
-}
-
-export class FootprintPaneView implements ICustomSeriesPaneView<Time, FootprintItem, CustomSeriesOptions> {
-  private data: PaneRendererCustomData<Time, FootprintItem> | null = null;
-  constructor(private tokens: ChartTokens) {}
-  priceValueBuilder(item: FootprintItem): CustomSeriesPricePlotValues {
-    return [item.low, item.high, item.close];
-  }
-  isWhitespace(d: FootprintItem | { time: Time }): d is { time: Time } {
-    return !("close" in d);
-  }
-  renderer(): ICustomSeriesPaneRenderer {
-    return {
-      draw: (target: DrawTarget, ptc: PriceToCoordinateConverter) => {
-        const data = this.data;
-        const vis = data ? visibleBars(data) : null;
-        if (!data || !vis) return;
-        withMedia(target, ({ context: ctx }) => {
-          const halfW = Math.max(2, data.barSpacing * 0.45);
-          const showNumbers = data.barSpacing >= 60;
-          for (let i = vis.from; i < vis.to; i++) {
-            const bar = { x: vis.xOf(i) };
-            const d = data.bars[i].originalData;
-            const up = d.close >= d.open;
-            const col = up ? this.tokens.up : this.tokens.down;
-            const yH = ptc(d.high);
-            const yL = ptc(d.low);
-            const yO = ptc(d.open);
-            const yC = ptc(d.close);
-            if (yH == null || yL == null || yO == null || yC == null) continue;
-            if (!d.cells || !d.maxCell) {
-              // No sub-data → plain candle.
-              ctx.strokeStyle = col;
-              ctx.fillStyle = col;
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo(bar.x, yH);
-              ctx.lineTo(bar.x, yL);
-              ctx.stroke();
-              ctx.fillRect(bar.x - halfW * 0.6, Math.min(yO, yC), halfW * 1.2, Math.max(1, Math.abs(yC - yO)));
-              continue;
-            }
-            // Wick + open/close ticks (skeleton).
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(bar.x, yH);
-            ctx.lineTo(bar.x, yL);
-            ctx.moveTo(bar.x - halfW, yO);
-            ctx.lineTo(bar.x, yO);
-            ctx.moveTo(bar.x, yC);
-            ctx.lineTo(bar.x + halfW, yC);
-            ctx.stroke();
-            // Cells: sell (down) half to the left, buy (up) half to the right.
-            for (const c of d.cells) {
-              const y0 = ptc(c.p1);
-              const y1 = ptc(c.p0);
-              if (y0 == null || y1 == null) continue;
-              const h = Math.max(1, y1 - y0 - 1);
-              const wDown = (c.down / d.maxCell) * halfW;
-              const wUp = (c.up / d.maxCell) * halfW;
-              if (wDown > 0.5) {
-                ctx.fillStyle = fade(this.tokens.down, 45);
-                ctx.fillRect(bar.x - wDown, y0 + 0.5, wDown, h);
-              }
-              if (wUp > 0.5) {
-                ctx.fillStyle = fade(this.tokens.up, 45);
-                ctx.fillRect(bar.x, y0 + 0.5, wUp, h);
-              }
-              if (showNumbers && h >= 10) {
-                ctx.fillStyle = this.tokens.text;
-                ctx.font = "9px sans-serif";
-                ctx.textAlign = "right";
-                ctx.fillText(compact(c.down), bar.x - 3, y0 + h / 2 + 3);
-                ctx.textAlign = "left";
-                ctx.fillText(compact(c.up), bar.x + 3, y0 + h / 2 + 3);
-              }
-            }
-          }
-        });
-      },
-      update: (data: PaneRendererCustomData<Time, FootprintItem>) => {
-        this.data = data;
-      },
-    } as ICustomSeriesPaneRenderer & { update: (d: PaneRendererCustomData<Time, FootprintItem>) => void };
-  }
-  update(data: PaneRendererCustomData<Time, FootprintItem>): void {
-    this.data = data;
-  }
-  defaultOptions(): CustomSeriesOptions {
-    return customSeriesDefaultOptions;
-  }
 }
 
 function compact(v: number): string {

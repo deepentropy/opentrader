@@ -78,7 +78,7 @@ export function createSeries(cx: ChartCx): SeriesApi {
     return countdownText(props.interval ?? "1D", serverNow() / 1000, last.time as number, props.session ?? "RTH", sessions) != null;
   }
   const dataExtras = () => ({
-    subMinute: cx.subMinute ?? undefined,
+    footprint: cx.footprintSource(),
     lastForming: lastBarForming(),
     sessions: cachedSymbolSessions(props.symbol ?? ""),
   });

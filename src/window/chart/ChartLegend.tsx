@@ -19,7 +19,7 @@ import { Show, createSignal, type JSX } from "solid-js";
 import { Tooltip } from "../../components/Tooltip";
 import { localNumber } from "../../i18n/format";
 import { translateAs } from "../../i18n/translator";
-import { STATUS_ITEMS, pillStatus } from "./legend-status";
+import { FOOTPRINT_ICON, STATUS_ITEMS, WARNING_ICON, pillStatus, type LegendFootprint } from "./legend-status";
 import { LegendStatusPopup } from "./LegendStatusPopup";
 import { legendHidesMinorValues, legendTitleParts } from "./legend-widths";
 
@@ -83,6 +83,10 @@ type Props = {
   replayStatus?: "select" | "pause" | "play" | null;
   /** Symbol whose sessions the status popup describes (countdown, session bar). */
   statusSymbol?: string;
+  /** A Volume footprint chart's footprint status (what its intrabar data is). */
+  footprint?: LegendFootprint | null;
+  /** Its popup's "Tick-based calculation" switch. */
+  onFootprintTicks?: (on: boolean) => void;
   /** Status line → "Open market status": hides only the OPEN icon; pre /
    *  post / closed statuses always show. */
   showOpenStatus?: boolean;
@@ -378,6 +382,30 @@ export function ChartLegend(props: Props) {
                 </div>
               )}
             </Show>
+            <Show when={props.footprint}>
+              {(fp) => (
+                <div class="ot-legend-statuses">
+                  <span
+                    class="ot-legend-status-pill is-clickable is-labelled"
+                    data-role="statuses-pill"
+                    title="Up/down price volume"
+                    data-qa-id="legend-footprint-status"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => toggleStatusPopup(e.currentTarget)}
+                  >
+                    <span class="ot-legend-status-item is-footprint" aria-hidden="true">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d={FOOTPRINT_ICON} /></svg>
+                    </span>
+                    <span class="ot-legend-status-label">Footprints</span>
+                    <Show when={fp().incomplete}>
+                      <span class="ot-legend-status-item is-warning" title="Incomplete tick data" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" fill-rule="evenodd" d={WARNING_ICON} /></svg>
+                      </span>
+                    </Show>
+                  </span>
+                </div>
+              )}
+            </Show>
           </div>
 
           <Show when={!props.seriesHidden && props.values}>
@@ -424,6 +452,8 @@ export function ChartLegend(props: Props) {
             symbol={props.statusSymbol}
             marketStatus={props.marketStatus}
             replayStatus={props.replayStatus}
+            footprint={props.footprint}
+            onFootprintTicks={props.onFootprintTicks}
             onClose={() => setStatusAnchor(null)}
           />
         )}

@@ -44,7 +44,7 @@ import { getFundamentals, hasFundamentals, isoDaySec } from "./fundamentals";
 import { localDay, localToUtc, symbolSessions, cachedSymbolSessions, type SessionId, type SessionInterval, type SessionSpec, type SymbolSessions } from "./session";
 import { aggregateCandles, periodStart, type AggregatePeriod } from "../window/chart/chart-aggregate";
 import { isLocalSymbol, localBarsBefore, localDailyBars, localIntradayBars, localSeriesMeta, localServesResolution } from "./local-series";
-import { builtFromServed, finestServed, servedMinuteSizes } from "./interval";
+import { builtFromServed, finestServed, intervalSeconds, parseInterval, servedMinuteSizes } from "./interval";
 import { tickBarMs, tickBars, tickCount, ticksPerPage, type TickRow } from "./tick-bars";
 import { translateWith } from "../i18n/translator";
 import type { UnlistenFn } from "@tauri-apps/api/event";
@@ -293,6 +293,55 @@ export function symbolServesResolution(symbol: string | null | undefined, resolu
   // A data plugin's symbol (served until its session is known, so a restored chart keeps its interval).
   const served = pluginIntervals(symbol);
   return !served || builtFromServed(served, resolution);
+}
+
+/** Whether the footprints of `symbol` on `resolution` can be calculated from ticks: the symbol has ticks and the
+ *  interval is 1D or lower (reference). */
+export function footprintTicksSupported(symbol: string | null | undefined, resolution: string): boolean {
+  const iv = parseInterval(resolution);
+  if (!iv || tickCount(resolution) !== null) return false;
+  if (iv.unit === "week" || iv.unit === "month" || (iv.unit === "day" && iv.count !== 1)) return false;
+  return servesTicks(symbol);
+}
+
+/** Intervals that may feed a footprint, finest first: seconds, then minutes, then hours (reference: "1 second →
+ *  1 minute → 60 minutes" under intraday charts, "1 minute → 60 minutes" under 1D, "60 minutes" above). */
+const FOOTPRINT_SECONDS = ["1S", "5S", "10S", "15S", "30S", "45S"];
+
+/** Whether the symbol's own source serves `resolution` as it is (a data plugin lists it; the provider serves it),
+ *  so a footprint layer does not rebuild hours from a plugin's minutes. */
+function servedAsIs(symbol: string, resolution: string): boolean {
+  if (!symbolServesResolution(symbol, resolution)) return false;
+  const served = pluginIntervals(symbol);
+  if (!served) return true;
+  const secs = intervalSeconds(resolution);
+  return served.some((s) => tickCount(s) === null && intervalSeconds(s) === secs);
+}
+
+/** The intrabar data of a footprint chart, finest first: ticks (tick-based calculation), else the finest seconds
+ *  the symbol serves, 1 minute and 60 minutes, each finer than the chart interval and dividing it. Empty: nothing
+ *  finer than the chart (the bars draw as candles). */
+export function footprintIntervals(symbol: string | null | undefined, resolution: string, tickCalc: boolean): string[] {
+  if (!symbol || isLocalSymbol(symbol) || isEconomicSymbol(symbol) || isSpreadSymbol(symbol)) return [];
+  if (tickCalc && footprintTicksSupported(symbol, resolution)) return ["1T"];
+  const iv = parseInterval(resolution);
+  if (!iv || tickCount(resolution) !== null) return [];
+  const chartSecs = intervalSeconds(iv);
+  if (chartSecs === null) return [];
+  const daily = iv.unit === "day" || iv.unit === "week" || iv.unit === "month";
+  const finer = (id: string) => {
+    const s = intervalSeconds(id)!;
+    // Days, weeks and months are not whole multiples of a fixed number of seconds on every exchange: any finer one.
+    return s < chartSecs && (daily || chartSecs % s === 0) && servedAsIs(symbol, id);
+  };
+  const out: string[] = [];
+  if (!daily) {
+    const sec = FOOTPRINT_SECONDS.find(finer);
+    if (sec) out.push(sec);
+  }
+  if (iv.unit !== "week" && iv.unit !== "month" && finer("1")) out.push("1");
+  if (finer("60")) out.push("60");
+  return out;
 }
 
 /** All served interval ids (second → intraday → daily order). */
@@ -914,6 +963,38 @@ async function tickHistory(symbol: string, n: number, beforeMs: number | null, s
   const bars = tickBars(kept.slice(Math.max(0, kept.length - want)), n);
   // A page before a loaded bar stays before it.
   return beforeMs === null ? bars : bars.filter((b) => tickBarMs(b.time as number) < beforeMs);
+}
+
+/** Ticks a footprint reads at most (the reference reads up to 3 million): pages of 100,000. */
+const FOOTPRINT_MAX_TICKS = 500_000;
+const FOOTPRINT_TICK_PAGE = 100_000;
+
+/** The newest ticks of a symbol back to `sinceMs` (in the chosen session, oldest first), for footprints from tick
+ *  data, and whether they reach it (not when the source has no older ones, or the read stopped at
+ *  FOOTPRINT_MAX_TICKS). */
+export async function getTicksSince(symbol: string, sinceMs: number, session: SessionId = "ETH"): Promise<{ ticks: TickRow[]; complete: boolean }> {
+  if (!servesTicks(symbol)) return { ticks: [], complete: false };
+  const spec = (await symbolSessions(symbol)).spec(session);
+  const pages: TickRow[][] = [];
+  let read = 0;
+  let before: number | null = null;
+  let complete = false;
+  while (read < FOOTPRINT_MAX_TICKS) {
+    const res = await commands.getTicks(symbol, before, null, FOOTPRINT_TICK_PAGE);
+    if (res.status === "error") throw new Error(res.error);
+    const ticks = res.data as TickRow[];
+    pages.unshift(ticks);
+    read += ticks.length;
+    if (ticks.length > 0 && ticks[0].timeMs <= sinceMs) {
+      complete = true;
+      break;
+    }
+    // The source has no older ticks.
+    if (ticks.length < FOOTPRINT_TICK_PAGE) break;
+    before = ticks[0].timeMs;
+  }
+  const ticks = pages.flat().filter((t) => t.timeMs >= sinceMs && spec.contains(Math.floor(t.timeMs / 1000)));
+  return { ticks, complete };
 }
 
 /** A page of ticks read forward: those in the chosen session, whether the

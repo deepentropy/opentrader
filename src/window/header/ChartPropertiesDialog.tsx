@@ -42,7 +42,7 @@ import { broker } from "../../data/trading/broker";
 import { TransparencySlider } from "../drawings/ImageDialog";
 import { marketSession } from "../../data/market-session";
 import { showConfirm, showRename } from "../../components/Dialogs";
-import { isEconomicSymbol, isLocalSymbol } from "../../data/datafeed";
+import { footprintTicksSupported, isEconomicSymbol, isLocalSymbol } from "../../data/datafeed";
 import { symbolDetails } from "../chart/indicators/script-chart";
 import { tradingPrefs } from "../../data/trading/trading-prefs";
 import { FeatureCardIcon } from "./FeatureCard";
@@ -72,6 +72,8 @@ type Props = {
   /** The focused pane's symbol: "Open market status" shows only while its
    *  market is open. */
   symbol?: string;
+  /** The focused pane's interval: the footprint's tick-based calculation row shows on 1D and lower. */
+  interval?: string;
   /** Commit the edited draft to the focused pane ("active") or every pane in the
    *  layout ("all", from the "Apply to all" button). */
   onCommit: (draft: Draft, scope: "active" | "all") => void;
@@ -309,9 +311,12 @@ export function ChartPropertiesDialog(props: Props) {
     if (tab === "legend" && r.label === "Open market status" && marketSession(props.symbol ?? "") !== "open") return false;
     if (r.symbolEvents && !hasSymbolEvents(props.symbol ?? "")) return false;
     if (r.exitLevels && !broker.capabilities().exitLevels) return false;
+    if (r.ticksOnly && !footprintTicksSupported(props.symbol, props.interval ?? "1D")) return false;
     if (!r.visibleWhen) return true;
-    const c = draft[keyOf(tab, r.visibleWhen.id)]?.controls?.[0];
-    return !!c && c.kind === "select" && r.visibleWhen.values.includes(c.value);
+    const when = r.visibleWhen;
+    if (when.checked && !!draft[keyOf(tab, when.checked.id)]?.checked !== when.checked.on) return false;
+    const c = draft[keyOf(tab, when.id)]?.controls?.[0];
+    return !!c && c.kind === "select" && when.values.includes(c.value);
   };
   /** Controls greyed out by their row's own state (a checkable row's
    *  controls follow its check box; the lock-ratio field is editable only

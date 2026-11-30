@@ -18,9 +18,9 @@
  *   • volCandles   — candle BODY WIDTH follows the volume weight (volume-widths.ts).
  *   • hlcArea      — high/low/close lines + two band fills.
  *   • hilo         — high→low body + value labels.
- *   • volFootprint — per-bar buy/sell cells need 1-minute sub-bars; ChartView
- *                    passes them via setDataForType's `extras` (intraday only;
- *                    bars without sub-data render as plain candles).
+ *   • volFootprint — footprint-view.ts; its intrabar data comes through
+ *                    setDataForType's `extras` (bars without it are plain
+ *                    candles).
  */
 import { BaselineLines } from "./baseline-lines";
 import {
@@ -42,15 +42,14 @@ import type { ChartContext } from "oakscriptjs/script";
 import type { ChartTokens } from "./chart-tokens";
 import * as kv from "../../data/kv";
 import type { CandleStyleS } from "../header/chart-settings";
+import { FootprintPaneView, type FootprintSource } from "./footprint-view";
 import {
-  FootprintPaneView,
   HiLoPaneView,
   HlcAreaPaneView,
   KagiPaneView,
   PnfPaneView,
   ProfilePaneView,
   VolCandlePaneView,
-  toFootprint,
   toHiLo,
   toHlcArea,
   toProfile,
@@ -335,8 +334,12 @@ export function createSeriesForType(
       return addCustom(new ProfilePaneView(tokens, "svp"), { priceLineVisible: true });
     case "tpo":
       return addCustom(new ProfilePaneView(tokens, "tpo"), { priceLineVisible: true });
-    case "volFootprint":
-      return addCustom(new FootprintPaneView(tokens), { priceLineVisible: true });
+    case "volFootprint": {
+      const view = new FootprintPaneView(tokens);
+      const series = addCustom(view, { priceLineVisible: true });
+      footprintViews.set(series, view);
+      return series;
+    }
     case "volCandles":
       return addCustom(new VolCandlePaneView(tokens), {
         priceLineVisible: true,
@@ -384,6 +387,12 @@ export function createSeriesForType(
   }
 }
 
+/** The footprint view of each footprint series. */
+const footprintViews = new WeakMap<object, FootprintPaneView>();
+export function footprintViewOf(series: AnySeries | null | undefined): FootprintPaneView | null {
+  return series ? footprintViews.get(series) ?? null : null;
+}
+
 /** A price-based type's items as bars (synthetic time, OHLC, volume) and
  *  the real time of each: the studies run on them and the time axis shows the
  *  real times (reference app). Kept per series by setDataForType. */
@@ -408,7 +417,7 @@ export function setDataForType(
   type: ChartTypeId,
   raw: OHLC[],
   tokens: ChartTokens,
-  extras?: { subMinute?: OHLC[]; lastForming?: boolean; sessions?: SymbolSessions | null },
+  extras?: { footprint?: FootprintSource; lastForming?: boolean; sessions?: SymbolSessions | null },
 ): void {
   const st = tokens.styles;
   const forming = !!extras?.lastForming;
@@ -436,9 +445,11 @@ export function setDataForType(
     case "tpo":
       custom.setData(toProfile(raw, type, st.svp, extras?.sessions ?? null));
       return;
-    case "volFootprint":
-      custom.setData(toFootprint(raw, extras?.subMinute));
+    case "volFootprint": {
+      const view = footprintViews.get(series);
+      if (view) custom.setData(view.build(raw, extras?.footprint, tokens));
       return;
+    }
     case "hlcArea":
       custom.setData(toHlcArea(raw));
       return;

@@ -225,6 +225,16 @@ export function createLegend(cx: ChartCx): LegendApi {
               showOpenStatus={appearance().legendMarketStatus ?? true}
               replayStatus={cx.replayStatus()}
               statusSymbol={isEconomicSymbol(props.symbol) || isLocalSymbol(props.symbol) ? undefined : props.symbol}
+              footprint={(() => {
+                const fp = cx.footprintStatus();
+                if (!fp || fp.unavailable || fp.loading) return null;
+                return { ...fp, tickData: cx.footprintStyle().tickData, symbol: props.symbol ?? "" };
+              })()}
+              onFootprintTicks={(on) => {
+                // The setting is the chart's: focus it first (the patch goes to the focused chart).
+                props.onFocus?.();
+                emitAppEvent("chart-patch-scale-settings", { patch: { footprintTickData: on } });
+              }}
               hideChangeValues={(props.chartType ?? "candle") === "hilo" || (props.chartType ?? "candle") === "svp"}
               seriesHidden={!!props.seriesHidden}
               onToggleSeries={cx.edits.toggleSeriesHidden}

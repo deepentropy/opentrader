@@ -12,6 +12,10 @@ import { Portal } from "solid-js/web";
 import { createPopover } from "../../components/popover";
 import { cachedSymbolSessions, sessionsVersion } from "../../data/session";
 import {
+  FOOTPRINT_ICON,
+  FOOTPRINT_STATUS_TEXT,
+  WARNING_ICON,
+  type LegendFootprint,
   MARKET_STATUS_TEXT,
   REPLAY_STATUS_TEXT,
   STATUS_ITEMS,
@@ -23,6 +27,11 @@ import {
   type TimelineSegment,
 } from "./legend-status";
 import { serverNow } from "../../data/server-clock";
+import { Switch } from "../../components/form";
+import { alertIntervalText } from "../../data/alert-condition";
+import { listText } from "../../i18n/format";
+import { translate, translateWith } from "../../i18n/translator";
+import { splitSymbol } from "../../data/symbol-name";
 
 const REPLAY_PATH = "M8 13 4 9l4-4zm4 0L8 9l4-4z";
 
@@ -34,6 +43,9 @@ type Props = {
   /** The legend's market status (shown when not in replay). */
   marketStatus?: "open" | "pre" | "post" | "closed";
   replayStatus?: "select" | "pause" | "play" | null;
+  /** A Volume footprint chart's status: its section follows. */
+  footprint?: LegendFootprint | null;
+  onFootprintTicks?: (on: boolean) => void;
   onClose: () => void;
 };
 
@@ -133,8 +145,61 @@ export function LegendStatusPopup(props: Props) {
             </div>
           )}
         </Show>
+        <Show when={props.footprint}>{(fp) => <FootprintSections fp={fp()} onTicks={props.onFootprintTicks} />}</Show>
       </div>
     </Portal>
+  );
+}
+
+/** The footprint sections: how buys and sells are told apart, the data the footprints are built from, the
+ *  tick-based calculation switch; the incomplete tick data warning. */
+function FootprintSections(props: { fp: LegendFootprint; onTicks?: (on: boolean) => void }) {
+  const t = FOOTPRINT_STATUS_TEXT;
+  const data = () => listText(props.fp.intervals.map((i) => (i === "1T" ? translate("ticks") : alertIntervalText(i, true))));
+  return (
+    <>
+      <div class="ot-lsp-section">
+        <span class="ot-lsp-icon ot-legend-status-item is-footprint" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d={FOOTPRINT_ICON} /></svg>
+        </span>
+        <div class="ot-lsp-desc">
+          <span class="ot-lsp-title" classList={{ "is-footprint-ticks": props.fp.ticks, "is-footprint-bars": !props.fp.ticks }}>{t.title}</span>
+          <p class="ot-lsp-text">
+            <span class="ot-lsp-item">{props.fp.ticks ? t.ticks : t.bars}</span>
+          </p>
+          <Show
+            when={props.fp.intervals.length}
+            fallback={<p class="ot-lsp-text ot-lsp-note">There is no data finer than this interval: the bars show as candles.</p>}
+          >
+            <p class="ot-lsp-text ot-lsp-note">{translateWith("Intrabar data: {0}.", data())}</p>
+          </Show>
+          <Show when={props.fp.ticksSupported && props.onTicks}>
+            <div class="ot-lsp-switch">
+              <Switch on={props.fp.tickData} label={translate(t.tickCalculation)} onChange={(on) => props.onTicks!(on)} />
+              <span class="ot-lsp-switch-label">{t.tickCalculation}</span>
+              <span class="ot-lsp-info" title={translate(t.tickTooltip)} aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16Zm1-12a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM8.5 9.5H7V8h3v6H8.5V9.5Z" /></svg>
+              </span>
+            </div>
+          </Show>
+        </div>
+      </div>
+      <Show when={props.fp.incomplete}>
+        <div class="ot-lsp-section">
+          <span class="ot-lsp-icon ot-legend-status-item is-warning" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" fill-rule="evenodd" d={WARNING_ICON} /></svg>
+          </span>
+          <div class="ot-lsp-desc">
+            <span class="ot-lsp-title is-warning">{t.incompleteTitle}</span>
+            <p class="ot-lsp-text">
+              <span class="ot-lsp-item">
+                {translateWith("Tick data for {0} doesn't cover the full session. Calculations start from the first available tick, so session totals and footprints may differ from other sources.", splitSymbol(props.fp.symbol).ticker)}
+              </span>
+            </p>
+          </div>
+        </div>
+      </Show>
+    </>
   );
 }
 

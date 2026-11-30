@@ -241,3 +241,34 @@
 .ot-legend-status-pill.is-clickable {
   cursor: pointer;
 }
+
+/* Volume footprint status (#426): bar data in the neutral colour, tick data in
+   the accent one (reference calculation-method colours); the tick-based
+   calculation switch row; the incomplete tick data warning. */
+.ot-lsp-title.is-footprint-bars {
+  color: var(--color-content-primary-neutral-semi-bold);
+}
+.ot-lsp-title.is-footprint-ticks {
+  color: var(--color-content-primary-accent-other-normal);
+}
+.ot-lsp-title.is-warning {
+  color: var(--color-content-primary-warning-bold);
+}
+.ot-lsp-note {
+  margin-top: 4px;
+  color: var(--color-content-primary-neutral-semi-bold);
+}
+.ot-lsp-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ot-lsp-switch-label {
+  font-size: 14px;
+  line-height: 21px;
+}
+.ot-lsp-info {
+  display: inline-flex;
+  color: var(--color-content-primary-neutral-semi-bold);
+}

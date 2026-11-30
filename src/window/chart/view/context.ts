@@ -44,6 +44,7 @@ import type { CompareApi } from "./compare";
 import type { SourcesApi } from "./sources";
 import type { SnapshotApi } from "./snapshot";
 import type { LiveApi } from "./live";
+import type { FootprintApi } from "./footprint";
 import type { NewsApi } from "./news";
 import type { EventsApi } from "./events";
 import type { EventMarkersPrimitive } from "../event-markers";
@@ -298,6 +299,7 @@ export type ChartCx = ChartCore &
   SourcesApi &
   SnapshotApi &
   LiveApi &
+  FootprintApi &
   NewsApi &
   EventsApi &
   PointerApi &

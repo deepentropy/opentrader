@@ -64,8 +64,9 @@ export type Control =
   | { c: 'slider'; value: number }
   | { c: 'multicheck'; options: string[]; on: string[] };
 
-/** Show a row only while another row's select (same form) has one of `values`. */
-export type VisibleWhen = { id: string; values: string[] };
+/** Show a row only while another row's select (same form) has one of `values`,
+ *  and, with `checked`, while a row's check box is in state `on`. */
+export type VisibleWhen = { id: string; values: string[]; checked?: { id: string; on: boolean } };
 
 export type FormRow = {
   /** Stable draft key (default: the label). Required when label is null. */
@@ -101,6 +102,8 @@ export type FormRow = {
   symbolEvents?: boolean;
   /** Shown only while the focused chart's broker takes exit levels (#330). */
   exitLevels?: boolean;
+  /** Shown only while the chart's symbol has ticks on an interval of 1D or lower (footprint tick calculation). */
+  ticksOnly?: boolean;
   /** Shown disabled (greyed, not editable): no ported surface (e.g. Trading). */
   inert?: boolean;
   /** Stored chart setting with no dialog row (set from a chart menu). */
@@ -208,6 +211,87 @@ const boxInputs = (sizeLabel: 'Box size' | 'Reversal amount', sizeDefault: numbe
   row({ label: 'Percentage', controls: [num(1, 0, 100, 0.01, false, '%')], visibleWhen: { id: 'Style', values: ['Percentage LTP'] } }),
 ];
 
+/** Volume footprint colours of the dark standard theme; the light theme's in
+ *  LIGHT_FOOTPRINT_COLORS. A gradient has four colours, from the least volume
+ *  to the most. */
+export const FOOTPRINT_COLORS = {
+  sellGradient: ['#331F20', '#991F29', '#CC2F3C', '#F7525F'],
+  buyGradient: ['#082621', '#004D40', '#06806B', '#22AB94'],
+  totalGradient: ['#142E61', '#143EB2', '#1E53E5', '#3179F5'],
+  sell: '#991F29', buy: '#004D40', total: '#143EB2', poc: '#DBDBDB',
+};
+export const LIGHT_FOOTPRINT_COLORS: typeof FOOTPRINT_COLORS = {
+  sellGradient: ['#FAA1A4', '#F7525F', '#CC2F3C', '#802028'],
+  buyGradient: ['#70CCBD', '#22AB94', '#06806B', '#004D40'],
+  totalGradient: ['#90BFF9', '#3179F5', '#1E53E5', '#143EB2'],
+  sell: '#F7525F', buy: '#22AB94', total: '#3179F5', poc: '#000000',
+};
+/** Footprint types whose cells show buys and sells apart. */
+const FOOTPRINT_SIDED = ['Buy and sell', 'Ladder', 'Delta'];
+/** Rows of the footprint's summary table, with their factory state. */
+export const FOOTPRINT_TABLE_ROWS: { id: string; label: string; on: boolean }[] = [
+  { id: 'volume', label: 'Volume', on: true },
+  { id: 'volumeChange', label: 'Volume change, %', on: false },
+  { id: 'buy', label: 'Buy volume', on: false },
+  { id: 'buyPct', label: 'Buy volume, %', on: false },
+  { id: 'sell', label: 'Sell volume', on: false },
+  { id: 'sellPct', label: 'Sell volume, %', on: false },
+  { id: 'delta', label: 'Delta', on: true },
+  { id: 'deltaPct', label: 'Delta, %', on: false },
+  { id: 'minDelta', label: 'Min delta', on: false },
+  { id: 'maxDelta', label: 'Max delta', on: false },
+  { id: 'sessionCvd', label: 'Session CVD', on: true },
+  { id: 'poc', label: 'POC', on: true },
+  { id: 'hlRange', label: 'HL range', on: false },
+];
+export const footprintTableRowId = (id: string) => `Table ${id}`;
+const colors = (list: string[]): Control[] => list.map((color) => ({ c: 'color', color }));
+const gradientOn = (on: boolean) => ({ id: 'Apply gradient to background', on });
+function footprintRows(): FormItem[] {
+  const c = FOOTPRINT_COLORS;
+  return [
+    section('Candles'),
+    prevCloseRow(),
+    ...candleRows(),
+    section('Volume footprint'),
+    // Shown while the symbol has ticks and the interval is 1D or lower.
+    row({
+      cb: true, checked: false, label: 'Tick-based calculation', ticksOnly: true,
+      info: 'Recalculates the latest footprints using tick data. This improves the classification of volume as buys and sells. Available on intervals of 1D and lower.',
+    }),
+    row({ id: 'Row size', label: 'Row size', controls: [{ c: 'select', value: 'Auto (ATR)', options: ['Auto (ATR)', 'Manual'] }] }),
+    row({ label: 'ATR length', controls: [num(14, 1, 100, 1, true)], visibleWhen: { id: 'Row size', values: ['Auto (ATR)'] } }),
+    row({ label: 'Ticks per row', controls: [num(100, 1, 1e6, 1, true)], visibleWhen: { id: 'Row size', values: ['Manual'] } }),
+    row({ label: 'Display', controls: [{ c: 'select', value: 'Cluster', options: ['Cluster', 'Profile'] }] }),
+    row({ label: 'Type', controls: [{ c: 'select', value: 'Buy and sell', options: ['Buy and sell', 'Delta', 'Total', 'Ladder'] }] }),
+    row({
+      cb: true, checked: true, label: 'Apply gradient to background',
+      info: 'If enabled, the individual squares within a footprint chart will be colored according to how volume of the current price level relates to footprint volume range:\n1st when ratio <= 25%\n2nd when 25% < ratio <= 50%\n3rd when 50% < ratio <= 75%\n4th when ratio > 75%',
+    }),
+    row({ id: 'Sell background gradient', label: 'Sell background', controls: colors(c.sellGradient), visibleWhen: { id: 'Type', values: FOOTPRINT_SIDED, checked: gradientOn(true) } }),
+    row({ id: 'Buy background gradient', label: 'Buy background', controls: colors(c.buyGradient), visibleWhen: { id: 'Type', values: FOOTPRINT_SIDED, checked: gradientOn(true) } }),
+    row({ id: 'Background gradient', label: 'Background', controls: colors(c.totalGradient), visibleWhen: { id: 'Type', values: ['Total'], checked: gradientOn(true) } }),
+    row({ id: 'Sell background', label: 'Sell background', controls: [{ c: 'color', color: c.sell }], visibleWhen: { id: 'Type', values: FOOTPRINT_SIDED, checked: gradientOn(false) } }),
+    row({ id: 'Buy background', label: 'Buy background', controls: [{ c: 'color', color: c.buy }], visibleWhen: { id: 'Type', values: FOOTPRINT_SIDED, checked: gradientOn(false) } }),
+    row({ id: 'Background', label: 'Background', controls: [{ c: 'color', color: c.total }], visibleWhen: { id: 'Type', values: ['Total'], checked: gradientOn(false) } }),
+    row({ cb: true, checked: false, label: 'Unfinished auction', controls: [{ c: 'color', color: '#D500F9', noOpacity: true }, { c: 'color', color: '#00E5FF', noOpacity: true }] }),
+    row({ cb: true, checked: true, label: 'Value area', controls: [num(70, 0, 100, 1, true, '%')] }),
+    section('Labels'),
+    row({ cb: true, checked: true, label: 'POC', controls: [{ c: 'color', color: c.poc }] }),
+    row({ cb: true, checked: true, label: 'Show summary info', controls: [{ c: 'select', value: 'Info box', options: ['Info box', 'Table'] }] }),
+    ...FOOTPRINT_TABLE_ROWS.map((t) => row({
+      id: footprintTableRowId(t.id), cb: true, checked: t.on, label: t.label, indent: true, child: true,
+      visibleWhen: { id: 'Show summary info', values: ['Table'], checked: { id: 'Show summary info', on: true } },
+    })),
+    section('Imbalance'),
+    row({ label: 'Imbalance', controls: [num(300, 0, 1e6, 1, true, '%')] }),
+    row({ cb: true, checked: true, label: 'Highlighting', controls: [{ c: 'color', color: '#089981', noOpacity: true }, { c: 'color', color: '#F23645', noOpacity: true }] }),
+    row({ cb: true, checked: false, label: 'Stacked levels', controls: [num(3, 0, 1000, 1, true)] }),
+    row({ label: 'Minimal volume', controls: [num(0, 0, 1e12, 0.1)] }),
+    row({ cb: true, checked: false, label: 'Ignore zeros', info: 'Levels with volume = 0 are not taken into account when calculating imbalances.' }),
+  ];
+}
+
 export const STYLE_FORMS: Record<StyleGroup, FormItem[]> = {
   bar: [
     prevCloseRow(),
@@ -294,10 +378,11 @@ export const STYLE_FORMS: Record<StyleGroup, FormItem[]> = {
     row({ label: 'Projection candles', controls: [{ c: 'colorPair', up: UP_PROJ, down: DOWN_PROJ }], visibleWhen: { id: 'Style', values: ['Candles'] } }),
     row({ cb: true, checked: false, label: 'Phantom bars' }),
   ],
-  // Volume footprint and TPO: their settings pages need renderers this app
-  // does not have (tick-based imbalance / stacked levels / summary rows; TPO
-  // letters, blocks, initial balance). No rows until those renderers exist.
-  volFootprint: [],
+  // Volume footprint (four groups, no chart-type title), factory
+  // volFootprintStyle and its inputs.
+  volFootprint: footprintRows(),
+  // TPO: its page needs renderers this app does not have (letters, blocks,
+  // initial balance). No rows until those exist.
   tpo: [],
   // Session volume profile (three groups, no chart-type title), factory
   // svpStyle / VbPSessions inputs.

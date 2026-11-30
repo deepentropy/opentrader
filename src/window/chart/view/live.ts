@@ -1,7 +1,7 @@
 /*
  * Live bars of a chart view: the symbol's live slot, the merge of live bars
  * into the loaded series, the repaint (deferred while the tab is hidden), the
- * footprint sub-bars, the seconds REST refresh and the ticks of tick charts.
+ * seconds REST refresh and the ticks of tick charts.
  */
 import { createEffect, onCleanup, onMount } from "solid-js";
 import { type UTCTimestamp } from "lightweight-charts";
@@ -9,7 +9,6 @@ import type { UnlistenFn } from "@tauri-apps/api/event";
 import {
   getBars,
   getSecondBarsTail,
-  isIntradayInterval,
   isIntradayResolution,
   isSecondResolution,
   setLiveSymbol,
@@ -54,19 +53,15 @@ export interface LiveApi {
     base: number;
   } | null;
   paintLive: (next: OHLC | null, appended: boolean) => void;
-  readonly subMinute: OHLC[] | null;
   withCrosshairParked: (fn: () => void) => void;
 }
 
 export function createLive(cx: ChartCx): LiveApi {
-  const { currentTokens, hidden, history, onShownHooks, paneId, props, refreshIndicatorLegend, refreshLegend } = cx;
+  const { currentTokens, hidden, history, paneId, props, refreshIndicatorLegend, refreshLegend } = cx;
   /** Live bars merged while hidden and not drawn yet. */
   let liveDirty = false;
   let liveAppendedWhileHidden = false;
 
-  // 1-minute sub-bars feeding the volume-footprint cells (fetched on demand
-  // when that type is active on an intraday frame; null otherwise).
-  let subMinute: OHLC[] | null = null;
   /** 1W/1M live-volume baseline: the forming bar's cumulative volume BEFORE the
    *  current trading day's ticks (the tick's day volume is added on top). Reset
    *  when the tick's day advances, the bar rolls over, or the series reloads. */
@@ -386,51 +381,6 @@ export function createLive(cx: ChartCx): LiveApi {
     });
   });
 
-  // Volume footprint sub-bars: fetch the 1-minute window when the type is
-  // active on an intraday frame (5 trading days — the datafeed's 1m lookback;
-  // older bars render as plain candles). Cleared when the type/symbol moves on.
-  createEffect(() => {
-    const type = props.chartType ?? "candle";
-    const sym = props.symbol;
-    const id = props.interval ?? "1D";
-    const sess = props.session ?? "RTH";
-    subMinute = null;
-    if (type !== "volFootprint" || !sym || !isIntradayInterval(id) || isSecondResolution(id)) return;
-    let alive = true;
-    const refresh = () => {
-      getBars(sym, "1", sess)
-        .then((r) => {
-          if (!alive || (props.chartType ?? "candle") !== "volFootprint") return;
-          subMinute = toOHLC(r.bars);
-          if (cx.series && !cx.swapping) {
-            setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), { ...cx.dataExtras(), subMinute });
-            cx.afterSeriesData();
-          }
-        })
-        .catch(() => { /* footprint stays candle-only on fetch failure */ });
-    };
-    refresh();
-    // The forming bar's cells go stale between fetches (live ticks reuse the
-    // cached sub-bars) — refresh on a 60s cadence while the type is active;
-    // the effect re-runs on type/symbol/interval/session change, so the timer
-    // follows the pane's state.
-    let lastRefresh = Date.now();
-    const timer = window.setInterval(() => {
-      // Nor in a browser tab left in the background (it would keep the web server running).
-      if (cx.swapping || hidden() || document.hidden) return;
-      lastRefresh = Date.now();
-      refresh();
-    }, 60_000);
-    // Hidden for a full cadence: refresh as soon as the tab is shown.
-    const onShow = () => {
-      if (cx.swapping || Date.now() - lastRefresh < 60_000) return;
-      lastRefresh = Date.now();
-      refresh();
-    };
-    onShownHooks.add(onShow);
-    onCleanup(() => { alive = false; window.clearInterval(timer); onShownHooks.delete(onShow); });
-  });
-
   // Seconds REST refresh. When the key is entitled to the 1-second stream, or
   // the symbol is a data plugin's (its quotes, #421),
   // live bars arrive through subscribeBars and this refetch re-anchors them to
@@ -543,9 +493,6 @@ export function createLive(cx: ChartCx): LiveApi {
       liveVolBase = v;
     },
     paintLive,
-    get subMinute() {
-      return subMinute;
-    },
     withCrosshairParked,
   };
 }

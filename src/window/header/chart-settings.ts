@@ -12,9 +12,12 @@
  * converted by {@link LEGACY_PIL70I} instead of being discarded.
  */
 import {
+  FOOTPRINT_TABLE_ROWS,
+  LIGHT_FOOTPRINT_COLORS,
   LIGHT_PROJECTION_COLORS,
   PROJECTION_COLORS,
   STYLE_FORMS,
+  footprintTableRowId,
   TAB_FORMS,
   rowIdOf,
   styleTab,
@@ -23,6 +26,7 @@ import {
   type StyleGroup,
 } from '../../data/chart-properties';
 import * as kv from '../../data/kv';
+import type { FootprintStyle, FootprintTableRow, FootprintType } from '../chart/footprint';
 
 /** Editable value for one control, by kind. */
 export type CtrlValue =
@@ -109,6 +113,14 @@ function paintLight(d: Draft): void {
   setColor('canvas:Lines', 0, 'rgba(46, 46, 46, 0)');
   const proj = (c: string) =>
     c === PROJECTION_COLORS.up ? LIGHT_PROJECTION_COLORS.up : c === PROJECTION_COLORS.down ? LIGHT_PROJECTION_COLORS.down : c;
+  // Volume footprint backgrounds and point of control.
+  const fp = (id: string) => `${styleTab('volFootprint')}:${id}`;
+  const L = LIGHT_FOOTPRINT_COLORS;
+  const footprintLight: [string, string[]][] = [
+    ['Sell background gradient', L.sellGradient], ['Buy background gradient', L.buyGradient], ['Background gradient', L.totalGradient],
+    ['Sell background', [L.sell]], ['Buy background', [L.buy]], ['Background', [L.total]], ['POC', [L.poc]],
+  ];
+  for (const [id, list] of footprintLight) list.forEach((c, i) => setColor(fp(id), i, c));
   for (const [key, row] of Object.entries(d)) {
     if (!key.startsWith('style.') || !key.includes(':Projection ')) continue;
     for (const c of row.controls) {
@@ -569,8 +581,7 @@ export type SeriesStyles = {
     projCandles: { up: string; down: string };
     phantom: boolean;
   };
-  /** Footprint candles follow the Candles rows (no page of their own). */
-  volFootprint: CandleStyleS;
+  volFootprint: FootprintStyle;
   svp: SvpStyle;
 };
 export type SvpLine = LineSpec & { on: boolean; extend: boolean };
@@ -644,6 +655,47 @@ function seriesStylesFrom(d: Draft): SeriesStyles {
     rowsLayout: pick('svp', (r) => r.sel('Rows layout')) === 'Ticks Per Row' ? 'Ticks Per Row' : 'Number Of Rows',
     rows: pick('svp', (r) => r.num('Row size')),
   });
+  const footprintStyle = (): FootprintStyle => {
+    const g = 'volFootprint';
+    const r = R(g);
+    // A row the stored draft does not have yet (written before #426) takes its factory state.
+    const on = (id: string) => (d[keyOf(styleTab(g), id)] ? r.checked(id) : def(g).checked(id));
+    const list = (id: string, n: number) => Array.from({ length: n }, (_, i) => pick(g, (x) => x.color(id, i)));
+    const gradient = on('Apply gradient to background');
+    return {
+      ...candle(g),
+      tickData: on('Tick-based calculation'),
+      inputs: {
+        rowSize: pick(g, (x) => x.sel('Row size')) === 'Manual' ? 'Manual' : 'Auto',
+        atrLength: pick(g, (x) => x.num('ATR length')),
+        ticksPerRow: pick(g, (x) => x.num('Ticks per row')),
+        showVA: on('Value area'),
+        vaPercent: pick(g, (x) => x.num('Value area')),
+        imbalancePercent: pick(g, (x) => x.num('Imbalance')),
+        stacked: on('Stacked levels'),
+        stackedCount: pick(g, (x) => x.num('Stacked levels')),
+        ignoreZeros: on('Ignore zeros'),
+        minimalVolume: pick(g, (x) => x.num('Minimal volume')),
+        unfinishedAuction: on('Unfinished auction'),
+      },
+      display: pick(g, (x) => x.sel('Display')) === 'Profile' ? 'Profile' : 'Cluster',
+      type: (pick(g, (x) => x.sel('Type')) as FootprintType) ?? 'Buy and sell',
+      gradient,
+      sellBg: gradient ? list('Sell background gradient', 4) : list('Sell background', 1),
+      buyBg: gradient ? list('Buy background gradient', 4) : list('Buy background', 1),
+      totalBg: gradient ? list('Background gradient', 4) : list('Background', 1),
+      auctionHigh: pick(g, (x) => x.color('Unfinished auction', 0)),
+      auctionLow: pick(g, (x) => x.color('Unfinished auction', 1)),
+      poc: on('POC'),
+      pocColor: pick(g, (x) => x.color('POC')),
+      summary: on('Show summary info'),
+      summaryMode: pick(g, (x) => x.sel('Show summary info')) === 'Table' ? 'Table' : 'Info box',
+      tableRows: FOOTPRINT_TABLE_ROWS.filter((t) => on(footprintTableRowId(t.id))).map((t) => t.id as FootprintTableRow),
+      highlight: on('Highlighting'),
+      highlightBuy: pick(g, (x) => x.color('Highlighting', 0)),
+      highlightSell: pick(g, (x) => x.color('Highlighting', 1)),
+    };
+  };
   const hlc = R('hlcArea');
   const hilo = R('hilo');
   return {
@@ -700,7 +752,7 @@ function seriesStylesFrom(d: Draft): SeriesStyles {
       body: pair('range', 'Body'), border: pair('range', 'Borders'), wick: pair('range', 'Wick'), projCandles: pair('range', 'Projection candles'),
       phantom: R('range').checked('Phantom bars'),
     },
-    volFootprint: candle('candle'),
+    volFootprint: footprintStyle(),
     svp: svpStyle(),
   };
 }
@@ -1075,6 +1127,8 @@ export type ScaleMenuPatch = {
   sessionBreaks?: boolean;
   /** Alerts tab: "Alert lines". */
   alertLines?: boolean;
+  /** Volume footprint "Tick-based calculation" (the legend's footprint status switch). */
+  footprintTickData?: boolean;
 };
 
 /** Clone `d` (or the factory defaults) with the given scale-menu fields
@@ -1124,6 +1178,8 @@ export function patchDraftScales(d: Draft | undefined, p: ScaleMenuPatch): Draft
   if (sb && p.sessionBreaks !== undefined) sb.checked = p.sessionBreaks;
   const al = next[keyOf('alerts', 'Alert lines')];
   if (al && p.alertLines !== undefined) al.checked = p.alertLines;
+  const td = next[keyOf(styleTab('volFootprint'), 'Tick-based calculation')];
+  if (td && p.footprintTickData !== undefined) td.checked = p.footprintTickData;
   return next;
 }
 

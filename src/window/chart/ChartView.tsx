@@ -74,6 +74,8 @@ import { createSources } from "./view/sources";
 import { createSourceMenu } from "./view/source-menu";
 import { createSnapshot } from "./view/snapshot";
 import { createLive } from "./view/live";
+import { createFootprint } from "./view/footprint";
+import { emitAppEvent } from "../../data/app-events";
 import { createNews } from "./view/news";
 import { createEvents } from "./view/events";
 import { createPointer } from "./view/pointer";
@@ -556,6 +558,7 @@ export function ChartView(props: ChartViewProps) {
     createSourceMenu,
     createSnapshot,
     createLive,
+    createFootprint,
     createReplay,
     createPointPick,
     createStudyPoints,
@@ -861,6 +864,43 @@ export function ChartView(props: ChartViewProps) {
             </Show>
           </div>
         </div>
+      </Show>
+      {/* Volume footprint set to tick-based calculation where it cannot run (#426, reference empty states). */}
+      <Show when={isChartableResolution(props.interval ?? "1D") && symbolServesResolution(props.symbol, props.interval ?? "1D") ? cx.footprintStatus()?.unavailable : null}>
+        {(why) => (
+          <div class="ot-interval-unsupported">
+            <div class="ot-interval-unsupported__card">
+              <svg class="ot-interval-unsupported__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+                <path fill="currentColor" fill-rule="evenodd" d={INTERVAL_UNSUPPORTED_ICON} />
+              </svg>
+              <Show
+                when={why() === "interval"}
+                fallback={
+                  <>
+                    <strong class="ot-interval-unsupported__title">Tick data unavailable for this symbol</strong>
+                    <div class="ot-interval-unsupported__text">To continue using volume footprints with this symbol, turn off tick-based calculation. Up moves will count as buys, and down moves as sells.</div>
+                    <button
+                      type="button"
+                      class="ot-interval-unsupported__button"
+                      onClick={() => {
+                        props.onFocus?.();
+                        emitAppEvent("chart-patch-scale-settings", { patch: { footprintTickData: false } });
+                      }}
+                    >
+                      Use up/down prices
+                    </button>
+                  </>
+                }
+              >
+                <strong class="ot-interval-unsupported__title">This interval isn't supported for tick data</strong>
+                <div class="ot-interval-unsupported__text">Tick-based footprint calculations are available only on intervals of 1D and lower. To continue, switch to a lower interval.</div>
+                <button type="button" class="ot-interval-unsupported__button" onClick={() => props.onSetInterval?.("1D")}>
+                  Switch to 1D
+                </button>
+              </Show>
+            </div>
+          </div>
+        )}
       </Show>
       <PaneControls />
       {/* Dim-and-hold transition overlay: darkens (and blocks) the outgoing

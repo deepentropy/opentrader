@@ -277,3 +277,30 @@ export function sessionTimeline(s: SymbolSessions, sec: number, week = false): T
     zone: `Exchange timezone: ${zoneTitle(tz, sec)}`,
   };
 }
+
+/** What the legend's footprint status shows (a Volume footprint chart). */
+export type LegendFootprint = {
+  /** Intervals of the data feeding the footprints, finest first ("1T": ticks); empty: none finer than the chart's. */
+  intervals: string[];
+  ticks: boolean;
+  incomplete: boolean;
+  /** Tick-based calculation: on, and whether it can be switched on here. */
+  tickData: boolean;
+  ticksSupported: boolean;
+  symbol: string;
+};
+
+/** Footprint status icon: a candle with volume cells on its sides. */
+export const FOOTPRINT_ICON = "M8.5 3h1v12h-1zM4 5h3.5v2H4zM10.5 6H14v2h-3.5zM5 9h2.5v2H5zM10.5 10H13v2h-2.5z";
+/** Warning status icon (incomplete data): a triangle with an exclamation mark. */
+export const WARNING_ICON = "M9 2.5 1.5 15.5h15zm-.75 5h1.5v4h-1.5zm0 5h1.5V14h-1.5z";
+
+/** Footprint status popup texts (reference strings): the side of the volume from bar or tick price moves. */
+export const FOOTPRINT_STATUS_TEXT = {
+  title: "Up/down price volume",
+  bars: "Volume direction is based on price movement. Bars closing above the open count as buys, below — as sells. If the close equals the open, the bar is compared to the previous close. If those are equal too, it keeps the previous bar's direction. The first bar counts as a buy.",
+  ticks: "Volume direction is based on price movement between ticks. Trades above the previous price count as buys, below — as sells. Trades at an unchanged price keep the previous direction. The first tick counts as a buy.",
+  tickCalculation: "Tick-based calculation",
+  tickTooltip: "Recalculates the latest footprints using tick data. This improves the classification of volume as buys and sells. Available on intervals of 1D and lower.",
+  incompleteTitle: "Incomplete tick data",
+} as const;

@@ -797,3 +797,24 @@ html.theme-light {
   --ot-legend-toggler-hover: #000;
   --ot-legend-toggler-overlay: rgba(0, 0, 0, 0.06);
 }
+
+/* Volume footprint status pill (#426): icon and "Footprints" label, the
+   incomplete tick data warning after them. */
+.ot-legend-status-pill.is-labelled {
+  align-items: center;
+  padding-inline-end: 6px;
+  background-color: rgba(184, 184, 184, 0.2);
+}
+.ot-legend-status-item.is-footprint {
+  color: var(--color-content-primary-neutral-semi-bold);
+}
+.ot-legend-status-item.is-warning {
+  color: var(--color-content-primary-warning-bold);
+}
+.ot-legend-status-label {
+  margin-inline-start: 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-content-primary-neutral-semi-bold);
+  white-space: nowrap;
+}
