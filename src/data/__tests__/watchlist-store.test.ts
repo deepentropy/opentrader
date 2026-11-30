@@ -162,6 +162,30 @@ describe("watchlistStore: lists", () => {
     expect(wl.active()!.favorite).toBe(false);
   });
 
+  it("sets and removes a list's emoji, not on Deleted symbols", () => {
+    const id = wl.createList("Rockets");
+    wl.setListEmoji(id, "🚀");
+    expect(wl.active()!.emoji).toBe("🚀");
+    wl.setListEmoji(id, "");
+    expect(wl.active()!.emoji).toBeNull();
+    wl.setListEmoji(DELETED_LIST_ID, "🚀");
+    expect(wl.lists().find((l) => l.id === DELETED_LIST_ID)?.emoji ?? null).toBeNull();
+  });
+
+  it("moves a list before or after another one", () => {
+    const a = wl.createList("Move A");
+    const b = wl.createList("Move B");
+    const c = wl.createList("Move C");
+    const order = () => wl.lists().map((l) => l.id).filter((x) => [a, b, c].includes(x));
+    wl.moveList(c, a, false);
+    expect(order()).toEqual([c, a, b]);
+    wl.moveList(c, b, true);
+    expect(order()).toEqual([a, b, c]);
+    wl.moveList(a, a, true);
+    wl.moveList(a, "missing", true);
+    expect(order()).toEqual([a, b, c]);
+  });
+
   it("imports a flat list as one IMPORTED section, dedupes section names", () => {
     wl.importList("Flat", [], [row("A"), row("B")]);
     expect(items()).toEqual([S("IMPORTED"), "A", "B"]);

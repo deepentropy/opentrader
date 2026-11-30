@@ -6,7 +6,11 @@
  * ("Deleted symbols", once it exists)). Each row leads with a favourite
  * star, then the flag marker + name + an inline rename pencil, and reveals
  * copy / delete on hover; the "Deleted symbols" row has its name, its count
- * and copy only. Choosing a row switches lists.
+ * and copy only. Choosing a row switches lists. The rename field starts with
+ * the emoji button (reference app): the emoji picked shows before the name,
+ * in place of the initial (after the flag of a flagged list). A row dragged
+ * onto another one of its section moves the list there (our own addition:
+ * the reference sorts the lists by name).
  *
  * Each data plugin that sends watchlists (#381) gets a sidebar tab of its
  * name listing them; choosing one opens it. An opened plugin list shows under
@@ -16,6 +20,8 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import { FLAG_HEX } from "../../data/watchlist";
 import { WL_ICONS } from "./watchlist/ui";
+import { EmojiImage } from "../../components/emoji-images";
+import { EmojiSelect } from "../../components/EmojiSelect";
 import { Icon } from "../../components/Icon";
 import { isDeletedList, isPluginList, watchlistStore, type WatchList } from "../../data/watchlist-store";
 import { itemCount, listRows, openPluginList, pluginWatchlists } from "../../data/plugin-watchlists";
@@ -36,7 +42,7 @@ function Marker(props: { list: WatchList }) {
       when={props.list.flag}
       fallback={
         props.list.emoji
-          ? <span class="wl-dialog-emoji">{props.list.emoji}</span>
+          ? <EmojiImage emoji={props.list.emoji} size={18} class="wl-dialog-emoji" />
           : <span class="wl-dialog-initial">{props.list.name.charAt(0).toUpperCase()}</span>
       }
     >
@@ -45,6 +51,9 @@ function Marker(props: { list: WatchList }) {
   );
 }
 
+/** A section of "My watchlists": a list is dragged only inside its own. */
+type Section = "flagged" | "created" | "plugin";
+
 export function OpenListDialog(props: Props) {
   const [query, setQuery] = createSignal("");
   // "My watchlists", or the lists of a data plugin (its id).
@@ -52,6 +61,13 @@ export function OpenListDialog(props: Props) {
   const pluginSet = () => pluginWatchlists().find((p) => p.plugin === tab());
   const [editingId, setEditingId] = createSignal<string | null>(null);
   const [draft, setDraft] = createSignal("");
+  const [draftEmoji, setDraftEmoji] = createSignal("");
+  // The emoji picker takes the focus from the name field: its blur then does not end the rename.
+  const [pickingEmoji, setPickingEmoji] = createSignal(false);
+  let renameInput: HTMLInputElement | undefined;
+  // The list in flight and where it lands: before or after the row under the pointer, in its section.
+  const [dragged, setDragged] = createSignal<{ id: string; section: Section } | null>(null);
+  const [dropAt, setDropAt] = createSignal<{ id: string; after: boolean } | null>(null);
   const [confirmingId, setConfirmingId] = createSignal<string | null>(null);
   let input!: HTMLInputElement;
 
@@ -83,21 +99,58 @@ export function OpenListDialog(props: Props) {
   };
 
   const choose = (id: string) => { props.onSelect(id); props.onClose(); };
-  const startRename = (l: WatchList) => { setDraft(l.name); setEditingId(l.id); };
+  const startRename = (l: WatchList) => { setDraft(l.name); setDraftEmoji(l.emoji ?? ""); setEditingId(l.id); };
   const commitRename = () => {
     const id = editingId();
-    if (id) watchlistStore.renameList(id, draft());
+    if (id) {
+      watchlistStore.renameList(id, draft());
+      watchlistStore.setListEmoji(id, draftEmoji());
+    }
     setEditingId(null);
   };
 
-  const Row = (l: WatchList) => {
+  const endDrag = () => { setDragged(null); setDropAt(null); };
+  const dragOver = (e: DragEvent, l: WatchList, section: Section) => {
+    const d = dragged();
+    if (!d || d.section !== section) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    if (d.id === l.id) return setDropAt(null);
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setDropAt({ id: l.id, after: e.clientY >= r.top + r.height / 2 });
+  };
+  const onDrop = (e: DragEvent) => {
+    const d = dragged();
+    const t = dropAt();
+    if (d && t) {
+      e.preventDefault();
+      watchlistStore.moveList(d.id, t.id, t.after);
+    }
+    endDrag();
+  };
+
+  const Row = (section: Section | null) => (l: WatchList) => {
     const busy = () => editingId() === l.id || confirmingId() === l.id;
+    const drop = () => dropAt()?.id === l.id ? dropAt() : null;
     return (
       <div
         role="option"
         tabindex={0}
         class={`wl-lm-row${l.id === props.activeId ? " active" : ""}`}
+        classList={{ dragging: dragged()?.id === l.id, "drop-before": drop()?.after === false, "drop-after": drop()?.after === true }}
         aria-selected={l.id === props.activeId}
+        draggable={!!section && !busy()}
+        onDragStart={(e) => {
+          if (!section) return;
+          setDragged({ id: l.id, section });
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", l.name);
+          }
+        }}
+        onDragOver={(e) => section && dragOver(e, l, section)}
+        onDrop={onDrop}
+        onDragEnd={endDrag}
         onClick={() => !busy() && choose(l.id)}
         onKeyDown={(e) => { if (e.key === "Enter" && !busy()) choose(l.id); }}
       >
@@ -119,18 +172,41 @@ export function OpenListDialog(props: Props) {
           >
             <Icon name={l.favorite ? "draw-remove-from-favorites" : "draw-add-to-favorites"} size={16} />
           </button>
-          <span class="wl-lm-marker"><Marker list={l} /></span>
+          <Show when={editingId() !== l.id || l.flag}>
+            <span class="wl-lm-marker"><Marker list={l} /></span>
           </Show>
-          <Show when={editingId() === l.id} fallback={<span class="wl-lm-name">{l.name}</span>}>
-            <input
-              class="wl-dialog-rename-input"
-              value={draft()}
-              onClick={(e) => e.stopPropagation()}
-              onInput={(e) => setDraft(e.currentTarget.value)}
-              onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") commitRename(); else if (e.key === "Escape") setEditingId(null); }}
-              onBlur={commitRename}
-              ref={(el) => queueMicrotask(() => el.focus())}
-            />
+          </Show>
+          <Show
+            when={editingId() === l.id}
+            fallback={
+              <>
+                <Show when={l.flag ? l.emoji : null}>{(e) => <EmojiImage emoji={e()} size={18} class="wl-dialog-emoji" />}</Show>
+                <span class="wl-lm-name">{l.name}</span>
+              </>
+            }
+          >
+            <span class="wl-lm-rename-box" onClick={(e) => e.stopPropagation()}>
+              <EmojiSelect emoji={draftEmoji()} onSelect={setDraftEmoji} onOpenChange={setPickingEmoji} onClose={() => renameInput?.focus()} />
+              <input
+                class="wl-lm-rename-input"
+                value={draft()}
+                maxLength={128}
+                onInput={(e) => setDraft(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  const el = e.currentTarget;
+                  if (e.key === "Enter") commitRename();
+                  else if (e.key === "Escape") setEditingId(null);
+                  // Backspace at the start removes the emoji.
+                  else if (e.key === "Backspace" && el.selectionStart === 0 && el.selectionEnd === 0 && draftEmoji()) {
+                    e.preventDefault();
+                    setDraftEmoji("");
+                  }
+                }}
+                onBlur={() => { if (!pickingEmoji()) commitRename(); }}
+                ref={(el) => { renameInput = el; queueMicrotask(() => el.focus()); }}
+              />
+            </span>
           </Show>
           <Show when={editingId() !== l.id && !isDeletedList(l.id) && !isPluginList(l)}>
             <button type="button" class="wl-lm-action wl-lm-rename" title="Rename" aria-label="Rename" onClick={(e) => { e.stopPropagation(); startRename(l); }}>
@@ -140,7 +216,8 @@ export function OpenListDialog(props: Props) {
           <Show when={l.unsent}>
             <span class="wl-lm-note" title="The plugin no longer sends this list. It is shown as it was.">Not sent</span>
           </Show>
-          <span class="wl-lm-spacer" />
+          {/* The rename field reaches the count (reference). */}
+          <Show when={editingId() !== l.id}><span class="wl-lm-spacer" /></Show>
           <span class="wl-lm-count">{count(l)}</span>
           <span class="wl-lm-actions" onClick={(e) => e.stopPropagation()}>
             <button type="button" class="wl-lm-action" title="Make a copy" aria-label="Make a copy" onClick={() => promptCopyWatchlist(`${l.name} copy`, (name) => watchlistStore.copyList(l.id, name))}>
@@ -189,19 +266,19 @@ export function OpenListDialog(props: Props) {
               <Show when={filtered().length} fallback={<div class="wl-dialog-empty">No lists found</div>}>
                 <Show when={flagged().length}>
                   <div class="wl-lm-section">Flagged lists</div>
-                  <For each={flagged()}>{Row}</For>
+                  <For each={flagged()}>{Row("flagged")}</For>
                 </Show>
                 <Show when={created().length}>
                   <div class="wl-lm-section">Created lists</div>
-                  <For each={created()}>{Row}</For>
+                  <For each={created()}>{Row("created")}</For>
                 </Show>
                 <Show when={fromPlugins().length}>
                   <div class="wl-lm-section">Plugin lists</div>
-                  <For each={fromPlugins()}>{Row}</For>
+                  <For each={fromPlugins()}>{Row("plugin")}</For>
                 </Show>
                 <Show when={other().length}>
                   <div class="wl-lm-section">Other</div>
-                  <For each={other()}>{Row}</For>
+                  <For each={other()}>{Row(null)}</For>
                 </Show>
               </Show>
             </div>

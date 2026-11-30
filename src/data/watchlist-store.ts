@@ -742,6 +742,23 @@ export const watchlistStore = {
     if (i >= 0 && !isDeletedList(id) && !state.lists[i].source) setState("lists", i, "name", (cur) => name.trim() || cur);
   },
 
+  /** Set the emoji shown before a list's name (the list manager's name field); "" removes it. */
+  setListEmoji(id: string, emoji: string): void {
+    const i = state.lists.findIndex((l) => l.id === id);
+    if (i >= 0 && !isDeletedList(id)) setState("lists", i, "emoji", emoji || null);
+  },
+
+  /** Move a list just before (or after) another one: the list manager's drag and drop. The order of the lists is
+   *  the order of the list manager's sections and of the favourites bar. */
+  moveList(id: string, targetId: string, after: boolean): void {
+    if (id === targetId) return;
+    const moving = state.lists.find((l) => l.id === id);
+    if (!moving || !state.lists.some((l) => l.id === targetId)) return;
+    const rest = state.lists.filter((l) => l.id !== id);
+    const at = rest.findIndex((l) => l.id === targetId) + (after ? 1 : 0);
+    setState("lists", [...rest.slice(0, at), moving, ...rest.slice(at)]);
+  },
+
   /** Toggle a list's flagged/favourite state (the list-manager star). */
   toggleFavorite(id: string): void {
     const i = state.lists.findIndex((l) => l.id === id);

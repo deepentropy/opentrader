@@ -1873,18 +1873,43 @@ html.theme-dark .wl-flag-strip {
   background-color: #d8303e;
 }
 
-.wl-dialog-rename-input {
+/* List manager rename field: the emoji button, then the name (reference app's input with a start slot). */
+.wl-lm-rename-box {
   flex: 1;
   min-width: 0;
-  height: 26px;
-  padding: 0 6px;
+  height: 28px;
+  display: flex;
+  align-items: center;
   border: 1px solid var(--color-brand);
+  border-radius: 6px;
+  background: var(--color-input-bg);
+}
+.wl-lm-rename-box .ot-emoji-select-btn {
+  width: 24px;
+  height: 24px;
   border-radius: 4px;
-  background: #1e222d;
+}
+.wl-lm-rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 2px;
+  border: 0;
+  background: transparent;
   color: inherit;
   font: inherit;
   font-size: 14px;
   outline: none;
+}
+/* Drag and drop: the list in flight dims, a 2px line marks where it lands. */
+.wl-lm-row.dragging {
+  opacity: 0.4;
+}
+.wl-lm-row.drop-before {
+  box-shadow: inset 0 2px 0 0 var(--color-brand);
+}
+.wl-lm-row.drop-after {
+  box-shadow: inset 0 -2px 0 0 var(--color-brand);
 }
 .wl-dialog-body {
   padding: 14px;

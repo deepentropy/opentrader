@@ -39,7 +39,7 @@ import { AddAlertDialog } from "./AddAlertDialog";
 import * as kv from "../../data/kv";
 import { DEFAULT_COL_W, MAX_COL_W, SETTINGS_KEY, loadSettings } from "./watchlist/prefs";
 import { listAlertListeners, type ListAlertListener } from "./watchlist/list-alerts";
-import { ListMarker } from "./watchlist/markers";
+import { FlaggedListEmoji, ListMarker } from "./watchlist/markers";
 import { attach, type WatchlistCore, type WatchlistCx, type WatchlistProps } from "./watchlist/context";
 import { createColumns } from "./watchlist/columns";
 import { createCells } from "./watchlist/cells";
@@ -259,6 +259,7 @@ export function Watchlist(props: WatchlistProps) {
                 onClick={() => setMenuOpen((o) => !o)}
               >
                 <ListMarker flag={active()?.flag ?? null} emoji={active()?.emoji ?? null} name={listName()} />
+                <FlaggedListEmoji flag={active()?.flag ?? null} emoji={active()?.emoji ?? null} />
                 <span class="watchlist-name-label">{listName()}</span>
                 <span class="watchlist-name-arrow" aria-hidden="true" innerHTML={WL_ICONS.menuArrow} />
               </button>

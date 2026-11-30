@@ -13,6 +13,7 @@ import { For, Show } from "solid-js";
 import { FLAG_HEX, type FlagColor } from "../../data/watchlist";
 import { WL_ICONS, WL_MENU_GROUPS, type WlMenuAction } from "./watchlist/ui";
 import { Icon } from "../../components/Icon";
+import { EmojiImage } from "../../components/emoji-images";
 import { isDeletedList, watchlistStore, type WatchList } from "../../data/watchlist-store";
 import { createPopover } from "../../components/popover";
 
@@ -69,7 +70,7 @@ const ACTION_HANDLERS: Record<string, ActionHandlerKey> = {
 function ListTitle(props: { flag: FlagColor | null; emoji: string | null; name: string }) {
   return (
     <span class="watchlist-menu-list-title">
-      <Show when={props.emoji}>{(emoji) => <span class="watchlist-menu-emoji">{emoji()}</span>}</Show>
+      <Show when={props.emoji}>{(emoji) => <EmojiImage emoji={emoji()} size={18} class="watchlist-menu-emoji" />}</Show>
       <span class="ot-menu-item__label apply-overflow-tooltip">{props.name}</span>
       <Show when={props.flag}>
         {(flag) => <span class="watchlist-menu-flag watchlist-menu-list-flag" style={{ color: FLAG_HEX[flag()] }} innerHTML={WL_ICONS.flag} />}

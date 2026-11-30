@@ -138,8 +138,9 @@ export function EmojiSelect(props: { emoji: string; onSelect: (emoji: string) =>
   };
   const toggle = () => {
     if (open()) return close();
-    setOpen(true);
+    // Told first: the picker takes the focus as it opens, and the name field's blur must know why.
     props.onOpenChange?.(true);
+    setOpen(true);
   };
   const select = (e: string) => {
     if (e !== "") {
