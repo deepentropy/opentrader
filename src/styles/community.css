@@ -159,6 +159,9 @@
 .cm-type.is-idea { color: #82a4ff; border-color: var(--ot-tint-blue-55); }
 .cm-type.is-analysis, .cm-type.is-dir { color: var(--color-toolbar-button-text); border-color: var(--color-toolbar-button-text); }
 .cm-type.is-answer { color: var(--color-minty-green-500); border-color: var(--ot-tint-green-60); }
+/* A private idea (#436): kept in the app, seen by its writer alone. */
+.cm-type.is-private { gap: 2px; padding-inline-start: 2px; color: var(--color-toolbar-button-text); border-style: dashed; }
+.cm-input.is-static { display: flex; align-items: center; color: var(--color-text-secondary); }
 .cm-state { font-weight: 600; }
 .cm-idea { margin: 8px 0; padding: 8px 10px; border-inline-start: 2px solid var(--color-brand); background: var(--color-bg-primary-hover); font-size: 12px; line-height: 18px; }
 .cm-idea-levels { font-weight: 600; color: var(--color-toolbar-button-text); font-variant-numeric: tabular-nums; }

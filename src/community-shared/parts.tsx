@@ -92,7 +92,7 @@ export function PostState(props: { post: Post }) {
 }
 
 /** An idea's levels in a line: "E 148.20 · S 141.00 · T 165.00 · R:R 2.3 · until 15/12/2026". */
-export function IdeaLevels(props: { idea: Idea }) {
+export function IdeaLevels(props: { idea: Idea; /** A private idea's levels: still editable, or locked by the trigger (a public idea's are locked at posting). */ levels?: "editable" | "triggered" }) {
   const i = () => props.idea;
   const st = () => ideaState(i());
   return (
@@ -103,7 +103,7 @@ export function IdeaLevels(props: { idea: Idea }) {
       <div class="cm-idea-state">
         <span style={{ color: st().color }}>{st().text}</span>
         <Show when={i().last_price != null && (i().status === "open" || i().status === "pending")}><span class="cm-muted">{" · "}{translateWith("last {0}", price(i().last_price))}</span></Show>
-        <span class="cm-muted"> · levels locked at posting</span>
+        <span class="cm-muted">{" · "}{props.levels === "editable" ? "levels can change until the entry triggers" : props.levels === "triggered" ? "levels locked since the entry triggered" : "levels locked at posting"}</span>
       </div>
     </div>
   );

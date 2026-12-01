@@ -12,6 +12,8 @@
  * writing, rating and reporting need an account (data/community/session.ts).
  * The panel also sends chart snapshots to the account (for posts written on
  * the website) and syncs the member's tickers with the active watchlist.
+ * Private ideas (#436) are kept in this app only, on any symbol and without
+ * an account: they show under "My private ideas" and on their chart's list.
  */
 import { For, Match, Show, Switch, createEffect, createMemo, createResource, createSignal, on, onCleanup, onMount } from "solid-js";
 import { Icon } from "../../../components/Icon";
@@ -21,8 +23,8 @@ import { SegmentedControl } from "../../../components/SegmentedControl";
 import { tickerOf } from "../../../data/symbol-name";
 import * as kv from "../../../data/kv";
 import { plainText } from "../../../data/community/markdown";
-import { GENERAL, api, imageUrl, tickerCommunityId, type Direction, type Post, type PostType, type Sort } from "../../../data/community/api";
-import { TYPE_LABEL, TYPES, price } from "../../../data/community/format";
+import { GENERAL, api, imageUrl, tickerCommunityId, type Post, type PostType, type Sort } from "../../../data/community/api";
+import { TYPE_LABEL, TYPES } from "../../../data/community/format";
 import { blobToBase64, chartBridge, type ChartCapture } from "../../../data/community/chart-share";
 import { shortIntervalLabel } from "../../chart/interval-favorites";
 import { initSession, me, ready, refreshMe, signOut } from "../../../data/community/session";
@@ -33,15 +35,22 @@ import { openPost, startNotifications, unread } from "../../../data/community/no
 import { withPostingCheck } from "../../../data/community/posting-check";
 import { shareRequest, takeShare } from "../../../data/community/share";
 import { ModQueue } from "./ModQueue";
+import { LevelsForm, PrivateBadge, PrivateIdeaRow, PrivateIdeaView, createLevels } from "./PrivateIdeas";
+import { createPrivateIdea, privateIdeas, settlePrivateIdeas } from "../../../data/community/private-ideas";
+import { isEconomicSymbol } from "../../../data/datafeed";
+import { isLocalSymbol } from "../../../data/local-series";
+import { isSpreadSymbol } from "../../../data/spread-symbol";
+import { exchangeOwners, sourceOf } from "../../../data/plugin-exchanges";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Age, Author, AuthorRecord, BotBadge, CONTACT_URL, ErrorBanner, ExternalLink, MarkdownBody, PostState, PostingCheckPrompt, RULES_URL, SignInBox, TypeBadges, errorText } from "../../../community-shared/parts";
 import { translatePlural, translateWith } from "../../../i18n/translator";
 
-/** "chart" (follows the chart), "following" (my tickers), "all", or a community id. */
+/** "chart" (follows the chart), "following" (my tickers), "all", "private" (my private ideas), or a community id. */
 type Source = string;
 type View =
   | { kind: "list" }
   | { kind: "post"; id: string; openChart?: boolean }
+  | { kind: "private"; id: string }
   | { kind: "compose" }
   | { kind: "signin" }
   | { kind: "queue" }
@@ -60,7 +69,15 @@ const SORTS = [
 
 const disclaimerText = "Posts are members' opinions, not financial advice.";
 
-const inWeeks = (n: number) => new Date(Date.now() + n * 7 * 86_400_000).toISOString().slice(0, 10);
+/** A symbol the Community can hold public posts on: not an imported series, a formula, an economic series or a data
+ *  plugin's symbol (the server still refuses a ticker it doesn't list). */
+function publicSymbol(symbol: string | undefined): boolean {
+  if (!symbol || isLocalSymbol(symbol) || isSpreadSymbol(symbol) || isEconomicSymbol(symbol)) return false;
+  const owners = exchangeOwners();
+  return !owners || sourceOf(owners, symbol) === "";
+}
+
+const sameSymbol = (a: string, b: string | undefined) => !!b && a.toUpperCase() === b.toUpperCase();
 
 /** The active watchlist's stock tickers (the server keeps the US stocks and ETFs). */
 function watchlistTickers(): string[] {
@@ -73,7 +90,7 @@ type Props = { symbol?: string };
 
 export function CommunityPanel(props: Props) {
   const saved = kv.getItem(SOURCE_KEY);
-  const [source, setSource] = createSignal<Source>(saved && (saved === "chart" || saved === "following" || saved === "all" || saved === GENERAL || saved.startsWith("t:")) ? saved : "chart");
+  const [source, setSource] = createSignal<Source>(saved && (saved === "chart" || saved === "following" || saved === "all" || saved === "private" || saved === GENERAL || saved.startsWith("t:")) ? saved : "chart");
   const savedSort = kv.getItem(SORT_KEY);
   const [sort, setSort] = createSignal<Sort>(savedSort === "useful" ? "useful" : "new");
   const [view, setView] = createSignal<View>({ kind: "list" });
@@ -123,12 +140,13 @@ export function CommunityPanel(props: Props) {
   // A notification's pop-up asked for its post.
   createEffect(on(openPost, (o) => o && setView({ kind: "post", id: o.id, openChart: o.openChart })));
 
-  const chartCommunity = () => (props.symbol ? tickerCommunityId(tickerOf(props.symbol)) : null);
+  // A symbol the Community holds no posts on (an imported series, a plugin's...) has no community: only its private ideas.
+  const chartCommunity = () => (props.symbol && publicSymbol(props.symbol) ? tickerCommunityId(tickerOf(props.symbol)) : null);
   /** The single community shown, or null for a feed. */
   const communityId = createMemo(() => {
     const s = source();
     if (s === "chart") return chartCommunity();
-    if (s === "following" || s === "all") return null;
+    if (s === "following" || s === "all" || s === "private") return null;
     return s;
   });
 
@@ -158,7 +176,7 @@ export function CommunityPanel(props: Props) {
     setLoading(true);
     setError(null);
     try {
-      if (source() === "following" && !me()) {
+      if ((source() === "following" && !me()) || source() === "private") {
         setPosts([]);
         setNextOffset(null);
         return;
@@ -255,6 +273,7 @@ export function CommunityPanel(props: Props) {
     if (s === "chart") return chartCommunity() ? label(chartCommunity()!) : "This chart";
     if (s === "following") return "My tickers";
     if (s === "all") return "All posts";
+    if (s === "private") return "My private ideas";
     return label(s);
   };
 
@@ -276,6 +295,7 @@ export function CommunityPanel(props: Props) {
       <button type="button" class="ot-menu-item" onClick={() => choose("following")}><span class="ot-menu-item__label">My tickers</span></button>
       <button type="button" class="ot-menu-item" onClick={() => choose("all")}><span class="ot-menu-item__label">All posts</span></button>
       <button type="button" class="ot-menu-item" onClick={() => choose(GENERAL)}><span class="ot-menu-item__label">General</span></button>
+      <button type="button" class="ot-menu-item" onClick={() => choose("private")}><span class="ot-menu-item__label">My private ideas</span></button>
       <Show when={me()?.follows.some((f) => f.kind === "ticker")}>
         <div class="cm-picker-section">My tickers</div>
         <For each={me()!.follows.filter((f) => f.kind === "ticker")}>
@@ -355,11 +375,32 @@ export function CommunityPanel(props: Props) {
     </div>
   );
 
+  /** The private ideas the list shows: all of them, or the chart symbol's. */
+  const shownPrivate = createMemo(() => {
+    const s = source();
+    if (s === "private") return privateIdeas();
+    if (s === "chart") return privateIdeas().filter((i) => sameSymbol(i.symbol, props.symbol));
+    return [];
+  });
+  createEffect(on(() => shownPrivate().length > 0, (any) => { if (any) void settlePrivateIdeas(); }));
+  // Kept up to date while shown: a session may close meanwhile.
+  const settleTimer = setInterval(() => { if (view().kind === "list" && shownPrivate().length) void settlePrivateIdeas(); }, 5 * 60_000);
+  onCleanup(() => clearInterval(settleTimer));
+
+  const PrivateList = () => (
+    <For each={shownPrivate()}>
+      {(i) => <PrivateIdeaRow idea={i} showSymbol={source() === "private"} onOpen={() => setView({ kind: "private", id: i.id })} />}
+    </For>
+  );
+
   const ListView = () => (
     <>
-      <div class="cm-toolbar">
-        <SegmentedControl items={SORTS} value={sort()} onChange={setSort} ariaLabel="Sort" />
-      </div>
+      {/* Private ideas are newest first: they have no readers to find them useful. */}
+      <Show when={source() !== "private"}>
+        <div class="cm-toolbar">
+          <SegmentedControl items={SORTS} value={sort()} onChange={setSort} ariaLabel="Sort" />
+        </div>
+      </Show>
       <div class="cm-scroll">
         <Show when={info()}>
           <div class="cm-info">
@@ -391,14 +432,21 @@ export function CommunityPanel(props: Props) {
           <Match when={source() === "following" && !me()}>
             <div class="ot-empty-state">Sign in to see the posts on your tickers.</div>
           </Match>
+          <Match when={source() === "private"}>
+            <Show when={shownPrivate().length} fallback={<div class="ot-empty-state">No private ideas yet. Write one with New post: it stays on this computer.</div>}>
+              <PrivateList />
+            </Show>
+          </Match>
           <Match when={source() === "chart" && !chartCommunity()}>
+            <PrivateList />
             <div class="ot-empty-state">This symbol has no community.</div>
           </Match>
           <Match when={true}>
+            <PrivateList />
             <For
               each={posts()}
               fallback={
-                <Show when={!loading()}>
+                <Show when={!loading() && !shownPrivate().length}>
                   <div class="ot-empty-state">
                     {source() === "following" ? "No posts on your tickers yet." : "No posts yet. Start the discussion."}
                   </div>
@@ -434,18 +482,21 @@ export function CommunityPanel(props: Props) {
     const journal = seed?.journal;
     // Journal trades are self-reported: never an idea (the server keeps them out of track records).
     const types = journal ? TYPES.filter((t) => t === "analysis" || t === "postmortem") : TYPES;
+    // Private (#436): an idea kept in this app, on the chart's symbol; the only kind without an account, and the
+    // default on a symbol the Community holds no public posts on.
+    const [privately, setPrivately] = createSignal(!journal && (!me() || (!seed && !publicSymbol(props.symbol))));
     const [type, setType] = createSignal<PostType>(seed?.type ?? (seed?.body ? "analysis" : "idea"));
+    if (privately()) setType("idea");
+    const choosePrivacy = (p: boolean) => {
+      setPrivately(p);
+      if (p) setType("idea");
+    };
     const [amounts, setAmounts] = createSignal(false);
     const trades = () => (journal ? (amounts() ? journal.withAmounts : journal.table) : "");
     const [target, setTarget] = createSignal(seed?.to && targets().some((t) => t.id === seed.to) ? seed.to : targets()[0]?.id ?? GENERAL);
     const [title, setTitle] = createSignal(seed?.title ?? "");
     const [body, setBody] = createSignal(seed?.body ?? "");
-    const [direction, setDirection] = createSignal<Direction>("long");
-    const [entry, setEntry] = createSignal("");
-    const [stop, setStop] = createSignal("");
-    const [target2, setTarget2] = createSignal("");
-    const [expires, setExpires] = createSignal(inWeeks(6));
-    const [rule, setRule] = createSignal<"close" | "touch">("close");
+    const f = createLevels();
     const [busy, setBusy] = createSignal(false);
     const [err, setErr] = createSignal<string | null>(null);
     // "Attach my chart": the active chart's picture and state, taken when ticked.
@@ -476,27 +527,39 @@ export function CommunityPanel(props: Props) {
     };
     // "Share to Community" asked for the chart: attached at once.
     if (seed?.attach) queueMicrotask(() => void attach(true));
-    const n = (s: string) => (s.trim() ? Number(s) : NaN);
-    const levels = createMemo(() => {
-      const e = n(entry()), s = n(stop()), t = n(target2());
-      const ok = [e, s, t].every((v) => Number.isFinite(v) && v > 0) && (direction() === "long" ? s < e && e < t : t < e && e < s);
-      return { e, s, t, ok, rr: ok ? Math.abs(t - e) / Math.abs(e - s) : null };
-    });
     const isIdea = () => type() === "idea";
-    const ready = () => title().trim().length >= 3 && !!target() && (!isIdea() || (target() !== GENERAL && levels().ok && !!expires()));
-    const submit = async () => {
+    const ready = () =>
+      title().trim().length >= 3 &&
+      (privately() ? !!props.symbol && f.ready() : !!target() && (!isIdea() || (target() !== GENERAL && f.ready())));
+    /** The server refused a public idea: it can be kept as a private one instead. */
+    const [refused, setRefused] = createSignal(false);
+    const savePrivately = async () => {
       setBusy(true);
       setErr(null);
       try {
+        const idea = await createPrivateIdea({ symbol: props.symbol!, title: title(), body: body(), chart: attached()?.chart ?? null, idea: f.value() });
+        setView({ kind: "private", id: idea.id });
+      } catch (e) {
+        setErr(errorText(e));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const submit = async () => {
+      if (privately()) return savePrivately();
+      setBusy(true);
+      setErr(null);
+      setRefused(false);
+      try {
         const a = attached();
         const attachment = a ? { chart: a.chart, image: await blobToBase64(a.image), imageType: a.image.type || "image/png" } : null;
-        const l = levels();
+        const l = f.value();
         const r = await withPostingCheck(() =>
           api.createPost(target(), {
             type: type(),
             title: title(),
             body: journal ? `${trades()}\n\n${body()}`.trim() : body(),
-            idea: isIdea() ? { direction: direction(), entry: l.e, stop: l.s, target: l.t, expires: expires(), entry_rule: rule() } : undefined,
+            idea: isIdea() ? l : undefined,
             attach: attachment,
             origin: journal ? "journal" : undefined,
           }),
@@ -506,6 +569,7 @@ export function CommunityPanel(props: Props) {
         setView({ kind: "post", id: r.post.id });
       } catch (e) {
         setErr(errorText(e));
+        setRefused(isIdea() && !!props.symbol);
       } finally {
         setBusy(false);
       }
@@ -517,30 +581,51 @@ export function CommunityPanel(props: Props) {
           <span class="cm-subheader-title is-static">New post</span>
         </div>
         <div class="cm-scroll cm-composer">
-          <label class="cm-label">Kind of post</label>
-          <SegmentedControl items={types.map((t) => ({ id: t, label: TYPE_LABEL[t] }))} value={type()} onChange={setType} ariaLabel="Kind of post" />
-          <label class="cm-label">Ticker</label>
-          <select class="cm-input" value={target()} onChange={(e) => setTarget(e.currentTarget.value)}>
-            <For each={targets()}>{(t) => <option value={t.id}>{t.title}</option>}</For>
-          </select>
+          <Show when={!journal}>
+            <Show
+              when={me()}
+              fallback={
+                <div class="cm-muted cm-hint">
+                  <PrivateBadge /> <span>An idea kept on this computer only.</span>{" "}
+                  <button type="button" class="cm-community-link is-small" onClick={needSignIn}>Sign in to post publicly</button>
+                </div>
+              }
+            >
+              <label class="cm-label">Privacy</label>
+              <SegmentedControl items={[{ id: "public" as const, label: "Public" }, { id: "private" as const, label: "Private" }]} value={privately() ? "private" : "public"} onChange={(v) => choosePrivacy(v === "private")} ariaLabel="Privacy" />
+              <div class="cm-muted cm-hint">
+                {privately() ? "Kept on this computer only, never posted: an idea on any symbol, seen by you alone." : "Posted to the Community: everyone can read it, and an idea goes in your public record."}
+              </div>
+            </Show>
+          </Show>
+          <Show
+            when={!privately()}
+            fallback={
+              <>
+                <label class="cm-label">Symbol</label>
+                <Show when={props.symbol} fallback={<div class="cm-muted cm-hint">Open a chart: a private idea is on the chart's symbol.</div>}>
+                  <div class="cm-input is-static" data-no-translate>{props.symbol}</div>
+                </Show>
+              </>
+            }
+          >
+            <label class="cm-label">Kind of post</label>
+            <SegmentedControl items={types.map((t) => ({ id: t, label: TYPE_LABEL[t] }))} value={type()} onChange={setType} ariaLabel="Kind of post" />
+            <label class="cm-label">Ticker</label>
+            <select class="cm-input" value={target()} onChange={(e) => setTarget(e.currentTarget.value)}>
+              <For each={targets()}>{(t) => <option value={t.id}>{t.title}</option>}</For>
+            </select>
+          </Show>
           <label class="cm-label">Title</label>
           <input class="cm-input" maxLength={300} placeholder={isIdea() ? "State the setup, not the hype" : ""} value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />
           <Show when={isIdea()}>
-            <Show when={target() === GENERAL}><div class="cm-muted cm-hint">An idea is on a ticker: pick one above.</div></Show>
-            <label class="cm-label">Levels, locked once posted</label>
-            <SegmentedControl items={[{ id: "long" as const, label: "Long" }, { id: "short" as const, label: "Short" }]} value={direction()} onChange={setDirection} ariaLabel="Direction" />
-            <div class="cm-levels-form">
-              <input class="cm-input" inputMode="decimal" placeholder="Entry" aria-label="Entry" value={entry()} onInput={(e) => setEntry(e.currentTarget.value)} />
-              <input class="cm-input" inputMode="decimal" placeholder="Stop" aria-label="Stop" value={stop()} onInput={(e) => setStop(e.currentTarget.value)} />
-              <input class="cm-input" inputMode="decimal" placeholder="Target" aria-label="Target" value={target2()} onInput={(e) => setTarget2(e.currentTarget.value)} />
-            </div>
-            <label class="cm-label">Expires</label>
-            <input class="cm-input" type="date" value={expires()} onInput={(e) => setExpires(e.currentTarget.value)} />
+            <Show when={!privately() && target() === GENERAL}><div class="cm-muted cm-hint">An idea is on a ticker: pick one above.</div></Show>
+            <LevelsForm f={f} label={privately() ? "Levels" : "Levels, locked once posted"} />
             <div class="cm-muted cm-hint">
-              {translateWith("Reward : risk {0} · risk per share {1} · entry on", levels().rr == null ? "—" : levels().rr!.toFixed(1), levels().ok ? price(Math.abs(levels().e - levels().s)) : "—")}{" "}
-              <button type="button" class="cm-community-link is-small" onClick={() => setRule(rule() === "close" ? "touch" : "close")}>{rule() === "close" ? "a daily close" : "a trade through it"}</button>
+              {privately()
+                ? "Tracked against the symbol's daily bars. The levels can change until the entry triggers."
+                : "Tracked against the price and added to your public record whatever the outcome. You can add updates, not move levels."}
             </div>
-            <div class="cm-muted cm-hint">Tracked against the price and added to your public record whatever the outcome. You can add updates, not move levels.</div>
           </Show>
           <Show when={journal}>
             <label class="cm-label">Trades</label>
@@ -557,19 +642,24 @@ export function CommunityPanel(props: Props) {
           <Show when={chartBridge()}>
             <label class="cm-radio cm-attach">
               <input type="checkbox" checked={!!attached()} disabled={capturing()} onChange={(e) => void attach(e.currentTarget.checked)} />
-              <span>Attach my chart (picture, symbol, interval and drawings)</span>
+              <span>{privately() ? "Attach my chart (symbol, interval and drawings)" : "Attach my chart (picture, symbol, interval and drawings)"}</span>
             </label>
             <Show when={preview()}>
-              <img class="cm-chart-img" src={preview()!} alt="Attached chart" />
+              <Show when={!privately()}><img class="cm-chart-img" src={preview()!} alt="Attached chart" /></Show>
               <div class="cm-muted cm-hint">
                 {attached()!.chart.symbol} · {shortIntervalLabel(attached()!.chart.interval)} · {translatePlural(attached()!.chart.drawings.length, { one: "{0} drawing", other: "{0} drawings" }, attached()!.chart.drawings.length)}
               </div>
             </Show>
           </Show>
           <ErrorBanner text={err()} />
+          <Show when={refused() && !privately()}>
+            <div class="cm-form-actions">
+              <button type="button" class="cm-btn" disabled={busy() || !f.ready()} onClick={() => { choosePrivacy(true); void savePrivately(); }}>Save as a private idea</button>
+            </div>
+          </Show>
           <div class="cm-form-actions">
             <button type="button" class="cm-btn" onClick={() => setView({ kind: "list" })}>Cancel</button>
-            <button type="button" class="cm-btn is-primary" data-i18n-sense="action" disabled={busy() || !ready()} onClick={submit}>{isIdea() ? "Post idea" : "Post"}</button>
+            <button type="button" class="cm-btn is-primary" data-i18n-sense="action" disabled={busy() || !ready()} onClick={submit}>{privately() ? "Save private idea" : isIdea() ? "Post idea" : "Post"}</button>
           </div>
           <div class="cm-disclaimer"><span>{disclaimerText}</span> Promotion, coordinated buying and undisclosed positions are removed: read the <ExternalLink href={RULES_URL}>community guidelines</ExternalLink>.</div>
         </div>
@@ -589,7 +679,7 @@ export function CommunityPanel(props: Props) {
           }
           right={
             <>
-              <IconButton aria-label="New post" title="New post" onClick={() => (me() ? setView({ kind: "compose" }) : needSignIn())}>
+              <IconButton aria-label="New post" title="New post" onClick={() => setView({ kind: "compose" })}>
                 <Icon name="community-new" size={28} />
               </IconButton>
               <IconButton aria-label="More" title="More" onClick={() => { setPickerOpen(false); setMenuOpen((o) => !o); }}>
@@ -618,6 +708,9 @@ export function CommunityPanel(props: Props) {
         </Match>
         {/* Keyed: a share asked while the composer is open starts a new post with its own content. */}
         <Match when={view().kind === "compose" ? view() : null} keyed><Composer /></Match>
+        <Match when={view().kind === "private" && (view() as { id: string }).id}>
+          {(id) => <PrivateIdeaView id={id()} onBack={() => setView({ kind: "list" })} onDeleted={() => setView({ kind: "list" })} />}
+        </Match>
         <Match when={view().kind === "queue"}>
           <ModQueue onBack={() => setView({ kind: "list" })} onOpenPost={(id) => id && setView({ kind: "post", id })} />
         </Match>
