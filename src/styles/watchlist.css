@@ -435,29 +435,9 @@ html.theme-light .watchlist-col-guide {
   flex-shrink: 0;
 }
 
-/* The space under the last row: a click adds a section at the end. Its hint
- * shows only while the pointer is over it. */
+/* The space under the last row: its right-click menu adds at the end. */
 .watchlist-tail {
   flex: 1 0 31px;
-  cursor: pointer;
-}
-.watchlist-tail-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 31px;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  visibility: hidden;
-}
-.watchlist-tail:hover .watchlist-tail-hint {
-  visibility: visible;
-}
-.watchlist-tail-icon svg {
-  display: block;
-  width: 28px;
-  height: 28px;
 }
 
 /* The list is focusable (tabIndex=0) so Space/arrows can flip through symbols;

@@ -18,7 +18,7 @@ import { Tooltip } from "../../components/Tooltip";
 import { PanelHeader } from "../../components/PanelHeader";
 import { IconButton } from "../../components/IconButton";
 import type { AddedColumnKey, SortKey, WlColKey, WlSettings } from "../../data/watchlist";
-import { HEADER_ITEMS, WL_COLUMNS, WL_ICONS, WL_MENU_ICONS } from "./watchlist/ui";
+import { HEADER_ITEMS, WL_COLUMNS, WL_ICONS } from "./watchlist/ui";
 import {
   watchlistStore,
   isSectionId,
@@ -228,6 +228,7 @@ export function Watchlist(props: WatchlistProps) {
     ctxIds,
     ctxLists,
     ctxMenu,
+    openBlankContext,
     openNoteFor,
     sectionCtx,
     setCtxMenu,
@@ -237,20 +238,11 @@ export function Watchlist(props: WatchlistProps) {
   } = attach(cx, createRowMenus(cx));
   const { groupHeader, tableRow, tileRow } = attach(cx, createRows(cx));
   const { ColumnHeaders, TileHeader } = attach(cx, createHeaders(cx));
-  // The space under the last row: a click there adds a section at the end of
-  // the list (not in the reference app). It fills what the rows leave free,
-  // and keeps one row's height once the list scrolls. None where the list
-  // takes no section by hand.
-  const addSectionTail = () => (
-    <Show when={!noAdd()}>
-      <div class="watchlist-tail" onClick={() => addSection(null)}>
-        <span class="watchlist-tail-hint">
-          <span class="watchlist-tail-icon" innerHTML={WL_MENU_ICONS.addSection} />
-          Add section
-        </span>
-      </div>
-    </Show>
-  );
+  // The space under the last row: a right-click there opens the row menu
+  // without its symbol items, so a section or a symbol can be added at the
+  // end of the list (not in the reference app). It fills what the rows leave
+  // free, and keeps one row's height once the list scrolls.
+  const listTail = () => <div class="watchlist-tail" onContextMenu={openBlankContext} />;
 
   return (
     <aside ref={cx.asideEl} class="ot-rail-panel watchlist" aria-label="Watchlist" style={{ position: "relative" }}>
@@ -426,7 +418,7 @@ export function Watchlist(props: WatchlistProps) {
                 </>
               )}
             </For>
-            {addSectionTail()}
+            {listTail()}
           </div>
           </>
         }
@@ -459,7 +451,7 @@ export function Watchlist(props: WatchlistProps) {
               </>
             )}
           </For>
-          {addSectionTail()}
+          {listTail()}
         </div>
       </Show>
 
@@ -539,8 +531,8 @@ export function Watchlist(props: WatchlistProps) {
             onAddCompare={(rows) => props.onAddCompare?.(rows.map((r) => r.ticker))}
             onAddNote={openNoteFor}
             canAdd={!noAdd()}
-            onAddSection={() => addSection(m().row?.ticker ?? sectionId(m().section!))}
-            onAddSymbol={() => openAdd(m().row ? { section: m().section, after: m().row!.ticker } : { section: m().section! })}
+            onAddSection={() => addSection(m().row ? m().row!.ticker : m().section != null ? sectionId(m().section!) : null)}
+            onAddSymbol={() => openAdd(m().row ? { section: m().section, after: m().row!.ticker } : m().section != null ? { section: m().section! } : null)}
             onClose={() => setCtxMenu(null)}
           />
         )}

@@ -28,6 +28,10 @@
  * hover ×. No "Financials…" row: its subsystem is not in this app, so the
  * row is omitted rather than dead.
  *
+ * A right-click in the space under the last row (`row` and `selected` null)
+ * opens this menu without the symbol items: Unflag all symbols, then Add
+ * section / Add symbol at the end of the list.
+ *
  * Section header menu (160×121): Rename / Remove section / Add symbol.
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
@@ -85,7 +89,7 @@ function useMenuShell(
 
 type Props = {
   /** The clicked symbol; null = the click was on a section header of the
-   *  selection. */
+   *  selection (`selected` set) or under the last row (`selected` null). */
   row: Row | null;
   /** The selected symbols, when the menu acts on a selection of several
    *  items; null = `row` alone. */
@@ -129,6 +133,8 @@ export function WatchlistContextMenu(props: Props) {
 
   const sym = () => props.row?.short ?? "";
   const multi = () => props.selected != null;
+  // Under the last row: no symbol to act on.
+  const blank = () => !props.row && !multi();
   const rows = () => props.selected ?? (props.row ? [props.row] : []);
   const flag = () => (!multi() && props.row ? flagOf(props.row.ticker) : null);
   const run = (fn: () => void) => { fn(); props.onClose(); };
@@ -146,104 +152,108 @@ export function WatchlistContextMenu(props: Props) {
       aria-label={multi() ? "Selection actions" : `${sym()} actions`}
       style={{ position: "fixed", left: `${pos().left}px`, top: `${pos().top}px`, "z-index": 1000 }}
     >
-      <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onToggleFlag(rows()))}>
-        <span class="ot-menu-item__icon" aria-hidden="true" />
-        <span class="ot-menu-item__label">{multi() ? "Flag/Unflag all selected" : translateWith("Flag/Unflag {0}", sym())}</span>
-        <span class="ot-menu-item__hotkey" data-no-translate>Alt + ↵</span>
-      </button>
+      <Show when={!blank()}>
+        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onToggleFlag(rows()))}>
+          <span class="ot-menu-item__icon" aria-hidden="true" />
+          <span class="ot-menu-item__label">{multi() ? "Flag/Unflag all selected" : translateWith("Flag/Unflag {0}", sym())}</span>
+          <span class="ot-menu-item__hotkey" data-no-translate>Alt + ↵</span>
+        </button>
 
-      {/* Inline flag-colour row — the 7 swatches render as a menu row. */}
-      <div class="watchlist-ctx-flag-row" role="group" aria-label="Flag colour">
-        <For each={FLAG_COLORS}>
-          {(c) => (
-            <button
-              type="button"
-              role="menuitemradio"
-              aria-checked={flag() === c}
-              class="watchlist-ctx-flag-swatch"
-              classList={{ selected: flag() === c }}
-              aria-label={`Set ${c} flag`}
-              onClick={() => run(() => props.onSetFlag(rows(), c))}
-            >
-              <span class="watchlist-ctx-flag-dot" style={{ "background-color": FLAG_HEX[c] }} />
-            </button>
-          )}
-        </For>
-      </div>
+        {/* Inline flag-colour row — the 7 swatches render as a menu row. */}
+        <div class="watchlist-ctx-flag-row" role="group" aria-label="Flag colour">
+          <For each={FLAG_COLORS}>
+            {(c) => (
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={flag() === c}
+                class="watchlist-ctx-flag-swatch"
+                classList={{ selected: flag() === c }}
+                aria-label={`Set ${c} flag`}
+                onClick={() => run(() => props.onSetFlag(rows(), c))}
+              >
+                <span class="watchlist-ctx-flag-dot" style={{ "background-color": FLAG_HEX[c] }} />
+              </button>
+            )}
+          </For>
+        </div>
+      </Show>
 
       <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onUnflagAll)}>
         <span class="ot-menu-item__icon" aria-hidden="true" />
         <span class="ot-menu-item__label">Unflag all symbols</span>
       </button>
 
-      <div class="ot-popover__divider" />
+      <Show when={!blank()}>
+        <div class="ot-popover__divider" />
 
-      {/* Add to watchlist — submenu of the lists + "Create new list…". */}
-      <div
-        class="watchlist-ctx-submenu"
-        onPointerEnter={(e) => {
-          const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-          setListsLeft(isRtl() ? r.left - 320 >= 4 : r.right + 320 > window.innerWidth - 4);
-          setListsOpen(true);
-        }}
-        onPointerLeave={() => setListsOpen(false)}
-      >
-        <button
-          type="button"
-          role="menuitem"
-          class="ot-menu-item"
-          aria-haspopup="menu"
-          aria-expanded={listsOpen()}
-          onClick={() => setListsOpen((o) => !o)}
+        {/* Add to watchlist — submenu of the lists + "Create new list…". */}
+        <div
+          class="watchlist-ctx-submenu"
+          onPointerEnter={(e) => {
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            setListsLeft(isRtl() ? r.left - 320 >= 4 : r.right + 320 > window.innerWidth - 4);
+            setListsOpen(true);
+          }}
+          onPointerLeave={() => setListsOpen(false)}
         >
-          <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_LIST_ADD} />
-          <span class="ot-menu-item__label">{multi() ? "Add all selected to" : translateWith("Add {0} to watchlist", sym())}</span>
-          <span class="ot-menu-item__submenu-arrow ot-flip-rtl" aria-hidden="true" innerHTML={WL_ICONS.menuArrow} />
-        </button>
-        <Show when={listsOpen()}>
-          <div
-            class="ot-popover watchlist-ctx-lists"
-            classList={{ "opens-left": listsLeft() }}
-            role="menu"
-            aria-label="Target watchlist"
+          <button
+            type="button"
+            role="menuitem"
+            class="ot-menu-item"
+            aria-haspopup="menu"
+            aria-expanded={listsOpen()}
+            onClick={() => setListsOpen((o) => !o)}
           >
-            <For each={props.lists}>
-              {(l) => (
-                <button
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={held(l) === "some" ? "mixed" : held(l) === "all"}
-                  class="ot-menu-item watchlist-ctx-list-row"
-                  data-list-id={l.id}
-                  onClick={() => props.onToggleList(l.id)}
-                >
-                  <span class="watchlist-ctx-check" classList={{ "is-checked": held(l) !== "none" }} aria-hidden="true">
-                    <Show when={held(l) === "all"}>
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 9" width="11" height="9" fill="none"><path stroke="currentColor" stroke-width="2" d="M0.999878 4L3.99988 7L9.99988 1" /></svg>
-                    </Show>
-                    <Show when={held(l) === "some"}>
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 2" width="10" height="2"><path fill="currentColor" d="M0 0h10v2H0z" /></svg>
-                    </Show>
-                  </span>
-                  <span class="ot-menu-item__label">{l.emoji ? `${l.emoji} ${l.name}` : l.name}</span>
-                </button>
-              )}
-            </For>
-            <Show when={props.lists.length > 0}>
-              <div class="ot-popover__divider" />
-            </Show>
-            <button type="button" role="menuitem" class="ot-menu-item watchlist-ctx-list-row" onClick={() => run(props.onCreateListWith)}>
-              <span class="ot-menu-item__label">Create new list…</span>
-            </button>
-          </div>
-        </Show>
-      </div>
+            <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_LIST_ADD} />
+            <span class="ot-menu-item__label">{multi() ? "Add all selected to" : translateWith("Add {0} to watchlist", sym())}</span>
+            <span class="ot-menu-item__submenu-arrow ot-flip-rtl" aria-hidden="true" innerHTML={WL_ICONS.menuArrow} />
+          </button>
+          <Show when={listsOpen()}>
+            <div
+              class="ot-popover watchlist-ctx-lists"
+              classList={{ "opens-left": listsLeft() }}
+              role="menu"
+              aria-label="Target watchlist"
+            >
+              <For each={props.lists}>
+                {(l) => (
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={held(l) === "some" ? "mixed" : held(l) === "all"}
+                    class="ot-menu-item watchlist-ctx-list-row"
+                    data-list-id={l.id}
+                    onClick={() => props.onToggleList(l.id)}
+                  >
+                    <span class="watchlist-ctx-check" classList={{ "is-checked": held(l) !== "none" }} aria-hidden="true">
+                      <Show when={held(l) === "all"}>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 9" width="11" height="9" fill="none"><path stroke="currentColor" stroke-width="2" d="M0.999878 4L3.99988 7L9.99988 1" /></svg>
+                      </Show>
+                      <Show when={held(l) === "some"}>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 2" width="10" height="2"><path fill="currentColor" d="M0 0h10v2H0z" /></svg>
+                      </Show>
+                    </span>
+                    <span class="ot-menu-item__label">{l.emoji ? `${l.emoji} ${l.name}` : l.name}</span>
+                  </button>
+                )}
+              </For>
+              <Show when={props.lists.length > 0}>
+                <div class="ot-popover__divider" />
+              </Show>
+              <button type="button" role="menuitem" class="ot-menu-item watchlist-ctx-list-row" onClick={() => run(props.onCreateListWith)}>
+                <span class="ot-menu-item__label">Create new list…</span>
+              </button>
+            </div>
+          </Show>
+        </div>
 
-      <Show when={props.canCompare}>
-        <button type="button" role="menuitem" class="ot-menu-item" data-name="add-to-compare" onClick={() => run(() => props.onAddCompare(rows()))}>
-          <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_COMPARE} />
-          <span class="ot-menu-item__label">{multi() ? "Add all selected to compare" : translateWith("Add {0} to compare", sym())}</span>
-        </button>
+        <Show when={props.canCompare}>
+          <button type="button" role="menuitem" class="ot-menu-item" data-name="add-to-compare" onClick={() => run(() => props.onAddCompare(rows()))}>
+            <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_COMPARE} />
+            <span class="ot-menu-item__label">{multi() ? "Add all selected to compare" : translateWith("Add {0} to compare", sym())}</span>
+          </button>
+        </Show>
       </Show>
 
       <Show when={!multi() && props.row}>

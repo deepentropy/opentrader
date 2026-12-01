@@ -35,6 +35,8 @@ export interface RowMenusApi {
   openContext: (e: MouseEvent, row: Row, section: string | null) => void;
   openNoteFor: (row: Row) => void;
   openSectionContext: (e: MouseEvent, name: string) => void;
+  /** Right-click under the last row: the row menu without its symbol items. */
+  openBlankContext: (e: MouseEvent) => void;
   sectionCtx: Accessor<{ name: string; x: number; y: number } | null>;
   selectedRows: () => Row[];
   setCtxMenu: Setter<RowMenuState | null>;
@@ -71,6 +73,12 @@ export function createRowMenus(cx: WatchlistCx): RowMenusApi {
     // A data plugin's sections are not edited by hand: nothing to offer.
     if (cx.locked()) return;
     setSectionCtx({ name, x: e.clientX, y: e.clientY });
+  };
+  // Under the last row: no item to act on (`row`, `selected` and `section`
+  // null), the menu adds at the end of the list. The selection is kept.
+  const openBlankContext = (e: MouseEvent) => {
+    e.preventDefault();
+    setCtxMenu({ row: null, selected: null, section: null, x: e.clientX, y: e.clientY });
   };
   // The items the open row menu acts on, in list order: the selection
   // (symbols and section headers) or the clicked row.
@@ -167,6 +175,7 @@ export function createRowMenus(cx: WatchlistCx): RowMenusApi {
     openContext,
     openNoteFor,
     openSectionContext,
+    openBlankContext,
     sectionCtx,
     selectedRows,
     setCtxMenu,
