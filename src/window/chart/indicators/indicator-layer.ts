@@ -203,6 +203,15 @@ function barsSignature(bars: ArrayLike<Bar>): string {
   return sig;
 }
 
+/** What a worker calculation of a study was asked for: its bars, inputs and chart context (`chart`: the context's
+ *  values) before the data it reads. Not the clock (`now`): it differs on every call, so no result matched its key and
+ *  each result drawn asked for another calculation, without end (#249: one study kept two cores busy with nothing
+ *  changing). The job still carries it. */
+export function studyJobKey(bars: ArrayLike<Bar>, inputsKey: string, chart: Record<string, unknown>): string {
+  const { now: _now, ...rest } = chart;
+  return `${barsSignature(bars)}|${inputsKey}|${JSON.stringify(rest)}`;
+}
+
 /** Checksum of values (NaN counted apart). */
 function valuesSignature(list: ArrayLike<unknown>): string {
   let sum = 0;
@@ -675,7 +684,7 @@ export class IndicatorLayer {
       off.scope = { series, inputs: inputsKey };
     }
     const data: Record<string, unknown> = {};
-    let key = `${barsSignature(bars)}|${inputsKey}|${JSON.stringify(plain)}`;
+    let key = studyJobKey(bars, inputsKey, plain);
     for (const c of off.calls) {
       const fn = fns[c.kind];
       if (!fn) continue;

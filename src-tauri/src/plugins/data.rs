@@ -1050,17 +1050,19 @@ fn on_quote(app: &AppHandle, plugin: &str, params: Value) {
     let minute = q.minute.map(candle);
     let time = q.time.unwrap_or_else(now);
     state(app).quoted.locked().insert(symbol.clone(), time);
-    if let Some(m) = &minute {
+    // Only the charts read the bar: a watchlist's symbols sent it to every chart of every window on each quote.
+    let charted = charted(app, &symbol);
+    if let Some(m) = minute.as_ref().filter(|_| charted) {
         let day = q.day.map(|d| Candle { time, ..candle(d) });
         let _ = ChartAggregate { symbol: symbol.clone(), time: m.time, open: m.open, high: m.high, low: m.low, close: m.close, volume: m.volume, day }
             .emit(app);
     }
     let price_of = |v: Option<f64>| v.filter(|p| p.is_finite() && *p > 0.0);
     let (bid, ask) = (price_of(q.bid), price_of(q.ask));
-    if (bid.is_some() || ask.is_some()) && charted(app, &symbol) {
+    if (bid.is_some() || ask.is_some()) && charted {
         let _ = ChartQuote { symbol: symbol.clone(), time: time * 1000.0, bid, ask, bid_size: q.bid_size, ask_size: q.ask_size }.emit(app);
     }
-    if charted(app, &symbol) {
+    if charted {
         let running = minute.as_ref().map(|m| (m.time, m.volume)).or(q.day.map(|d| (d[0], d[5])));
         let mut traded = state(app).traded.locked();
         let volume = traded_since(traded.get(&symbol), time, running);
