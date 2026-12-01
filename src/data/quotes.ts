@@ -18,6 +18,8 @@ import { createRoot, createEffect, createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
 import { getTickerSnapshot, isEconomicSymbol, isLocalSymbol, onTradeTick, type TradeTick } from "./datafeed";
 import { setSubscription } from "./subscriptions";
+import { onAppEvent } from "./app-events";
+import { localSymbol } from "./local-series";
 import { watchlistStore } from "./watchlist-store";
 import { evaluateSpread, isSpreadSymbol, parseSpread, spreadLegs, spreadQuote, type SpreadNode } from "./spread-symbol";
 
@@ -112,7 +114,19 @@ function loadEconomic(symbol: string): void {
   economicRead.add(key);
   getTickerSnapshot(key)
     .then((s) => setQuotes(key, { last: s.last, change: s.change, changePercent: s.changePercent, extChangePercent: null, volume: null, dayHigh: null, dayLow: null, time: null, receivedMs: Date.now(), source: "prev" }))
-    .catch(() => economicRead.delete(key));
+    .catch(() => {
+      economicRead.delete(key);
+      // An imported series is read from this computer: a failure means it is gone (deleted, renamed, emptied), so
+      // its row shows no value rather than the old one. A server's series keeps its value through a network error.
+      if (isLocalSymbol(key)) setQuotes(key, undefined!);
+    });
+}
+
+/** Imported series re-imported, synced from their folder, renamed or deleted (#437): their last bar read again now,
+ *  not at the next half-hour read. */
+function onLocalSeriesChanged({ names }: { names: string[] }): void {
+  for (const n of names) economicRead.delete(localSymbol(n).toUpperCase());
+  setEconomicTick((n) => n + 1);
 }
 
 // App-lifetime feed: one tick listener and one subscription effect, owned by a
@@ -134,4 +148,5 @@ createRoot(() => {
   setInterval(() => { economicRead.clear(); setEconomicTick((n) => n + 1); }, ECONOMIC_REFRESH_MS);
 
   onTradeTick(applyTick);
+  onAppEvent("local-series-changed", onLocalSeriesChanged);
 });

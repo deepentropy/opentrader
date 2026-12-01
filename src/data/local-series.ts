@@ -486,6 +486,7 @@ export async function localSeriesChanged(names: string[]): Promise<void> {
 async function refresh(names: string[]): Promise<void> {
   for (const name of names) forget(name);
   await reload();
+  emitAppEvent("local-series-changed", { names: names.map((n) => n.toUpperCase()) });
   emitAppEvent("chart-reload-data");
 }
 

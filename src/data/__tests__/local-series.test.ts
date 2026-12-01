@@ -41,6 +41,7 @@ import {
   renameLocalSeries,
 } from "../local-series";
 import { barmerge, close, executeScript, request } from "oakscriptjs/script";
+import { onAppEvent } from "../app-events";
 
 /** 1-minute bars over two UTC days, 10:00-10:09 each day. */
 function minuteCsv(): string {
@@ -93,6 +94,20 @@ describe("local series", () => {
     await deleteLocalSeries("NEW");
     await expect(localDailyBars("LOCAL:NEW")).rejects.toThrow();
     await expect(importLocalSeries({ name: "bad name", csv: "time,close\n2024-01-01,1", timeZone: "Etc/UTC" })).rejects.toThrow();
+  });
+
+  it("a re-import with a newer day tells the quotes and gives the new last bar (#437)", async () => {
+    const changed: string[][] = [];
+    const off = onAppEvent("local-series-changed", ({ names }) => changed.push(names));
+    await importLocalSeries({ name: "dayn", csv: "time,close\n2024-01-01,10\n2024-01-02,11", timeZone: "Etc/UTC" });
+    expect(await localSnapshot("LOCAL:DAYN")).toMatchObject({ last: 11, change: 1 });
+    await importLocalSeries({ name: "dayn", csv: "time,close\n2024-01-01,10\n2024-01-02,11\n2024-01-03,13.2", timeZone: "Etc/UTC" });
+    const snap = await localSnapshot("LOCAL:DAYN");
+    expect(snap.last).toBe(13.2);
+    expect(snap.changePercent).toBeCloseTo(20);
+    expect(changed).toEqual([["DAYN"], ["DAYN"]]);
+    off();
+    await deleteLocalSeries("DAYN");
   });
 });
 

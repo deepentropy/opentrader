@@ -49,6 +49,8 @@ export interface AppEvents {
   "chart-reload-data": undefined;
   /** The dividend adjustment flag changed (bottom bar ADJ button). */
   "adjusted-changed": undefined;
+  /** Imported series were stored, replaced or removed (their names, upper-case), here or in another window. */
+  "local-series-changed": { names: string[] };
 
   // ── Shell requests from a chart or a panel ───────────────────────────
   "chart-open-settings": { tab?: string } | undefined;

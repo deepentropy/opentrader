@@ -230,7 +230,7 @@ export function WatchlistDetail(props: Props) {
   // Fast path: reference info + live snapshot, in parallel — these populate the
   // header, price, company, range and key-stats almost immediately. (An empty
   // `short` is falsy, so the resource simply doesn't fetch.)
-  const [quote] = createResource<QuoteData, string>(full, async (sym) => {
+  const [quote, { refetch: refetchQuote }] = createResource<QuoteData, string>(full, async (sym) => {
     const [info, snap] = await Promise.allSettled([
       getTickerInfo(sym),
       getTickerSnapshot(sym, () => untrack(full) === sym),
@@ -246,13 +246,22 @@ export function WatchlistDetail(props: Props) {
   // Slow path: a separate resource for the 52w range / performance / avg volume
   // derived from daily candles (S3 flat files — cold-cache slow). Kept apart so
   // the rest of the panel never waits on it; these fields fill in when it lands.
-  const [yr] = createResource<YearRange | null, string>(full, async (sym) => {
+  const [yr, { refetch: refetchYear }] = createResource<YearRange | null, string>(full, async (sym) => {
     try {
       return computeYearRange(await getLastYearDailyBars(sym, () => untrack(full) === sym));
     } catch {
       return null;
     }
   });
+  // A shown imported series re-imported or synced: its new last bar (#437).
+  onCleanup(
+    onAppEvent("local-series-changed", ({ names }) => {
+      const sym = untrack(full);
+      if (!isLocalSymbol(sym) || !names.includes(sym.replace(/^LOCAL:/i, "").toUpperCase())) return;
+      void refetchQuote();
+      void refetchYear();
+    }),
+  );
 
   const i = () => quote()?.info ?? null;
   // Prices on the symbol's own tick grid, as the chart's "Default" precision (EURUSD 1.08646, a US stock 189.84);
