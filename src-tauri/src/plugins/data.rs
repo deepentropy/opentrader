@@ -17,6 +17,7 @@
  * Its scripts too (`data.scripts`, #402): OakScript studies and strategies with their source, listed in the Indicators
  * dialog under the plugin's name and run like the user's own.
  */
+use super::outbox::{self, Out, Outbox};
 use super::Plugins;
 use crate::data::calendar::SessionCalendar;
 use crate::data::session::{Subsession, SymbolSession};
@@ -248,6 +249,8 @@ pub struct PluginData {
     quoted: Mutex<HashMap<String, f64>>,
     /// Each charted symbol's last quote as its seconds bars read it (#421).
     traded: Mutex<HashMap<String, Traded>>,
+    /// The quotes' events waiting for the next flush (#249).
+    outbox: Arc<Mutex<Outbox>>,
     /// Chart pane → the plugin symbol it shows on a tick interval (#376).
     tick_charts: Mutex<HashMap<String, String>>,
     /// The tickers each plugin was last asked to stream ticks of.
@@ -1052,26 +1055,17 @@ fn on_quote(app: &AppHandle, plugin: &str, params: Value) {
     state(app).quoted.locked().insert(symbol.clone(), time);
     // Only the charts read the bar: a watchlist's symbols sent it to every chart of every window on each quote.
     let charted = charted(app, &symbol);
-    if let Some(m) = minute.as_ref().filter(|_| charted) {
-        let day = q.day.map(|d| Candle { time, ..candle(d) });
-        let _ = ChartAggregate { symbol: symbol.clone(), time: m.time, open: m.open, high: m.high, low: m.low, close: m.close, volume: m.volume, day }
-            .emit(app);
-    }
     let price_of = |v: Option<f64>| v.filter(|p| p.is_finite() && *p > 0.0);
     let (bid, ask) = (price_of(q.bid), price_of(q.ask));
-    if (bid.is_some() || ask.is_some()) && charted {
-        let _ = ChartQuote { symbol: symbol.clone(), time: time * 1000.0, bid, ask, bid_size: q.bid_size, ask_size: q.ask_size }.emit(app);
-    }
-    if charted {
+    let trade = charted.then(|| {
         let running = minute.as_ref().map(|m| (m.time, m.volume)).or(q.day.map(|d| (d[0], d[5])));
         let mut traded = state(app).traded.locked();
         let volume = traded_since(traded.get(&symbol), time, running);
         traded.insert(symbol.clone(), Traded { time, bar: running });
-        drop(traded);
-        let _ = PluginTrade { symbol: symbol.clone(), time, price, volume }.emit(app);
-    }
+        PluginTrade { symbol: symbol.clone(), time, price, open: price, high: price, low: price, volume }
+    });
     let prev = q.prev_close.filter(|p| *p != 0.0);
-    let _ = TradeTick {
+    let tick = TradeTick {
         symbol: symbol.clone(),
         price: price,
         change: prev.map(|p| price - p),
@@ -1085,12 +1079,65 @@ fn on_quote(app: &AppHandle, plugin: &str, params: Value) {
         trade_low: minute.as_ref().map(|m| m.low),
         day_high: q.day.map(|d| d[2]),
         day_low: q.day.map(|d| d[3]),
+    };
+    {
+        let outbox = state(app).outbox.clone();
+        let mut o = outbox.locked();
+        if let Some(m) = minute.as_ref().filter(|_| charted) {
+            let day = q.day.map(|d| Candle { time, ..candle(d) });
+            let bar = ChartAggregate { symbol: symbol.clone(), time: m.time, open: m.open, high: m.high, low: m.low, close: m.close, volume: m.volume, day };
+            if let Some(closed) = o.bar(bar) {
+                emit(app, closed);
+            }
+        }
+        if (bid.is_some() || ask.is_some()) && charted {
+            o.quote(ChartQuote { symbol: symbol.clone(), time: time * 1000.0, bid, ask, bid_size: q.bid_size, ask_size: q.ask_size });
+        }
+        if let Some(t) = trade {
+            o.trade(t);
+        }
+        o.tick(tick);
+        if !o.scheduled {
+            o.scheduled = true;
+            drop(o);
+            schedule_flush(app.clone(), outbox);
+        }
     }
-    .emit(app);
     // The desktop alert engine reads the quotes the host gets.
     if let Some(host) = app.try_state::<HostRef>() {
         host.on_quote(&symbol, price, minute.as_ref());
     }
+}
+
+fn emit(app: &AppHandle, out: Out) {
+    let _ = match out {
+        Out::Bar(b) => b.emit(app),
+        Out::Quote(q) => q.emit(app),
+        Out::Trade(t) => t.emit(app),
+        Out::Tick(t) => t.emit(app),
+    };
+}
+
+/// Send what the outbox holds every flush, until it is empty.
+fn schedule_flush(app: AppHandle, outbox: Arc<Mutex<Outbox>>) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(outbox::FLUSH).await;
+            let (out, done) = {
+                let mut o = outbox.locked();
+                let out = o.take(Instant::now());
+                // Empty now: the next quote schedules another flush.
+                o.scheduled = !o.is_empty();
+                (out, !o.scheduled)
+            };
+            for x in out {
+                emit(&app, x);
+            }
+            if done {
+                return;
+            }
+        }
+    });
 }
 
 /// A charted plugin symbol's quote as a trade (#421): the price and the volume traded since its previous quote, which
@@ -1102,7 +1149,12 @@ pub struct PluginTrade {
     pub symbol: String,
     /// UNIX seconds of the quote.
     pub time: f64,
+    /// The last price; `open`, `high` and `low`: the first, highest and lowest of the quotes it joins (one second's,
+    /// sent together: `outbox`).
     pub price: f64,
+    pub open: f64,
+    pub high: f64,
+    pub low: f64,
     pub volume: f64,
 }
 

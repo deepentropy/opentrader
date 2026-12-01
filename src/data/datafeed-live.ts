@@ -27,7 +27,7 @@ export type SecondAggregate = Finite<gen.SecondAggregate, BarField>;
 /** The trades of a charted symbol over a tenth of a second (a subscriber's); `time` UNIX seconds. */
 export type ChartTrade = Finite<gen.ChartTrade, "time" | "price" | "high" | "low" | "volume">;
 /** A data plugin's quote as a trade (#421); `time` UNIX seconds. */
-export type PluginTrade = Finite<gen.PluginTrade, "time" | "price" | "volume">;
+export type PluginTrade = Finite<gen.PluginTrade, "time" | "price" | "open" | "high" | "low" | "volume">;
 /** A quote update; `source` is "live" (today's session traded) or "prev", null
  *  on the stream push path. */
 export type TradeTick = Omit<Finite<gen.TradeTick, "price">, "source"> & { source: "live" | "prev" | null };

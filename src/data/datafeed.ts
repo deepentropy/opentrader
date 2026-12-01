@@ -1220,13 +1220,13 @@ export function bucketPluginTrade(resolution: string, trade: PluginTrade, sessio
   if (!second) return null;
   const sessions = cachedSymbolSessions(trade.symbol);
   if (!sessions || !pluginBuilds(sessions, resolution) || !sessions.spec(session).contains(trade.time)) return null;
-  const { price } = trade;
   return {
     time: Math.floor(trade.time / second.mult) * second.mult,
-    open: price,
-    high: price,
-    low: price,
-    close: price,
+    // The quotes of one second sent together: the first, highest, lowest and last of them.
+    open: trade.open,
+    high: trade.high,
+    low: trade.low,
+    close: trade.price,
     volume: trade.volume,
     volumeIsIncrement: true,
   };

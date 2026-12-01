@@ -13,6 +13,7 @@ pub mod broker;
 pub mod data;
 pub mod events;
 pub mod fields;
+mod outbox;
 mod package;
 
 use opentrader_core::files;

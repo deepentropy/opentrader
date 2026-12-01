@@ -69,12 +69,18 @@ describe("bucketTrade", () => {
 });
 
 describe("bucketPluginTrade", () => {
-  const quote = (time: number): PluginTrade => ({ symbol: PLUGIN, time, price: 11, volume: 40 });
+  const quote = (time: number): PluginTrade => ({ symbol: PLUGIN, time, price: 11, open: 11, high: 11, low: 11, volume: 40 });
 
   it("puts a plugin's quote into the forming seconds bar, adding its volume (#421)", async () => {
     await symbolSessions(PLUGIN);
     expect(bucketPluginTrade("5S", quote(at(15, 0, 7)))).toEqual({ time: at(15, 0, 5), open: 11, high: 11, low: 11, close: 11, volume: 40, volumeIsIncrement: true });
     expect(bucketPluginTrade("15S", quote(at(15, 0, 29)))?.time).toBe(at(15, 0, 15));
+  });
+
+  it("takes the range of the quotes sent together (#249)", async () => {
+    await symbolSessions(PLUGIN);
+    const joined = { ...quote(at(15, 0, 7)), open: 10, high: 12, low: 9, price: 11 };
+    expect(bucketPluginTrade("5S", joined)).toMatchObject({ open: 10, high: 12, low: 9, close: 11 });
   });
 
   it("leaves the minute and daily bars to the plugin's bars, and an interval it can't build", async () => {
