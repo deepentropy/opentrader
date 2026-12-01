@@ -18,7 +18,7 @@ import { Tooltip } from "../../components/Tooltip";
 import { PanelHeader } from "../../components/PanelHeader";
 import { IconButton } from "../../components/IconButton";
 import type { AddedColumnKey, SortKey, WlColKey, WlSettings } from "../../data/watchlist";
-import { HEADER_ITEMS, WL_COLUMNS, WL_ICONS } from "./watchlist/ui";
+import { HEADER_ITEMS, WL_COLUMNS, WL_ICONS, WL_MENU_ICONS } from "./watchlist/ui";
 import {
   watchlistStore,
   isSectionId,
@@ -237,6 +237,20 @@ export function Watchlist(props: WatchlistProps) {
   } = attach(cx, createRowMenus(cx));
   const { groupHeader, tableRow, tileRow } = attach(cx, createRows(cx));
   const { ColumnHeaders, TileHeader } = attach(cx, createHeaders(cx));
+  // The space under the last row: a click there adds a section at the end of
+  // the list (not in the reference app). It fills what the rows leave free,
+  // and keeps one row's height once the list scrolls. None where the list
+  // takes no section by hand.
+  const addSectionTail = () => (
+    <Show when={!noAdd()}>
+      <div class="watchlist-tail" onClick={() => addSection(null)}>
+        <span class="watchlist-tail-hint">
+          <span class="watchlist-tail-icon" innerHTML={WL_MENU_ICONS.addSection} />
+          Add section
+        </span>
+      </div>
+    </Show>
+  );
 
   return (
     <aside ref={cx.asideEl} class="ot-rail-panel watchlist" aria-label="Watchlist" style={{ position: "relative" }}>
@@ -412,6 +426,7 @@ export function Watchlist(props: WatchlistProps) {
                 </>
               )}
             </For>
+            {addSectionTail()}
           </div>
           </>
         }
@@ -444,6 +459,7 @@ export function Watchlist(props: WatchlistProps) {
               </>
             )}
           </For>
+          {addSectionTail()}
         </div>
       </Show>
 
