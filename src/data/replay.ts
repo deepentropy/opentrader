@@ -315,6 +315,10 @@ function createSession(tab: string) {
     tooDeep, setTooDeep, startSeq, setStartSeq,
     timer: undefined as number | undefined,
     stepping: false,
+    /** What linked tabs did while this tab had no chart yet (never shown): done when its charts come. */
+    linkPending: null as { point: number | null } | null,
+    /** Update interval the charts in replay step on. */
+    update: null as string | null,
   };
 }
 type Session = ReturnType<typeof createSession>;
@@ -355,6 +359,8 @@ function setPanesInReplay(s: Session, ids: number[]) {
 /** Register a chart pane; returns the unregister function. */
 export function registerReplayPane(p: ReplayPane): () => void {
   panes.set(p.paneId, p);
+  const s0 = sessionOf(p.tab);
+  if (s0.linkPending) void catchUpLinked(s0);
   return () => {
     const s = sessionOf(p.tab);
     panes.delete(p.paneId);
@@ -461,7 +467,7 @@ export function replayUpdateIntervals(): string[] {
   const pt = s.point();
   const depth = (id: string) => Math.max(...ps.map((p) => p.depthOf(id)));
   return updateIntervals(
-    ps.map((p) => p.interval()),
+    [...ps.map((p) => p.interval()), ...linkedIntervals(s)],
     // Before a point is picked: what the symbols have at all (ticks: a data plugin's symbols with ticks).
     (id) => (pt === null ? depth(id) < Infinity : depth(id) <= pt),
   );
@@ -549,7 +555,7 @@ export async function continueSavedReplay(saved: SavedReplay): Promise<void> {
   for (let i = 0; i < 100 && !ready(); i++) await new Promise((r) => setTimeout(r, 100));
   const first = byUid().get(saved.charts[0].uid);
   if (first && saved.mode === "ActiveChart") s.setActivePane(first.paneId);
-  await startAt(s, saved.time, saved.mode === "ActiveChart" ? first?.paneId : undefined);
+  await startShared(s, saved.time, saved.mode === "ActiveChart" ? first?.paneId : undefined);
   for (const c of saved.charts) {
     const p = byUid().get(c.uid);
     if (p && c.trading && s.inReplay().includes(p.paneId)) tradingSave?.restore(p.paneId, c.trading);
@@ -576,6 +582,7 @@ function startTimer(s: Session) {
 async function stepSession(s: Session): Promise<void> {
   if (s.finished()) {
     stopSession(s);
+    share(s, { kind: "stop" });
     return;
   }
   if (!started(s) || s.stepping) return;
@@ -585,13 +592,19 @@ async function stepSession(s: Session): Promise<void> {
     const times = await Promise.all(ps.map((p) => p.next()));
     if (!started(s)) return;
     const valid = times.filter((t): t is number => t !== null);
-    if (valid.length === 0) {
+    // Linked tabs (#439) step on one clock: the earliest next update of any of them.
+    const pt = s.point() ?? -Infinity;
+    const peers = (link?.peerNext(s.tab) ?? []).filter((t) => t > pt);
+    if (valid.length === 0 && peers.length === 0) {
       jumpSession(s);
+      share(s, { kind: "jump" });
       return;
     }
-    const t = Math.min(...valid);
+    const t = Math.min(...valid, ...peers);
     for (const p of ps) p.advanceTo(t);
     s.setPoint(t);
+    share(s, { kind: "step", time: t });
+    void reportNext(s);
   } finally {
     s.stepping = false;
   }
@@ -614,11 +627,16 @@ export function togglePlay() {
   const s = cur();
   if (s.finished()) {
     stopSession(s);
+    share(s, { kind: "stop" });
     return;
   }
   if (!started(s)) return;
   if (s.selecting()) s.setSelecting(false);
-  setPlay(s, !s.playing());
+  const on = !s.playing();
+  // Linked tabs: the tab that plays runs the clock, the others show it playing.
+  if (on) share(s, { kind: "delay", ms: s.delay() });
+  setPlay(s, on);
+  share(s, { kind: "play", on });
 }
 
 export function setReplayDelay(ms: number) {
@@ -626,8 +644,9 @@ export function setReplayDelay(ms: number) {
   const d = clampDelay(ms);
   s.setDelay(d);
   saveDelay(d);
-  // Playing: restart at the new speed.
-  if (s.playing()) startTimer(s);
+  // Running the clock: restart at the new speed.
+  if (s.timer !== undefined) startTimer(s);
+  share(s, { kind: "delay", ms: d });
 }
 
 export function setReplayUpdateInterval(id: string | null) {
@@ -658,6 +677,7 @@ async function startAt(s: Session, pt: number, clickedPane?: number): Promise<vo
   // The update interval list depends on the replay point.
   s.setEpoch((n) => n + 1);
   const update = updateIntervalFor(s, targets, pt);
+  s.update = update;
   const ok = await Promise.all(targets.map((p) => p.start(pt, update)));
   const ran = targets.filter((_, i) => ok[i]);
   for (const p of targets) if (!ran.includes(p)) p.stop();
@@ -668,7 +688,7 @@ async function startAt(s: Session, pt: number, clickedPane?: number): Promise<vo
 
 function updateIntervalFor(s: Session, ps: ReplayPane[], pt: number): string {
   const depth = (id: string) => Math.max(...ps.map((p) => p.depthOf(id)));
-  const list = updateIntervals(ps.map((p) => p.interval()), (id) => depth(id) <= pt);
+  const list = updateIntervals([...ps.map((p) => p.interval()), ...linkedIntervals(s)], (id) => depth(id) <= pt);
   const fixed = s.fixedUpdate();
   if (fixed !== null) {
     const f = fallbackUpdateInterval(list, fixed);
@@ -683,11 +703,18 @@ function restartPanes(s: Session) {
   const pt = s.point();
   if (pt === null || !started(s)) return;
   const wasPlaying = s.playing();
+  // A linked tab shown playing while another runs the clock (#439) keeps showing it, without a clock of its own.
+  const driving = s.timer !== undefined;
   setPlay(s, false);
   const ps = s.inReplay().map((id) => panes.get(id)).filter((p): p is ReplayPane => !!p);
   const update = updateIntervalFor(s, ps, pt);
+  s.update = update;
   void Promise.all(ps.map((p) => p.start(pt, update))).then(() => {
-    if (wasPlaying && started(s)) setPlay(s, true);
+    if (wasPlaying && started(s)) {
+      if (driving) setPlay(s, true);
+      else s.setPlaying(true);
+    }
+    void reportNext(s);
   });
 }
 
@@ -728,7 +755,7 @@ export function selectBar(paneId: number, barTime: number) {
   if (!s) return;
   const first = firstAvailableOf(s);
   const pt = Math.max(first ?? -Infinity, barTime - 1);
-  void startAt(s, pt, paneId);
+  void startShared(s, pt, paneId);
 }
 
 /** A date from the Select date dialog (UTC seconds): the bar opening at it
@@ -738,14 +765,14 @@ export function selectDate(sec: number): boolean {
   const s = cur();
   const first = firstAvailableOf(s);
   const early = first !== null && sec - 1 < first;
-  void startAt(s, early ? first! : sec - 1);
+  void startShared(s, early ? first! : sec - 1);
   return !early;
 }
 
 export function selectFirstAvailable() {
   const s = cur();
   const first = firstAvailableOf(s);
-  if (first !== null) void startAt(s, first);
+  if (first !== null) void startShared(s, first);
 }
 
 /** A random time between the first available point and now (up to 10 draws
@@ -760,7 +787,7 @@ export function selectRandom(inSession: (sec: number) => boolean = () => true) {
     t = first + Math.round((now - first) * Math.random());
     if (inSession(t)) break;
   }
-  void startAt(s, t);
+  void startShared(s, t);
 }
 
 // ── Toolbar / header actions ─────────────────────────────────────────────────
@@ -821,6 +848,7 @@ export function openReplay() {
   const s = cur();
   if (s.enabled()) return;
   s.setEnabled(true);
+  share(s, { kind: "enable" });
   if (targetPanes(s).length === 0) return;
   if (s.timing() === "bar") s.setSelecting(true);
   else if (s.timing() === "date") s.setDateDialog(true);
@@ -860,7 +888,11 @@ function jumpSession(s: Session) {
   }
   stopSession(s);
 }
-export const jumpToRealtime = () => jumpSession(cur());
+export function jumpToRealtime() {
+  const s = cur();
+  jumpSession(s);
+  share(s, { kind: "jump" });
+}
 
 /** The charts go back to live data, the toolbar stays. */
 function stopSession(s: Session) {
@@ -871,12 +903,23 @@ function stopSession(s: Session) {
   setPanesInReplay(s, []);
   s.setPoint(null);
   s.setEpoch((n) => n + 1);
+  link?.reportNext(s.tab, null, []);
 }
-export const stopReplay = () => stopSession(cur());
+export function stopReplay() {
+  const s = cur();
+  stopSession(s);
+  share(s, { kind: "stop" });
+}
 
 /** Close the toolbar (Exit Bar Replay / header button). */
 export function closeReplay() {
   const s = cur();
+  closeSession(s);
+  share(s, { kind: "close" });
+}
+
+function closeSession(s: Session) {
+  s.linkPending = null;
   stopSession(s);
   s.setSelecting(false);
   s.setDateDialog(false);
@@ -891,3 +934,158 @@ function setMode(s: Session, m: ReplayMode) {
   saveMode(m);
 }
 export const setReplayMode = (m: ReplayMode) => setMode(cur(), m);
+
+// ── Linked replay (#439) ─────────────────────────────────────────────────────
+// Tabs synced with the same colour whose group has the "Bar Replay" channel on
+// (tab syncing, in this window and the others) share one replay: what the user
+// does in one (start point, step, play / pause, speed, jump to real time, stop,
+// close) the others do too, on their own charts. One clock: the tab that plays
+// steps to the earliest next update of all of them (each reports its next one).
+
+/** A replay action a linked tab repeats. */
+export type ReplayLinkAction =
+  | { kind: "enable" }
+  | { kind: "start"; time: number }
+  | { kind: "step"; time: number }
+  | { kind: "play"; on: boolean }
+  | { kind: "delay"; ms: number }
+  | { kind: "jump" }
+  | { kind: "stop" }
+  | { kind: "close" };
+
+/** The link between tabs (data/replay-link.ts). */
+export type ReplayLink = {
+  /** `tab` did `action` (the user or its clock): the tabs linked with it do it too. */
+  share: (tab: string, action: ReplayLinkAction) => void;
+  /** Next update times the tabs linked with `tab` reported. */
+  peerNext: (tab: string) => number[];
+  /** Chart intervals of the tabs linked with `tab` in replay: the update interval fits them too. */
+  peerIntervals: (tab: string) => string[];
+  /** `tab`'s next update time after its replay moved and its chart intervals (null: stopped or no data left). */
+  reportNext: (tab: string, time: number | null, intervals: string[]) => void;
+};
+let link: ReplayLink | null = null;
+export function setReplayLink(l: ReplayLink | null) {
+  link = l;
+}
+
+function share(s: Session, action: ReplayLinkAction) {
+  link?.share(s.tab, action);
+}
+
+const linkedIntervals = (s: Session) => link?.peerIntervals(s.tab) ?? [];
+
+/** The charts of linked tabs changed: the tab steps on the update interval that fits them all. */
+export function replayLinkedChartsChanged(tab: string) {
+  const s = sessionOf(tab);
+  s.setEpoch((n) => n + 1);
+  const pt = s.point();
+  if (pt === null || !started(s)) return;
+  const ps = s.inReplay().map((id) => panes.get(id)).filter((p): p is ReplayPane => !!p);
+  if (ps.length > 0 && updateIntervalFor(s, ps, pt) !== s.update) restartPanes(s);
+}
+
+/** Start at `pt` and have the linked tabs start there too. */
+function startShared(s: Session, pt: number, clickedPane?: number): Promise<void> {
+  share(s, { kind: "start", time: pt });
+  return startAt(s, pt, clickedPane).then(() => reportNext(s));
+}
+
+/** The earliest next update of the tab's charts in replay, sent to the linked tabs. */
+async function reportNext(s: Session): Promise<void> {
+  if (!link) return;
+  if (!started(s)) {
+    link.reportNext(s.tab, null, []);
+    return;
+  }
+  const ps = s.inReplay().map((id) => panes.get(id)).filter((p): p is ReplayPane => !!p);
+  const times = (await Promise.all(ps.map((p) => p.next()))).filter((t): t is number => t !== null);
+  if (!started(s)) link.reportNext(s.tab, null, []);
+  else link.reportNext(s.tab, times.length > 0 ? Math.min(...times) : null, ps.map((p) => p.interval()));
+}
+
+/** Every chart of the tab in replay shows its data up to `time` (several of its
+ *  updates when a linked tab stepped further than one). */
+async function advanceSession(s: Session, time: number): Promise<void> {
+  const ps = s.inReplay().map((id) => panes.get(id)).filter((p): p is ReplayPane => !!p);
+  await Promise.all(
+    ps.map(async (p) => {
+      for (let i = 0; i < 10000; i++) {
+        const n = await p.next();
+        if (n === null || n > time) break;
+        p.advanceTo(n);
+      }
+    }),
+  );
+  if (started(s)) s.setPoint(time);
+}
+
+/** The tab's charts registered after linked tabs moved: they start at the replay time. */
+async function catchUpLinked(s: Session): Promise<void> {
+  // The charts load their bars first (as in continueSavedReplay).
+  const ready = () => {
+    const ps = [...panes.values()].filter((p) => p.tab === s.tab);
+    return ps.length > 0 && ps.every((p) => p.firstAvailable() !== null || p.unavailable() !== null) && targetPanes(s).length > 0;
+  };
+  for (let i = 0; i < 100 && !ready(); i++) await new Promise((r) => setTimeout(r, 100));
+  const pending = s.linkPending;
+  if (!pending) return;
+  s.linkPending = null;
+  if (pending.point !== null) await startAt(s, pending.point);
+  void reportNext(s);
+}
+
+const hasPanes = (s: Session) => [...panes.values()].some((p) => p.tab === s.tab);
+
+/** Do what a linked tab did (nothing is shared back). */
+export async function applyReplayLink(tab: string, a: ReplayLinkAction): Promise<void> {
+  const s = sessionOf(tab);
+  // A tab never shown has no chart yet: it catches up when they come.
+  if (!hasPanes(s)) {
+    if (a.kind === "close") {
+      s.linkPending = null;
+      s.setEnabled(false);
+      return;
+    }
+    if (a.kind !== "play" && a.kind !== "delay") s.setEnabled(true);
+    const point = a.kind === "start" || a.kind === "step" ? a.time : a.kind === "jump" || a.kind === "stop" ? null : s.linkPending?.point ?? null;
+    s.linkPending = { point };
+    return;
+  }
+  switch (a.kind) {
+    case "enable":
+      s.setEnabled(true);
+      return;
+    case "start":
+      s.setEnabled(true);
+      await startAt(s, a.time);
+      await reportNext(s);
+      return;
+    case "step":
+      s.setEnabled(true);
+      if (started(s)) await advanceSession(s, a.time);
+      else await startAt(s, a.time);
+      await reportNext(s);
+      return;
+    case "play":
+      // Another tab runs the clock: this one shows it playing (its Pause stops that clock).
+      if (a.on) {
+        stopTimer(s);
+        if (started(s)) s.setPlaying(true);
+      } else setPlay(s, false);
+      return;
+    case "delay":
+      s.setDelay(clampDelay(a.ms));
+      if (s.timer !== undefined) startTimer(s);
+      return;
+    case "jump":
+      jumpSession(s);
+      return;
+    case "stop":
+      stopSession(s);
+      return;
+    case "close":
+      closeSession(s);
+      return;
+  }
+}

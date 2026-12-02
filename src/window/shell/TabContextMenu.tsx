@@ -185,6 +185,7 @@ const CHANNELS: { key: LinkChannel; label: string }[] = [
   { key: "interval", label: "Interval" },
   { key: "time", label: "Time" },
   { key: "dateRange", label: "Date range" },
+  { key: "replay", label: "Bar replay" },
 ];
 
 function LinkingSection(props: {

@@ -12,6 +12,7 @@ import type { LinkChannel, LinkColor } from "./tab-linking";
 import type { AppTabs } from "./app-tabs";
 import { groupChannels, linkGroup, LINK_CHANNELS_DEFAULT, setGroupValue, setLinkGroup, toggleGroupChannel } from "../../data/link-groups";
 import { initLinkBus, onLinkChannelData, postIntervalLink, postSymbolLink, setActiveLink } from "../../data/tab-link-bus";
+import { initReplayLink } from "../../data/replay-link";
 import { isChartableResolution } from "../../data/datafeed";
 
 export function createTabLinkSync(t: Pick<AppTabs, "tabs" | "setTabs" | "activeTab" | "activeTabId">, windowLabel: string) {
@@ -84,7 +85,9 @@ export function createTabLinkSync(t: Pick<AppTabs, "tabs" | "setTabs" | "activeT
       activeId: activeTabId,
     });
     const unsub = onLinkChannelData((m) => applyLinkChannel(m.color, m.kind, m.value));
+    const disposeReplay = initReplayLink({ tabs: () => tabs().map((x) => ({ id: x.id, color: x.link?.color })), win: windowLabel });
     onCleanup(() => {
+      disposeReplay();
       disposeBus();
       unsub();
     });

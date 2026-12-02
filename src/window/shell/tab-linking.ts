@@ -5,7 +5,8 @@
  * tag. The channels belong to the colour's GROUP (data/link-groups.ts):
  * `symbol` / `interval` are applied by App onto linked tabs,
  * `time` (the clicked time) and `dateRange` (visible from/to window) travel on
- * the cross-window bus (data/tab-link-bus.ts).
+ * the cross-window bus (data/tab-link-bus.ts), `replay` shares Bar Replay
+ * (data/replay-link.ts).
  */
 
 export type LinkColor =
@@ -36,7 +37,7 @@ export function linkColorHex(color: LinkColor): string {
   return LINK_PALETTE.find((p) => p.color === color)?.backgroundColor ?? "#3179F5";
 }
 
-export type LinkChannel = "symbol" | "interval" | "time" | "dateRange";
+export type LinkChannel = "symbol" | "interval" | "time" | "dateRange" | "replay";
 
 export type LinkChannels = Record<LinkChannel, boolean>;
 

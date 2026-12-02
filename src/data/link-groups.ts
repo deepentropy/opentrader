@@ -31,6 +31,7 @@ export const LINK_CHANNELS_DEFAULT: LinkChannels = {
   interval: false,
   time: false,
   dateRange: false,
+  replay: false,
 };
 
 const KEY = "ot:link-groups";
