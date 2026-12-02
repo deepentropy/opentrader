@@ -200,6 +200,12 @@ export function snapshotsEqual(a: LayoutSnapshot, b: LayoutSnapshot): boolean {
   return true;
 }
 
+/** The live snapshot equals the saved one. The live side goes through the same copy as a save first, so a value the
+ *  saved copy cannot hold as it is (it keeps it as JSON) does not leave the layout unsaved right after a save. */
+export function matchesSaved(live: LayoutSnapshot, saved: LayoutSnapshot): boolean {
+  return snapshotsEqual(cloneSnapshot(live), saved);
+}
+
 // ── Autosave preference ──────────────────────────────────────────────────────
 
 function loadAutosave(): boolean {

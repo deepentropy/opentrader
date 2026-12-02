@@ -20,7 +20,7 @@ import {
   removeLayout,
   renameLayout,
   setLayoutAutosave,
-  snapshotsEqual,
+  matchesSaved,
   updateLayoutSnapshot,
   type LayoutSnapshot,
   type SavedLayout,
@@ -31,7 +31,10 @@ import { makeTab, newPaneId, reviveCompare, reviveLayoutSizes, revivePaneSetting
 import { scopeKeys, viewKeyOf } from "../drawings/drawing-store";
 import type { AppTabs } from "./app-tabs";
 
-export type LayoutNameDialogState = { mode: "save" | "rename" | "copy" | "create"; initial: string; persist?: boolean };
+/** Autosave waits this long after a change, so a drag or a burst of edits saves once. */
+const AUTOSAVE_DELAY_MS = 1000;
+
+export type LayoutNameDialogState ={ mode: "save" | "rename" | "copy" | "create"; initial: string; persist?: boolean };
 
 /** Drawing store access: read a scope / view key's drawings, write a scope
  *  key's (no undo record). */
@@ -64,7 +67,7 @@ export function createSavedLayouts(t: Pick<AppTabs, "tabs" | "setTabs" | "active
   // Dirty = no saved layout yet, or the live snapshot differs from the saved one.
   const layoutDirty = () => {
     const saved = activeSaved();
-    return saved ? !snapshotsEqual(snapshotActive(), saved.snapshot) : true;
+    return saved ? !matchesSaved(snapshotActive(), saved.snapshot) : true;
   };
   const layoutName = () => activeTab().savedLayoutName ?? "Unnamed";
   // "SYMBOL, INTERVAL" of a saved layout's focused pane (the recent-list suffix).
@@ -227,12 +230,26 @@ export function createSavedLayouts(t: Pick<AppTabs, "tabs" | "setTabs" | "active
     setLayoutNameDialog(null);
   }
   // Autosave: when on, persist a NAMED layout whenever it goes dirty. Never
-  // silently creates a layout for an untitled chart.
-  createEffect(() => {
-    if (!layoutAutosave()) return;
+  // silently creates a layout for an untitled chart. The save runs a moment
+  // later, outside the effect: saving changes the saved layouts the dirty check
+  // reads, and a save made inside the effect ran it again at once, nested, until
+  // the stack overflowed whenever the layout still read as changed (0.5.3/0.5.4
+  // error reports). A save that would write what the last one wrote is skipped.
+  let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastAutosaved = "";
+  const autosave = () => {
+    autosaveTimer = undefined;
     const tab = activeTab();
-    if (!tab.savedLayoutId) return;
-    if (layoutDirty()) updateLayoutSnapshot(tab.savedLayoutId, snapshotActive());
+    if (!layoutAutosave() || !tab.savedLayoutId || !layoutDirty()) return;
+    const snapshot = snapshotActive();
+    const key = `${tab.savedLayoutId}\n${JSON.stringify(snapshot)}`;
+    if (key === lastAutosaved) return;
+    lastAutosaved = key;
+    updateLayoutSnapshot(tab.savedLayoutId, snapshot);
+  };
+  createEffect(() => {
+    if (!layoutAutosave() || !activeTab().savedLayoutId || !layoutDirty()) return;
+    if (autosaveTimer === undefined) autosaveTimer = setTimeout(autosave, AUTOSAVE_DELAY_MS);
   });
 
   /** Dispatch a "Manage layouts" row click. Saved-layout rows carry their id in
