@@ -393,8 +393,9 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
     // The countdown shows for time-based styles only (renko, line break,
     // kagi, P&F and range bars have no bar close to count to).
     const timeBased = !isTransformType(cx.activeType);
-    // An economic series has no bar forming (one value per observation), an imported one no live data.
-    const text = last && timeBased && !isEconomicSymbol(props.symbol) && !isLocalSymbol(props.symbol)
+    // An economic series has no bar forming (one value per observation), an imported one no live data;
+    // Bar Replay shows past bars, whose close the wall clock does not count to (the reference app shows none).
+    const text = last && timeBased && !isEconomicSymbol(props.symbol) && !isLocalSymbol(props.symbol) && !cx.replayWatermark()
       ? countdownText(
           props.interval ?? "1D",
           serverNow() / 1000,
