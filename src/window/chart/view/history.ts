@@ -31,6 +31,7 @@ import {
   LOAD_MORE_THRESHOLD,
   MIN_VISIBLE_BARS,
   SYNC_MIN_BARS,
+  MAX_FUTURE_SHARE,
   SYNC_LOAD_MAX_BARS,
   GOTO_WINDOW_PAGES,
   INDICATOR_RENDER_DEBOUNCE_MS,
@@ -84,7 +85,7 @@ export interface HistoryApi {
     beforeSec: number;
     rows: Promise<Candle[] | null>;
   } | null;
-  queueSyncRange: (from: number, to: number) => void;
+  queueSyncRange: (from: number, to: number, future?: number) => void;
   scheduleSyncRun: (delayMs: number) => void;
   startPrefetch: (sym: string, int: string, gen: number, beforeSec: number) => void;
   suppressCrosshairBroadcast: boolean;
@@ -92,6 +93,7 @@ export interface HistoryApi {
   readonly syncTarget: {
     from: number;
     to: number;
+    future: number;
   } | null;
   updateHistoryEnd: () => void;
 }
@@ -109,7 +111,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
   // Whole-bar key (first/last visible bar times) of the last broadcast.
   let lastRangeKey = "";
   // Latest inbound target; a newer one replaces it before it is applied.
-  let syncTarget: { from: number; to: number } | null = null;
+  let syncTarget: { from: number; to: number; future: number } | null = null;
   let syncTimer: number | undefined;
   // When the latest target arrived (history loads wait for a still driver).
   let syncTargetAt = 0;
@@ -572,13 +574,27 @@ export function createHistory(cx: ChartCx): HistoryApi {
     if (!toLayout && !toLink) return;
     const r = cx.chart.timeScale().getVisibleRange();
     if (!r) return;
-    const key = `${r.from}:${r.to}`;
+    const future = futureShare();
+    const key = `${r.from}:${r.to}:${future.toFixed(2)}`;
     if (!force && key === lastRangeKey) return;
     lastRangeKey = key;
     if (toLayout) {
-      emitAppEvent("chart-sync-range", { from: r.from as number, to: r.to as number, sourceId: paneId });
+      emitAppEvent("chart-sync-range", { from: r.from as number, to: r.to as number, future, sourceId: paneId });
     }
-    if (toLink) postLinkRange(r.from as number, r.to as number);
+    if (toLink) postLinkRange(r.from as number, r.to as number, future);
+  }
+  /** Share of this pane's width after its newest bar (0 when the newest bar is
+   *  not in view). The visible dates stop at that bar, so without it a pane
+   *  scrolled into that space made the others stretch to their newest bar
+   *  instead of scrolling with it. */
+  function futureShare(): number {
+    const lr = cx.chart?.timeScale().getVisibleLogicalRange();
+    const last = cx.raw.length - 1;
+    const all = loaded();
+    if (!lr || last < 0 || cx.raw[last].time !== all[all.length - 1]?.time) return 0;
+    const span = lr.to - lr.from;
+    const after = lr.to - (last + 0.5);
+    return span > 0 && after > 0 ? Math.min(MAX_FUTURE_SHARE, after / span) : 0;
   }
   // Every chart re-syncs to the newly active chart's range when the active
   // chart changes or date-range sync is switched on. Memos, so only a real
@@ -597,8 +613,8 @@ export function createHistory(cx: ChartCx): HistoryApi {
   /** Queue an inbound date-range target. Only the latest target is kept, and
    *  it is applied in a later task so the driving pane's gesture never waits
    *  on its followers (a newer target supersedes the previous request). */
-  function queueSyncRange(from: number, to: number) {
-    syncTarget = { from, to };
+  function queueSyncRange(from: number, to: number, future = 0) {
+    syncTarget = { from, to, future };
     syncTargetAt = performance.now();
     scheduleSyncRun(0);
   }
@@ -778,7 +794,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
       return;
     }
     syncTarget = null;
-    applySyncRange(from, target.to);
+    applySyncRange(from, target.to, false, syncIndex, target.future);
   }
 
   /** Start of the part of [fromSec, toSec] this pane can show (shownRangeStart):
@@ -802,8 +818,10 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  the same dates as the driving pane, bar spacing adapting to fit (the
    *  library's min bar spacing then keeps the right edge). `driver`: the
    *  user's own move (Go to custom range), not guarded like an inbound sync.
-   *  `indexOf`: bar index of a time (default: the sync rule). */
-  function applySyncRange(fromSec: number, toSec: number, driver = false, indexOf: (sec: number) => number = syncIndex) {
+   *  `indexOf`: bar index of a time (default: the sync rule). `future`: share
+   *  of the driving pane's width after its newest bar, kept here so the panes
+   *  scroll together into that space. */
+  function applySyncRange(fromSec: number, toSec: number, driver = false, indexOf: (sec: number) => number = syncIndex, future = 0) {
     const guard = () => { if (!driver) holdSyncGuard(); };
     if (!cx.chart || cx.raw.length === 0) return;
     // The chart is given the loaded bars of the range (a slice elsewhere: bar-slice.ts).
@@ -823,6 +841,11 @@ export function createHistory(cx: ChartCx): HistoryApi {
     const i = indexOf(fromSec);
     let l = Math.max(i, indexOf(toSec));
     if (l - i + 1 < SYNC_MIN_BARS) l = i + SYNC_MIN_BARS - 1;
+    if (future > 0) {
+      guard();
+      ts.setVisibleLogicalRange({ from: i - 0.5, to: i - 0.5 + (l - i + 1) / (1 - future) });
+      return;
+    }
     // A range reaching the latest bar keeps the pane's right margin.
     if (l >= last) l = Math.max(l, last + (ts.options().rightOffset ?? 0));
     guard();

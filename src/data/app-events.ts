@@ -109,9 +109,10 @@ export interface AppEvents {
 
   // ── Sync between the charts of a layout, and linked tabs ─────────────
   "chart-sync-crosshair": { time: number | null; price?: number | null; sourceId: number; relayed?: boolean };
-  "chart-sync-range": { from: number; to: number; sourceId: number };
+  /** `future`: share of the driving pane's width after its newest bar (0 = none). */
+  "chart-sync-range": { from: number; to: number; future?: number; sourceId: number };
   "chart-sync-time": { time: number; sourceId: number };
-  "chart-link-range": { from: number; to: number };
+  "chart-link-range": { from: number; to: number; future?: number };
   "chart-link-time": { time: number };
 
   // ── Studies and the Object tree ──────────────────────────────────────

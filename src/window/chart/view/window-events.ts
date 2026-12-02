@@ -100,16 +100,16 @@ export function createWindowEvents(cx: ChartCx): WindowEventsApi {
     };
     const onSyncRange = (d: AppEvents["chart-sync-range"]) => {
       if (!cx.chart || d.sourceId === paneId || !layoutSync().dateRange) return;
-      cx.queueSyncRange(d.from, d.to);
+      cx.queueSyncRange(d.from, d.to, d.future);
     };
     // Tab link (tab-link-bus): a linked tab's range lands on the ACTIVE pane,
     // and this layout's own Date range sync spreads it (with its link events
     // muted).
     const onLinkRange = (d: AppEvents["chart-link-range"]) => {
       if (!cx.chart || !props.active) return;
-      cx.queueSyncRange(d.from, d.to);
+      cx.queueSyncRange(d.from, d.to, d.future);
       if (layoutSync().dateRange) {
-        emitAppEvent("chart-sync-range", { from: d.from, to: d.to, sourceId: paneId });
+        emitAppEvent("chart-sync-range", { from: d.from, to: d.to, future: d.future, sourceId: paneId });
       }
     };
     // Tab link time: every pane when this layout's Time sync is on, else the

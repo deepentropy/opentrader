@@ -30,6 +30,9 @@ export const SYMBOL_CHANGE_MAX_BACK = 298;
 /** Fewest bars a date-range sync target frames (the time scale's minimum
  *  visible bar count). */
 export const SYNC_MIN_BARS = 2;
+/** Largest share of a pane's width after its newest bar that date-range sync
+ *  carries (a pane showing almost only that space keeps some bars). */
+export const MAX_FUTURE_SHARE = 0.9;
 /** Depth cap for history loaded back to a date on behalf of date-range / time
  *  sync, linked tabs and the Go to dialog (display bars); the user's own
  *  scroll-back pager is not capped. A date further back than GOTO_WINDOW_PAGES

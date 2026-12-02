@@ -29,7 +29,7 @@ type LinkMsg =
   | { kind: "symbol"; color: LinkColor; value: string; win: string }
   | { kind: "interval"; color: LinkColor; value: string; win: string }
   | { kind: "crosshair"; time: number | null; price?: number | null; win: string }
-  | { kind: "dateRange"; color: LinkColor; from: number; to: number; win: string }
+  | { kind: "dateRange"; color: LinkColor; from: number; to: number; future?: number; win: string }
   | { kind: "time"; color: LinkColor; time: number; win: string };
 
 const bus = openChannel("ot:tab-link");
@@ -44,7 +44,8 @@ type LinkTabs = { tabs: () => { id: string; color?: LinkColor }[]; activeId: () 
 let linkTabs: LinkTabs | null = null;
 
 /** Latest time / range received for a linked tab that is not shown. */
-type Pending = { range?: { from: number; to: number }; time?: number };
+type LinkRange = { from: number; to: number; future?: number };
+type Pending = { range?: LinkRange; time?: number };
 const pending = new Map<string, Pending>();
 
 /** "Sync crosshair across windows" (App settings): when on, every pane's
@@ -76,8 +77,8 @@ export function onLinkChannelData(
   return () => bus.removeEventListener("message", onMsg);
 }
 
-function dispatchRange(r: { from: number; to: number }): void {
-  emitAppEvent("chart-link-range", { from: r.from, to: r.to });
+function dispatchRange(r: LinkRange): void {
+  emitAppEvent("chart-link-range", { from: r.from, to: r.to, future: r.future });
 }
 
 function dispatchTime(time: number): void {
@@ -110,12 +111,13 @@ function canSend(): boolean {
 }
 
 /** The active pane's visible range changed by the user: send it to the group
- *  when its date-range channel is on. */
-export function postLinkRange(from: number, to: number): void {
+ *  when its date-range channel is on. `future`: share of its width after its
+ *  newest bar. */
+export function postLinkRange(from: number, to: number, future = 0): void {
   const l = activeLink();
   if (!l || !l.channels.dateRange || !canSend()) return;
-  deliver(l.color, { range: { from, to } }, true);
-  bus?.postMessage({ kind: "dateRange", color: l.color, from, to, win: currentWindowLabel() } satisfies LinkMsg);
+  deliver(l.color, { range: { from, to, future } }, true);
+  bus?.postMessage({ kind: "dateRange", color: l.color, from, to, future, win: currentWindowLabel() } satisfies LinkMsg);
 }
 
 /** A chart of the focused tab was clicked at `time`: send it to the group when
@@ -139,7 +141,7 @@ export function initLinkBus(source: LinkTabs): () => void {
   const onMsg = (ev: MessageEvent) => {
     const m = ev.data as LinkMsg | null;
     if (!m || m.win === win) return;
-    if (m.kind === "dateRange") deliver(m.color, { range: { from: m.from, to: m.to } }, false);
+    if (m.kind === "dateRange") deliver(m.color, { range: { from: m.from, to: m.to, future: m.future } }, false);
     else if (m.kind === "time") deliver(m.color, { time: m.time }, false);
     else if (m.kind === "crosshair") {
       if (!crosshairSyncSetting()) return;
