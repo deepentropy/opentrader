@@ -36,7 +36,7 @@ import * as scripts from "../../../data/oakscript-store";
 import { strategyTester } from "../../../data/strategy-tester-store";
 import { getOakEngine, OakEngineError } from "../../oakscript/engine";
 import { typeIdOf } from "./study-id";
-import { addRequests, enterScope, noRequests, readRequests, seriesOf, type SymbolRequests } from "./symbol-requests";
+import { addRequests, chartContextKey, enterScope, noRequests, readRequests, seriesOf, type SymbolRequests } from "./symbol-requests";
 import { emitAppEvent, type AppEvents } from "../../../data/app-events";
 import type { OakCompiledMeta } from "../../oakscript/engine-types";
 import { onPluginScriptsChanged } from "../../../data/plugin-scripts";
@@ -184,7 +184,7 @@ function makeCalculate(
     const kept = rt.visualsSeries === seriesOf(chart) ? rt.visuals : null;
     if (!read) return kept ?? PENDING_RESULT;
     const { symbols, key: symbolsKey } = read;
-    const key = `${stalenessKey(bars, typedInputs)}:${JSON.stringify(chart)}:${heikinAshi}${symbolsKey}`;
+    const key = `${stalenessKey(bars, typedInputs)}:${chartContextKey(chart)}:${heikinAshi}${symbolsKey}`;
     if (bars.length && rt.key !== key && rt.queued?.key !== key) {
       // Snapshot: ChartView mutates its bar array in place on live ticks.
       const snapshot = bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume }));

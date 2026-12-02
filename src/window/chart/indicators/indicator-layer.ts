@@ -59,7 +59,7 @@ import { ACCESSORS, applyDelta, callKey, jobChanges, shareStrings, type SentStat
 import { indexOfTime, lastAtOrBefore, lowerBound } from '../time-search';
 import { windowResult, type DrawWindow } from './draw-window';
 import { fromPost, packPlots, withField } from './packed-points';
-import { callAnswered, seriesOf } from './symbol-requests';
+import { callAnswered, chartContextKey, seriesOf } from './symbol-requests';
 import { serverNow } from '../../../data/server-clock';
 
 type PlotPoint = { time: number; value: number; color?: string };
@@ -204,12 +204,9 @@ function barsSignature(bars: ArrayLike<Bar>): string {
 }
 
 /** What a worker calculation of a study was asked for: its bars, inputs and chart context (`chart`: the context's
- *  values) before the data it reads. Not the clock (`now`): it differs on every call, so no result matched its key and
- *  each result drawn asked for another calculation, without end (#249: one study kept two cores busy with nothing
- *  changing). The job still carries it. */
+ *  values, without the clock) before the data it reads. */
 export function studyJobKey(bars: ArrayLike<Bar>, inputsKey: string, chart: Record<string, unknown>): string {
-  const { now: _now, ...rest } = chart;
-  return `${barsSignature(bars)}|${inputsKey}|${JSON.stringify(rest)}`;
+  return `${barsSignature(bars)}|${inputsKey}|${chartContextKey(chart)}`;
 }
 
 /** Checksum of values (NaN counted apart). */

@@ -68,6 +68,14 @@ export function readRequests(
   return loading ? null : { symbols, key };
 }
 
+/** The chart context in the key of a study's calculation (library study, user script, strategy). Not the clock (`now`):
+ *  it differs on every call, so no result matched its key and each result drawn asked for another calculation, without
+ *  end (#249: one study kept two cores busy with nothing changing). The run still carries it. */
+export function chartContextKey(chart: Record<string, unknown>): string {
+  const { now: _now, ...rest } = chart;
+  return JSON.stringify(rest);
+}
+
 /** The series a study runs on: its chart's symbol, timeframe and session. */
 export function seriesOf(chart: { tickerid?: string; timeframe?: string; sessionType?: string } | undefined): string {
   return `${chart?.tickerid ?? ""}|${chart?.timeframe ?? ""}|${chart?.sessionType ?? ""}`;

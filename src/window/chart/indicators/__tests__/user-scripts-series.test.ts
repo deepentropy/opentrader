@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 const engine = vi.hoisted(() => ({
   pending: [] as ((v: unknown) => void)[],
   generation: 1,
+  runs: 0,
 }));
 
 vi.mock("../../../../data/oakscript-store", () => ({
@@ -16,7 +17,7 @@ vi.mock("../../../oakscript/engine", () => ({
     generation: engine.generation,
     compile: async () => ({ title: "Test", overlay: true, plotConfig: [] }),
     update: (_run: string, _id: string, bars: { time: number }[]) =>
-      new Promise((resolve) => engine.pending.push(() => resolve({ result: { plots: { p: bars.map((b) => ({ time: b.time, value: 1 })) } }, fullRunReason: null }))),
+      ++engine.runs && new Promise((resolve) => engine.pending.push(() => resolve({ result: { plots: { p: bars.map((b) => ({ time: b.time, value: 1 })) } }, fullRunReason: null }))),
   }),
 }));
 vi.mock("../../../../data/app-events", () => ({ emitAppEvent: () => undefined }));
@@ -48,5 +49,20 @@ describe("user script results and their series (#308)", () => {
     // Another series: not the bars that result was calculated on.
     const daily = { ...intraday, tickerid: "AMEX:SPY", timeframe: "1D" };
     expect(calc(bars(1_063_166_400, 5, 86_400), {}, daily).pending).toBe(true);
+  });
+
+  it("does not run again when only the clock moved: a result drawn asks for no other run (#249)", async () => {
+    const entry = getUserIndicatorEntry("user:S1")!;
+    const calc = entry.calculate as unknown as (b: unknown, i: unknown, ctx: unknown) => { plots?: Record<string, unknown[]>; pending?: boolean };
+    const chart = { chartId: "c2", studyId: "s", tickerid: "LOCAL:EUR", timeframe: "5", sessionType: "regular" };
+    const five = bars(1_790_812_800, 10, 300);
+    // The runs left by the test before belong to another chart.
+    engine.pending.length = 0;
+    calc(five, {}, { ...chart, now: 1_000 });
+    await settle();
+    const runs = engine.runs;
+    expect(calc(five, {}, { ...chart, now: 2_000 }).plots?.p).toHaveLength(10);
+    await settle();
+    expect(engine.runs).toBe(runs);
   });
 });
