@@ -14,7 +14,9 @@ name: Prepare release
 # Nothing is pushed when a check fails.
 on:
   schedule:
-    - cron: '0 4 * * *'
+    # 03:54 UTC, off the hour: GitHub drops scheduled runs under load, most of all
+    # at the start of an hour (the 04:00 run of 02/12/2026 never started).
+    - cron: '54 3 * * *'
   workflow_dispatch:
     inputs:
       part:
