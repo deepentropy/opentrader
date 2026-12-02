@@ -11,6 +11,7 @@
 import type { OHLC } from "./chart-types";
 import type { FeedChange } from "./replay-feed";
 import { nextTickBarTime, type TickRow } from "../../data/tick-bars";
+import { prependAll, pushAll } from "./bulk-arrays";
 
 const t = (b: { time: unknown }) => b.time as number;
 
@@ -49,7 +50,7 @@ export class TickReplayFeed {
 
   /** A page of ticks read forward (see datafeed getTicksFrom). */
   pushPage(ticks: TickRow[], more: boolean, lastMs: number | null, atLast: number) {
-    this.queue.push(...ticks);
+    pushAll(this.queue, ticks);
     if (lastMs !== null) {
       this.skip = lastMs === this.fromMs ? this.skip + atLast : atLast;
       this.fromMs = lastMs;
@@ -100,6 +101,6 @@ export class TickReplayFeed {
 
   /** Older bars loaded in front (scroll-back during the replay). */
   prepend(older: OHLC[]) {
-    if (older.length > 0) this.shown.unshift(...older);
+    prependAll(this.shown, older);
   }
 }

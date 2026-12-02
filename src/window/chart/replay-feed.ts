@@ -12,6 +12,7 @@
  */
 import type { OHLC } from "./chart-types";
 import { lastAtOrBefore } from "./time-search";
+import { prependAll } from "./bulk-arrays";
 
 const t = (b: { time: unknown }) => b.time as number;
 
@@ -218,8 +219,8 @@ export class ReplayFeed {
   /** Older bars loaded in front (scroll-back during the replay). */
   prepend(older: OHLC[]) {
     if (older.length === 0) return;
-    this.full.unshift(...older);
-    this.shown.unshift(...older);
+    prependAll(this.full, older);
+    prependAll(this.shown, older);
     this.shownEnd += older.length;
   }
 }
