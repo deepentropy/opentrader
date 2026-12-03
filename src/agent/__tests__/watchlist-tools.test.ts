@@ -61,6 +61,36 @@ describe("watchlist tools", () => {
     await expect(run("get_watchlist", { name: "Chips" })).rejects.toThrow(/No watchlist named/);
   });
 
+  it("moves symbols in the order given to the top, the bottom, a section or next to a symbol; adds at the top (#441)", async () => {
+    await run("create_watchlist", { name: "Order", symbols: ["A", "B", "C", "D"], sections: [{ name: "S1", symbols: ["E", "F"] }, { name: "S2", symbols: ["G"] }] });
+    const order = async () => {
+      const w = (await run("get_watchlist", { name: "Order" })) as { symbols: string[]; sections: { name: string; symbols: string[] }[] };
+      const bare = (xs: string[]) => xs.map((s) => s.split(":")[1]).join("");
+      return [bare(w.symbols), ...w.sections.map((s) => `${s.name}:${bare(s.symbols)}`)].join(" ");
+    };
+    // A full custom sort: every symbol to the top, in the order wanted.
+    expect(await run("move_in_watchlist", { name: "Order", symbols: ["D", "nasdaq:b", "ZZ"] })).toEqual({ watchlist: "Order", moved: ["NASDAQ:D", "NASDAQ:B"], notInList: ["ZZ"] });
+    expect(await order()).toBe("DBAC S1:EF S2:G");
+    await run("move_in_watchlist", { name: "Order", symbols: ["A"], position: "bottom" });
+    expect(await order()).toBe("DBC S1:EF S2:GA");
+    await run("move_in_watchlist", { name: "Order", symbols: ["G", "D"], section: "s1" });
+    expect(await order()).toBe("BC S1:GDEF S2:A");
+    await run("move_in_watchlist", { name: "Order", symbols: ["B"], section: "S1", position: "bottom" });
+    expect(await order()).toBe("C S1:GDEFB S2:A");
+    await run("move_in_watchlist", { name: "Order", symbols: ["A", "C"], after: "E" });
+    expect(await order()).toBe(" S1:GDEACFB S2:");
+    await run("move_in_watchlist", { name: "Order", symbols: ["B"], before: "G" });
+    expect(await order()).toBe(" S1:BGDEACF S2:");
+    await expect(run("move_in_watchlist", { name: "Order", symbols: ["B"], before: "B" })).rejects.toThrow(/one of the symbols moved/);
+    await expect(run("move_in_watchlist", { name: "Order", symbols: ["B"], section: "NOPE" })).rejects.toThrow(/no section "NOPE"/);
+    await expect(run("move_in_watchlist", { name: "Order", symbols: ["B"], position: "top", after: "G" })).rejects.toThrow(/one place/);
+    await expect(run("move_in_watchlist", { name: "Order", symbols: ["ZZ"] })).rejects.toThrow(/Nothing was moved/);
+    // Added at the top of the list (above the first section) and of a section.
+    await run("add_to_watchlist", { name: "Order", symbols: ["X"], position: "top" });
+    await run("add_to_watchlist", { name: "Order", symbols: ["Y"], section: "S2", position: "top" });
+    expect(await order()).toBe("X S1:BGDEACF S2:Y");
+  });
+
   it("refuses a change past 1000 symbols and sections whole, without the user's warning (#358)", async () => {
     const warned: string[] = [];
     onListFull((k) => warned.push(k));

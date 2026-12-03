@@ -5,7 +5,7 @@
  */
 import { resolveSymbol } from "../data/datafeed";
 import type { Row } from "../data/watchlist";
-import { isDeletedList, isPluginList, watchlistStore, type WatchList } from "../data/watchlist-store";
+import { isDeletedList, isPluginList, isSectionId, listItems, sectionId, watchlistStore, type AddAnchor, type WatchList } from "../data/watchlist-store";
 import { allFlags, FLAG_COLORS as FLAGS } from "../data/symbol-flags";
 import { MAX_LIST_ITEMS, listItemCount } from "../data/watchlist-limit";
 import { setActiveRailTab } from "../window/shell/app-dialogs";
@@ -48,7 +48,18 @@ function checkRoom(have: number, adding: number, what: string): void {
   }
 }
 
-const rowOf = (ticker: string): Row => ({ ticker, short: tickerOf(ticker), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null });
+/** The list's ticker for a symbol as given: matched on the full name or the ticker, as the list holds it. */
+function tickerIn(l: WatchList, s: unknown): string | undefined {
+  const t = String(s).trim().toUpperCase();
+  const short = t.split(":").pop() ?? t;
+  return [...l.extras, ...l.groups.flatMap((g) => g.rows)].find((r) => r.ticker === t || r.ticker.split(":").pop() === short)?.ticker;
+}
+
+const notPluginList = (l: WatchList): void => {
+  if (isPluginList(l)) throw new AgentError(`"${l.name}" is a data plugin's list: the plugin keeps it up to date. Make a copy to change it.`);
+};
+
+const rowOf = (ticker: string): Row =>({ ticker, short: tickerOf(ticker), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null });
 
 /** Show a list in the watchlist panel. */
 function show(l: WatchList): void {
@@ -148,20 +159,23 @@ export function createWatchlistTools(): AgentTool[] {
       name: "add_to_watchlist",
       title: "Add to watchlist",
       description:
-        "Add symbols to a watchlist (default: the one shown) and show it: at the end of the list, or at the end of a section (made when the list has none of that name). Symbols already in the list are skipped. A list holds at most 1000 symbols and sections: symbols that would pass it are refused, none added.",
+        "Add symbols to a watchlist (default: the one shown) and show it: at the end of the list, or at the end of a section (made when the list has none of that name); position \"top\": at the top of the list or of the section instead. Symbols already in the list are skipped (move_in_watchlist moves them). A list holds at most 1000 symbols and sections: symbols that would pass it are refused, none added.",
       inputSchema: {
         type: "object",
         properties: {
           symbols: { type: "array", items: { type: "string" } },
           name: { type: "string", description: "Watchlist name (default: the one shown)." },
           section: { type: "string" },
+          position: { type: "string", enum: ["top", "bottom"], description: "Default: bottom." },
         },
         required: ["symbols"],
       },
       run: async (args) => {
         const l = listNamed(args.name);
         if (isDeletedList(l.id)) throw new AgentError('"Deleted symbols" only takes the symbols removed from the other lists.');
-        if (isPluginList(l)) throw new AgentError(`"${l.name}" is a data plugin's list: the plugin keeps it up to date. Make a copy to change it.`);
+        notPluginList(l);
+        if (args.position !== undefined && args.position !== "top" && args.position !== "bottom") throw new AgentError('"position": "top" or "bottom".');
+        const top = args.position === "top";
         const { full, unknown } = await fullNames(args.symbols);
         const sec = typeof args.section === "string" ? args.section.trim().toUpperCase() : "";
         const newSection = sec && !l.groups.some((g) => g.name === sec) ? 1 : 0;
@@ -171,7 +185,9 @@ export function createWatchlistTools(): AgentTool[] {
         const cur = listNamed(l.name);
         const rows = sec ? cur.groups.find((g) => g.name === sec)?.rows : null;
         const last = rows?.[rows.length - 1]?.ticker;
-        const added = watchlistStore.addSymbols(full.map(rowOf), sec ? (last ? { section: sec, after: last } : { section: sec }) : null) ?? [];
+        // A section's top is under its header; the list's top is before the rows with no section.
+        const anchor: AddAnchor = top ? { section: sec || null } : sec ? (last ? { section: sec, after: last } : { section: sec }) : null;
+        const added = watchlistStore.addSymbols(full.map(rowOf), anchor) ?? [];
         return {
           watchlist: cur.name,
           added,
@@ -192,23 +208,74 @@ export function createWatchlistTools(): AgentTool[] {
       annotations: { destructiveHint: true },
       run: async (args) => {
         const l = listNamed(args.name);
-        if (isPluginList(l)) throw new AgentError(`"${l.name}" is a data plugin's list: the plugin keeps it up to date. Make a copy to change it.`);
+        notPluginList(l);
         if (!Array.isArray(args.symbols) || !args.symbols.length) throw new AgentError('"symbols": a non-empty array.');
         const removed: string[] = [];
         const missing: string[] = [];
         for (const s of args.symbols) {
-          const t = String(s).trim().toUpperCase();
-          const short = t.split(":").pop() ?? t;
-          // Matched on the full name or the ticker, as the list holds it.
-          const row = [...l.extras, ...l.groups.flatMap((g) => g.rows)].find((r) => r.ticker === t || r.ticker.split(":").pop() === short);
-          if (!row) {
-            missing.push(t);
+          const t = tickerIn(l, s);
+          if (!t) {
+            missing.push(String(s).trim().toUpperCase());
             continue;
           }
-          watchlistStore.removeRowFrom(l.id, row.ticker);
-          removed.push(row.ticker);
+          watchlistStore.removeRowFrom(l.id, t);
+          removed.push(t);
         }
         return { watchlist: l.name, removed, ...(missing.length ? { notInList: missing } : {}) };
+      },
+    },
+    {
+      name: "move_in_watchlist",
+      title: "Move in watchlist",
+      description:
+        "Move symbols of a watchlist (default: the one shown) and show it. They go together, in the order given, to the top or the bottom of the list (position), of a section (section), or right before / after one of its symbols (before, after). To sort a list in any order, move all its symbols to the top in that order. The list's top is above its first section; its bottom is the end of its last section.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          symbols: { type: "array", items: { type: "string" } },
+          name: { type: "string", description: "Watchlist name (default: the one shown)." },
+          position: { type: "string", enum: ["top", "bottom"], description: "Default: top." },
+          section: { type: "string", description: "The top or bottom of this section instead of the list's." },
+          before: { type: "string", description: "A symbol of the list: right before it (instead of position)." },
+          after: { type: "string", description: "A symbol of the list: right after it (instead of position)." },
+        },
+        required: ["symbols"],
+      },
+      run: async (args) => {
+        const l = listNamed(args.name);
+        notPluginList(l);
+        if (!Array.isArray(args.symbols) || !args.symbols.length) throw new AgentError('"symbols": a non-empty array.');
+        if (args.position !== undefined && args.position !== "top" && args.position !== "bottom") throw new AgentError('"position": "top" or "bottom".');
+        const target = [args.before, args.after, args.section].filter((v) => v !== undefined);
+        if (target.length > 1 || (target.length && args.position !== undefined && args.section === undefined)) {
+          throw new AgentError('Give one place: "position" (with "section" or not), "before" or "after".');
+        }
+        const moved: string[] = [];
+        const missing: string[] = [];
+        for (const s of args.symbols) {
+          const t = tickerIn(l, s);
+          if (!t) missing.push(String(s).trim().toUpperCase());
+          else if (!moved.includes(t)) moved.push(t);
+        }
+        if (!moved.length) throw new AgentError(`None of these symbols is in "${l.name}". Nothing was moved.`);
+        const rest = listItems(l).filter((id) => !moved.includes(id));
+        let at: number;
+        if (args.before !== undefined || args.after !== undefined) {
+          const t = tickerIn(l, args.before ?? args.after);
+          if (!t) throw new AgentError(`"${String(args.before ?? args.after)}" is not in "${l.name}".`);
+          if (moved.includes(t)) throw new AgentError(`"${t}" is one of the symbols moved: give another symbol to move them next to.`);
+          at = rest.indexOf(t) + (args.after !== undefined ? 1 : 0);
+        } else if (args.section !== undefined) {
+          const sec = String(args.section).trim().toUpperCase();
+          const h = rest.indexOf(sectionId(sec));
+          if (h < 0) throw new AgentError(`"${l.name}" has no section "${sec}". Sections: ${l.groups.map((g) => g.name).join(", ") || "none"}.`);
+          const next = rest.findIndex((id, i) => i > h && isSectionId(id));
+          at = args.position === "bottom" ? (next < 0 ? rest.length : next) : h + 1;
+        } else at = args.position === "bottom" ? rest.length : 0;
+        rest.splice(at, 0, ...moved);
+        show(l);
+        if (!watchlistStore.arrangeActive(rest)) throw new AgentError(`"${l.name}" was not changed.`);
+        return { watchlist: l.name, moved, ...(missing.length ? { notInList: missing } : {}) };
       },
     },
     {

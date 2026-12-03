@@ -470,6 +470,26 @@ export const sectionNameOf = (id: string): string => id.slice(SECTION_ID_PREFIX.
 
 type ListRows = Pick<WatchList, "groups" | "extras">;
 
+/** A list's sections and rows with no section from its items in order (ids as in `listItems`): each section header
+ *  takes the rows after it up to the next one. `hidden`: rows a section keeps that are not in `order` (collapsed). */
+function fromItems(order: readonly string[], rowOf: ReadonlyMap<string, Row>, hidden?: ReadonlyMap<string, Row[]>): Pick<WatchList, "groups" | "extras"> {
+  const extras: Row[] = [];
+  const groups: Group[] = [];
+  let into = extras;
+  for (const id of order) {
+    if (isSectionId(id)) {
+      const name = sectionNameOf(id);
+      const g: Group = { name, rows: [...(hidden?.get(name) ?? [])] };
+      groups.push(g);
+      into = g.rows;
+    } else {
+      const r = rowOf.get(id);
+      if (r) into.push(r);
+    }
+  }
+  return { groups, extras };
+}
+
 /** Every item of a list, in order. */
 export function listItems(l: ListRows): string[] {
   return [...l.extras.map((r) => r.ticker), ...l.groups.flatMap((g) => [sectionId(g.name), ...g.rows.map((r) => r.ticker)])];
@@ -629,8 +649,9 @@ function freeName(used: readonly string[], base: string, first = false): string 
 /** Where "Add symbol" inserts:
  *  `{ section }` = right after that section's header (section right-click),
  *  `{ section, after }` = right after that row (row right-click; `section` is
- *  the row's section, null = extras), `null` = end of the list (header button). */
-export type AddAnchor = { section: string; after?: undefined } | { section: string | null; after: string } | null;
+ *  the row's section, null = extras), `{ section: null }` = top of the list,
+ *  `null` = end of the list (header button). */
+export type AddAnchor = { section: string | null; after?: undefined } | { section: string | null; after: string } | null;
 
 const shortOf = (name: string) => tickerOf(name);
 
@@ -931,19 +952,11 @@ export const watchlistStore = {
     // sequence, the items go in after the anchor, and every row after a new header up to the next one joins it.
     if (fresh.some((r) => isSectionId(r.ticker))) {
       const items = listItems(raw);
-      const from = anchor ? items.indexOf(anchor.after ?? sectionId(anchor.section)) : -1;
-      items.splice(from >= 0 ? from + 1 : items.length, 0, ...fresh.map((r) => r.ticker));
-      const rowOf = new Map([...rowsOf(raw), ...fresh].map((r) => [r.ticker, r]));
-      const extras: Row[] = [];
-      const groups: Group[] = [];
-      let into = extras;
-      for (const id of items) {
-        if (isSectionId(id)) {
-          const g: Group = { name: sectionNameOf(id), rows: [] };
-          groups.push(g);
-          into = g.rows;
-        } else into.push(rowOf.get(id)!);
-      }
+      // A missing anchor falls back to the end of the list.
+      const past = (id: string) => (items.includes(id) ? items.indexOf(id) + 1 : items.length);
+      const at = !anchor ? items.length : anchor.after != null ? past(anchor.after) : anchor.section == null ? 0 : past(sectionId(anchor.section));
+      items.splice(at, 0, ...fresh.map((r) => r.ticker));
+      const { groups, extras } = fromItems(items, new Map([...rowsOf(raw), ...fresh].map((r) => [r.ticker, r])));
       openGrown(activeIndex(), () => mutateActive((l) => {
         l.groups = groups;
         l.extras = extras;
@@ -996,26 +1009,28 @@ export const watchlistStore = {
     order.splice(order.indexOf(targetId) + (after ? 1 : 0), 0, ...moved);
     // Stored row objects are reused, so a moved row keeps its identity.
     const raw = unwrap(cur);
-    const rowOf = new Map(rowsOf(raw).map((r) => [r.ticker, r]));
     const hidden = new Map(raw.groups.filter((g) => collapsed.has(g.name)).map((g) => [g.name, g.rows]));
-    const extras: Row[] = [];
-    const groups: Group[] = [];
-    let into = extras;
-    for (const id of order) {
-      if (isSectionId(id)) {
-        const name = sectionNameOf(id);
-        const g: Group = { name, rows: [...(hidden.get(name) ?? [])] };
-        groups.push(g);
-        into = g.rows;
-      } else {
-        const r = rowOf.get(id);
-        if (r) into.push(r);
-      }
-    }
+    const { groups, extras } = fromItems(order, new Map(rowsOf(raw).map((r) => [r.ticker, r])), hidden);
     mutateActive((l) => {
       l.groups = groups;
       l.extras = extras;
     });
+  },
+  /** Put the active list's items in the order `order` (ids as in `listItems`): the same items, each once, or nothing
+   *  changes (false). A section header takes the rows after it up to the next one. The agent's reorder (#441). */
+  arrangeActive(order: readonly string[]): boolean {
+    const cur = state.lists[activeIndex()];
+    if (!cur || cur.source) return false;
+    const raw = unwrap(cur);
+    const have = listItems(raw);
+    const given = new Set(order);
+    if (order.length !== have.length || given.size !== order.length || !have.every((id) => given.has(id))) return false;
+    const { groups, extras } = fromItems(order, new Map(rowsOf(raw).map((r) => [r.ticker, r])));
+    openGrown(activeIndex(), () => mutateActive((l) => {
+      l.groups = groups;
+      l.extras = extras;
+    }));
+    return true;
   },
   /** Remove the items `ids` (rows and section headers, ids as in `listItems`)
    *  from the active list. A removed section header leaves its rows: they

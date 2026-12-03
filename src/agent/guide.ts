@@ -29,7 +29,8 @@ Rules:
   index); the user's screens: list_screens, run_screen with screen, open_screen to show one in the screener panel,
   save_screen to keep one (run_screen first to check what it finds).
 - Watchlists: list_watchlists, get_watchlist, create_watchlist (symbols, sections), add_to_watchlist,
-  remove_from_watchlist, rename_watchlist, open_watchlist, flag_symbols.
+  remove_from_watchlist, move_in_watchlist (top, bottom, a section, next to a symbol; a custom sort), rename_watchlist,
+  open_watchlist, flag_symbols.
 - Alerts: list_alerts (with the log), create_alert (the price or a study plot against a value, a band, a move in N
   bars, another study or a drawing of the focused chart; a study's own conditions, a script's alert() calls, a
   strategy's order fills; a saved screen's results; up to 5 conditions with and: take the study ids from get_chart),
