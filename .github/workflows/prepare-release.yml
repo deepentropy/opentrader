@@ -11,12 +11,17 @@ name: Prepare release
 # Triggers: nightly (patch) and manual (Actions tab -> "Run workflow", patch
 # or minor). Releases only when a library has a new version or main has
 # commits since the last version tag.
+# GitHub drops scheduled runs at times (02/12 and 03/12/2026 in a row): a backup
+# schedule and the gateway's hourly cron (a dispatch with catch_up) run it again
+# later; those runs do nothing when a run of the day already succeeded.
 # Nothing is pushed when a check fails.
 on:
   schedule:
     # 03:54 UTC, off the hour: GitHub drops scheduled runs under load, most of all
     # at the start of an hour (the 04:00 run of 02/12/2026 never started).
     - cron: '54 3 * * *'
+    # The backup: does nothing when the nightly run succeeded.
+    - cron: '17 7 * * *'
   workflow_dispatch:
     inputs:
       part:
@@ -24,13 +29,38 @@ on:
         type: choice
         options: [patch, minor]
         default: patch
+      catch_up:
+        description: 'Only when no run succeeded today (UTC)'
+        type: boolean
+        default: false
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
+  # The backup schedule and catch-up dispatches run only when the nightly run was missed (or failed).
+  due:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Check for a run of the day
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CATCH_UP: ${{ github.event.schedule == '17 7 * * *' || inputs.catch_up == true }}
+        run: |
+          if [ "$CATCH_UP" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          done=$(gh api "repos/${{ github.repository }}/actions/workflows/prepare-release.yml/runs?created=>=$(date -u +%F)&status=success" --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }})] | length')
+          echo "successful runs today: $done"
+          if [ "$done" = "0" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+
   prepare:
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: windows-latest
     permissions:
       contents: write            # push the version commit and tag

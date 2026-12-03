@@ -179,8 +179,8 @@ describe("Bar Replay shared by linked tabs (#439)", () => {
     const d = pane(4, "D", HOUR);
     cleanups.push(registerReplayPane(d));
     setReplayActivePane(4);
-    await flush();
-    expect(d.cut).toBe(T0);
+    // The catch-up polls every 100 ms until the tab's charts are ready: a few zero timeouts may end before it.
+    await vi.waitFor(() => expect(d.cut).toBe(T0));
     setTab("A");
     closeReplay();
     await flush();
