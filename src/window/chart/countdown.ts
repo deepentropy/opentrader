@@ -133,8 +133,10 @@ class CountdownPaneView implements IPrimitivePaneView {
   renderer(): IPrimitivePaneRenderer | null {
     return this._renderer;
   }
-  zOrder(): "top" {
-    return "top";
+  // The axis canvas, where the library's own last-value label sits: its top
+  // layer is painted after the crosshair label and would cover it (#442).
+  zOrder(): "normal" {
+    return "normal";
   }
 }
 
