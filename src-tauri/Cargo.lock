@@ -3002,6 +3002,7 @@ dependencies = [
  "reqwest 0.12.28",
  "reqwest 0.13.4",
  "rustls",
+ "semver",
  "serde",
  "serde_json",
  "sha2",

@@ -16,6 +16,15 @@
  *  - The installer runs silently (`installMode: quiet`, per-user install: no
  *    window, no elevation). User data lives outside the install folder
  *    (%APPDATA%\<identifier>), so the installer never touches it.
+ *  - A copy installed from the MSI package is installed for every user of the
+ *    computer: its update needs admin rights, which a silent install cannot ask
+ *    for (msiexec fails, the app has already closed, #443). Its installer shows
+ *    its progress and the admin prompt (`configure`), and it installs only when
+ *    the user asks: not on quit nor when idle, where the prompt would wait with
+ *    the app gone.
+ *  - The version being installed is written down before the installer runs; a
+ *    next launch still on an older version tells the user the install did not
+ *    take (`installFailed`).
  *  - Not in the reference app, for an app left open for days: a ready update
  *    installs by itself (and the app starts again) once nobody has used the
  *    app for `IDLE_BEFORE_INSTALL` and the update has waited
@@ -68,6 +77,10 @@ pub struct AppUpdateStatus {
     pub disabled: Option<String>,
     /// Why the last check or download failed (state `error`).
     pub error: Option<UpdateError>,
+    /// The version the last install was to put in place, when this launch is
+    /// still an older one: the install did not take. Until the user dismisses
+    /// it or installs again.
+    pub install_failed: Option<String>,
 }
 
 /// What stopped the update, told apart for the user (Settings > About) with the
@@ -155,12 +168,14 @@ pub struct AppUpdate {
     required: AtomicBool,
     /// The code of this copy once the gateway disabled it.
     disabled: Mutex<Option<String>>,
+    /// See `AppUpdateStatus::install_failed`.
+    install_failed: Mutex<Option<String>>,
 }
 
 impl Default for AppUpdate {
     fn default() -> Self {
         Self {
-            status: Mutex::new(AppUpdateStatus { state: UpdateState::UpToDate, version: None, update_required: false, disabled: None, error: None }),
+            status: Mutex::new(AppUpdateStatus { state: UpdateState::UpToDate, version: None, update_required: false, disabled: None, error: None, install_failed: None }),
             ready: Mutex::new(None),
             flushed: Mutex::new(HashSet::new()),
             flushed_notify: tokio::sync::Notify::new(),
@@ -169,6 +184,7 @@ impl Default for AppUpdate {
             alerts_active: AtomicBool::new(false),
             required: AtomicBool::new(false),
             disabled: Mutex::new(None),
+            install_failed: Mutex::new(None),
         }
     }
 }
@@ -194,6 +210,63 @@ fn enabled() -> bool {
     !cfg!(debug_assertions) || std::env::var_os("OPENTRADER_DEV_UPDATE").is_some()
 }
 
+/// This copy was installed from the MSI package (the bundler marks the binary).
+fn msi_copy() -> bool {
+    matches!(tauri::utils::platform::bundle_type(), Some(tauri::utils::config::BundleType::Msi))
+}
+
+/// Before the app is built: an MSI copy's installer shows its progress and asks
+/// for admin rights (`passive`) instead of failing silently (#443).
+pub fn configure<R: tauri::Runtime>(context: &mut tauri::Context<R>) {
+    if !msi_copy() {
+        return;
+    }
+    if let Some(updater) = context.config_mut().plugins.0.get_mut("updater") {
+        show_installer(updater);
+    }
+}
+
+/// The updater config's Windows installer shows its progress and the admin prompt.
+fn show_installer(updater: &mut serde_json::Value) {
+    let windows = updater.as_object_mut().map(|u| u.entry("windows").or_insert_with(|| serde_json::json!({})));
+    if let Some(serde_json::Value::Object(windows)) = windows {
+        windows.insert("installMode".into(), "passive".into());
+    }
+}
+
+/// The version an install is putting in place, written right before the
+/// installer runs and read back at the next launch.
+fn install_marker(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_local_data_dir().ok().map(|d| d.join("update-installing"))
+}
+
+fn mark_installing(app: &AppHandle, version: &str) {
+    if let Some(path) = install_marker(app) {
+        if let Err(e) = std::fs::create_dir_all(path.parent().unwrap_or(&path)).and_then(|_| std::fs::write(&path, version)) {
+            eprintln!("[app-update] write install marker: {e}");
+        }
+    }
+}
+
+fn unmark_installing(app: &AppHandle) {
+    if let Some(path) = install_marker(app) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// The version the last install was to put in place, when this launch is still older (the marker goes).
+fn take_failed_install(app: &AppHandle) -> Option<String> {
+    let path = install_marker(app)?;
+    let marked = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    install_did_not_take(marked.trim(), &app.package_info().version).then(|| marked.trim().to_string())
+}
+
+/// An install of `marked` left the app on `running`: an older version (a newer one installed by hand is fine).
+fn install_did_not_take(marked: &str, running: &semver::Version) -> bool {
+    semver::Version::parse(marked).is_ok_and(|v| v > *running)
+}
+
 fn updater(app: &AppHandle) -> Result<Updater, UpdateError> {
     #[allow(unused_mut)]
     let mut builder = app.updater_builder();
@@ -215,14 +288,27 @@ fn set_status(app: &AppHandle, state: UpdateState, version: Option<String>) {
 
 fn set_status_with(app: &AppHandle, state: UpdateState, version: Option<String>, error: Option<UpdateError>) {
     let update = app.state::<AppUpdate>();
-    let status = AppUpdateStatus { state, version, update_required: update.required.load(Ordering::Relaxed), disabled: update.disabled.locked().clone(), error };
+    let status = AppUpdateStatus {
+        state,
+        version,
+        update_required: update.required.load(Ordering::Relaxed),
+        disabled: update.disabled.locked().clone(),
+        error,
+        install_failed: update.install_failed.locked().clone(),
+    };
     *update.status.locked() = status.clone();
     let _ = status.emit(app);
 }
 
 /// Start the check loop and the idle install (setup).
 pub fn init(app: &AppHandle) {
-    app.manage(AppUpdate::default());
+    let update = AppUpdate::default();
+    if let Some(version) = take_failed_install(app) {
+        eprintln!("[app-update] the install of {version} did not take");
+        *update.install_failed.locked() = Some(version.clone());
+        update.status.locked().install_failed = Some(version);
+    }
+    app.manage(update);
     // The gateway disabling this copy (or serving it again): every window says so.
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -272,6 +358,9 @@ pub fn init(app: &AppHandle) {
             check(&handle);
         }
     });
+    if msi_copy() {
+        return;
+    }
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
         let mut tick = tokio::time::interval(IDLE_CHECK_EVERY);
@@ -317,7 +406,7 @@ fn check(app: &AppHandle) {
         st.state = UpdateState::Checking;
         prev
     };
-    let _ = AppUpdateStatus { state: UpdateState::Checking, version: prev.version, update_required: prev.update_required, disabled: prev.disabled, error: None }.emit(app);
+    let _ = AppUpdateStatus { state: UpdateState::Checking, error: None, ..prev }.emit(app);
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = check_and_download(&app).await {
@@ -439,6 +528,10 @@ pub(crate) fn verify(app: &AppHandle, bytes: &[u8], signature: &str) -> Result<(
 /// without starting the app again. Windows: the installer runs and this
 /// process exits.
 pub fn on_exit(app: &AppHandle) {
+    // An MSI copy's install asks for admin rights: not after the app is gone.
+    if msi_copy() {
+        return;
+    }
     let Some(state) = app.try_state::<AppUpdate>() else {
         return;
     };
@@ -462,8 +555,10 @@ pub fn on_exit(app: &AppHandle) {
         }
     }
     let version = update.version.clone();
+    mark_installing(app, &version);
     if let Err(e) = update.restart_after_install(false).install(&bytes) {
         eprintln!("[app-update] install {version} on quit: {e}");
+        unmark_installing(app);
     }
 }
 
@@ -495,6 +590,20 @@ pub fn app_user_active(state: State<'_, AppUpdate>) {
 #[specta::specta]
 pub fn app_set_alerts_active(active: bool, state: State<'_, AppUpdate>) {
     state.alerts_active.store(active, Ordering::Relaxed);
+}
+
+/// The user closed the "could not be installed" notice.
+#[tauri::command]
+#[specta::specta]
+pub fn app_update_dismiss_install_failure(app: AppHandle) {
+    let update = app.state::<AppUpdate>();
+    *update.install_failed.locked() = None;
+    let status = {
+        let mut st = update.status.locked();
+        st.install_failed = None;
+        st.clone()
+    };
+    let _ = status.emit(&app);
 }
 
 /// A window has written its pending settings (answer to BeforeExit).
@@ -556,16 +665,20 @@ async fn install_now(app: &AppHandle) -> Result<(), String> {
         ready
     };
     let version = update.version.clone();
+    // Installing again: the notice of the last attempt goes.
+    *state.install_failed.locked() = None;
     let required = state.required.load(Ordering::Relaxed);
     let disabled = state.disabled.locked().clone();
-    let _ = AppUpdateStatus { state: UpdateState::Installing, version: Some(version.clone()), update_required: required, disabled, error: None }.emit(&app);
+    let _ = AppUpdateStatus { state: UpdateState::Installing, version: Some(version.clone()), update_required: required, disabled, error: None, install_failed: None }.emit(&app);
 
     // 1-2. Every window's pending settings, the settings store and the window session to disk.
     save_before_exit(&app, Some(version.clone())).await;
 
     // 3. Install. Windows: runs the installer and exits. macOS: replaces the app bundle.
+    mark_installing(&app, &version);
     if let Err(e) = update.install(&bytes) {
         eprintln!("[app-update] install {version}: {e}");
+        unmark_installing(&app);
         *state.ready.locked() = Some((update, bytes));
         set_status(&app, UpdateState::ReadyToInstall, Some(version));
         return Err(e.to_string());
@@ -681,6 +794,29 @@ mod tests {
         conn.read_exact(&mut first).await.unwrap();
         request.abort();
         assert_eq!(first[0], 5, "the updater's HTTP client did not greet the proxy in SOCKS5");
+    }
+
+    #[test]
+    fn an_install_did_not_take_when_the_app_is_still_older() {
+        let running = semver::Version::parse("0.5.5").unwrap();
+        assert!(install_did_not_take("0.5.6", &running));
+        assert!(!install_did_not_take("0.5.5", &running), "installed");
+        assert!(!install_did_not_take("0.5.4", &running), "a newer copy installed by hand");
+        assert!(!install_did_not_take("", &running));
+    }
+
+    /// The updater reads the changed config as a shown msiexec install (#443), from the app's own config.
+    #[test]
+    fn an_msi_copy_shows_its_installer() {
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let mut updater = conf["plugins"]["updater"].clone();
+        let mode = |u: &serde_json::Value| {
+            let c: tauri_plugin_updater::Config = serde_json::from_value(u.clone()).unwrap();
+            c.windows.unwrap_or_default().install_mode.msiexec_args()
+        };
+        assert_eq!(mode(&updater), ["/quiet"]);
+        show_installer(&mut updater);
+        assert_eq!(mode(&updater), ["/passive"]);
     }
 
     #[test]

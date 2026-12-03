@@ -10,7 +10,7 @@ import { createEffect, createRoot, createSignal } from "solid-js";
 import { commands, events, type AppUpdateStatus, type BuildInfo } from "../bindings";
 import { flushKv } from "./kv";
 
-const [status, setStatus] = createSignal<AppUpdateStatus>({ state: "up-to-date", version: null, updateRequired: false, disabled: null, error: null });
+const [status, setStatus] = createSignal<AppUpdateStatus>({ state: "up-to-date", version: null, updateRequired: false, disabled: null, error: null, installFailed: null });
 
 /** Current update state (same in every window). */
 export const appUpdateStatus = status;
@@ -23,6 +23,9 @@ export const updateRequired = () => status().updateRequired;
 
 /** The code of this copy once the market data server disabled it (gateway#16), else null. */
 export const installDisabled = () => status().disabled;
+
+/** The version the last install was to put in place when this launch is still older, else null. */
+export const installFailed = () => status().installFailed;
 
 /** Longest gap between two reports of the user using the app. */
 const ACTIVE_REPORT_MS = 60_000;
@@ -70,6 +73,11 @@ export function installUpdate(): void {
   void commands.appUpdateInstall().then((r) => {
     if (r.status === "error") console.error("[app-update] install failed", r.error);
   });
+}
+
+/** The user closed the "couldn't be installed" notice (every window). */
+export function dismissInstallFailure(): void {
+  if (isTauri()) void commands.appUpdateDismissInstallFailure();
 }
 
 /** App version and build date (Settings > About). */

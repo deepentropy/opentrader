@@ -106,6 +106,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             app_update::app_user_active,
             app_update::app_set_alerts_active,
             app_update::app_update_install,
+            app_update::app_update_dismiss_install_failure,
             app_update::app_build_info,
             app_update::app_system_info,
             agent::agent_server_status,
@@ -227,6 +228,10 @@ pub fn run() {
         )
         .expect("Failed to export typescript bindings");
 
+    // The updater's install mode depends on how this copy was installed (app_update).
+    let mut context = tauri::generate_context!();
+    app_update::configure(&mut context);
+
     // One app at a time, and `opentrader://` links (deep_link): the single-instance plugin comes first.
     deep_link::plugins(tauri::Builder::default())
         .plugin(tauri_plugin_opener::init())
@@ -307,7 +312,7 @@ pub fn run() {
             commands::meta::init_server_clock(app.handle());
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application")
         .run(|app, event| {
             // A normal quit installs a ready update (app_update).
