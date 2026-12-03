@@ -58,6 +58,7 @@ import { ChartContextMenu } from "./ChartContextMenu";
 import { type Coords } from "../drawings/coords";
 import { DrawingsOverlay } from "../drawings/DrawingsOverlay";
 import { cursorForMode } from "../drawings/cursors";
+import { createLabProbe } from "./view/lab";
 import { createChartCx, type ChartCore, type ChartCx, type ChartMenuState, type ChartViewProps, type ShownSeries } from "./view/context";
 import { appearanceOptions } from "./view/helpers";
 import { createNavigation } from "./view/navigation";
@@ -569,6 +570,8 @@ export function ChartView(props: ChartViewProps) {
     createStudySettings,
   );
   cx.installDataEvents();
+  // A Script Lab chart (#444) feeds the Lab's bar inspector.
+  createLabProbe(cx);
 
   // The focused pane exposes its live price/bar ratio to the Settings dialog.
   const probeOwner = {};

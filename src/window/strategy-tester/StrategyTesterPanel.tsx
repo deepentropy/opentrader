@@ -46,6 +46,11 @@ import { DEFAULT_SYMBOL, type BacktestReport } from "../../backtester/types";
 import { REPLAY_TABS, STRATEGY_TABS, reportSheets, reportXlsxFileName, type ReportTab } from "./xlsx-report";
 import { buildXlsx } from "./xlsx-writer";
 import { saveFile } from "../../data/save-file";
+import { LAB_LOGS_TAB, LAB_ORDERS_TAB, LAB_RUNS_TAB, LAB_TABS, labFooterRequest } from "../script-lab/lab-footer";
+import { holdLabBar } from "../../data/script-lab";
+import { LabLogs } from "../script-lab/LabLogs";
+import { OrderLogView } from "../script-lab/OrderLogView";
+import { RunsView } from "../script-lab/RunsView";
 
 /** Tab id of the Replay Trading tab (strategy tabs use their study ids). */
 const REPLAY_TAB = "replay-trading";
@@ -54,7 +59,13 @@ const JOURNAL_TAB = "trade-journal";
 /** Tab id of the connected broker's account manager. */
 const ACCOUNT_TAB = "broker-account";
 /** The tabs that are not strategies. */
-const OWN_TABS = [REPLAY_TAB, JOURNAL_TAB, ACCOUNT_TAB];
+const OWN_TABS: string[] = [REPLAY_TAB, JOURNAL_TAB, ACCOUNT_TAB, ...LAB_TABS];
+/** The tabs of a Script Lab tab (#444), after its strategies. */
+const LAB_TAB_TITLES = [
+  { id: LAB_LOGS_TAB, title: "Logs", icon: "oak-console" },
+  { id: LAB_ORDERS_TAB, title: "Order log", icon: "st-footer-tab-strategy-icon" },
+  { id: LAB_RUNS_TAB, title: "Runs", icon: "script-lab" },
+];
 
 /** Report content height when the panel opens (MEASURED: 275 px under the 38 px bar). */
 const DEFAULT_HEIGHT = 275;
@@ -89,6 +100,12 @@ type Props = {
   chartStyle?: string;
   /** Chart time zone: its menu label and the IANA zone it shows (trade journal). */
   timeZone: { label: string; iana: string };
+  /** A Script Lab tab (#444): the panel always shows, with its Logs, Order log and Runs tabs. */
+  lab?: boolean;
+  /** The Lab chart (its pane id): an order log row shown on it is held in its bar inspector. */
+  labChart?: string;
+  /** Script Lab's Runs: put a run's inputs back on strategy `studyId`. */
+  onApplyInputs?: (studyId: string, inputs: Record<string, unknown>) => void;
 };
 
 export function StrategyTesterPanel(props: Props) {
@@ -122,9 +139,36 @@ export function StrategyTesterPanel(props: Props) {
     if (cur === REPLAY_TAB && props.replayTab) return;
     if (cur === JOURNAL_TAB && tradeJournal.open()) return;
     if (cur === ACCOUNT_TAB && accountShown()) return;
+    if (props.lab && LAB_TABS.includes(cur as (typeof LAB_TABS)[number])) return;
     if (!cur || !ids.includes(cur))
-      setSelected(ids[ids.length - 1] ?? (props.replayTab ? REPLAY_TAB : tradeJournal.open() ? JOURNAL_TAB : accountShown() ? ACCOUNT_TAB : null));
+      setSelected(
+        ids[ids.length - 1] ??
+          (props.replayTab ? REPLAY_TAB : tradeJournal.open() ? JOURNAL_TAB : accountShown() ? ACCOUNT_TAB : props.lab ? LAB_LOGS_TAB : null),
+      );
   });
+  // Script Lab: a footer tab asked for (the editor's "Logs").
+  createEffect(
+    on(
+      labFooterRequest,
+      (r) => {
+        if (!r || !props.lab) return;
+        setSelected(r.tab);
+        strategyTester.setCollapsed(false);
+      },
+      { defer: true },
+    ),
+  );
+  /** The strategy whose orders the Order log shows: the last one whose report was shown, else the last added. */
+  const [lastStrategy, setLastStrategy] = createSignal<string | null>(null);
+  createEffect(() => {
+    const id = selected();
+    if (id && !OWN_TABS.includes(id)) setLastStrategy(id);
+  });
+  const orderStrategy = () => {
+    const ids = strategyIds();
+    const last = lastStrategy();
+    return last && ids.includes(last) ? last : (ids[ids.length - 1] ?? null);
+  };
   // The account manager tab comes forward when a broker is connected (Trade > Account manager asks for it too).
   createEffect(
     on(accountShown, (shown, was) => {
@@ -251,7 +295,7 @@ export function StrategyTesterPanel(props: Props) {
   };
 
   return (
-    <Show when={strategyIds().length > 0 || props.replayTab || tradeJournal.open() || accountShown()}>
+    <Show when={strategyIds().length > 0 || props.replayTab || tradeJournal.open() || accountShown() || props.lab}>
       <section
         ref={rootRef}
         class="st-panel"
@@ -380,6 +424,23 @@ export function StrategyTesterPanel(props: Props) {
                   );
                 }}
               </For>
+              <Show when={props.lab}>
+                <For each={LAB_TAB_TITLES}>
+                  {(t) => {
+                    const active = () => selected() === t.id && !strategyTester.collapsed();
+                    return (
+                      <div class="st-tab" classList={{ "is-active": active() }} role="tab" aria-selected={active()} data-name={t.id}>
+                        <button type="button" class="st-tab-btn" onClick={() => onTabClick(t.id)}>
+                          <span class="st-tab-icon lab-tab-icon">
+                            <Icon name={t.icon} size={18} />
+                          </span>
+                          <span class="st-tab-title">{t.title}</span>
+                        </button>
+                      </div>
+                    );
+                  }}
+                </For>
+              </Show>
             </div>
           </div>
           <div class="st-footer-buttons">
@@ -428,6 +489,26 @@ export function StrategyTesterPanel(props: Props) {
             </Show>
             <Show when={selected() === JOURNAL_TAB && tradeJournal.open()}>
               <TradeJournalView timeZone={props.timeZone.iana} />
+            </Show>
+            <Show when={props.lab && selected() === LAB_LOGS_TAB}>
+              <LabLogs timeZone={props.timeZone.iana} onClose={() => strategyTester.setCollapsed(true)} />
+            </Show>
+            <Show when={props.lab && selected() === LAB_ORDERS_TAB}>
+              <OrderLogView
+                report={(() => {
+                  const id = orderStrategy();
+                  return id ? (strategyTester.run(strategyTester.activeChartId(), strategyKeyOf(id))?.report ?? null) : null;
+                })()}
+                intraday={props.intraday}
+                timeZone={props.timeZone.iana}
+                onShowOnChart={(time) => {
+                  if (props.labChart) holdLabBar(props.labChart, time);
+                  props.onShowOnChart(time);
+                }}
+              />
+            </Show>
+            <Show when={props.lab && selected() === LAB_RUNS_TAB}>
+              <RunsView strategyIds={strategyIds()} onApplyInputs={(id, inputs) => props.onApplyInputs?.(id, inputs)} />
             </Show>
             <Show when={selected() === ACCOUNT_TAB && accountShown()}>
               <AccountManager onSymbol={props.onSymbol} height={strategyTester.maximized() ? Infinity : contentHeight()} />

@@ -35,6 +35,7 @@ import { type ChartCx } from "./context";
 import { buildLegend } from "./helpers";
 import { indexOfTime } from "../time-search";
 import { emitAppEvent } from "../../../data/app-events";
+import { labChanged, labHover } from "../../../data/script-lab";
 import { inSourceOrder } from "../tree-order";
 import type { JSX } from "solid-js";
 
@@ -50,6 +51,8 @@ export function createLegend(cx: ChartCx): LegendApi {
   const { appearance, currentTokens, flagPopup, indLegend, legend, props, removeStudy, selectStudy, selectedStudy, setFlagPopup, setIndLegendStore, setLegend, setSettingsForId, setSettingsTab, setSyncMenu, syncMenu, toggleSourceHidden } = cx;
   function refreshIndicatorLegend(time?: number) {
     setIndLegendStore("rows", reconcile([...(cx.controller?.getLegend(time) ?? []), ...cx.compareLegendRows(time)], { key: "id" }));
+    // A Script Lab chart: its bar inspector reads the studies again.
+    if (props.lab) labChanged();
   }
 
   /** Top of the legend stack inside its pane (`.ot-legend-stack` top). */
@@ -124,6 +127,7 @@ export function createLegend(cx: ChartCx): LegendApi {
   }
 
   function refreshLegend(time?: number) {
+    if (props.lab) labHover(props.chartUid ?? String(cx.paneId), cx.crosshairActive && time != null ? time : null);
     if (cx.raw.length === 0) {
       setLegend(null);
       if (props.active) publishDataWindow(null);

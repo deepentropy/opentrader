@@ -32,6 +32,8 @@ type Props = {
   value: number;
   timeZone: string;
   onChange: (ms: number) => void;
+  /** The date field only (daily and longer bars): the time stays what it is. */
+  dateOnly?: boolean;
 };
 
 /** Wall date + minutes of a UNIX ms time in a time zone. */
@@ -101,15 +103,17 @@ export function DateTimeInput(props: Props) {
           <CalendarIcon />
         </span>
       </label>
-      <span class="ind3-time">
-        <TimeInput
-          value={hhmm(current().minutes)}
-          onChange={(v) => {
-            const [h, m] = v.split(":").map(Number);
-            if (Number.isFinite(h) && Number.isFinite(m)) commit(current().date, h * 60 + m);
-          }}
-        />
-      </span>
+      <Show when={!props.dateOnly}>
+        <span class="ind3-time">
+          <TimeInput
+            value={hhmm(current().minutes)}
+            onChange={(v) => {
+              const [h, m] = v.split(":").map(Number);
+              if (Number.isFinite(h) && Number.isFinite(m)) commit(current().date, h * 60 + m);
+            }}
+          />
+        </span>
+      </Show>
       <Show when={open()}>
         {(r) => (
           <Portal>

@@ -828,7 +828,8 @@ export class IndicatorLayer {
     this.error = null;
     this.loading = false;
     try {
-      const ctx: StudyCalcContext = { ...this.scriptChart, ...this.chartState(), now: serverNow(), chartId: this.chartId, studyId: this.studyId };
+      // A Script Lab chart's pinned test data sets the clock (its end).
+      const ctx: StudyCalcContext = { ...this.scriptChart, ...this.chartState(), now: this.scriptChart?.now ?? serverNow(), chartId: this.chartId, studyId: this.studyId };
       const store = this.otherSymbols;
       const used = new Set<string>();
       this.usedSymbols = used;
@@ -1307,6 +1308,28 @@ export class IndicatorLayer {
         if (v != null) values.set(p.time as number, v);
       }
       out.push({ title: plotDef.title || plotDef.id, values });
+    }
+    return out;
+  }
+
+  /** Every plot of the last calculation at bar `time` (Script Lab's bar inspector, #444): title, value (NaN: none at
+   *  that bar), colour, and whether the chart draws it; hidden plots included, a script's debug values among them. */
+  inspectPlots(time: number): { title: string; value: number; color: string; shown: boolean }[] {
+    const entry = this.entry;
+    const result = this.lastResult;
+    if (!entry || !result?.plots) return [];
+    const out: { title: string; value: number; color: string; shown: boolean }[] = [];
+    for (const plotDef of entry.plotConfig) {
+      const data: PlotPoint[] | undefined = result.plots[plotDef.id];
+      const i = data?.length ? indexOfTime(data, time) : -1;
+      const point = i >= 0 ? (data![i] as { value?: number | null; color?: string }) : undefined;
+      const value = point?.value;
+      out.push({
+        title: plotDef.title || plotDef.id,
+        value: typeof value === 'number' ? value : NaN,
+        color: point?.color ?? plotDef.color ?? '#787b86',
+        shown: plotDef.display !== 'none' && this.isPlotVisible(plotDef, result, this.lastInputs) && plotShown(plotDef as PlotDefaultVisible, this.lastStyles[plotDef.id]),
+      });
     }
     return out;
   }

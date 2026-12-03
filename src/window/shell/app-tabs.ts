@@ -224,6 +224,19 @@ export function createAppTabs(windowLabel: string) {
     setTabs(arr);
     activateTab(t.id);
   }
+  /** "New Script Lab tab" (#444): one chart on the focused chart's symbol and interval, no study yet, with the editor
+   *  beside it; after the active tab, shown. */
+  function newLabTab() {
+    const from = activePaneState();
+    const t: TabChart = {
+      ...makeTab({ layout: "s", symbol: from.symbol, interval: from.interval, session: from.session, indicators: [] }),
+      lab: {},
+    };
+    const arr = tabs().slice();
+    arr.splice(insertPosition(arr, false, arr.findIndex((x) => x.id === activeTabId()) + 1), 0, t);
+    setTabs(arr);
+    activateTab(t.id);
+  }
   /** The editor tab goes back in place (#325, "Open editor ▸ In-place"): it closes, not kept for "Reopen closed tab",
    *  and its chart tab is shown. */
   function closeEditorTab(id: string) {
@@ -250,6 +263,7 @@ export function createAppTabs(windowLabel: string) {
       isChart: src.isChart,
       sync: { ...src.sync },
       layoutSizes: src.layoutSizes,
+      lab: src.lab && { ...src.lab },
     };
     const arr = tabs().slice();
     // An unpinned copy goes after the pinned block.
@@ -447,6 +461,7 @@ export function createAppTabs(windowLabel: string) {
     activateTab,
     newTab,
     newEditorTab,
+    newLabTab,
     closeEditorTab,
     duplicateTab,
     insertTab,

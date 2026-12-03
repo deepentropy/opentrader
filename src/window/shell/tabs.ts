@@ -253,10 +253,28 @@ export type TabChart = {
   /** An OakScript editor tab (More menu "Open editor ▸ New tab", #325), not a chart: the chart tab it is linked to
    *  (its studies are the ones the editor's "Add to chart" adds to). Its `panes` are a placeholder, never drawn. */
   editor?: EditorTabLink;
+  /** A Script Lab tab (#444): one chart with the editor beside it, the bar inspector and the development footer. */
+  lab?: LabState;
 };
 
 /** The chart tab an editor tab is linked to. */
 export type EditorTabLink = { chartTab: string };
+
+/** The bars a Script Lab tab's scripts run on: [from, to], UNIX seconds, both bars included. */
+export type TestRange = { from: number; to: number };
+
+/** A Script Lab tab's own state. */
+export type LabState = {
+  /** Pinned test data: the scripts run on these bars only, and on no new bar. Absent = every loaded bar, live. */
+  range?: TestRange;
+};
+
+export function reviveLab(raw: unknown): LabState | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = (raw as { range?: { from?: unknown; to?: unknown } }).range;
+  const range = r && typeof r.from === "number" && typeof r.to === "number" && r.from <= r.to ? { from: r.from, to: r.to } : undefined;
+  return range ? { range } : {};
+}
 
 /** The panels of a tab: the right panel's page (null = closed), the screener (right or bottom panel), the OakScript
  *  editor and the trade journal tab. */
@@ -522,6 +540,7 @@ export function migrateTab(raw: any): TabChart {
   const panels = revivePanels(raw?.panels);
   const watchlist = typeof raw?.watchlist === "string" ? raw.watchlist : undefined;
   const editor: EditorTabLink | undefined = typeof raw?.editor?.chartTab === "string" ? { chartTab: raw.editor.chartTab } : undefined;
+  const lab = editor ? undefined : reviveLab(raw?.lab);
   return {
     id,
     isChart: editor ? false : isChart,
@@ -537,6 +556,7 @@ export function migrateTab(raw: any): TabChart {
     panels,
     watchlist,
     editor,
+    lab,
   };
 }
 

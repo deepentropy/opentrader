@@ -106,6 +106,52 @@ export interface FilledOrder {
   alertMessage?: string;
 }
 
+/** The run keeps an order log: its chart context says so (a Script Lab chart's, #444). */
+export function keepsOrderLog(chart: unknown): boolean {
+  return (chart as { orderLog?: unknown } | null | undefined)?.orderLog === true;
+}
+
+/** Why an order was refused or cancelled (Script Lab's order log, #444). */
+export type OrderEventReason =
+  | 'pyramiding'
+  | 'funds'
+  | 'no-size'
+  | 'allow-entry-in'
+  | 'own-size'
+  | 'oca'
+  | 'reversal'
+  | 'flat'
+  | 'no-entry'
+  | 'cancel'
+  | 'cancel-all'
+  | 'risk-halt';
+
+/** An order event of a strategy run, the fills aside (they are `filledOrders`): Script Lab's order log (#444). */
+export interface OrderEvent {
+  bar: number;
+  /** Open time of the bar, UNIX ms. */
+  time: number;
+  /** placed: a new order; changed: its price or quantity changed; cancelled: it left the book unfilled; refused:
+   *  not placed, or not filled when its price was reached. */
+  kind: 'placed' | 'changed' | 'cancelled' | 'refused';
+  id: string;
+  /** entry: strategy.entry / strategy.order; exit: strategy.exit; close: strategy.close / close_all. */
+  order: 'entry' | 'exit' | 'close';
+  buy?: boolean;
+  /** Price of a stop / limit entry (null: a market order). */
+  price?: number | null;
+  qty?: number;
+  /** The exit's levels. */
+  limit?: number | null;
+  stop?: number | null;
+  /** The exit's distances from the entry price, in ticks. */
+  profit?: number | null;
+  loss?: number | null;
+  /** The comment the script gave the order. */
+  comment?: string;
+  reason?: OrderEventReason;
+}
+
 export interface TradeLeg {
   /** Signal: the order id or comment. */
   signal: string;
@@ -237,4 +283,8 @@ export interface BacktestReport {
   marginUsage?: MarginUsage[];
   /** Time spent in the run, milliseconds. */
   elapsedMs: number;
+  /** Orders placed, changed, cancelled and refused (Script Lab's order log, #444): only on the runs that keep it. */
+  orderLog?: OrderEvent[];
+  /** The order log stopped at ORDER_LOG_MAX events. */
+  orderLogFull?: boolean;
 }

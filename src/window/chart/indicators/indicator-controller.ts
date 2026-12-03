@@ -951,6 +951,16 @@ export class IndicatorController {
     return rows;
   }
 
+  /** Every study's plots at bar `time`, hidden ones included (Script Lab's bar inspector, #444), in add order. */
+  inspect(time: number): { id: string; title: string; error: string | null; plots: ReturnType<IndicatorLayer['inspectPlots']> }[] {
+    const out: { id: string; title: string; error: string | null; plots: ReturnType<IndicatorLayer['inspectPlots']> }[] = [];
+    for (const [id, inst] of this.instances) {
+      if (inst.owner) continue;
+      out.push({ id, title: inst.layer.title, error: inst.layer.studyError()?.message ?? null, plots: inst.layer.inspectPlots(time) });
+    }
+    return out;
+  }
+
   /** "Download chart data": the visible studies' plots, in the order the
    *  studies were added (hidden studies and those off their intervals are
    *  left out). */

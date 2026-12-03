@@ -50,7 +50,10 @@ export abstract class PricePath extends EntryFills {
         this.entries.delete(o.id);
         // An entry the pyramiding limit stops is no order: a close after it fills (EMA Cross RSI ADX, an entry
         // called again on a short opened inside the bar, then its stop-out close).
-        if (!o.isOrder && !this.canEnter(o.direction)) continue;
+        if (!o.isOrder && !this.canEnter(o.direction)) {
+          this.logOrder({ kind: 'refused', id: o.id, order: 'entry', buy: o.direction === 'long', price: null, qty: o.qty, reason: 'pyramiding' });
+          continue;
+        }
         this.fillEntry(o, this.slip(base, o.direction === 'long'), 'MARKET');
         afterEntry = true;
       } else if (!afterEntry) {

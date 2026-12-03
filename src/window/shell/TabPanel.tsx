@@ -299,6 +299,11 @@ export function TabPanel(props: Props) {
                       <span class="tab-part tab-part-editor" aria-hidden="true"><Icon name="oak-editor-logo" size={18} /></span>
                       <span class="tab-part tab-part-ticker" data-no-translate>{shownScriptName() || "OakScript Editor"}</span>
                     </Show>
+                    {/* A Script Lab tab (#444): its mark before the chart's title parts. */}
+                    <Show when={tab.lab}>
+                      <span class="tab-part tab-part-editor" aria-hidden="true"><Icon name="script-lab" size={18} /></span>
+                      <span class="tab-part tab-part-lab">Script Lab</span>
+                    </Show>
                     <For each={tab.editor ? [] : (props.titleParts ?? DEFAULT_TAB_TITLE_PARTS).filter((p) => p.visible)}>
                       {(part) => {
                         // Price parts come from the live quote store and stay

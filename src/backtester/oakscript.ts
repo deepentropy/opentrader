@@ -48,6 +48,7 @@ import { localDay, localToUtc } from '../data/session/zone';
 import { seedSymbol } from '../data/symbol-name';
 import {
   DEFAULT_SYMBOL,
+  keepsOrderLog,
   type BacktestReport,
   type Bar,
   type StrategyProperties,
@@ -567,6 +568,7 @@ function strategyOptions(body: () => void, opts: OakScriptRunOptions, symbol: Sy
       pass.fills = opts.heikinAshi && !props.fillOrdersOnStandardOhlc ? pass.ha : pass.bars;
       const magnify = props.barMagnifier && !opts.heikinAshi;
       const e = (pass.engine = new BrokerEngine(pass.fills, props, symbol, magnify ? binIntrabars(pass.fills, opts.intrabars, opts.intrabarSeconds) : undefined));
+      if (keepsOrderLog(opts.chart)) e.broker.orderLog = [];
       // "On order fill" / "On history bar tick": the script runs again inside the bar, on the bars up to it.
       if (recorder && (props.calcOnOrderFills || props.calcOnEveryHistoryTick)) {
         const { seen, chart } = pass;

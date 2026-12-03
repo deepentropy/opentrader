@@ -17,6 +17,11 @@ export type LogsTarget = { scriptId: string; studyId?: string };
 const [logsTarget, setLogsTarget] = createSignal<LogsTarget | null>(null);
 export { logsTarget };
 
+/** The messages of script `scriptId` are the ones shown (Script Lab's Logs tab, #444, shows them in its footer). */
+export function setScriptLogsTarget(target: LogsTarget): void {
+  setLogsTarget(target);
+}
+
 /** Opens the Logs panel on the messages of script `scriptId` (of its study `studyId` when given). */
 export function openScriptLogs(target: LogsTarget): void {
   setLogsTarget(target);

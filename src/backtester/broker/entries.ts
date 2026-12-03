@@ -16,8 +16,11 @@ export abstract class EntryFills extends MarginBook {
 
   protected fillEntry(o: EntryOrder, price: number, type: OrderType): void {
     if (o.isOrder) return this.fillOrder(o, price, type);
-    if (type === 'MARKET' && !this.canEnter(o.direction)) return;
     const buy = o.direction === 'long';
+    if (type === 'MARKET' && !this.canEnter(o.direction)) {
+      this.logOrder({ kind: 'refused', id: o.id, order: 'entry', buy, price: null, qty: o.qty, reason: 'pyramiding' });
+      return;
+    }
     const pos = this.positionSize;
     // A zero quantity (e.g. cash sizing below one share) only closes an opposite position, or opens the reversal
     // part fixed at placement when that position has closed before the fill (volatility expansion-close AAPL 1D bar
@@ -40,17 +43,24 @@ export abstract class EntryFills extends MarginBook {
     // 145.61, the open gaps to 146.56; bar 226: a buy stop against a short of 609, the short stays open). The
     // equity since then does not count (Keltner channels strategy SPY 15m bar 2436: a buy stop placed 4 bars
     // earlier against a short that lost meanwhile fills).
-    if (type !== 'MARKET' && o.qty > 0 && !this.ownFitsAt(o, price)) return;
+    if (type !== 'MARKET' && o.qty > 0 && !this.ownFitsAt(o, price)) {
+      this.logOrder({ kind: 'refused', id: o.id, order: 'entry', buy, price, qty: o.qty, reason: 'own-size' });
+      return;
+    }
     // Stop / limit entries were checked at placement (see placeEntry): they fill, and the margin call follows on
     // the same tick (pivot-points SPY 1h bar 1533: 9 + 16 bought on a full position, 28 sold by the margin call).
     if (qty > 0 && type === 'MARKET') {
       // Own quantity too large for the equity at the close it was placed on: the order only closes.
       if (!this.ownFits(o)) {
+        this.logOrder({ kind: 'refused', id: o.id, order: 'entry', buy, price: null, qty: o.qty, reason: 'own-size' });
         if (!reverses) return;
         qty = 0;
       }
       // Not enough funds: the order is not filled at all (a reversal keeps the open position).
-      if (!this.marketFundsCover(o, (reverses ? Math.abs(pos) : 0) + qty, price)) return;
+      if (!this.marketFundsCover(o, (reverses ? Math.abs(pos) : 0) + qty, price)) {
+        this.logOrder({ kind: 'refused', id: o.id, order: 'entry', buy, price: null, qty: o.qty, reason: 'funds' });
+        return;
+      }
     }
     let closed = 0;
     const closing = reverses ? (fixed ? Math.min(total, Math.abs(pos)) : Math.abs(pos)) : 0;
@@ -76,8 +86,10 @@ export abstract class EntryFills extends MarginBook {
       // SPY 5m bar 18858: the long opened by the reversal has no stop loss before the next strategy.exit call).
       const allClosed = this.openTrades.length === 0;
       for (const [xid, x] of this.exits) {
-        if (x.fromEntry !== '' && ids.has(x.fromEntry) && (x.attached || !this.entries.has(x.fromEntry))) this.exits.delete(xid);
-        else if (x.fromEntry === '' && allClosed && (x.attached || this.entries.size === 0)) this.exits.delete(xid);
+        if ((x.fromEntry !== '' && ids.has(x.fromEntry) && (x.attached || !this.entries.has(x.fromEntry))) || (x.fromEntry === '' && allClosed && (x.attached || this.entries.size === 0))) {
+          this.exits.delete(xid);
+          this.logOrder({ kind: 'cancelled', id: xid, order: 'exit', reason: 'reversal' });
+        }
       }
     }
     if (qty > 0) this.openTrade({ ...o, qty }, price);
@@ -93,9 +105,13 @@ export abstract class EntryFills extends MarginBook {
     if (o.ocaName === null || o.ocaType === 'none') return;
     for (const [id, e] of this.entries) {
       if (e === o || e.ocaName !== o.ocaName) continue;
-      if (o.ocaType === 'cancel') this.entries.delete(id);
-      else if (e.qty - filled > EPS) e.qty -= filled;
-      else this.entries.delete(id);
+      if (o.ocaType !== 'cancel' && e.qty - filled > EPS) {
+        e.qty -= filled;
+        this.logOrder({ kind: 'changed', id, order: 'entry', buy: e.direction === 'long', price: e.level, qty: e.qty, reason: 'oca' });
+      } else {
+        this.entries.delete(id);
+        this.logOrder({ kind: 'cancelled', id, order: 'entry', reason: 'oca' });
+      }
     }
   }
 

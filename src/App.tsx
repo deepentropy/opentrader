@@ -50,6 +50,9 @@ import { BottomBar } from "./window/bottom-bar/BottomBar";
 import { OakScriptPanel } from "./window/oakscript/OakScriptPanel";
 import { createEditorPlacements } from "./window/oakscript/editor-placements";
 import { StrategyTesterPanel } from "./window/strategy-tester/StrategyTesterPanel";
+import { LabSide } from "./window/script-lab/LabSide";
+import { LabPanel } from "./window/script-lab/LabPanel";
+import { showLabLogs } from "./window/script-lab/lab-footer";
 import { intervalSeconds } from "./window/strategy-tester/equity-data";
 import { PROPERTIES_INPUT, isStrategyId } from "./window/chart/indicators/strategy-entries";
 import { ScreenerPanel } from "./window/screener/ScreenerPanel";
@@ -931,6 +934,7 @@ function App() {
         <TabPanelActions
           onOpenAppSettings={() => setAppSettingsTab("general")}
           onNewTab={appTabs.newTab}
+          onNewLabTab={appTabs.newLabTab}
           reopenLabel={reopenLabel()}
           onReopen={() => void appTabs.reopenClosed()}
           themeSetting={themeSetting()}
@@ -1070,11 +1074,28 @@ function App() {
             "background-color": "var(--color-widget-border)",
           }}
         >
+          {/* A Script Lab tab (#444): the editor at the start of its chart, the Lab panel at its end. */}
+          <div class="lab-row ot-panel-row">
+          <Show when={activeTab().lab}>
+            <LabSide side="left" storageKey="ot:lab:editorWidth" defaultWidth={560} minWidth={320} class="lab-editor">
+              <OakScriptPanel
+                theme={theme()}
+                placement="lab"
+                indicators={indicators()}
+                onToggleIndicator={toggleScriptOnChart}
+                onAddIndicator={addIndicator}
+                onClose={() => {}}
+                onLogs={(scriptId) => showLabLogs(scriptId)}
+              />
+            </LabSide>
+          </Show>
           <div
-            class="flex-1"
+            class="lab-chart flex-1"
             style={{
               "background-color": "var(--ot-chart-bg)",
               "min-height": 0,
+              // A Lab tab's sides give way before the chart gets this narrow.
+              "min-width": activeTab().lab ? "240px" : 0,
               position: "relative",
             }}
           >
@@ -1086,6 +1107,7 @@ function App() {
             <ChartGrid
               shown={tabId === activeTabId()}
               tabId={tabId}
+              lab={tab().lab}
               layout={tab().layout}
               panes={tab().panes}
               activePane={tab().activePane}
@@ -1131,7 +1153,22 @@ function App() {
               )}
             </For>
           </div>
-          <Show when={oakPanelOpen()}>
+          <Show when={activeTab().lab}>
+            {(lab) => (
+              <LabSide side="right" storageKey="ot:lab:panelWidth" defaultWidth={300} minWidth={220}>
+                <LabPanel
+                  chartId={activePaneState().id}
+                  range={lab().range}
+                  onRange={(range) => appTabs.patchTab(activeTab().id, { lab: { ...lab(), range } })}
+                  intraday={isIntradayInterval(interval())}
+                  timeZone={displayTimeZone(timezone().label, timezone().iana, activeFullSymbol() ?? symbol())}
+                />
+              </LabSide>
+            )}
+          </Show>
+          </div>
+          {/* A Script Lab tab has its editor beside the chart. */}
+          <Show when={oakPanelOpen() && !activeTab().lab}>
             <OakScriptPanel
               theme={theme()}
               indicators={indicators()}
@@ -1165,6 +1202,14 @@ function App() {
           {/* Strategy Tester: the reference app's footer report, shown while the
               active chart holds a strategy. */}
           <StrategyTesterPanel
+            lab={!!activeTab().lab}
+            labChart={activeTab().lab ? activePaneState().id : undefined}
+            onApplyInputs={(id, inputs) => {
+              // The run's inputs exactly: the ones it did not set go back to their defaults.
+              const tab = activeTab();
+              const cur = activePaneState().indicatorSettings?.[id]?.inputs ?? {};
+              patchStudyInputs(tab.id, tab.activePane, id, { ...Object.fromEntries(Object.keys(cur).map((k) => [k, undefined])), ...inputs });
+            }}
             replayTab={replayToolbarShown()}
             strategyIds={indicators().filter(isStrategyId)}
             intraday={isIntradayInterval(interval())}

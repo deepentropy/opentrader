@@ -226,7 +226,11 @@ export abstract class TradeLedger extends BrokerState {
     if (this.openTrades.length === 0) {
       this.displaced = [];
       this.liveCloses = [];
-      for (const [id, x] of this.exits) if (x.attached) this.exits.delete(id);
+      for (const [id, x] of this.exits) {
+        if (!x.attached) continue;
+        this.exits.delete(id);
+        this.logOrder({ kind: 'cancelled', id, order: 'exit', reason: 'flat' });
+      }
       this.dropOrphanExits();
     }
   }
@@ -234,6 +238,8 @@ export abstract class TradeLedger extends BrokerState {
   /** A risk rule fired: no order is left and none is placed until the next day. */
   protected halt(): void {
     this.haltedDay = this.dayOf(this.bar);
+    for (const id of this.entries.keys()) this.logOrder({ kind: 'cancelled', id, order: 'entry', reason: 'risk-halt' });
+    for (const id of this.exits.keys()) this.logOrder({ kind: 'cancelled', id, order: 'exit', reason: 'risk-halt' });
     this.entries.clear();
     this.exits.clear();
     this.closes = [];
@@ -244,7 +250,10 @@ export abstract class TradeLedger extends BrokerState {
     if (this.openTrades.length || !this.exits.size) return;
     for (const [id, x] of this.exits) {
       const used = [...this.entries.values()].some((e) => x.fromEntry === '' || e.id === x.fromEntry);
-      if (!used) this.exits.delete(id);
+      if (!used) {
+        this.exits.delete(id);
+        this.logOrder({ kind: 'cancelled', id, order: 'exit', reason: 'flat' });
+      }
     }
   }
 }

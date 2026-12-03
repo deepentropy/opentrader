@@ -20,7 +20,11 @@ import { cachedSymbolSessions, type SessionId, type SymbolSessions } from "../..
 import { titleCase } from "../../../data/title-case";
 
 /** `backgroundColor`: the chart background (script `chart.bg_color`). */
-export type StudyChart = ChartContext & { backgroundColor?: string };
+export type StudyChart = ChartContext & {
+  backgroundColor?: string;
+  /** A Script Lab chart's strategies keep their order log (#444). */
+  orderLog?: boolean;
+};
 
 /** Chart background, top and bottom colours (the same colour without a gradient). */
 export type StudyChartBackground = { top: string; bottom: string };

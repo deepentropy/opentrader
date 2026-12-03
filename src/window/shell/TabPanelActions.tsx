@@ -31,6 +31,7 @@ type Props = {
   /** Open App Settings (the main menu's Settings row). */
   onOpenAppSettings: () => void;
   onNewTab: () => void;
+  onNewLabTab: () => void;
   /** "Reopen closed tab" / "Reopen closed window" (null: nothing to reopen). */
   reopenLabel?: string | null;
   onReopen: () => void;
@@ -167,6 +168,7 @@ export function TabPanelActions(props: Props) {
             onAction={(action) => {
               if (action === "app-settings") props.onOpenAppSettings();
               else if (action === "new-tab") props.onNewTab();
+              else if (action === "new-lab-tab") props.onNewLabTab();
               else props.onReopen();
             }}
           />

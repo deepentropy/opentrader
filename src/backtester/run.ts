@@ -60,6 +60,8 @@ export interface RunOptions<I> {
   /** The last bar is a realtime (open) bar: the script runs on it only with `properties.calcOnEveryTick`
    *  (Script execution "On realtime bar tick"); orders placed before it still fill on it. */
   realtime?: boolean;
+  /** Keep the order log (Script Lab, #444). */
+  orderLog?: boolean;
   /** The chart shows Heikin Ashi bars of `bars`: the script runs on them, and fills too unless
    *  `properties.fillOrdersOnStandardOhlc` (then fills use `bars`). No bar magnifier on them. */
   heikinAshi?: boolean;
@@ -140,6 +142,7 @@ export function runBacktest<I extends object>(bars: Bar[], def: StrategyDefiniti
   const { script, fills } = chartBars(bars, opts.heikinAshi, properties.fillOrdersOnStandardOhlc);
   const magnify = properties.barMagnifier && !opts.heikinAshi;
   const broker = new Broker(fills, properties, symbol, magnify ? binIntrabars(fills, opts.intrabars, opts.intrabarSeconds) : undefined);
+  if (opts.orderLog) broker.orderLog = [];
   const onBar = def.setup(script, inputs, symbol);
   const equity = new Array<number>(bars.length);
   const skipLast = opts.realtime === true && !properties.calcOnEveryTick;
@@ -228,6 +231,7 @@ export function backtestReport(bars: Bar[], broker: Broker, equity: number[], t0
     properties,
     trades,
     filledOrders: broker.filledOrders,
+    ...(broker.orderLog ? { orderLog: broker.orderLog, orderLogFull: broker.orderLogFull } : {}),
     performance: computePerformance(
       bars,
       broker.closedTrades,

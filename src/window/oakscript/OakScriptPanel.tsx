@@ -101,8 +101,9 @@ type Props = {
   /** Add a study (a new instance) to the focused chart: "Add to chart" of a built-in. */
   onAddIndicator: (id: string) => void;
   onClose: () => void;
-  /** Where the editor is: under the chart (default), in a tab, or in a window of its own. */
-  placement?: "in-place" | DetachMode;
+  /** Where the editor is: under the chart (default), in a tab, in a window of its own, or beside the chart of a Script
+   *  Lab tab (#444: it fills its side, its chart is in this window). */
+  placement?: "in-place" | "lab" | DetachMode;
   /** Out of its chart: its chart tab is still there. */
   linked?: boolean;
   /** More menu "Open editor": New window / New tab (under the chart), In-place (out of it). */
@@ -114,11 +115,14 @@ type Props = {
 };
 
 export function OakScriptPanel(props: Props) {
-  const detached = () => (props.placement ?? "in-place") !== "in-place";
+  /** Out of this window's chart tab: no profiler, linked to its chart. */
+  const detached = () => props.placement === "window" || props.placement === "tab";
+  /** Not the drawer under the chart: it fills its place, no resizer, minimize, maximize or close. */
+  const fills = () => (props.placement ?? "in-place") !== "in-place";
   const [height, setHeight] = createSignal<number>(loadHeight());
   const [minimizedUnder, setMinimized] = createSignal(kv.getItem(MINIMIZED_KEY) === "1");
   // Minimized is the drawer's: out of its chart the editor is never minimized.
-  const minimized = () => !detached() && minimizedUnder();
+  const minimized = () => !fills() && minimizedUnder();
   // Maximized fills the chart-pane column; not persisted (restores docked).
   const [maximized, setMaximized] = createSignal(false);
   const [cursor, setCursor] = createSignal<{ line: number; col: number } | null>(null);
@@ -574,7 +578,7 @@ export function OakScriptPanel(props: Props) {
   }
 
   const styleHeight = () => {
-    if (maximized() || detached()) return "100%";
+    if (maximized() || fills()) return "100%";
     if (minimized()) return "auto"; // header only
     return `${height()}px`;
   };
@@ -582,11 +586,11 @@ export function OakScriptPanel(props: Props) {
   return (
     <section
       ref={rootRef}
-      class={detached() ? "oak-panel oak-panel--detached" : "oak-panel"}
+      class={fills() ? "oak-panel oak-panel--detached" : "oak-panel"}
       style={{ height: styleHeight() }}
       aria-label="OakScript Editor"
     >
-      <Show when={!minimized() && !maximized() && !detached()}>
+      <Show when={!minimized() && !maximized() && !fills()}>
         <div
           class="oak-panel__resizer"
           onMouseDown={beginResize}
@@ -716,7 +720,7 @@ export function OakScriptPanel(props: Props) {
           <Show when={settingsOpen()}>
             <EditorSettingsDialog onClose={() => setSettingsOpen(false)} />
           </Show>
-          <Show when={!detached()}>
+          <Show when={!fills()}>
           <Tooltip text={minimized() ? "Restore" : "Minimize"} side="top">
             <button
               type="button"

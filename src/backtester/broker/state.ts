@@ -3,12 +3,15 @@
  * Broker is one object: each layer extends the one below it), with the position getters and the sizing / tick
  * rounding helpers.
  */
-import type { Bar, FilledOrder, MarginPoint, MarginUsage, StrategyProperties, SymbolInfo, Trade } from '../types';
+import type { Bar, FilledOrder, MarginPoint, MarginUsage, OrderEvent, StrategyProperties, SymbolInfo, Trade } from '../types';
 import { localDay } from '../../data/session/zone';
 import { commission as orderCommission } from './costs';
 import * as tick from './ticks';
 import { newEquityExtremes, type EquityExtremes } from './equity-extremes';
 import { StrategyRuntimeError, type CloseOrder, type EntryOrder, type ExitOrder, type MarginCallOrder, type OpenTrade } from './types';
+
+/** Most events an order log keeps. */
+export const ORDER_LOG_MAX = 20_000;
 
 export abstract class BrokerState {
   readonly long = 'long' as const;
@@ -61,6 +64,31 @@ export abstract class BrokerState {
 
   readonly closedTrades: Trade[] = [];
   readonly filledOrders: FilledOrder[] = [];
+  /** Script Lab's order log (#444): null when the run does not keep it (the runner sets it). */
+  orderLog: OrderEvent[] | null = null;
+  orderLogFull = false;
+  /** The last refusal of each order id: the same refusal on the next bars extends it instead of adding a row (an
+   *  entry called on every bar of a full position). */
+  private lastRefusal = new Map<string, { reason: string; bar: number }>();
+
+  /** An order event at the current bar, in the order log when the run keeps one. */
+  protected logOrder(e: Omit<OrderEvent, 'bar' | 'time'>): void {
+    const log = this.orderLog;
+    if (!log) return;
+    if (e.kind === 'refused') {
+      const last = this.lastRefusal.get(e.id);
+      if (last && last.reason === e.reason && this.bar - last.bar <= 1) {
+        last.bar = this.bar;
+        return;
+      }
+      this.lastRefusal.set(e.id, { reason: e.reason ?? '', bar: this.bar });
+    }
+    if (log.length >= ORDER_LOG_MAX) {
+      this.orderLogFull = true;
+      return;
+    }
+    log.push({ bar: this.bar, time: (this.bars[this.bar]?.time ?? 0) * 1000, ...e });
+  }
   netProfit = 0;
   /** Sums of the closed trades' profits above and below 0: the realized profit the funds check counts. */
   protected grossProfit = 0;

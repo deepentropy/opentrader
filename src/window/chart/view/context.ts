@@ -5,6 +5,7 @@
  * handler of them runs, so the parts reach each other through it without
  * optional calls.
  */
+import type { TestRange } from "../../shell/tabs";
 import type { LegendValues } from "../ChartLegend";
 import type { SetStoreFunction } from "solid-js/store";
 import type { Accessor, Resource, Setter } from "solid-js";
@@ -79,6 +80,10 @@ export type ChartViewProps = {
   /** Saved id of the chart in its layout (a saved replay is matched by it). */
   chartUid?: string;
   chartType?: ChartTypeId;
+  /** The chart of a Script Lab tab (#444): it feeds the Lab's bar inspector. */
+  lab?: boolean;
+  /** Script Lab's pinned test data: the studies run on these bars only (test-range.ts). */
+  testRange?: TestRange;
   armedTool?: string | null;
   /** Cursor-group interaction mode; drives the chart-host cursor + overlay
    *  erase/laser behaviour. */

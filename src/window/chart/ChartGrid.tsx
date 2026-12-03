@@ -55,7 +55,7 @@ import {
   type Sizing,
   type Splitter,
 } from "./layout-sizes";
-import type { PaneChart } from "../shell/tabs";
+import type { LabState, PaneChart } from "../shell/tabs";
 import type { ChartEdits } from "../shell/chart-edits";
 import type { DrawingStore } from "../drawings/drawing-store";
 import type { CursorMode } from "../../data/drawing-toolbar";
@@ -69,6 +69,8 @@ type Props = {
   shown?: boolean;
   /** The tab this grid shows (Bar Replay runs per tab). */
   tabId: string;
+  /** A Script Lab tab's state (#444): its chart feeds the Lab and its studies run on the pinned test data. */
+  lab?: LabState;
   /** The stores each chart edits its pane and drawings through (bound to its tab and pane by the chart). */
   chartEdits: ChartEdits;
   drawingStore: DrawingStore;
@@ -369,6 +371,8 @@ export function ChartGrid(props: Props) {
             >
               <ChartView
                 chartUid={pane().id}
+                lab={!!props.lab}
+                testRange={props.lab?.range}
                 symbol={pane().symbol}
                 interval={pane().interval}
                 session={pane().session}

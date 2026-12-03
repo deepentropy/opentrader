@@ -76,10 +76,12 @@ export abstract class OrderBook extends PricePath {
       // a stop or market order stops the script (RE10024, RE10141).
       if (!(e instanceof StrategyRuntimeError) || explicit !== null || limit === null) throw e;
       this.entries.delete(id);
+      this.logOrder({ kind: 'refused', id, order: 'entry', buy, price: orderPrice, reason: 'no-size' });
       return;
     }
     // strategy.risk.allow_entry_in: an entry the other way only closes the position.
-    if (!isOrder && this.allowEntryIn !== 'all' && this.allowEntryIn !== direction) qty = 0;
+    const allowed = isOrder || this.allowEntryIn === 'all' || this.allowEntryIn === direction;
+    if (!allowed) qty = 0;
     const prev = this.entries.get(id);
     const pos = this.positionSize;
     // A stop / limit entry is checked when it is placed: the pyramiding limit and the funds for its own quantity
@@ -90,13 +92,17 @@ export abstract class OrderBook extends PricePath {
     // position only closes it (momentum strategy SPY 4h: a sell stop below the close sized at its price, 100 % of
     // equity, closes the long and opens nothing).
     if (!isOrder && orderPrice !== null) {
-      if (!this.canEnter(direction)) return;
+      if (!this.canEnter(direction)) {
+        this.logOrder({ kind: 'refused', id, order: 'entry', buy, price: orderPrice, qty, reason: 'pyramiding' });
+        return;
+      }
       const reverses = pos !== 0 && (pos > 0) !== buy;
       // The open trades count at the current close (SPY 4h bar 869: 16 at 106.02 placed with 78 short at 103.82).
       const close = this.roundPrice(this.bars[this.bar].close);
       if (qty > 0 && !this.fundsCover(direction, qty, close, reverses, this.fundsEquity, close)) {
         // The call replaces the order of that id: an order placed by an earlier call goes too (price channel
         // strategy SPY 15m: a sell stop placed at bar 20, not placeable again at bars 21-25, never fills).
+        this.logOrder({ kind: 'refused', id, order: 'entry', buy, price: orderPrice, qty, reason: 'funds' });
         if (!reverses) {
           this.entries.delete(id);
           return;
@@ -109,6 +115,17 @@ export abstract class OrderBook extends PricePath {
     // first: 5; a close order called before it takes the position out, one called after does not).
     const against = orderPrice === null ? pos : this.expectedPosition();
     const reverseQty = !isOrder && against !== 0 && (against > 0) !== buy ? Math.abs(against) : 0;
+    if (!prev || prev.qty !== qty || prev.reverseQty !== reverseQty || prev.level !== orderPrice)
+      this.logOrder({
+        kind: prev ? 'changed' : 'placed',
+        id,
+        order: 'entry',
+        buy,
+        price: orderPrice,
+        qty: qty + reverseQty,
+        ...(opts.comment ? { comment: opts.comment } : {}),
+        ...(allowed ? {} : { reason: 'allow-entry-in' as const }),
+      });
     this.entries.set(id, {
       sizePrice,
       defaultSized: explicit === null,
@@ -173,6 +190,7 @@ export abstract class OrderBook extends PricePath {
     // With the FIFO rule an id keeps the quantity it holds after an older close took its trade (see fillCloseFifo).
     const holds = (t: OpenTrade) => t.entryId === id && (this.openTrades.includes(t) || (this.fifo && t.lotQty > EPS));
     if (!this.openTrades.some(holds) && !this.displaced.some(holds)) return;
+    this.logOrder({ kind: 'placed', id, order: 'close', qty: opts.qty, ...(opts.comment ? { comment: opts.comment } : {}) });
     this.closes.push({
       kind: 'close',
       seq: ++this.seq,
@@ -188,6 +206,7 @@ export abstract class OrderBook extends PricePath {
   closeAll(opts: { comment?: string; alertMessage?: string; when?: boolean } = {}): void {
     if (opts.when === false || this.halted) return;
     if (this.openTrades.length === 0) return;
+    this.logOrder({ kind: 'placed', id: 'Close position order', order: 'close', ...(opts.comment ? { comment: opts.comment } : {}) });
     this.closes.push({
       kind: 'close',
       seq: ++this.seq,
@@ -208,10 +227,29 @@ export abstract class OrderBook extends PricePath {
     const from = opts.fromEntry ?? '';
     const known = (t: { entryId: string }) => from === '' || t.entryId === from;
     if (!this.openTrades.some(known) && !this.displaced.some(known) && !(from === '' ? this.entries.size > 0 : this.entries.has(from))) {
-      this.exits.delete(id);
+      if (this.exits.delete(id)) this.logOrder({ kind: 'cancelled', id, order: 'exit', reason: 'no-entry' });
       return;
     }
     const prev = this.exits.get(id);
+    {
+      const limit = val(opts.limit) ?? null;
+      const stop = val(opts.stop) ?? null;
+      const levels = (x: { limit: number | null; stop: number | null; profit: number | null; loss: number | null; qty: number | null }) =>
+        `${x.limit}|${x.stop}|${x.profit}|${x.loss}|${x.qty}`;
+      const next = { limit, stop, profit: val(opts.profit), loss: val(opts.loss), qty: val(opts.qty) };
+      if (!prev || levels(prev) !== levels(next))
+        this.logOrder({
+          kind: prev ? 'changed' : 'placed',
+          id,
+          order: 'exit',
+          limit,
+          stop,
+          profit: next.profit,
+          loss: next.loss,
+          qty: opts.qty,
+          ...(opts.comment ? { comment: opts.comment } : {}),
+        });
+    }
     const comment = opts.comment || id;
     this.exits.set(id, {
       kind: 'exit',
@@ -295,11 +333,13 @@ export abstract class OrderBook extends PricePath {
   }
 
   cancel(id: string): void {
-    this.entries.delete(id);
-    this.exits.delete(id);
+    if (this.entries.delete(id)) this.logOrder({ kind: 'cancelled', id, order: 'entry', reason: 'cancel' });
+    if (this.exits.delete(id)) this.logOrder({ kind: 'cancelled', id, order: 'exit', reason: 'cancel' });
   }
 
   cancelAll(): void {
+    for (const id of this.entries.keys()) this.logOrder({ kind: 'cancelled', id, order: 'entry', reason: 'cancel-all' });
+    for (const id of this.exits.keys()) this.logOrder({ kind: 'cancelled', id, order: 'exit', reason: 'cancel-all' });
     this.entries.clear();
     this.exits.clear();
     // A margin call that waits for this script run is an order too: it is cancelled, its number is used.
