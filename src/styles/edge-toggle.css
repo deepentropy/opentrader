@@ -1,0 +1,48 @@
+/* The collapse / expand tab on a side panel's edge next to the chart (components/EdgeToggle.tsx). */
+.drawing-toolbar-side {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+.ot-edge-toggle {
+  position: absolute;
+  top: 50%;
+  z-index: 6;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.ot-edge-toggle--left {
+  right: -10px;
+}
+.ot-edge-toggle--right {
+  left: -10px;
+}
+/* Collapsed: the whole tab on the chart's edge. */
+.ot-edge-toggle--left.is-closed {
+  right: -14px;
+}
+.ot-edge-toggle--right.is-closed {
+  left: -14px;
+}
+.ot-edge-toggle__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--color-divider);
+  border-radius: 4px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  opacity: 0.55;
+  pointer-events: auto;
+  transition: opacity 0.12s;
+}
+.ot-edge-toggle__btn:hover,
+.ot-edge-toggle__btn:focus-visible {
+  opacity: 1;
+  color: var(--color-text-primary);
+  background: var(--color-bg-primary-hover);
+}

@@ -23,6 +23,16 @@
 .lab-side--right {
   border-left: 4px solid var(--color-widget-border);
 }
+.lab-side.is-collapsed {
+  border: 0;
+}
+.lab-side__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
 .lab-side__resizer {
   position: absolute;
   top: 0;
@@ -37,7 +47,7 @@
 .lab-side--right .lab-side__resizer {
   left: -6px;
 }
-.lab-editor > .oak-panel {
+.lab-editor .lab-side__body > .oak-panel {
   flex: 1;
   min-height: 0;
 }

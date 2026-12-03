@@ -11,6 +11,7 @@
  * 200 px do not fit.
  */
 import { Match, Show, Switch, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
+import { EdgeToggle } from "../../components/EdgeToggle";
 import { RightRailTabs } from "./RightRailTabs";
 import { Watchlist } from "./Watchlist";
 import { WatchlistDetail } from "./WatchlistDetail";
@@ -196,6 +197,12 @@ export function RightRail(props: Props) {
       style={{ display: "flex", position: "relative", "--ot-rail-width": `${shownWidth()}px` }}
     >
       <div class="rail-width-handle" role="separator" aria-orientation="vertical" onPointerDown={beginWidthResize} />
+      <EdgeToggle
+        side="right"
+        open={!!props.activeTab && fits()}
+        onToggle={() => props.setActiveTab(props.activeTab && fits() ? null : lastTab)}
+        name="right-panel-toggle"
+      />
       <Show when={props.activeTab && fits()}>
         <Switch>
           <Match when={props.activeTab === "base"}>
