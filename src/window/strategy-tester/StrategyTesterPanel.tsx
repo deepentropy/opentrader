@@ -46,11 +46,12 @@ import { DEFAULT_SYMBOL, type BacktestReport } from "../../backtester/types";
 import { REPLAY_TABS, STRATEGY_TABS, reportSheets, reportXlsxFileName, type ReportTab } from "./xlsx-report";
 import { buildXlsx } from "./xlsx-writer";
 import { saveFile } from "../../data/save-file";
-import { LAB_LOGS_TAB, LAB_ORDERS_TAB, LAB_RUNS_TAB, LAB_TABS, labFooterRequest } from "../script-lab/lab-footer";
+import { LAB_LOGS_TAB, LAB_ORDERS_TAB, LAB_RUNS_TAB, LAB_TABS, LAB_TESTS_TAB, labFooterRequest } from "../script-lab/lab-footer";
 import { holdLabBar } from "../../data/script-lab";
 import { LabLogs } from "../script-lab/LabLogs";
 import { OrderLogView } from "../script-lab/OrderLogView";
 import { RunsView } from "../script-lab/RunsView";
+import { LabTests } from "../script-lab/LabTests";
 
 /** Tab id of the Replay Trading tab (strategy tabs use their study ids). */
 const REPLAY_TAB = "replay-trading";
@@ -65,6 +66,7 @@ const LAB_TAB_TITLES = [
   { id: LAB_LOGS_TAB, title: "Logs", icon: "oak-console" },
   { id: LAB_ORDERS_TAB, title: "Order log", icon: "st-footer-tab-strategy-icon" },
   { id: LAB_RUNS_TAB, title: "Runs", icon: "script-lab" },
+  { id: LAB_TESTS_TAB, title: "Tests", icon: "lab-tests" },
 ];
 
 /** Report content height when the panel opens (MEASURED: 275 px under the 38 px bar). */
@@ -509,6 +511,9 @@ export function StrategyTesterPanel(props: Props) {
             </Show>
             <Show when={props.lab && selected() === LAB_RUNS_TAB}>
               <RunsView strategyIds={strategyIds()} onApplyInputs={(id, inputs) => props.onApplyInputs?.(id, inputs)} />
+            </Show>
+            <Show when={props.lab && props.labChart && selected() === LAB_TESTS_TAB}>
+              <LabTests labChart={props.labChart!} onSymbol={props.onSymbol} />
             </Show>
             <Show when={selected() === ACCOUNT_TAB && accountShown()}>
               <AccountManager onSymbol={props.onSymbol} height={strategyTester.maximized() ? Infinity : contentHeight()} />

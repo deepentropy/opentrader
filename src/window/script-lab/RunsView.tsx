@@ -100,6 +100,9 @@ export function RunsView(props: Props) {
                         <span class="lab-data__badge" classList={{ "is-pinned": r.pinned }}>
                           {r.pinned ? "Pinned" : "Live"}
                         </span>{" "}
+                        <Show when={r.batch}>
+                          {(batch) => <span class="lab-data__badge">{batch().kind === "symbols" ? "Symbol list" : "Optimisation"}</span>}
+                        </Show>{" "}
                         <span class="ot-value">{formatted(rangeText(r))}</span>
                       </span>
                       <Show when={r.split}>

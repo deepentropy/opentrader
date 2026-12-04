@@ -46,14 +46,21 @@ export type LabRun = {
   equity: { time: number; value: number }[];
   /** The pinned data was split in and out of sample (#445): the figures of each part. */
   split?: SampleSplit;
+  /** A run of a batch (#445): a symbol list or an optimisation. */
+  batch?: RunBatch;
   starred?: boolean;
 };
+
+/** The batch a run was part of: its kind and id (the runs of one batch share it). */
+export type RunBatch = { kind: "symbols" | "optimisation"; id: string };
 
 type Stored = { runs: LabRun[]; sources: Record<string, string> };
 
 const KEY = "ot:lab:runs";
-export const MAX_RUNS = 50;
+export const MAX_RUNS = 200;
 const EQUITY_POINTS = 200;
+/** A batch has many runs: fewer equity points each. */
+const BATCH_EQUITY_POINTS = 60;
 const LIVE_REFRESH_MS = 60_000;
 
 function load(): Stored {
@@ -139,6 +146,7 @@ export type RunSetup = {
   barTimes: number[];
   /** First bar of the out-of-sample part (UNIX seconds), when the pinned data is split. */
   split?: number;
+  batch?: RunBatch;
 };
 
 /** What identifies a run: the same setup on the same bars is the same run (on live data: whatever the bars). */
@@ -170,8 +178,9 @@ export function recordRun(setup: RunSetup, report: BacktestReport, now = Date.no
     pinned: setup.pinned,
     currency: report.currency,
     metrics: runMetrics(report),
-    equity: sampleEquity(report.equity, times),
+    equity: sampleEquity(report.equity, times, setup.batch ? BATCH_EQUITY_POINTS : EQUITY_POINTS),
     ...split(setup, report, times),
+    ...(setup.batch ? { batch: setup.batch } : {}),
     ...(old?.starred ? { starred: true } : {}),
   };
   let runs = [run, ...cur.runs.filter((r) => r.id !== key)];

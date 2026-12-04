@@ -565,3 +565,56 @@
   flex-shrink: 0;
   width: 14px;
 }
+
+/* Tests tab (#445): batch runs. */
+.lab-tests {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.lab-tests__modes {
+  display: flex;
+  gap: 8px;
+  padding: 8px 20px 0;
+}
+.lab-tests__note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 0 20px 6px;
+}
+.lab-tests__warn {
+  color: var(--color-content-primary-warning);
+}
+.lab-select {
+  height: 28px;
+  max-width: 220px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg-primary);
+  color: inherit;
+  font: inherit;
+}
+.lab-symbols__input {
+  flex: 1 1 240px;
+  max-width: 480px;
+}
+.lab-sort {
+  cursor: pointer;
+}
+.lab-sort:hover,
+.lab-sort.is-sorted {
+  color: var(--color-text-primary);
+}
+.lab-symbols__grid {
+  grid-template-columns: minmax(80px, 1fr) 140px 70px 80px 70px 130px 70px 40px;
+}
+.lab-symbols__grid.has-split {
+  grid-template-columns: minmax(80px, 1fr) 140px 70px 80px 70px 130px 70px 100px 40px;
+}
+.lab-symbols__state {
+  grid-column: 2 / -2;
+  color: var(--color-text-secondary);
+}

@@ -102,6 +102,11 @@ export class BacktestClient {
     return this.post(channel, { ...req, intrabars }, opts.live === true);
   }
 
+  /** Stop the worker; the runs in flight fail. */
+  dispose(): void {
+    this.restart('The backtest was stopped.');
+  }
+
   private post(channel: string, req: Omit<BacktestRequest, 'id' | 'live'>, live: boolean): Promise<BacktestOutput | null> {
     for (const [id, p] of this.pending) {
       if (p.channel !== channel) continue;

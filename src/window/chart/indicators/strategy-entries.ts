@@ -24,7 +24,7 @@
  */
 import type { IndicatorRegistryEntry } from "lightweight-charts-indicators";
 import type { ChartContext, LogEntry, StrategyProperties as ScriptStrategyProperties } from "oakscriptjs/script";
-import { BacktestFailed, getBacktestClient } from "../../../backtester/client";
+import { BacktestFailed, getBacktestClient, type BacktestClient } from "../../../backtester/client";
 import type { StudyCalcContext } from "./indicator-layer";
 import { brokerProperties, DECLARATION_CHART, runOakScriptStrategy, type OtherSymbolData, type ScriptStrategy } from "../../../backtester/oakscript";
 import { SCRIPT_STRATEGIES } from "../../../backtester/scripts";
@@ -34,7 +34,7 @@ import { DEFAULT_PROPERTIES, type Bar, type StrategyProperties } from "../../../
 import type { BacktestError, BacktestOutput } from "../../../backtester/worker-types";
 import * as scripts from "../../../data/oakscript-store";
 import { strategyTester } from "../../../data/strategy-tester-store";
-import { getOakEngine, OakEngineError } from "../../oakscript/engine";
+import { getOakEngine, OakEngineError, type OakEngine } from "../../oakscript/engine";
 import { typeIdOf } from "./study-id";
 import { addRequests, chartContextKey, enterScope, noRequests, readRequests, seriesOf, type SymbolRequests } from "./symbol-requests";
 import { emitAppEvent, type AppEvents } from "../../../data/app-events";
@@ -501,4 +501,53 @@ export function userStrategyLogs(scriptId: string, studyId?: string): LogEntry[]
     if (rt.visuals) return (rt.visuals as { logs?: LogEntry[] }).logs ?? [];
   }
   return null;
+}
+
+// ── Runs off the charts (Script Lab, #445) ───────────────────────────────────
+
+/** The workers a run off the charts uses: Script Lab's batch runs have their own (script-lab/lab-pool.ts). */
+export type RunEngines = { oak: OakEngine; backtest: BacktestClient };
+/** Worker generation each user strategy was compiled in, by engine. */
+const compiledIn = new WeakMap<OakEngine, Map<string, number>>();
+let onceSeq = 0;
+
+/**
+ * One run of strategy study `studyId` on `bars`, off any chart: nothing is kept in its worker or in the Strategy
+ * Tester. `inputs`: the study's inputs, its strategy properties included (PROPERTIES_INPUT); the ones not given take
+ * their defaults. `chart`: a chart context without accessors (they do not cross to the worker); `symbols`: the bars of
+ * the other symbols the script reads. Rejects with BacktestFailed or OakEngineError, whose `detail.missing` lists the
+ * other symbols' bars to give.
+ */
+export async function runStrategyOnce(
+  studyId: string,
+  engines: RunEngines,
+  bars: Bar[],
+  inputs: Record<string, unknown>,
+  chart: ChartContext,
+  heikinAshi: boolean,
+  symbols?: OtherSymbolData,
+): Promise<BacktestOutput> {
+  const entry = getStrategyEntry(studyId);
+  if (!entry) throw new OakEngineError({ message: "Script no longer exists." });
+  const { [PROPERTIES_INPUT]: props, [STYLE_INPUT]: _style, ...rest } = inputs;
+  const properties = (props ?? {}) as Partial<StrategyProperties>;
+  const typed = { ...((entry.defaultInputs ?? {}) as Record<string, unknown>), ...rest };
+  const key = strategyDefKeyOf(studyId);
+  const scriptId = userScriptIdOf(key);
+  if (scriptId !== null) {
+    const { oak } = engines;
+    let gens = compiledIn.get(oak);
+    if (!gens) compiledIn.set(oak, (gens = new Map()));
+    if (gens.get(scriptId) !== oak.generation) {
+      const script = scripts.loadScript(scriptId);
+      if (!script) throw new OakEngineError({ message: "Script no longer exists." });
+      await oak.compile(scriptId, script.source);
+      gens.set(scriptId, oak.generation);
+    }
+    return oak.backtest(scriptId, bars, typed, properties, chart, heikinAshi, magnifies(key, properties), symbols);
+  }
+  const out = await engines.backtest.run(`once|${++onceSeq}`, { strategy: key, bars, inputs: typed, properties, chart, heikinAshi, symbols }, { magnify: magnifies(key, properties) });
+  // Each run has its own channel: no newer run supersedes it.
+  if (!out) throw new BacktestFailed({ message: "The run was stopped." });
+  return out;
 }

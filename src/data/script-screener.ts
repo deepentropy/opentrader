@@ -121,7 +121,7 @@ export type ScanEvents = {
 };
 
 /** Waiters for bars of other symbols: every run waiting is woken when some arrive. */
-class Arrivals {
+export class Arrivals {
   private waiters = new Set<() => void>();
   notify = (): void => {
     const w = [...this.waiters];
