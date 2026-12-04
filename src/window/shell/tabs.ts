@@ -25,6 +25,7 @@ import { currentStudies } from "../chart/indicators/retired-ids";
 import { revivePaneSizes, type PaneSizes } from "../chart/pane-sizes";
 import { scriptIdOfStudy, withoutDeletedScripts } from "../chart/indicators/script-studies";
 import { COMPARE_COLORS, reviveCompareStyle, type CompareStyleState } from "../chart/compare/compare-style";
+import { reviveScreen, type ScreenTab } from "../screens/screen-tab";
 
 /** A study's persisted overrides — the inputs + plot styles the user set in the
  *  indicator Settings dialog. Keyed by indicator registry id on the pane. */
@@ -255,6 +256,9 @@ export type TabChart = {
   editor?: EditorTabLink;
   /** A Script Lab tab (#444): one chart with the editor beside it, the bar inspector and the development footer. */
   lab?: LabState;
+  /** A screen tab (the Scalping Desk, the Themes browser), not a chart: its view and that view's state
+   *  (window/screens/screen-tab.ts). Its `panes` are a placeholder, never drawn. */
+  screen?: ScreenTab;
 };
 
 /** The chart tab an editor tab is linked to. */
@@ -544,10 +548,11 @@ export function migrateTab(raw: any): TabChart {
   const panels = revivePanels(raw?.panels);
   const watchlist = typeof raw?.watchlist === "string" ? raw.watchlist : undefined;
   const editor: EditorTabLink | undefined = typeof raw?.editor?.chartTab === "string" ? { chartTab: raw.editor.chartTab } : undefined;
-  const lab = editor ? undefined : reviveLab(raw?.lab);
+  const screen = editor ? undefined : reviveScreen(raw?.screen);
+  const lab = editor || screen ? undefined : reviveLab(raw?.lab);
   return {
     id,
-    isChart: editor ? false : isChart,
+    isChart: editor || screen ? false : isChart,
     ...reconciled,
     numbering: LAYOUT_NUMBERING,
     sync,
@@ -561,6 +566,7 @@ export function migrateTab(raw: any): TabChart {
     watchlist,
     editor,
     lab,
+    screen,
   };
 }
 

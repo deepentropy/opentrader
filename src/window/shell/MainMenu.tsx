@@ -20,8 +20,9 @@ import { openedLink, type OpenedLink } from "../../data/deep-link";
 import { ThemePicker } from "../header/AppSettingsDialog";
 import type { ThemeSetting } from "./app-theme";
 import { isTauri, openNewWindow } from "./window-bridge";
+import { SCREEN_META } from "../screens/screen-tab";
 
-export type MainMenuAction = "app-settings" | "new-tab" | "new-lab-tab" | "reopen-closed";
+export type MainMenuAction = "app-settings" | "new-tab" | "new-lab-tab" | "new-desk-tab" | "new-themes-tab" | "reopen-closed";
 
 type Row = { label: string; icon: string; hotkey?: string; disabled?: boolean; run: () => void };
 
@@ -83,6 +84,9 @@ export function MainMenu(props: Props) {
       { label: "New tab", icon: "tab-new", hotkey: "Ctrl + T", run: () => props.onAction("new-tab") },
       // Script Lab (#444): a tab to write and test scripts, apart from the trading charts.
       { label: "New Script Lab tab", icon: "script-lab", run: () => props.onAction("new-lab-tab") },
+      // Screen tabs: the Scalping Desk (level 1 windows) and the Themes browser.
+      { label: SCREEN_META.desk.menu, icon: SCREEN_META.desk.icon, run: () => props.onAction("new-desk-tab") },
+      { label: SCREEN_META.themes.menu, icon: SCREEN_META.themes.icon, run: () => props.onAction("new-themes-tab") },
     ];
     // Windows are the desktop app's.
     if (desktop) out.push({ label: "New window", icon: "tab-new-window", hotkey: "Ctrl + N", run: () => void openNewWindow() });

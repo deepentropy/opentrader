@@ -120,6 +120,16 @@ export function installKeyboardShortcuts(a: ShortcutActions): () => void {
         if (e.shiftKey && e.code === "KeyQ") { e.preventDefault(); void commands.appQuit(); return; }
       }
     }
+    // A screen tab (Scalping Desk, Themes) has no chart: of the shortcuts below it takes the tabs' and the window's
+    // only, and its view reads its own keys. F5 and Ctrl+R are stopped (the webview would reload the page).
+    if (activeTab().screen) {
+      const mod = e.ctrlKey || e.metaKey;
+      const reload = (e.code === "F5" && !mod && !e.altKey && !e.shiftKey) || (mod && !e.altKey && !e.shiftKey && e.code === "KeyR");
+      if (reload) e.preventDefault();
+      const tabKey = mod && !e.altKey && (e.shiftKey ? e.code === "KeyT" : e.code === "KeyN" || e.code === "KeyU" || e.code === "KeyW");
+      const fullscreen = e.shiftKey && !mod && !e.altKey && e.code === "KeyF";
+      if (!tabKey && !fullscreen) return;
+    }
     // F5 → reload the active tab, not the webview.
     if (e.code === "F5" && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
       e.preventDefault();

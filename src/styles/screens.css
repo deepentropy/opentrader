@@ -1,0 +1,13 @@
+/* Screen tabs (Scalping Desk, Themes): the view takes the place of the chart layout, under the tab strip. */
+.ot-screen {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-body-bg);
+  color: var(--color-text-primary);
+  border-top: 4px solid var(--color-widget-border);
+}

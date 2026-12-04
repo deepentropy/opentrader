@@ -28,6 +28,7 @@ import { tickerOf } from "../../data/symbol-name";
 import { DEFAULT_TAB_TITLE_PARTS, type TabTitlePartState } from "./tab-title";
 import { localNumber } from "../../i18n/format";
 import { shownScriptName } from "../oakscript/editor-state";
+import { SCREEN_META } from "../screens/screen-tab";
 
 const PRICE_PARTS = new Set(["priceChangeIcon", "lastPrice", "priceChange"]);
 // In the marks of the interface language ("545,18", "+2,75%").
@@ -121,7 +122,7 @@ export function TabPanel(props: Props) {
   createEffect(() => {
     const parts = props.titleParts ?? DEFAULT_TAB_TITLE_PARTS;
     const wantsQuotes = parts.some((p) => p.visible && PRICE_PARTS.has(p.id));
-    setSubscription("tab-titles", wantsQuotes ? props.tabs.filter((t) => !t.editor).map((t) => activePaneOf(t).symbol) : []);
+    setSubscription("tab-titles", wantsQuotes ? props.tabs.filter((t) => !t.editor && !t.screen).map((t) => activePaneOf(t).symbol) : []);
   });
   onCleanup(() => clearSubscription("tab-titles"));
 
@@ -304,7 +305,16 @@ export function TabPanel(props: Props) {
                       <span class="tab-part tab-part-editor" aria-hidden="true"><Icon name="script-lab" size={18} /></span>
                       <span class="tab-part tab-part-lab">Script Lab</span>
                     </Show>
-                    <For each={tab.editor ? [] : (props.titleParts ?? DEFAULT_TAB_TITLE_PARTS).filter((p) => p.visible)}>
+                    {/* A screen tab (Scalping Desk, Themes): its mark and its name. */}
+                    <Show when={tab.screen}>
+                      {(screen) => (
+                        <>
+                          <span class="tab-part tab-part-editor" aria-hidden="true"><Icon name={SCREEN_META[screen().kind].icon} size={18} /></span>
+                          <span class="tab-part tab-part-lab">{SCREEN_META[screen().kind].name}</span>
+                        </>
+                      )}
+                    </Show>
+                    <For each={tab.editor || tab.screen ? [] : (props.titleParts ?? DEFAULT_TAB_TITLE_PARTS).filter((p) => p.visible)}>
                       {(part) => {
                         // Price parts come from the live quote store and stay
                         // hidden until a tick arrives (no quote, no price).
