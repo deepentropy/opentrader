@@ -65,7 +65,7 @@ export function compareRow(ctx: RowContext, row: FilteredRow, i: () => number) {
       role="option"
       aria-selected={i() === s.highlightIdx()}
       class={"symbol-search-row cmp-search-row" + (i() === s.highlightIdx() ? " is-highlighted" : "")}
-      onMouseEnter={() => s.setHighlightIdx(i())}
+      onMouseMove={(e) => s.hoverRow(i(), e)}
       onClick={() => ctx.addCompare(row.symbolName, "percent")}
     >
       {compareInfo(row.ticker, row.description, row.logoSrc, row.titleHighlight, row.descriptionHighlight)}
@@ -115,7 +115,7 @@ export function ResultRow(props: { ctx: RowContext; row: FilteredRow; i: () => n
         (isHighlighted() ? " is-highlighted" : "") +
         (ctx.flashed() === row.symbolName ? " is-flashed" : "")
       }
-      onMouseEnter={() => s.setHighlightIdx(i())}
+      onMouseMove={(e) => s.hoverRow(i(), e)}
       onClick={(e) => ctx.commit(row, e.shiftKey)}
     >
       <div class="symbol-search-cell symbol-search-info-cell">

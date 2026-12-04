@@ -169,6 +169,15 @@ export function createSymbolSearch(props: SymbolSearchProps) {
         ? (spreadTokenAt(query(), caret())?.name ?? "")
         : query();
   const [highlightIdx, setHighlightIdx] = createSignal(0);
+  // Rows that appear or move under a resting pointer get mouse events too: only a pointer that moved picks a row,
+  // else typing "IWM" selected the row that came to sit under the mouse instead of the first one.
+  let pointerAt: string | null = null;
+  function hoverRow(i: number, e: MouseEvent) {
+    const at = `${e.screenX},${e.screenY}`;
+    const moved = pointerAt !== null && at !== pointerAt;
+    pointerAt = at;
+    if (moved) setHighlightIdx(i);
+  }
   // Active "All types" filter — null = no type filter (the `type` parameter of the search).
   // Seeded from the persisted value so it survives reopen / reload.
   const [typeCode, setTypeCode] = createSignal<string | null>(loadTypeCode());
@@ -345,7 +354,7 @@ export function createSymbolSearch(props: SymbolSearchProps) {
   const listRows = () => (compareHome() ? recentRows() : rows());
 
   return {
-    category, setCategory, query, setQuery, caret, setCaret, multiMode, formulaMode, searchText, highlightIdx, setHighlightIdx,
+    category, setCategory, query, setQuery, caret, setCaret, multiMode, formulaMode, searchText, highlightIdx, setHighlightIdx, hoverRow,
     typeCode, setTypeCode, typeMenuOpen, setTypeMenuOpen, typeLabel, searching, economy, sources,
     countryPanel, setCountryPanel, countryQuery, setCountryQuery, countryRegions,
     rows, otherCount, categoryLabel, dialogTitle, compareHome, listRows,
