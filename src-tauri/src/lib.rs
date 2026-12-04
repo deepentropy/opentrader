@@ -60,6 +60,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::events::get_filings,
             commands::events::read_filing,
             commands::events::get_revenue_breakdown,
+            commands::themes::get_themes_index,
+            commands::themes::get_theme_company,
             commands::meta::get_data_provider,
             commands::meta::get_provider_capabilities,
             commands::meta::server_clock,

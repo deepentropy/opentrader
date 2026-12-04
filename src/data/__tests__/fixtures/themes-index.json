@@ -1,0 +1,1236 @@
+{
+ "asof": "2026-12-02",
+ "priceThemesAsof": "2026-11-27",
+ "categories": [
+  {
+   "id": "c1",
+   "name": "Tech runners",
+   "definition": "Hardware and trending, volatile themes; the big runners: chips, electronics, optical, networking, servers, data cente…"
+  },
+  {
+   "id": "c2",
+   "name": "Software and internet",
+   "definition": "Software and cybersecurity, cloud platforms, AI software, IT services and resale, online ads, marketplaces, e-commerc…"
+  },
+  {
+   "id": "c3a",
+   "name": "Biotech",
+   "definition": "Drug developers of every disease area, gene and cell therapy, vaccines, generic and specialty pharma, drug royalties,…"
+  },
+  {
+   "id": "c3b",
+   "name": "Care",
+   "definition": "Devices, diagnostics, lab tools and genomics, bioprocessing equipment, hospitals, clinics, senior living, telehealth,…"
+  },
+  {
+   "id": "c4",
+   "name": "Energy and materials",
+   "definition": "Oil and gas, coal, uranium and reactors, power generation and utilities, renewables, solar and grid storage, batterie…"
+  },
+  {
+   "id": "c5",
+   "name": "Cyclicals and consumer",
+   "definition": "Everything else: banks, payments, brokers, insurance, real estate; industrial machinery, building products, distribut…"
+  }
+ ],
+ "tags": [
+  {
+   "id": "t000",
+   "name": "Uranium and nuclear fuel",
+   "definition": "Uranium mining and physical uranium supply, plus enrichment, fabrication and recycling of nuclear fuel.",
+   "category": "c4"
+  },
+  {
+   "id": "t001",
+   "name": "Nuclear reactors and services",
+   "definition": "Advanced reactor and SMR developers, nuclear components and isotopes, and nuclear engineering, cleanup and decommissi…",
+   "category": "c4"
+  },
+  {
+   "id": "t003",
+   "name": "AI accelerators and compute systems",
+   "definition": "Accelerated-computing chips and integrated AI/HPC systems sold to customers who run the hardware themselves.",
+   "category": "c1"
+  },
+  {
+   "id": "t020",
+   "name": "Processors and programmable logic",
+   "definition": "CPUs, microcontrollers, FPGAs, embedded processors and SoCs.",
+   "category": "c1"
+  },
+  {
+   "id": "t033",
+   "name": "Automotive chips and autonomy",
+   "definition": "Automotive semiconductors, ADAS compute and software, lidar and autonomous driving operators.",
+   "category": "c1"
+  },
+  {
+   "id": "t037",
+   "name": "EV batteries and electrification",
+   "definition": "Battery cells, packs and battery technology development, and EV e-powertrain components.",
+   "category": "c4"
+  },
+  {
+   "id": "t059",
+   "name": "Drug royalties, licensing and collaborations",
+   "definition": "Drug royalties, out-licensing fees, profit shares, R&D collaborations, platform licensing and research grants.",
+   "category": "c3a"
+  },
+  {
+   "id": "t063",
+   "name": "Bank wealth and trust services",
+   "definition": "Bank trust, fiduciary, wealth management fees and private banking lending and deposits.",
+   "category": "c5"
+  },
+  {
+   "id": "t075",
+   "name": "Cardiometabolic and obesity drugs",
+   "definition": "Cardiovascular, lipid, diabetes, GLP-1 and other obesity drugs.",
+   "category": "c3a"
+  },
+  {
+   "id": "t082",
+   "name": "Health insurers and plan administration",
+   "definition": "Commercial, Medicare Advantage and Medicaid health plans, self-funded plan administration and network access services.",
+   "category": "c3b"
+  },
+  {
+   "id": "t083",
+   "name": "Bank commercial and CRE lending",
+   "definition": "Bank C&I, commercial real estate, construction, multifamily and sector-specific loan books.",
+   "category": "c5"
+  },
+  {
+   "id": "t085",
+   "name": "Investment banking and advisory",
+   "definition": "Corporate and investment banking, M&A and restructuring advice, and securities underwriting.",
+   "category": "c5"
+  },
+  {
+   "id": "t086",
+   "name": "Brokerage, trading and market making",
+   "definition": "Retail trade execution and account fees, margin and sweep interest, retail FX, agency broking and principal trading.",
+   "category": "c5"
+  },
+  {
+   "id": "t092",
+   "name": "Aircraft, spacecraft and eVTOL makers",
+   "definition": "Makers of complete aircraft, engines, space vehicles and eVTOL air mobility aircraft.",
+   "category": "c1"
+  },
+  {
+   "id": "t096",
+   "name": "Petrochemicals, polymers and engineered materials",
+   "definition": "Olefins and organic intermediates, polymers and resins, and engineered films, adhesives and composites.",
+   "category": "c4"
+  },
+  {
+   "id": "t097",
+   "name": "Inorganic, carbon and specialty chemicals",
+   "definition": "Chlor-alkali and inorganic chemicals, carbon black and pigments, water-treatment and other specialty chemicals.",
+   "category": "c4"
+  },
+  {
+   "id": "t100",
+   "name": "Engineering and environmental consulting",
+   "definition": "Engineering design, contract R&D, program management and energy, environmental and safety consulting.",
+   "category": "c5"
+  },
+  {
+   "id": "t101",
+   "name": "Credit cards and consumer lending",
+   "definition": "Credit cards, personal and installment loans, BNPL, cash advances, student loans and purpose-specific consumer finance.",
+   "category": "c5"
+  },
+  {
+   "id": "t112",
+   "name": "CROs and drug development services",
+   "definition": "Clinical trial CROs, preclinical research services and life sciences consulting and data.",
+   "category": "c3a"
+  },
+  {
+   "id": "t113",
+   "name": "Custody, fund administration and retirement",
+   "definition": "Custody, clearing, fund administration, retirement plan recordkeeping and IRA services.",
+   "category": "c5"
+  },
+  {
+   "id": "t116",
+   "name": "Data infrastructure and analytics software",
+   "definition": "Databases, data platforms, observability, infrastructure software, analytics and industry data products.",
+   "category": "c2"
+  },
+  {
+   "id": "t119",
+   "name": "Enterprise cybersecurity software",
+   "definition": "Enterprise security platforms, SASE and zero trust, and network and telecom software.",
+   "category": "c2"
+  },
+  {
+   "id": "t120",
+   "name": "Identity and consumer security services",
+   "definition": "Identity and fraud verification, consumer security subscriptions and cybersecurity consulting services.",
+   "category": "c2"
+  },
+  {
+   "id": "t123",
+   "name": "Defense platforms and mission systems",
+   "definition": "Military platforms, weapon systems, naval shipbuilding and defense sensing and communications systems.",
+   "category": "c1"
+  },
+  {
+   "id": "t155",
+   "name": "Oil and gas production and royalties",
+   "definition": "Natural gas and oil exploration and production, offshore and integrated producers, and oil and gas royalties.",
+   "category": "c4"
+  },
+  {
+   "id": "t159",
+   "name": "Generic, biosimilar and diversified pharma",
+   "definition": "Generic drugs, biosimilars, diversified branded portfolios and broad oncology portfolios.",
+   "category": "c3a"
+  },
+  {
+   "id": "t169",
+   "name": "Healthcare and life-science software",
+   "definition": "Software and data for pharma and life-science companies and for providers and payers.",
+   "category": "c2"
+  },
+  {
+   "id": "t187",
+   "name": "Immunology and inflammation drugs",
+   "definition": "Antibody, small-molecule, Treg and protein drugs for immune disease and marketed immunology franchises.",
+   "category": "c3a"
+  },
+  {
+   "id": "t191",
+   "name": "IT resale and vendor support",
+   "definition": "IT hardware and software resale and vendor support, maintenance and deployment services.",
+   "category": "c2"
+  },
+  {
+   "id": "t199",
+   "name": "Value-based care delivery",
+   "definition": "Capitated and fee-for-service physician and senior care providers and care management services.",
+   "category": "c3b"
+  },
+  {
+   "id": "t204",
+   "name": "Power generation and retail electricity",
+   "definition": "Independent and nuclear power generators and competitive retail electricity and gas suppliers.",
+   "category": "c4"
+  },
+  {
+   "id": "t210",
+   "name": "Neurology and psychiatry drugs",
+   "definition": "Drugs for neurodegeneration, psychiatry, epilepsy, sleep, migraine and multiple sclerosis.",
+   "category": "c3a"
+  },
+  {
+   "id": "t213",
+   "name": "Telecom network equipment and IoT",
+   "definition": "Optical, broadband and wireless network systems and IoT and telematics devices.",
+   "category": "c1"
+  },
+  {
+   "id": "t220",
+   "name": "Pharmacies and PBMs",
+   "definition": "Pharmacy benefit managers, dispensing pharmacies and prescription discount services.",
+   "category": "c3b"
+  },
+  {
+   "id": "t227",
+   "name": "Targeted solid-tumor drugs",
+   "definition": "Kinase and pathway inhibitors, protein degraders and DNA-damage and epigenetic oncology drugs.",
+   "category": "c3a"
+  },
+  {
+   "id": "t229",
+   "name": "Refining, lubricants and additives",
+   "definition": "Petroleum refiners, lubricants and specialty oils, and fuel, oilfield and mining additives and catalysts.",
+   "category": "c4"
+  },
+  {
+   "id": "t243",
+   "name": "Satellite communications and space",
+   "definition": "Satellite voice, IoT and broadband, satellite data, spacecraft hardware and launch services.",
+   "category": "c1"
+  },
+  {
+   "id": "t244",
+   "name": "Wealth management and advisor brokerage",
+   "definition": "Advisor-led brokerage, product distribution, private wealth management and advisor platforms.",
+   "category": "c5"
+  },
+  {
+   "id": "t246",
+   "name": "Servers and enterprise storage",
+   "definition": "Servers, data center compute systems and enterprise storage systems.",
+   "category": "c1"
+  },
+  {
+   "id": "t259",
+   "name": "Traditional asset managers",
+   "definition": "Mutual fund, ETF, institutional and general investment management.",
+   "category": "c5"
+  },
+  {
+   "id": "t269",
+   "name": "Quantum computing",
+   "definition": "Quantum computers, their components, software and services.",
+   "category": "c1"
+  },
+  {
+   "id": "t274",
+   "name": "Network security appliances",
+   "definition": "Appliance-based network security, application delivery and traffic visibility.",
+   "category": "c2"
+  }
+ ],
+ "micros": [
+  {
+   "id": "m0000",
+   "name": "Advanced nuclear fuel development and recycling",
+   "definition": "Companies developing, testing or recycling nuclear fuel: advanced metallic fuel, fuel research and development, and u…",
+   "tag": "t000"
+  },
+  {
+   "id": "m0001",
+   "name": "Advanced reactor and SMR developers",
+   "definition": "Companies designing, engineering, licensing, developing or selling advanced reactors, small modular reactors, microre…",
+   "tag": "t001"
+  },
+  {
+   "id": "m0005",
+   "name": "ai accelerators",
+   "definition": "All businesses of the tag ai_accelerators.",
+   "tag": "t003"
+  },
+  {
+   "id": "m0069",
+   "name": "ADAS and in-vehicle autonomy compute and software",
+   "definition": "Chips, camera-based systems, compute platforms and perception software that automakers and Tier-1 suppliers build int…",
+   "tag": "t033"
+  },
+  {
+   "id": "m0114",
+   "name": "Royalties on partnered and out-licensed drugs",
+   "definition": "Royalty income, royalty monetization/financing, and partner-supply sales tied to royalty streams. This covers royalti…",
+   "tag": "t059"
+  },
+  {
+   "id": "m0158",
+   "name": "Diabetes and glucose-control drugs",
+   "definition": "Drugs for type 1 and type 2 diabetes and for managing blood glucose. This covers insulins (human, analog, inhaled, or…",
+   "tag": "t075"
+  },
+  {
+   "id": "m0173",
+   "name": "Risk-bearing health insurance plans",
+   "definition": "Health insurance and managed care plans where the insurer takes the medical-cost risk and earns premiums. This covers…",
+   "tag": "t082"
+  },
+  {
+   "id": "m0179",
+   "name": "Corporate, institutional & investment banking",
+   "definition": "Services to large corporations and institutions: corporate and investment banking, wholesale and institutional bankin…",
+   "tag": "t085"
+  },
+  {
+   "id": "m0199",
+   "name": "Organic petrochemicals, intermediates and solvents",
+   "definition": "Carbon-based commodity chemicals and building blocks sold to other chemical makers: ethylene, propylene and other ole…",
+   "tag": "t096"
+  },
+  {
+   "id": "m0207",
+   "name": "Engineering, design and contract R&D services",
+   "definition": "Fee-based engineering, product design and development, prototype, contract research and development, technical/scient…",
+   "tag": "t100"
+  },
+  {
+   "id": "m0214",
+   "name": "Credit card lending and card programs",
+   "definition": "Issuing and lending on credit, charge and fleet/extended-credit cards: general-purpose, private-label, co-branded, se…",
+   "tag": "t101"
+  },
+  {
+   "id": "m0257",
+   "name": "Banks: lending, deposits and bank fees",
+   "definition": "Banks of every size: commercial, real estate, consumer and mortgage lending, deposits, cards, treasury and trust fees…",
+   "tag": "t083"
+  },
+  {
+   "id": "m0270",
+   "name": "Life sciences consulting, commercial outsourcing and real-world data",
+   "definition": "Advisory, commercial and data services sold to pharma and biotech companies. This covers regulatory, development and …",
+   "tag": "t112"
+  },
+  {
+   "id": "m0272",
+   "name": "Custody, clearing, fund administration and securities servicing",
+   "definition": "Institutional and intermediary services for securities and funds: custody, trust and issuer or depositary services, c…",
+   "tag": "t113"
+  },
+  {
+   "id": "m0278",
+   "name": "Observability and IT operations monitoring software",
+   "definition": "Software and subscriptions that monitor the health, performance, logs and security of applications, cloud infrastruct…",
+   "tag": "t116"
+  },
+  {
+   "id": "m0285",
+   "name": "Enterprise security, data protection and encryption software",
+   "definition": "Cybersecurity software, platforms and subscriptions sold to businesses and governments: cloud, network, endpoint, XDR…",
+   "tag": "t119"
+  },
+  {
+   "id": "m0288",
+   "name": "Cybersecurity consulting, managed and professional services",
+   "definition": "Stand-alone security services sold as the main offering: consulting and advisory work, incident response, penetration…",
+   "tag": "t120"
+  },
+  {
+   "id": "m0301",
+   "name": "Defense Sensing, Communications, Navigation and Mission Systems",
+   "definition": "Complete end systems and platforms sold to military and government customers: radar and air traffic control, tactical…",
+   "tag": "t123"
+  },
+  {
+   "id": "m0336",
+   "name": "evtol air mobility",
+   "definition": "All businesses of the tag evtol_air_mobility.",
+   "tag": "t092"
+  },
+  {
+   "id": "m0387",
+   "name": "Operated natural gas and NGL production (E&P)",
+   "definition": "Upstream companies that explore for, drill and produce natural gas, NGLs and condensate and sell their own output. In…",
+   "tag": "t155"
+  },
+  {
+   "id": "m0400",
+   "name": "GLP-1 and incretin-based obesity/diabetes drugs",
+   "definition": "Drugs whose mechanism is GLP-1 receptor agonism, alone or combined with GIP or glucagon (dual or co-agonists). Includ…",
+   "tag": "t075"
+  },
+  {
+   "id": "m0435",
+   "name": "Provider, payer and clinical-care software, devices and services",
+   "definition": "Software, data, payments and technology services bought by hospitals, clinics, physician practices, pharmacies, trans…",
+   "tag": "t169"
+  },
+  {
+   "id": "m0507",
+   "name": "Antibody and bispecific biologics for immune disease (pipeline)",
+   "definition": "Development-stage monoclonal antibodies, bispecifics, nanobodies and antibody fragments aimed at autoimmune, inflamma…",
+   "tag": "t187"
+  },
+  {
+   "id": "m0511",
+   "name": "Marketed immunology products, franchise sales and royalties",
+   "definition": "Revenue lines from approved or commercial immunology and inflammation drugs of any modality. Includes big-pharma immu…",
+   "tag": "t187"
+  },
+  {
+   "id": "m0517",
+   "name": "Full-Service Investment Banking and Capital Markets",
+   "definition": "Broad or bundled investment-banking and capital-markets labels. These cover generic 'investment banking' or 'capital …",
+   "tag": "t085"
+  },
+  {
+   "id": "m0557",
+   "name": "medicaid managed care",
+   "definition": "All businesses of the tag medicaid_managed_care.",
+   "tag": "t082"
+  },
+  {
+   "id": "m0565",
+   "name": "Medicare Advantage and Part D health plans (insurers)",
+   "definition": "Health insurers and plan sponsors that sell Medicare Advantage, dual-eligible, group or employer Medicare, and stand-…",
+   "tag": "t082"
+  },
+  {
+   "id": "m0575",
+   "name": "Vendor Equipment & Software Support, Maintenance and Deployment",
+   "definition": "Support, maintenance, warranty, repair, installation, deployment and managed or subscription services that a maker se…",
+   "tag": "t191"
+  },
+  {
+   "id": "m0586",
+   "name": "Oil, gas and mineral-interest royalties",
+   "definition": "Royalty, net-profits, mineral-interest and royalty-trust income from oil, natural gas, NGLs, condensate, coalbed meth…",
+   "tag": "t155"
+  },
+  {
+   "id": "m0599",
+   "name": "Appliance-based network security, application delivery and traffic visibility",
+   "definition": "Firewalls, security gateways, application delivery controllers, DDoS and traffic-management appliances, and network m…",
+   "tag": "t274"
+  },
+  {
+   "id": "m0600",
+   "name": "Cloud-delivered security services and zero trust (SASE)",
+   "definition": "Security sold as a cloud service or subscription platform, run by the vendor on its own network or cloud: SASE, zero …",
+   "tag": "t119"
+  },
+  {
+   "id": "m0604",
+   "name": "nuclear generation",
+   "definition": "All businesses of the tag nuclear_generation.",
+   "tag": "t204"
+  },
+  {
+   "id": "m0607",
+   "name": "Battery cells and materials (own-product makers)",
+   "definition": "Companies making or developing their own battery cells, and the electrolytes or materials sold with them, for sale to…",
+   "tag": "t037"
+  },
+  {
+   "id": "m0608",
+   "name": "Battery technology development, licensing and contract R&D",
+   "definition": "Revenue from developing battery technology for other parties, rather than from selling cells. Includes paid engineeri…",
+   "tag": "t037"
+  },
+  {
+   "id": "m0619",
+   "name": "Nuclear Fuel, Reactors, Components, Isotopes and Irradiation Equipment",
+   "definition": "Makers and suppliers of physical nuclear products, and the support, maintenance and plant services sold with them. Th…",
+   "tag": "t001"
+  },
+  {
+   "id": "m0624",
+   "name": "Oil and gas producers (onshore, offshore, integrated)",
+   "definition": "Oil and gas exploration and production on land and offshore, and integrated oil majors.",
+   "tag": "t155"
+  },
+  {
+   "id": "m0629",
+   "name": "Epilepsy, sleep, migraine and other neurology drugs",
+   "definition": "Drugs and royalties for epilepsy and seizures (sodium channel, Kv7, KCC2, GABA-AT, cannabidiol), narcolepsy and other…",
+   "tag": "t210"
+  },
+  {
+   "id": "m0638",
+   "name": "Optical and data-center networking systems equipment",
+   "definition": "Makers of complete networking systems sold to carriers, service providers and data centers: optical transport and net…",
+   "tag": "t213"
+  },
+  {
+   "id": "m0657",
+   "name": "pc processors",
+   "definition": "All businesses of the tag pc_processors.",
+   "tag": "t020"
+  },
+  {
+   "id": "m0662",
+   "name": "Pharmacy benefit management (PBM)",
+   "definition": "Businesses that manage prescription drug benefits for health plans, employers and other payers. This covers formulary…",
+   "tag": "t220"
+  },
+  {
+   "id": "m0678",
+   "name": "quantum computing",
+   "definition": "All businesses of the tag quantum_computing.",
+   "tag": "t269"
+  },
+  {
+   "id": "m0696",
+   "name": "Targeted small-molecule and biologic drugs for solid tumors",
+   "definition": "Kinase, RAS/MAPK, EGFR/HER2, FGFR, PI3K/AKT/mTOR, CDK, KIT, MET, SHP2, HIF-2a, FAK, Src and similar signaling-pathway…",
+   "tag": "t227"
+  },
+  {
+   "id": "m0703",
+   "name": "Refining and refined fuel sales",
+   "definition": "Refiners and the fuels they make and sell: gasoline, diesel, jet fuel, asphalt, petroleum coke, blending components a…",
+   "tag": "t229"
+  },
+  {
+   "id": "m0760",
+   "name": "Advisory-Led Brokerage and Investment Product Distribution",
+   "definition": "Brokerage tied to advice and to selling financial products. This covers commissions and fees from annuities, mutual f…",
+   "tag": "t244"
+  },
+  {
+   "id": "m0764",
+   "name": "Satellite broadband connectivity, terminals and ground infrastructure",
+   "definition": "Broadband and managed satellite connectivity, and the terminals, antennas, gateways and ground equipment sold with it…",
+   "tag": "t243"
+  },
+  {
+   "id": "m0773",
+   "name": "Enterprise storage systems, software and services",
+   "definition": "Finished storage systems bought by enterprises: all-flash and primary arrays, backup/archive/data-protection applianc…",
+   "tag": "t246"
+  },
+  {
+   "id": "m0786",
+   "name": "Satellite imagery, tracking and space data services",
+   "definition": "Companies that operate their own satellites or hosted sensors and sell the data or analytics: Earth-observation image…",
+   "tag": "t243"
+  },
+  {
+   "id": "m0787",
+   "name": "Spacecraft, satellite hardware, components and space engineering",
+   "definition": "Makers of satellites, spacecraft, lunar landers, space payloads and the components and subsystems inside them (propul…",
+   "tag": "t243"
+  },
+  {
+   "id": "m0788",
+   "name": "Launch, human spaceflight and in-space/lunar mission services",
+   "definition": "Services sold by operating a vehicle or mission: orbital and small-satellite rocket launch, suborbital tourism and re…",
+   "tag": "t243"
+  },
+  {
+   "id": "m0829",
+   "name": "Diversified Branded and Established Pharmaceuticals",
+   "definition": "Vague or multi-area prescription portfolios: big-pharma branded medicines and vaccines, mature/off-patent/legacy bran…",
+   "tag": "t159"
+  },
+  {
+   "id": "m0847",
+   "name": "Other specialty chemicals, intermediates and contract manufacturing",
+   "definition": "General-purpose and unclassified specialty chemicals not tied to one end market. Covers bromine, fluorine and refrige…",
+   "tag": "t097"
+  },
+  {
+   "id": "m0855",
+   "name": "Principal trading, market making and dealer sales & trading",
+   "definition": "Businesses that trade as principal, taking risk on their own balance sheet. This includes market making, proprietary …",
+   "tag": "t086"
+  },
+  {
+   "id": "m0881",
+   "name": "Capitation, risk-sharing and shared-savings revenue",
+   "definition": "Revenue earned under value-based risk contracts, where a health plan or Medicare pays a fixed capitation amount per m…",
+   "tag": "t199"
+  },
+  {
+   "id": "m0883",
+   "name": "Care management, practice management and administrative services",
+   "definition": "Fee-based services sold to health plans, physician practices or clinics, where the company does not itself bear medic…",
+   "tag": "t199"
+  },
+  {
+   "id": "m0909",
+   "name": "Asset management and investment management fees",
+   "definition": "Fees from managing investment portfolios and funds for institutional and retail clients, run by asset managers and th…",
+   "tag": "t259"
+  },
+  {
+   "id": "m0910",
+   "name": "Private banking (lending and deposits)",
+   "definition": "Private-bank services for wealthy individuals and professionals: deposits, lending, securities-based and wealth lendi…",
+   "tag": "t063"
+  }
+ ],
+ "markets": [
+  {
+   "id": "advertising_marketing",
+   "name": "Advertising & Marketing"
+  },
+  {
+   "id": "agriculture_food_production",
+   "name": "Agriculture & Food Production"
+  },
+  {
+   "id": "ai_datacenter_cloud",
+   "name": "AI Data Centers & Cloud"
+  },
+  {
+   "id": "automotive",
+   "name": "Autos & Vehicles"
+  },
+  {
+   "id": "biopharma_research",
+   "name": "Biopharma & Life Science R&D"
+  },
+  {
+   "id": "commercial_aerospace_space",
+   "name": "Commercial Aviation & Civil Space"
+  },
+  {
+   "id": "commercial_buildings_real_estate",
+   "name": "Commercial Buildings & Real Estate"
+  },
+  {
+   "id": "consumer_discretionary",
+   "name": "Consumer Discretionary"
+  },
+  {
+   "id": "consumer_staples",
+   "name": "Consumer Staples"
+  },
+  {
+   "id": "corporate_operations",
+   "name": "Corporate Operations & Workforce"
+  },
+  {
+   "id": "defense_security",
+   "name": "Defense & National Security"
+  },
+  {
+   "id": "digital_assets",
+   "name": "Crypto & Digital Assets"
+  },
+  {
+   "id": "enterprise_it",
+   "name": "Enterprise & SMB IT"
+  },
+  {
+   "id": "financial_services",
+   "name": "Financial Services"
+  },
+  {
+   "id": "freight_logistics",
+   "name": "Freight & Logistics"
+  },
+  {
+   "id": "government_public_sector",
+   "name": "Government & Public Sector"
+  },
+  {
+   "id": "healthcare_providers",
+   "name": "Healthcare Providers"
+  },
+  {
+   "id": "industrial_manufacturing",
+   "name": "Industrial & Manufacturing"
+  },
+  {
+   "id": "infrastructure_public_works",
+   "name": "Infrastructure & Public Works"
+  },
+  {
+   "id": "mining_metals_materials",
+   "name": "Mining, Metals & Basic Materials"
+  },
+  {
+   "id": "oil_gas",
+   "name": "Oil, Gas & Fuels"
+  },
+  {
+   "id": "patients_health_payers",
+   "name": "Patients & Health Payers"
+  },
+  {
+   "id": "residential_housing",
+   "name": "Residential Housing"
+  },
+  {
+   "id": "semiconductor_manufacturing",
+   "name": "Semiconductor & Electronics Manufacturing"
+  },
+  {
+   "id": "smartphones_consumer_electronics",
+   "name": "Smartphones & Consumer Electronics"
+  },
+  {
+   "id": "telecom_networks",
+   "name": "Telecom & Network Operators"
+  },
+  {
+   "id": "travel_leisure_entertainment",
+   "name": "Travel, Leisure & Entertainment"
+  },
+  {
+   "id": "unspecified",
+   "name": "Unspecified"
+  },
+  {
+   "id": "utilities_grid",
+   "name": "Utilities, Power & Grid"
+  }
+ ],
+ "priceThemes": [
+  {
+   "id": "P0125",
+   "name": "Enterprise security, data protection and encryption software + Cloud-delivered security services and zero trust (SASE) (+2)",
+   "micros": [
+    "m0285",
+    "m0600",
+    "m0278",
+    "m0599"
+   ],
+   "avgCorr": 0.64,
+   "ret63": 22.4
+  },
+  {
+   "id": "P0478",
+   "name": "ai accelerators",
+   "micros": [
+    "m0005"
+   ],
+   "avgCorr": null,
+   "ret63": 4.9
+  },
+  {
+   "id": "P0689",
+   "name": "Medicare Advantage and Part D health plans (insurers)",
+   "micros": [
+    "m0565"
+   ],
+   "avgCorr": null,
+   "ret63": -19.7
+  },
+  {
+   "id": "P0890",
+   "name": "Custody, clearing, fund administration and securities servicing",
+   "micros": [
+    "m0272"
+   ],
+   "avgCorr": null,
+   "ret63": -6.2
+  },
+  {
+   "id": "P0978",
+   "name": "Spacecraft, satellite hardware, components and space engineering + Satellite imagery, tracking and space data services (+1)",
+   "micros": [
+    "m0787",
+    "m0786",
+    "m0764"
+   ],
+   "avgCorr": 0.69,
+   "ret63": -9.4
+  },
+  {
+   "id": "P0980",
+   "name": "quantum computing",
+   "micros": [
+    "m0678"
+   ],
+   "avgCorr": null,
+   "ret63": -17.3
+  },
+  {
+   "id": "P0992",
+   "name": "Oil and gas producers (onshore, offshore, integrated) + Operated natural gas and NGL production (E&P) (+1)",
+   "micros": [
+    "m0624",
+    "m0387",
+    "m0586"
+   ],
+   "avgCorr": 0.7,
+   "ret63": -10.9
+  },
+  {
+   "id": "P1158",
+   "name": "Enterprise storage systems, software and services",
+   "micros": [
+    "m0773"
+   ],
+   "avgCorr": null,
+   "ret63": 12.7
+  }
+ ],
+ "companies": [
+  {
+   "ticker": "AMPX",
+   "name": "Amprius Technologies, Inc.",
+   "micros": {
+    "m0607": 0.9955,
+    "m0608": 0.0045
+   },
+   "industry": "Electrical Equipment & Parts",
+   "priceTheme": "P0980",
+   "how": "attached",
+   "float": 124.15,
+   "price": 7.5,
+   "adv": 49.3,
+   "adr": 9.94,
+   "newProducts": [
+    "SiCore batteries"
+   ]
+  },
+  {
+   "ticker": "ARQQ",
+   "name": "Arqit Quantum Inc. Ordinary Shares",
+   "micros": {
+    "m0678": 1.0
+   },
+   "industry": "Software - Infrastructure",
+   "priceTheme": "P0125",
+   "how": "micro",
+   "float": 7.33,
+   "price": 18.73,
+   "adv": 8.6,
+   "adr": 14.56,
+   "newProducts": [
+    "Encryption Intelligence (Ampliphae product portfolio)",
+    "NetworkSecure™",
+    "SKA-Platform™ (SKA Edge Controller and SKA Central Controller)",
+    "Telecom Network-as-a-Service encryption integrations (Sparkle, Fabric)",
+    "Government and defense symmetric key encryption contracts"
+   ]
+  },
+  {
+   "ticker": "ASTS",
+   "name": "AST SpaceMobile, Inc. Class A Common Stock",
+   "micros": {
+    "m0764": 1.0
+   },
+   "industry": "Communication Equipment",
+   "priceTheme": "P0978",
+   "how": "micro",
+   "float": 257.37,
+   "price": 30.13,
+   "adv": 625.4,
+   "adr": 11.73,
+   "newProducts": [
+    "Government applications on BB satellites"
+   ]
+  },
+  {
+   "ticker": "CRWD",
+   "name": "CrowdStrike Holdings, Inc. Class A Common Stock",
+   "micros": {
+    "m0285": 0.9486,
+    "m0288": 0.0514
+   },
+   "industry": "Software - Infrastructure",
+   "priceTheme": "P0125",
+   "how": "micro",
+   "float": 1008.69,
+   "price": 239.25,
+   "adv": 2748.2,
+   "adr": 6.33,
+   "newProducts": [
+    "Charlotte AI",
+    "AI detection and response for generative AI systems",
+    "Falcon Next-Gen SIEM and Modern Log Management",
+    "Falcon Complete Next-Gen MDR"
+   ]
+  },
+  {
+   "ticker": "INFQ",
+   "name": "Infleqtion, Inc.",
+   "micros": {
+    "m0678": 1.0
+   },
+   "industry": "Software - Infrastructure",
+   "priceTheme": "P0980",
+   "how": "micro",
+   "float": 118.02,
+   "price": 9.18,
+   "adv": 60.4,
+   "adr": 9.25,
+   "newProducts": [
+    "Tiqker",
+    "Sqale quantum computing as a service"
+   ]
+  },
+  {
+   "ticker": "IONQ",
+   "name": "IonQ, Inc.",
+   "micros": {
+    "m0678": 0.9076,
+    "m0575": 0.0924
+   },
+   "industry": "Computer Hardware",
+   "priceTheme": "P0980",
+   "how": "micro",
+   "float": 429.31,
+   "price": 28.79,
+   "adv": 671.7,
+   "adr": 9.36,
+   "newProducts": [
+    "Quantum networking products and services",
+    "Quantum sensing products",
+    "Quantum security products"
+   ]
+  },
+  {
+   "ticker": "JOBY",
+   "name": "Joby Aviation, Inc.",
+   "micros": {
+    "m0336": 0.9129,
+    "m0207": 0.0871
+   },
+   "industry": "Airports & Air Services",
+   "priceTheme": "P0980",
+   "how": "attached",
+   "float": 663.36,
+   "price": 3.88,
+   "adv": 116.0,
+   "adr": 8.35,
+   "newProducts": [
+    "Blade air charter broker service"
+   ]
+  },
+  {
+   "ticker": "JPM",
+   "name": "JPMorgan Chase & Co.",
+   "micros": {
+    "m0257": 0.3015,
+    "m0855": 0.1318,
+    "m0214": 0.1277,
+    "m0179": 0.1098,
+    "m0760": 0.1064,
+    "m0909": 0.1011,
+    "m0517": 0.0879,
+    "m0910": 0.0337
+   },
+   "industry": "Banks - Diversified",
+   "priceTheme": "P0890",
+   "how": "attached",
+   "float": 2613.53,
+   "price": 325.1,
+   "adv": 2395.2,
+   "adr": 2.31,
+   "newProducts": []
+  },
+  {
+   "ticker": "LLY",
+   "name": "Eli Lilly & Co.",
+   "micros": {
+    "m0400": 0.5877,
+    "m0696": 0.1351,
+    "m0158": 0.1072,
+    "m0114": 0.0608,
+    "m0507": 0.0513,
+    "m0511": 0.0243,
+    "m0629": 0.02,
+    "m0829": 0.0136
+   },
+   "industry": "Drug Manufacturers - General",
+   "priceTheme": null,
+   "how": null,
+   "float": 849.67,
+   "price": 1410.55,
+   "adv": 4491.8,
+   "adr": 2.92,
+   "newProducts": []
+  },
+  {
+   "ticker": "NNE",
+   "name": "Nano Nuclear Energy Inc. Common Stock",
+   "micros": {
+    "m0619": 1.0
+   },
+   "industry": "Specialty Industrial Machinery",
+   "priceTheme": "P0980",
+   "how": "attached",
+   "float": 43.54,
+   "price": 9.97,
+   "adv": 23.8,
+   "adr": 9.39,
+   "newProducts": []
+  },
+  {
+   "ticker": "NVDA",
+   "name": "Nvidia Corp",
+   "micros": {
+    "m0005": 0.5958,
+    "m0638": 0.2894,
+    "m0657": 0.104,
+    "m0069": 0.0108
+   },
+   "industry": "Semiconductors",
+   "priceTheme": "P0478",
+   "how": "micro",
+   "float": 23150.46,
+   "price": 151.72,
+   "adv": 59797.4,
+   "adr": 6.26,
+   "newProducts": [
+    "Blackwell Ultra (GB300)",
+    "NVIDIA AI Enterprise (NIM, NeMo, AI Blueprints)",
+    "Physical AI platform (Omniverse, Cosmos)",
+    "DRIVE Hyperion autonomous driving platform"
+   ]
+  },
+  {
+   "ticker": "OKLO",
+   "name": "Oklo Inc.",
+   "micros": {
+    "m0604": 0.6,
+    "m0000": 0.25,
+    "m0619": 0.15
+   },
+   "industry": "Utilities - Independent Power Producers",
+   "priceTheme": "P0980",
+   "how": "attached",
+   "float": 124.63,
+   "price": 22.68,
+   "adv": 236.8,
+   "adr": 9.3,
+   "newProducts": []
+  },
+  {
+   "ticker": "QBTS",
+   "name": "D-Wave Quantum Inc. Common Stock",
+   "micros": {
+    "m0678": 1.0
+   },
+   "industry": "Computer Hardware",
+   "priceTheme": "P0980",
+   "how": "micro",
+   "float": 357.03,
+   "price": 9.38,
+   "adv": 163.9,
+   "adr": 10.08,
+   "newProducts": [
+    "D-Wave Launch program"
+   ]
+  },
+  {
+   "ticker": "QMCO",
+   "name": "Quantum Corporation",
+   "micros": {
+    "m0678": 1.0
+   },
+   "industry": "Computer Hardware",
+   "priceTheme": "P1158",
+   "how": "micro",
+   "float": 21.8,
+   "price": 13.81,
+   "adv": 21.6,
+   "adr": 11.66,
+   "newProducts": [
+    "Quantum-as-a-Service",
+    "Subscription-based licensing"
+   ]
+  },
+  {
+   "ticker": "QS",
+   "name": "QuantumScape Corporation Class A Common Stock",
+   "micros": {
+    "m0607": 1.0
+   },
+   "industry": "Auto Parts",
+   "priceTheme": "P0980",
+   "how": "attached",
+   "float": 503.35,
+   "price": 3.18,
+   "adv": 59.9,
+   "adr": 7.88,
+   "newProducts": []
+  },
+  {
+   "ticker": "QUBT",
+   "name": "Quantum Computing Inc. Common",
+   "micros": {
+    "m0678": 1.0
+   },
+   "industry": "Computer Hardware",
+   "priceTheme": "P0980",
+   "how": "micro",
+   "float": 198.91,
+   "price": 5.55,
+   "adv": 46.3,
+   "adr": 8.78,
+   "newProducts": [
+    "Luminar Semiconductor (LSI)",
+    "Dirac-3 Entropy Quantum Computer",
+    "Quantum Photonic Vibrometer",
+    "Quantum networking devices"
+   ]
+  },
+  {
+   "ticker": "RGTI",
+   "name": "Rigetti Computing, Inc. Common Stock",
+   "micros": {
+    "m0678": 1.0
+   },
+   "industry": "Computer Hardware",
+   "priceTheme": "P0980",
+   "how": "micro",
+   "float": 328.33,
+   "price": 10.36,
+   "adv": 192.7,
+   "adr": 10.1,
+   "newProducts": [
+    "Novera QPU",
+    "QCS Outpost",
+    "Rigetti Foundry Services"
+   ]
+  },
+  {
+   "ticker": "RKLB",
+   "name": "Rocket Lab Corporation Common Stock",
+   "micros": {
+    "m0787": 0.6023,
+    "m0788": 0.3307,
+    "m0301": 0.0669
+   },
+   "industry": "Aerospace & Defense",
+   "priceTheme": "P0978",
+   "how": "micro",
+   "float": 555.51,
+   "price": 58.56,
+   "adv": 1033.2,
+   "adr": 9.37,
+   "newProducts": [
+    "HASTE",
+    "Optical Systems (GEOST)",
+    "Spacecraft-as-a-service"
+   ]
+  },
+  {
+   "ticker": "SMR",
+   "name": "NuScale Power Corporation",
+   "micros": {
+    "m0001": 1.0
+   },
+   "industry": "Specialty Industrial Machinery",
+   "priceTheme": "P0980",
+   "how": "attached",
+   "float": 369.23,
+   "price": 3.84,
+   "adv": 136.4,
+   "adr": 9.48,
+   "newProducts": []
+  },
+  {
+   "ticker": "UNH",
+   "name": "UNITEDHEALTH GROUP INCORPORATED (Delaware)",
+   "micros": {
+    "m0565": 0.2777,
+    "m0662": 0.2492,
+    "m0557": 0.15,
+    "m0173": 0.1277,
+    "m0881": 0.1231,
+    "m0435": 0.0414,
+    "m0883": 0.0246,
+    "m0270": 0.0063
+   },
+   "industry": "Healthcare Plans",
+   "priceTheme": "P0689",
+   "how": "micro",
+   "float": 896.07,
+   "price": 359.25,
+   "adv": 2886.8,
+   "adr": 3.69,
+   "newProducts": [
+    "HouseCalls",
+    "Telehealth and remote patient monitoring",
+    "Rare disease and gene therapy support services",
+    "Direct-to-consumer pharmacy solutions"
+   ]
+  },
+  {
+   "ticker": "XOM",
+   "name": "ExxonMobil Holdings Corporation",
+   "micros": {
+    "m0703": 0.58,
+    "m0624": 0.3,
+    "m0199": 0.08,
+    "m0847": 0.04
+   },
+   "industry": "Oil & Gas Integrated",
+   "priceTheme": "P0992",
+   "how": "attached",
+   "float": 4178.08,
+   "price": 163.06,
+   "adv": 2524.1,
+   "adr": 2.25,
+   "newProducts": [
+    "Carbon capture and storage",
+    "Lower-emission fuels",
+    "Proxxima TM resin systems",
+    "Carbon materials"
+   ]
+  }
+ ]
+}

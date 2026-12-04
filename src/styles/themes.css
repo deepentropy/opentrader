@@ -1,0 +1,728 @@
+/*
+ * The Themes screen: a bar (list shown, search, filters) over four columns: the groups, the micro-tags of the group
+ * picked, its companies and one company in full. Colours are the app's tokens, so both colour themes follow.
+ */
+.themes {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-content-primary-neutral-bold);
+  --themes-line: var(--color-border-primary-neutral-light);
+  --themes-bg: var(--color-bg-primary);
+  --themes-hover: var(--color-bg-primary-hover);
+  --themes-selected: var(--color-container-fill-primary-accent-extra-light);
+  --themes-accent: var(--color-content-primary-accent);
+  --themes-up: var(--color-symbol-change-positive);
+  --themes-down: var(--color-symbol-change-negative);
+}
+.themes .is-up {
+  color: var(--themes-up);
+}
+.themes .is-down {
+  color: var(--themes-down);
+}
+.themes button {
+  font: inherit;
+  color: inherit;
+}
+
+/* ── Messages ────────────────────────────────────────────────────────────── */
+.themes-message {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
+.themes-message-detail {
+  max-width: 520px;
+  color: var(--color-text-secondary);
+}
+.themes-hint {
+  padding: 16px 12px;
+  color: var(--color-text-secondary);
+  line-height: 18px;
+}
+.themes-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding-inline: 8px 10px;
+  border: 1px solid var(--themes-line);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.themes-button:hover {
+  background: var(--themes-hover);
+}
+
+/* ── The bar ─────────────────────────────────────────────────────────────── */
+.themes-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--themes-line);
+  background: var(--themes-bg);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.themes-view.ot-segmented-control {
+  flex: none;
+  width: 236px;
+}
+.themes-search {
+  display: flex;
+  flex: 0 1 380px;
+  align-items: center;
+  gap: 6px;
+  min-width: 160px;
+  height: 30px;
+  padding-inline: 8px 4px;
+  border: 1px solid var(--themes-line);
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+}
+.themes-search:focus-within {
+  border-color: var(--themes-accent);
+}
+.themes-search input {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--color-content-primary-neutral-bold);
+  font: inherit;
+}
+.themes-search-clear {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+.themes-search-clear:hover {
+  background: var(--themes-hover);
+}
+.themes-filter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+}
+.themes-filter input {
+  width: 48px;
+  height: 28px;
+  box-sizing: border-box;
+  padding-inline: 6px;
+  border: 1px solid var(--themes-line);
+  border-radius: 6px;
+  outline: 0;
+  background: none;
+  color: var(--color-content-primary-neutral-bold);
+  font: inherit;
+  text-align: end;
+}
+.themes-filter input:focus {
+  border-color: var(--themes-accent);
+}
+/* A price theme's stocks are there by their price: the weight does not filter them. */
+.themes-filter.is-off {
+  opacity: 0.45;
+}
+.themes-toolbar-spacer {
+  flex: 1 1 0;
+}
+.themes-asof {
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── The columns ─────────────────────────────────────────────────────────── */
+.themes-body {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 240px 232px minmax(0, 1fr) 380px;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  background: var(--themes-bg);
+}
+.themes-groups,
+.themes-micros,
+.themes-companies {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-inline-end: 1px solid var(--themes-line);
+}
+.themes-groups-list,
+.themes-micros-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* A group: its name, and the number of companies it holds at the row's end. */
+.themes-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding-block: 4px;
+  padding-inline: 20px 12px;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.themes-group:hover {
+  background: var(--themes-hover);
+}
+.themes-group.is-selected {
+  background: var(--themes-selected);
+}
+/* The groups of the company whose ticker is typed. */
+.themes-group.is-marked .themes-group-name {
+  color: var(--themes-accent);
+  font-weight: 600;
+}
+.themes-group-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.themes-group-count,
+.themes-group-move {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.themes-group-count {
+  min-width: 30px;
+  color: var(--color-text-secondary);
+  text-align: end;
+}
+.themes-group--all {
+  flex: none;
+  padding-inline-start: 12px;
+  border-bottom: 1px solid var(--themes-line);
+  font-weight: 600;
+}
+.themes-group--category {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-inline-start: 12px;
+  background: var(--themes-bg);
+  border-bottom: 1px solid var(--themes-line);
+  font-weight: 600;
+}
+.themes-group--category:hover {
+  background: var(--themes-hover);
+}
+.themes-group--category.is-selected {
+  background: var(--themes-selected);
+}
+.themes-group--micro {
+  padding-inline-start: 12px;
+}
+/* A micro-tag's name is a sentence: on two lines rather than cut. */
+.themes-group--micro .themes-group-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  line-height: 17px;
+}
+.themes-groups-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--themes-line);
+  background: var(--themes-bg);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.themes-micros-head {
+  flex: none;
+  max-height: 45%;
+  padding: 12px;
+  border-bottom: 1px solid var(--themes-line);
+  overflow-y: auto;
+}
+.themes-micros-kind {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.themes-micros-title {
+  margin-block: 2px 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.themes-micros-definition {
+  color: var(--color-text-secondary);
+  line-height: 18px;
+}
+
+/* ── Shared small parts ──────────────────────────────────────────────────── */
+.themes-bar {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 24px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-container-fill-primary-neutral-light);
+  overflow: hidden;
+}
+.themes-bar-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 3px;
+  background: var(--themes-accent);
+}
+.themes-badge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: var(--color-container-fill-primary-neutral-light);
+  color: var(--color-content-primary-neutral-semi-bold);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.themes-badge--micro {
+  background: color-mix(in srgb, var(--themes-up) 18%, transparent);
+  color: var(--themes-up);
+}
+.themes-badge--tag {
+  background: var(--themes-selected);
+  color: var(--themes-accent);
+}
+.themes-badge--attached {
+  background: color-mix(in srgb, var(--color-content-primary-warning) 18%, transparent);
+  color: var(--color-content-primary-warning);
+}
+.themes-chip {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-container-fill-primary-neutral-extra-light);
+  font-size: 12px;
+  line-height: 18px;
+}
+.themes-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.themes-chip-share {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.themes-chip--pick {
+  cursor: pointer;
+}
+.themes-chip--pick:hover {
+  background: var(--themes-selected);
+}
+.themes-facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+}
+.themes-facts dt {
+  color: var(--color-text-secondary);
+}
+.themes-facts dd {
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The companies ───────────────────────────────────────────────────────── */
+.themes-companies-caption {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 10px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 9px 12px 0;
+  border-bottom: 1px solid var(--themes-line);
+}
+.themes-companies-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.themes-companies-count {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.themes-table {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+/* One grid for the header and the rows; under its least width the table scrolls sideways. */
+.themes-table-row {
+  display: grid;
+  grid-template-columns: 70px minmax(130px, 1fr) 104px 68px 68px 78px 76px 74px 58px minmax(170px, 1.6fr);
+  align-items: center;
+  min-width: 896px;
+  height: 32px;
+  box-sizing: border-box;
+}
+.themes-table-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--themes-line);
+  background: var(--themes-bg);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.themes-th {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  padding-inline: 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.themes-th--plain {
+  cursor: default;
+}
+.themes-th.is-numeric {
+  justify-content: flex-end;
+}
+.themes-th:not(.themes-th--plain):hover,
+.themes-th.is-sorted {
+  color: var(--color-content-primary-neutral-bold);
+}
+.themes-th-arrow {
+  font-size: 8px;
+}
+.themes-table-body {
+  position: relative;
+  min-width: 896px;
+}
+.themes-tr {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  border-bottom: 1px solid var(--themes-line);
+  cursor: pointer;
+}
+.themes-tr:hover {
+  background: var(--themes-hover);
+}
+.themes-tr.is-selected {
+  background: var(--themes-selected);
+}
+/* A company the search finds, in a group's list. */
+.themes-tr.is-marked .themes-td--ticker {
+  color: var(--themes-accent);
+}
+.themes-td {
+  min-width: 0;
+  padding-inline: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.themes-td.is-numeric {
+  text-align: end;
+}
+.themes-td--ticker {
+  font-weight: 600;
+}
+.themes-td--purity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.themes-td--purity .ot-value {
+  flex: none;
+  width: 36px;
+  text-align: end;
+}
+.themes-td--micros {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Each micro-tag keeps its room: the row's end cuts the last ones, not the first one's name. */
+.themes-td--micros .themes-chip {
+  flex: none;
+  max-width: 170px;
+}
+
+/* ── One company ─────────────────────────────────────────────────────────── */
+.themes-detail {
+  min-height: 0;
+  min-width: 0;
+  padding: 12px 14px 24px;
+  overflow-y: auto;
+}
+.themes-detail .themes-hint {
+  padding-inline: 0;
+}
+.themes-detail-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.themes-detail-ticker {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.themes-detail-name {
+  font-size: 14px;
+  line-height: 20px;
+}
+.themes-detail-industry {
+  color: var(--color-text-secondary);
+  line-height: 18px;
+}
+.themes-facts--row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+  padding-block: 8px;
+  border-block: 1px solid var(--themes-line);
+}
+.themes-facts--row dt {
+  font-size: 12px;
+}
+.themes-facts--row dd {
+  text-align: start;
+  white-space: nowrap;
+}
+.themes-facts-move {
+  margin-inline-start: 6px;
+  font-size: 12px;
+}
+.themes-detail-description {
+  margin: 0 0 8px;
+  line-height: 18px;
+}
+.themes-detail-report {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.themes-section {
+  margin-top: 16px;
+}
+.themes-section h3 {
+  margin: 0 0 6px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.themes-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.themes-section-head h3 {
+  margin: 0;
+}
+.themes-window.ot-segmented-control {
+  flex: none;
+  width: 168px;
+  height: 28px;
+  padding: 2px;
+}
+.themes-window .ot-segmented-control__segment {
+  height: 24px;
+  font-size: 12px;
+}
+.themes-price-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 4px;
+}
+.themes-price-label,
+.themes-price-corr {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+/* A weight: the group's name, a bar and the share. */
+.themes-weight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 38px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.themes-weight:hover:not(.is-plain) {
+  background: var(--themes-hover);
+}
+.themes-weight.is-plain {
+  cursor: default;
+}
+.themes-weight-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.themes-weight-share {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.themes-line {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 4px;
+  line-height: 17px;
+}
+.themes-line-share {
+  grid-row: span 2;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.themes .themes-line-micro {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.themes .themes-line-micro:hover {
+  color: var(--themes-accent);
+}
+.themes-product,
+.themes-history {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 4px;
+  line-height: 17px;
+}
+.themes-product-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.themes-history-day {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.themes-history-micros {
+  min-width: 0;
+}
+.themes-relations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+/* A company that moves with this one: ticker, name, how close the businesses are, the correlation. */
+.themes-neighbour {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto 56px 34px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.themes-neighbour:hover:not(:disabled) {
+  background: var(--themes-hover);
+}
+.themes-neighbour:disabled {
+  cursor: default;
+}
+.themes-neighbour-ticker {
+  font-weight: 600;
+}
+.themes-neighbour-name {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.themes-neighbour .themes-bar--corr {
+  grid-column: 4;
+}
+.themes-neighbour-corr {
+  grid-column: 5;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

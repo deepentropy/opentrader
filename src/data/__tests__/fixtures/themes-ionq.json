@@ -1,0 +1,202 @@
+{
+ "ticker": "IONQ",
+ "name": "IonQ, Inc.",
+ "sector": "Technology",
+ "industry": "Computer Hardware",
+ "description": "IonQ Inc sells access to several quantum computers of various qubit capacities and is in the process of researching and developing technologies for quantum computers with increasing computational capabilities. The company currently makes access to its quantum computers available via cloud platforms and also to select customers via its own cloud service. This cloud-based approach enables the broad availability of quantum-computing-as-a-service (QCaaS). The company derives its revenue from its quantum-computing-as-a-service arrangements, consulting services related to co-developing algorithms on",
+ "report": {
+  "accession": "0001193125-26-071562",
+  "periodEnd": "2025-12-31",
+  "available": "2026-02-25"
+ },
+ "markets": {
+  "unspecified": 0.9076,
+  "enterprise_it": 0.0924
+ },
+ "lines": [
+  {
+   "label": "quantum computing hardware systems",
+   "share": 0.538,
+   "micro": "m0678"
+  },
+  {
+   "label": "quantum computing cloud access services",
+   "share": 0.231,
+   "micro": "m0678"
+  },
+  {
+   "label": "quantum technology consulting services",
+   "share": 0.139,
+   "micro": "m0678"
+  },
+  {
+   "label": "hardware maintenance and support services",
+   "share": 0.092,
+   "micro": "m0575"
+  }
+ ],
+ "products": [
+  {
+   "name": "Quantum networking products and services",
+   "stage": "commercial_early",
+   "market": "unspecified"
+  },
+  {
+   "name": "Quantum sensing products",
+   "stage": "commercial_early",
+   "market": "unspecified"
+  },
+  {
+   "name": "Quantum security products",
+   "stage": "commercial_early",
+   "market": "unspecified"
+  }
+ ],
+ "history": [
+  {
+   "available": "2022-03-28",
+   "periodEnd": "2021-12-31",
+   "micros": {
+    "m0678": 1.0
+   }
+  },
+  {
+   "available": "2023-03-30",
+   "periodEnd": "2022-12-31",
+   "micros": {
+    "m0678": 1.0
+   }
+  },
+  {
+   "available": "2024-02-28",
+   "periodEnd": "2023-12-31",
+   "micros": {
+    "m0678": 1.0
+   }
+  },
+  {
+   "available": "2025-02-26",
+   "periodEnd": "2024-12-31",
+   "micros": {
+    "m0678": 1.0
+   }
+  },
+  {
+   "available": "2026-02-25",
+   "periodEnd": "2025-12-31",
+   "micros": {
+    "m0678": 0.908,
+    "m0575": 0.092
+   }
+  }
+ ],
+ "priceTheme": {
+  "id": "P0980",
+  "how": "micro",
+  "corrOwn": 0.83,
+  "bestOther": "P0978",
+  "corrBestOther": 0.51
+ },
+ "moves": {
+  "126": [
+   [
+    "RGTI",
+    0.84
+   ],
+   [
+    "QBTS",
+    0.77
+   ],
+   [
+    "QUBT",
+    0.75
+   ],
+   [
+    "INFQ",
+    0.69
+   ],
+   [
+    "OKLO",
+    0.57
+   ],
+   [
+    "NNE",
+    0.54
+   ],
+   [
+    "QS",
+    0.5
+   ],
+   [
+    "RKLB",
+    0.49
+   ],
+   [
+    "SMR",
+    0.49
+   ],
+   [
+    "AEVA",
+    0.48
+   ],
+   [
+    "FLY",
+    0.48
+   ],
+   [
+    "LUNR",
+    0.47
+   ]
+  ],
+  "504": [
+   [
+    "RGTI",
+    0.66
+   ],
+   [
+    "QBTS",
+    0.64
+   ],
+   [
+    "QUBT",
+    0.61
+   ],
+   [
+    "ARQQ",
+    0.41
+   ],
+   [
+    "RKLB",
+    0.41
+   ],
+   [
+    "SOUN",
+    0.41
+   ],
+   [
+    "ACHR",
+    0.4
+   ],
+   [
+    "JOBY",
+    0.39
+   ],
+   [
+    "LAES",
+    0.39
+   ],
+   [
+    "LUNR",
+    0.38
+   ],
+   [
+    "NNE",
+    0.38
+   ],
+   [
+    "OKLO",
+    0.37
+   ]
+  ]
+ }
+}

@@ -7,4 +7,5 @@ pub mod local_series;
 pub mod meta;
 pub mod realtime;
 pub mod screener;
+pub mod themes;
 pub mod ticker;

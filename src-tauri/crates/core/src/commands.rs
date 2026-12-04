@@ -8,6 +8,7 @@
  * command, the server tests that it routes exactly these.
  */
 use crate::data::market_rest::economics;
+use crate::data::market_rest::{fetch_theme_company, fetch_themes_index, ThemeCompany, ThemesIndex};
 use crate::data::provider::capabilities::ProviderCapabilities;
 use crate::data::provider::{entitlements, Provider};
 use crate::data::session::SymbolSession;
@@ -47,6 +48,8 @@ pub const SERVED: &[&str] = &[
     "get_filings",
     "read_filing",
     "get_revenue_breakdown",
+    "get_themes_index",
+    "get_theme_company",
     "get_data_provider",
     "get_provider_capabilities",
     "server_clock",
@@ -201,6 +204,12 @@ pub mod args {
 
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
+    pub struct Ticker {
+        pub ticker: String,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
     pub struct Field {
         pub field: String,
     }
@@ -294,6 +303,19 @@ pub async fn read_filing(provider: &Provider, symbol: &str, accn: &str, section:
 
 pub async fn revenue_breakdown(provider: &Provider, symbol: &str) -> Result<RevenueBreakdown> {
     Ok(provider.revenue_breakdown(&SymbolRef::parse(symbol)).await?)
+}
+
+// ── Themes ──
+
+/// The tree of business groups, the price themes and every company's weights
+/// (the Themes screen). The gateway's own data, whatever feeds the charts.
+pub async fn themes_index() -> Result<ThemesIndex> {
+    Ok(ThemesIndex::clone(&*fetch_themes_index().await?))
+}
+
+/// One company of the themes: `ticker` as the index spells it.
+pub async fn theme_company(ticker: &str) -> Result<ThemeCompany> {
+    Ok(fetch_theme_company(ticker.trim()).await?)
 }
 
 // ── Provider ──

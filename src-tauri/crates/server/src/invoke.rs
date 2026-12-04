@@ -170,6 +170,8 @@ routes!(
     get_filings,
     read_filing,
     get_revenue_breakdown,
+    get_themes_index,
+    get_theme_company,
     get_data_provider,
     get_provider_capabilities,
     server_clock,
@@ -328,6 +330,17 @@ async fn read_filing(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
 async fn get_revenue_breakdown(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Symbol = args(body)?;
     ok(core::revenue_breakdown(&state.provider, &a.symbol).await?)
+}
+
+// ── Themes ──
+
+async fn get_themes_index(_: &Shared, _: &HeaderMap, _: &Bytes) -> Answer {
+    ok(core::themes_index().await?)
+}
+
+async fn get_theme_company(_: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
+    let a: args::Ticker = args(body)?;
+    ok(core::theme_company(&a.ticker).await?)
 }
 
 // ── Provider ──
