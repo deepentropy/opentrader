@@ -23,6 +23,15 @@
   /* Must stay `visible`: the FontIconPicker spills into the chart-pane area. */
   overflow: visible;
 }
+/* Collapsed panel: no width and no tools, but still mounted so the favorites
+ * toolbar and the hotkeys pick tools and the icon picker docks at the chart's
+ * edge (#447). */
+.drawing-toolbar.is-collapsed {
+  width: 0;
+}
+.drawing-toolbar.is-collapsed > :not(.font-icon-picker, .font-icon-picker-backdrop) {
+  display: none;
+}
 /* The tools, scrolled when the window is too short for them (ScrollStrip, #297). */
 .drawing-toolbar-scroll {
   flex: 1 1 auto;

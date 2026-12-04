@@ -93,6 +93,9 @@ function isToolImplemented(toolId: string): boolean {
 }
 
 type Props = {
+  /** The panel is collapsed: its rail is hidden but the toolbar stays mounted,
+   *  so the favorites toolbar, the hotkeys and the icon picker still work (#447). */
+  collapsed: boolean;
   /** Currently-armed tool id; `null` when nothing is armed. App owns this. */
   armedTool: string | null;
   setArmedTool: (id: string | null) => void;
@@ -475,7 +478,7 @@ export function DrawingToolbar(props: Props) {
 
   return (
     <aside
-      class="drawing-toolbar"
+      class={"drawing-toolbar" + (props.collapsed ? " is-collapsed" : "")}
       aria-label="Drawing tools"
       ref={root as HTMLElement}
       onContextMenu={(e) => {
