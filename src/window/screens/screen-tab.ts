@@ -31,7 +31,7 @@ export function cloneScreen(screen: ScreenTab): ScreenTab {
 }
 
 /** Icon and name of a screen kind, for its tab and the main menu. */
-export const SCREEN_META: Record<ScreenKind, { icon: string; name: string; menu: string }> = {
-  desk: { icon: "screen-desk", name: "Scalping Desk", menu: "New Scalping Desk tab" },
-  themes: { icon: "screen-themes", name: "Themes", menu: "New Themes tab" },
+export const SCREEN_META: Record<ScreenKind, { icon: string; title: string; label: string }> = {
+  desk: { icon: "screen-desk", title: "Scalping Desk", label: "New Scalping Desk tab" },
+  themes: { icon: "screen-themes", title: "Themes", label: "New Themes tab" },
 };

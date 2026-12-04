@@ -212,6 +212,8 @@ fn one() -> u32 {
 struct Subscriptions {
     charts: HashMap<String, String>,
     watchlists: HashMap<String, Vec<String>>,
+    /// "<window>:<key>" → the symbols a view shows level 1 of (a Scalping Desk's windows).
+    level1: HashMap<String, Vec<String>>,
 }
 
 /// A symbol's series of one bar size: the symbol, the unit and the multiplier.
@@ -958,12 +960,27 @@ pub fn set_watchlist(app: &AppHandle, owner: &str, symbols: Vec<String>) -> Vec<
     symbols.into_iter().filter(|s| route(app, s).is_none()).collect()
 }
 
+/// A view's level 1 symbols (all kept, as a chart's; none: the view closed); returns the ones no plugin serves.
+pub fn set_level1(app: &AppHandle, owner: &str, symbols: Vec<String>) -> Vec<String> {
+    {
+        let mut subs = state(app).subs.locked();
+        if symbols.is_empty() {
+            subs.level1.remove(owner);
+        } else {
+            subs.level1.insert(owner.to_string(), symbols.clone());
+        }
+    }
+    push_subscriptions(app);
+    symbols.into_iter().filter(|s| route(app, s).is_none()).collect()
+}
+
 /// A closed window's subscriptions.
 pub fn drop_owner(app: &AppHandle, owner: &str) {
     {
         let mut subs = state(app).subs.locked();
         let prefix = format!("{owner}:");
         subs.charts.retain(|k, _| k != owner && !k.starts_with(&prefix));
+        subs.level1.retain(|k, _| k != owner && !k.starts_with(&prefix));
         subs.watchlists.remove(owner);
     }
     {
@@ -979,7 +996,7 @@ fn push_subscriptions(app: &AppHandle) {
     let s = state(app);
     let wanted: Vec<String> = {
         let subs = s.subs.locked();
-        subs.charts.values().cloned().chain(subs.watchlists.values().flatten().cloned()).collect()
+        subs.charts.values().cloned().chain(subs.watchlists.values().flatten().cloned()).chain(subs.level1.values().flatten().cloned()).collect()
     };
     let mut per_plugin: HashMap<String, BTreeSet<String>> = HashMap::new();
     for p in s.exchanges.locked().values() {
@@ -1090,7 +1107,7 @@ fn on_quote(app: &AppHandle, plugin: &str, params: Value) {
                 emit(app, closed);
             }
         }
-        if (bid.is_some() || ask.is_some()) && charted {
+        if (bid.is_some() || ask.is_some()) && (charted || level1(app, &symbol)) {
             o.quote(ChartQuote { symbol: symbol.clone(), time: time * 1000.0, bid, ask, bid_size: q.bid_size, ask_size: q.ask_size });
         }
         if let Some(t) = trade {
@@ -1187,6 +1204,11 @@ fn traded_since(last: Option<&Traded>, time: f64, bar: Option<(f64, f64)>) -> f6
 /// Whether a chart, a compared symbol or a script's other symbol shows `symbol` (`set_chart`).
 fn charted(app: &AppHandle, symbol: &str) -> bool {
     state(app).subs.locked().charts.values().any(|s| s.eq_ignore_ascii_case(symbol))
+}
+
+/// Whether a view shows level 1 of `symbol` (`set_level1`).
+fn level1(app: &AppHandle, symbol: &str) -> bool {
+    state(app).subs.locked().level1.values().flatten().any(|s| s.eq_ignore_ascii_case(symbol))
 }
 
 // ── Ticks (#376) ─────────────────────────────────────────────────────────────

@@ -24,6 +24,9 @@ pub enum SubscribeMsg {
     /// One pane's symbol on a tick interval, or a script's ticks of a symbol: its every trade streams (real-time
     /// only). `owner` as `SetChart`; None clears the slot.
     SetTicks { owner: String, symbol: Option<String> },
+    /// The symbols a view shows level 1 of (a Scalping Desk's windows): their bid and ask stream, and they are
+    /// quoted like a watchlist's. `owner` as `SetChart` ("<window label>:<key>"); none clears the slot.
+    SetLevel1 { owner: String, symbols: Vec<String> },
 }
 
 /// Owner-keyed desired-subscription state shared by the REST poller and the
@@ -40,6 +43,10 @@ pub struct SubscriptionState {
     /// "<window>:<pane>" (or a script's slot) → the symbol whose ticks it shows.
     ticks: HashMap<String, String>,
     ticks_of: HashMap<String, Vec<String>>,
+    /// "<window>:<key>" → the symbols it shows level 1 of.
+    level1: HashMap<String, HashSet<String>>,
+    /// Vendor ticker → the full names whose bid and ask are shown (charts and level 1).
+    quotes_of: HashMap<String, Vec<String>>,
     /// Vendor ticker → its full names, charted and in all: read on every
     /// message of the stream.
     charts_of: HashMap<String, Vec<String>>,
@@ -77,6 +84,14 @@ impl SubscriptionState {
                 let prefix = format!("{owner}:");
                 self.charts.retain(|k, _| !k.starts_with(&prefix));
                 self.ticks.retain(|k, _| !k.starts_with(&prefix));
+                self.level1.retain(|k, _| !k.starts_with(&prefix));
+            }
+            SubscribeMsg::SetLevel1 { owner, symbols } => {
+                if symbols.is_empty() {
+                    self.level1.remove(&owner);
+                } else {
+                    self.level1.insert(owner, symbols.into_iter().collect());
+                }
             }
             SubscribeMsg::SetTicks { owner, symbol } => match symbol {
                 Some(s) => {
@@ -90,6 +105,29 @@ impl SubscriptionState {
         self.ticks_of = by_ticker(self.ticks.values().cloned().collect());
         self.charts_of = by_ticker(self.chart_symbols());
         self.all_of = by_ticker(self.all_symbols());
+        let mut quoted = self.chart_symbols();
+        quoted.extend(self.level1_symbols());
+        self.quotes_of = by_ticker(quoted);
+    }
+
+    /// Every symbol a view shows level 1 of.
+    pub fn level1_symbols(&self) -> HashSet<String> {
+        self.level1.values().flatten().cloned().collect()
+    }
+
+    /// Vendor tickers of the level 1 symbols.
+    pub fn level1_tickers(&self) -> HashSet<String> {
+        self.level1.values().flatten().map(|s| ticker_of(s)).collect()
+    }
+
+    /// Full names whose bid and ask are shown (charts and level 1), of the vendor ticker `ticker`.
+    pub fn quote_symbols_for(&self, ticker: &str) -> &[String] {
+        self.quotes_of.get(ticker).map_or(&[], Vec::as_slice)
+    }
+
+    /// A view shows level 1 or ticks: what a delayed session streams besides the charts' bars.
+    pub fn has_level1(&self) -> bool {
+        !self.level1.is_empty() || !self.ticks.is_empty()
     }
 
     /// Every currently-charted symbol (any window, any pane), deduped.
@@ -102,10 +140,11 @@ impl SubscriptionState {
         self.watchlists.values().flatten().cloned().collect()
     }
 
-    /// Everything worth polling: watch union + charted symbols.
+    /// Everything worth polling: watch union + charted symbols + level 1 symbols.
     pub fn all_symbols(&self) -> HashSet<String> {
         let mut out = self.watch_union();
         out.extend(self.chart_symbols());
+        out.extend(self.level1_symbols());
         out
     }
 
@@ -241,6 +280,25 @@ mod subscription_state_tests {
         assert_eq!(s.tick_tickers(), HashSet::from(["AAPL".to_string()]));
         s.apply(SubscribeMsg::SetTicks { owner: "main:1".into(), symbol: None });
         assert!(s.tick_tickers().is_empty());
+    }
+
+    #[test]
+    fn level1_symbols_are_quoted_and_leave_with_their_window() {
+        let mut s = SubscriptionState::default();
+        set_chart(&mut s, "main:1", Some("NASDAQ:AAPL"));
+        s.apply(SubscribeMsg::SetLevel1 { owner: "main:desk".into(), symbols: vec!["NYSE:IBM".into(), "NASDAQ:AAPL".into()] });
+        s.apply(SubscribeMsg::SetLevel1 { owner: "chart-x:desk".into(), symbols: vec!["NASDAQ:MSFT".into()] });
+        assert_eq!(s.level1_tickers(), HashSet::from(["IBM".to_string(), "AAPL".to_string(), "MSFT".to_string()]));
+        // Quoted like a watchlist's symbols, and their bid and ask go to the views.
+        assert!(s.all_tickers().contains("IBM") && s.has_level1());
+        assert_eq!(s.quote_symbols_for("IBM"), vec!["NYSE:IBM"]);
+        assert_eq!(s.quote_symbols_for("AAPL"), vec!["NASDAQ:AAPL"], "a charted level 1 symbol is quoted once");
+        assert!(!s.is_chart_symbol("NYSE:IBM"), "level 1 is not a chart slot");
+        s.apply(SubscribeMsg::DropOwner { owner: "chart-x".into() });
+        assert!(!s.level1_tickers().contains("MSFT"));
+        s.apply(SubscribeMsg::SetLevel1 { owner: "main:desk".into(), symbols: vec![] });
+        assert!(!s.has_level1() && s.quote_symbols_for("IBM").is_empty());
+        assert_eq!(s.quote_symbols_for("AAPL"), vec!["NASDAQ:AAPL"], "the chart keeps its quote");
     }
 
     #[test]

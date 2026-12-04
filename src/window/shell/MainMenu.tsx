@@ -84,10 +84,10 @@ export function MainMenu(props: Props) {
       { label: "New tab", icon: "tab-new", hotkey: "Ctrl + T", run: () => props.onAction("new-tab") },
       // Script Lab (#444): a tab to write and test scripts, apart from the trading charts.
       { label: "New Script Lab tab", icon: "script-lab", run: () => props.onAction("new-lab-tab") },
-      // Screen tabs: the Scalping Desk (level 1 windows) and the Themes browser.
-      { label: SCREEN_META.desk.menu, icon: SCREEN_META.desk.icon, run: () => props.onAction("new-desk-tab") },
-      { label: SCREEN_META.themes.menu, icon: SCREEN_META.themes.icon, run: () => props.onAction("new-themes-tab") },
+      // Screen tabs: the Themes browser, and in the desktop app the Scalping Desk (the web version has no level 1).
+      { label: SCREEN_META.themes.label, icon: SCREEN_META.themes.icon, run: () => props.onAction("new-themes-tab") },
     ];
+    if (desktop) out.splice(3, 0, { label: SCREEN_META.desk.label, icon: SCREEN_META.desk.icon, run: () => props.onAction("new-desk-tab") });
     // Windows are the desktop app's.
     if (desktop) out.push({ label: "New window", icon: "tab-new-window", hotkey: "Ctrl + N", run: () => void openNewWindow() });
     const reopen = props.reopenLabel;

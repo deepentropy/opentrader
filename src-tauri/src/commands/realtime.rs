@@ -47,6 +47,22 @@ pub async fn watch_ticks(
     Ok(core::subscribe(&live, SubscribeMsg::SetTicks { owner, symbol: core::live_symbol(symbol) }).await?)
 }
 
+/// A view (`key`, within its window) shows level 1 of `symbols` (none: it closed): their bid and ask stream, next to
+/// the quotes a watchlist's symbols get. A data plugin's symbols stream from their plugin.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_level1_subscription(
+    app: tauri::AppHandle,
+    live: State<'_, WsHandle>,
+    window: tauri::Window,
+    key: String,
+    symbols: Vec<String>,
+) -> Result<(), String> {
+    let owner = core::chart_owner(window.label(), &key);
+    let symbols = crate::plugins::data::set_level1(&app, &owner, symbols);
+    Ok(core::subscribe(&live, SubscribeMsg::SetLevel1 { owner, symbols: core::live_symbols(symbols) }).await?)
+}
+
 /// Watchlist contributions are keyed by the calling window's label — every
 /// window declares its own union and the live task merges them, so a second
 /// window can no longer clobber the first's subscription.

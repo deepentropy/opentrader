@@ -154,6 +154,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             plugins::broker::broker_watch_depth,
             commands::history::get_ticks,
             commands::realtime::watch_ticks,
+            commands::realtime::set_level1_subscription,
             plugins::data::plugin_watchlists,
             plugins::data::plugin_scripts,
             plugins::events::plugin_events,

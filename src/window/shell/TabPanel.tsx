@@ -310,7 +310,7 @@ export function TabPanel(props: Props) {
                       {(screen) => (
                         <>
                           <span class="tab-part tab-part-editor" aria-hidden="true"><Icon name={SCREEN_META[screen().kind].icon} size={18} /></span>
-                          <span class="tab-part tab-part-lab">{SCREEN_META[screen().kind].name}</span>
+                          <span class="tab-part tab-part-lab">{SCREEN_META[screen().kind].title}</span>
                         </>
                       )}
                     </Show>

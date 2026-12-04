@@ -1,0 +1,514 @@
+/*
+ * The Scalping Desk: a bar of actions over a desk of windows placed freely.
+ * The desk's places are the user's own, in pixels from its top left corner whatever the reading direction (as a
+ * chart's panes keep their side); the text inside the windows follows the language.
+ */
+.desk {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  font-size: 12px;
+  --desk-up: var(--ot-chart-up, #089981);
+  --desk-down: var(--ot-chart-down, #f23645);
+  --desk-line: var(--color-border-primary-neutral-light);
+  --desk-window-bg: var(--color-bg-primary);
+  --desk-title-bg: var(--color-container-fill-primary-neutral-extra-light);
+}
+
+/* ── The bar ─────────────────────────────────────────────────────────────── */
+.desk-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  flex: none;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--desk-line);
+  background: var(--color-bg-primary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.desk-toolbar-label {
+  color: var(--color-text-secondary);
+  margin-inline-end: 4px;
+}
+.desk-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding-inline: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-content-primary-neutral-bold);
+  font: inherit;
+  cursor: pointer;
+}
+.desk-toolbar-button:hover:not(:disabled) {
+  background: var(--color-bg-primary-hover);
+}
+.desk-toolbar-button:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+.desk-toolbar-gap {
+  width: 1px;
+  height: 20px;
+  margin-inline: 6px;
+  background: var(--desk-line);
+}
+.desk-toolbar-spacer {
+  flex: 1 1 0;
+}
+.desk-tier {
+  padding: 3px 8px;
+  border-radius: 10px;
+  color: var(--color-content-primary-warning);
+  background: var(--color-container-fill-primary-neutral-extra-light);
+}
+.desk-tier.is-live {
+  color: var(--desk-up);
+}
+
+/* ── The desk ────────────────────────────────────────────────────────────── */
+.desk-canvas {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--color-body-bg);
+  /* Places are counted from the left, whatever the language. */
+  direction: ltr;
+}
+.desk-extent {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  pointer-events: none;
+}
+.desk-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 12px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.desk-empty-desk {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── A window ────────────────────────────────────────────────────────────── */
+.desk-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--desk-line);
+  border-radius: 6px;
+  background: var(--desk-window-bg);
+  box-shadow: 0 1px 3px var(--ot-shadow-40, rgba(0, 0, 0, 0.25));
+  overflow: hidden;
+  /* The text follows the language again. */
+  direction: inherit;
+}
+:root[dir="rtl"] .desk-window {
+  direction: rtl;
+}
+.desk-window.is-active {
+  border-color: var(--color-content-primary-accent, #2962ff);
+}
+.desk-window-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  flex: none;
+  padding-inline: 6px 2px;
+  background: var(--desk-title-bg);
+  border-bottom: 1px solid var(--desk-line);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  white-space: nowrap;
+}
+.desk-window-title:active {
+  cursor: grabbing;
+}
+.desk-link {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--color-content-primary-neutral-light);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.desk-link.is-linked {
+  border-color: transparent;
+}
+.desk-symbol {
+  height: 22px;
+  padding-inline: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-content-primary-neutral-bold);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.desk-symbol:hover {
+  background: var(--color-bg-primary-hover);
+}
+.desk-window-name {
+  font-weight: 600;
+  color: var(--color-content-primary-neutral-bold);
+  padding-inline: 4px;
+}
+.desk-window-kind {
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.desk-window-tools {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+.desk-title-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-content-primary-neutral);
+  cursor: pointer;
+}
+.desk-title-button:hover {
+  background: var(--color-bg-primary-hover);
+  color: var(--color-content-primary-neutral-bold);
+}
+.desk-intervals {
+  display: inline-flex;
+  gap: 1px;
+  margin-inline-end: 4px;
+}
+.desk-interval {
+  height: 20px;
+  padding-inline: 5px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-content-primary-neutral);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.desk-interval:hover {
+  background: var(--color-bg-primary-hover);
+}
+.desk-interval.is-current {
+  color: var(--color-content-primary-accent, #2962ff);
+  font-weight: 600;
+}
+.desk-window-body {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The edges and corners that resize: over the border, a little inside and outside it. */
+.desk-resize {
+  position: absolute;
+  touch-action: none;
+}
+.desk-resize-n, .desk-resize-s { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.desk-resize-e, .desk-resize-w { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+.desk-resize-n { top: -1px; }
+.desk-resize-s { bottom: -1px; }
+.desk-resize-w { left: -1px; }
+.desk-resize-e { right: -1px; }
+.desk-resize-nw, .desk-resize-ne, .desk-resize-sw, .desk-resize-se { width: 10px; height: 10px; }
+.desk-resize-nw { top: -1px; left: -1px; cursor: nwse-resize; }
+.desk-resize-se { bottom: -1px; right: -1px; cursor: nwse-resize; }
+.desk-resize-ne { top: -1px; right: -1px; cursor: nesw-resize; }
+.desk-resize-sw { bottom: -1px; left: -1px; cursor: nesw-resize; }
+
+/* The colour link menu. */
+.desk-link-menu {
+  position: fixed;
+  z-index: 1000;
+  width: 208px;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.desk-link-menu-title {
+  margin-bottom: 8px;
+  color: var(--color-text-secondary);
+  white-space: normal;
+}
+.desk-link-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.desk-link-color {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.desk-link-color.is-current {
+  border-color: var(--color-content-primary-neutral-bold);
+}
+.desk-link-none {
+  margin-top: 8px;
+  height: 26px;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-content-primary-neutral-bold);
+  font: inherit;
+  text-align: start;
+  padding-inline: 6px;
+  cursor: pointer;
+}
+.desk-link-none:hover:not(:disabled) {
+  background: var(--color-bg-primary-hover);
+}
+.desk-link-none:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+/* ── Values ──────────────────────────────────────────────────────────────── */
+.desk .is-up { color: var(--desk-up); }
+.desk .is-down { color: var(--desk-down); }
+.desk .ot-value { font-variant-numeric: tabular-nums; }
+@keyframes desk-flash-up {
+  from { background-color: color-mix(in srgb, var(--desk-up) 35%, transparent); }
+  to { background-color: transparent; }
+}
+@keyframes desk-flash-down {
+  from { background-color: color-mix(in srgb, var(--desk-down) 35%, transparent); }
+  to { background-color: transparent; }
+}
+.desk .flash-up { animation: desk-flash-up 0.35s ease-out; }
+.desk .flash-down { animation: desk-flash-down 0.35s ease-out; }
+
+/* ── Quote window ────────────────────────────────────────────────────────── */
+.desk-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 8px 10px;
+  overflow: hidden;
+}
+.desk-quote-last {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+.desk-quote-price {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-content-primary-neutral-bold);
+  border-radius: 4px;
+  padding-inline: 2px;
+}
+.desk-quote-change {
+  font-size: 13px;
+}
+.desk-quote-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.desk-quote-side {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.desk-quote-side.is-bid { background: color-mix(in srgb, var(--desk-up) 12%, transparent); }
+.desk-quote-side.is-ask { background: color-mix(in srgb, var(--desk-down) 12%, transparent); }
+.desk-quote-label {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+.desk-quote-side-price {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: end;
+  color: var(--color-content-primary-neutral-bold);
+}
+.desk-quote-side-size {
+  grid-column: 1 / -1;
+  text-align: end;
+  color: var(--color-content-primary-neutral);
+}
+.desk-quote-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 14px;
+  margin: 0;
+}
+.desk-quote-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.desk-quote-facts dt {
+  color: var(--color-text-secondary);
+}
+.desk-quote-facts dd {
+  margin: 0;
+  color: var(--color-content-primary-neutral-bold);
+}
+
+/* ── Time and sales ──────────────────────────────────────────────────────── */
+.desk-tape {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.desk-tape-head,
+.desk-tape-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+.desk-tape-head {
+  height: 22px;
+  flex: none;
+  align-items: center;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--desk-line);
+  font-size: 11px;
+}
+.desk-tape-head > span:not(:first-child),
+.desk-tape-row > span:not(:first-child) {
+  text-align: end;
+}
+.desk-tape-rows {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.desk-tape-row {
+  height: 18px;
+  align-items: center;
+  color: var(--color-content-primary-neutral);
+}
+
+/* ── Quote list ──────────────────────────────────────────────────────────── */
+.desk-list {
+  height: 100%;
+  overflow: auto;
+}
+.desk-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.desk-list-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 24px;
+  padding-inline: 6px;
+  background: var(--desk-window-bg);
+  border-bottom: 1px solid var(--desk-line);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+  text-align: end;
+  cursor: pointer;
+  user-select: none;
+}
+.desk-list-table th.is-sorted {
+  color: var(--color-content-primary-neutral-bold);
+}
+.desk-list-sort {
+  margin-inline-start: 3px;
+  font-size: 8px;
+}
+.desk-list-table td {
+  height: 22px;
+  padding-inline: 6px;
+  text-align: end;
+  color: var(--color-content-primary-neutral-bold);
+}
+.desk-list-table .is-text {
+  text-align: start;
+  font-weight: 600;
+}
+.desk-list-table tbody tr {
+  cursor: pointer;
+}
+.desk-list-table tbody tr:hover {
+  background: var(--color-bg-primary-hover);
+}
+.desk-list-table tbody tr.is-current {
+  background: var(--color-container-fill-primary-neutral-extra-light);
+}
+.desk-list-table td.is-bid { color: var(--desk-up); }
+.desk-list-table td.is-ask { color: var(--desk-down); }
+.desk-list-remove-head,
+.desk-list-remove {
+  width: 22px;
+  padding: 0 !important;
+}
+.desk-list-remove button {
+  display: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-content-primary-neutral);
+  cursor: pointer;
+}
+.desk-list-table tbody tr:hover .desk-list-remove button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Chart ───────────────────────────────────────────────────────────────── */
+.desk-chart {
+  position: absolute;
+  inset: 0;
+}

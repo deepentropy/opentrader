@@ -139,8 +139,9 @@ pub struct LiveTicks {
     pub ticks: Vec<Tick>,
 }
 
-/// The best bid and ask of a charted symbol: the chart's bid and ask lines. From the stream's `quote` channel (a
-/// real-time session's, the newest per 100 ms), a real-time snapshot's last quote, or a data plugin's quote.
+/// The best bid and ask of a charted symbol (the chart's bid and ask lines) or of a level 1 symbol (a Scalping Desk's
+/// windows). From the stream's `quote` channel (the newest per 100 ms), a snapshot's last quote, or a data plugin's
+/// quote.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, specta::Type)]
 #[cfg_attr(feature = "tauri", derive(tauri_specta::Event))]
 #[serde(rename_all = "camelCase")]
@@ -315,7 +316,7 @@ pub(super) fn handle_text(pending: &mut Pending, state: &SubscriptionState, txt:
             }
             "quote" => {
                 if let Some((ticker, quote)) = parse_quote(&m) {
-                    for symbol in state.chart_symbols_for(&ticker) {
+                    for symbol in state.quote_symbols_for(&ticker) {
                         pending.quotes.insert(symbol.clone(), ChartQuote { symbol: symbol.clone(), ..quote.clone() });
                     }
                 }
