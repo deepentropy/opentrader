@@ -89,16 +89,26 @@ export function renderMarkdown(src: string): string {
     }
     if (ITEM.test(line)) {
       const ordered = /^\s*\d/.test(line);
+      const sameKind = (l: string | undefined) => l !== undefined && ITEM.test(l) && /^\s*\d/.test(l) === ordered;
       const items: string[] = [];
       for (; i < lines.length; i++) {
         const m = ITEM.exec(lines[i]);
         if (m) items.push(m[2]);
         // A continuation line, indented under its item.
         else if (/^\s{2,}\S/.test(lines[i]) && items.length) items[items.length - 1] += "\n" + lines[i].trim();
-        else break;
+        else if (!lines[i].trim()) {
+          // Blank lines between items keep one list ("1." ... "2." numbered 1 and 2, not 1 and 1).
+          let next = i;
+          while (next < lines.length && !lines[next].trim()) next++;
+          if (!sameKind(lines[next])) break;
+          i = next - 1;
+        } else break;
       }
+      // An ordered list counts from its first number, as written.
+      const first = ordered ? parseInt(line.trim(), 10) : 1;
       const tag = ordered ? "ol" : "ul";
-      out.push(`<${tag}>${items.map((t) => `<li>${renderInline(t).replace(/\n/g, "<br>")}</li>`).join("")}</${tag}>`);
+      const start = first !== 1 ? ` start="${first}"` : "";
+      out.push(`<${tag}${start}>${items.map((t) => `<li>${renderInline(t).replace(/\n/g, "<br>")}</li>`).join("")}</${tag}>`);
       continue;
     }
     if (line.includes("|") && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1])) {

@@ -38,6 +38,12 @@ describe("community markdown", () => {
     );
   });
 
+  it("keeps a list's numbers across blank lines", () => {
+    expect(renderMarkdown("1. one\n\n2. two\n\n3. three")).toBe("<ol><li>one</li><li>two</li><li>three</li></ol>");
+    expect(renderMarkdown("Intro\n\n4. four\n5. five")).toBe('<p>Intro</p><ol start="4"><li>four</li><li>five</li></ol>');
+    expect(renderMarkdown("- a\n\n1. x")).toBe("<ul><li>a</li></ul><ol><li>x</li></ol>");
+  });
+
   it("starts a list right after a paragraph line", () => {
     expect(renderMarkdown("Pros:\n- cheap\n- fast")).toBe("<p>Pros:</p><ul><li>cheap</li><li>fast</li></ul>");
   });
