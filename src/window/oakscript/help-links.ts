@@ -2,7 +2,7 @@
  * The OakScript editor's Release notes and Help ▸ (#325, More menu), as the reference's: Release notes opens the
  * script language's release notes (the engine's changelog, oakscriptjs), with a dot until the notes of the installed
  * engine version have been opened; Help groups the editor's own help (the scripting page, the keyboard shortcuts),
- * the language's manual and reference (the engine's guide) and a feature request. Links open in the browser.
+ * the language's manual (the engine's guide) and reference (the website's script API page) and a feature request. Links open in the browser.
  */
 import { createSignal } from "solid-js";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -27,7 +27,7 @@ export const HELP_SECTIONS: { title: string; items: HelpLink[] }[] = [
     title: "OakScript references",
     items: [
       { label: "User Manual", icon: "oak-help-manual", url: `${ENGINE_REPO}/docs/guide.md#script-api` },
-      { label: "Reference manual", icon: "oak-help-reference", url: `${ENGINE_REPO}/docs/guide.md#api-reference` },
+      { label: "Reference manual", icon: "oak-help-reference", url: "https://opentrader.markets/script-api.html" },
     ],
   },
   {
