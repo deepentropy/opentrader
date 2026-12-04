@@ -1,12 +1,15 @@
-// Header Features menu: close it on a click outside, on a choice, or with Escape.
+// Header menus (Features, Docs): close a menu on a click outside it (opening the other one closes it), on a choice,
+// or with Escape.
 (function () {
-  var menu = document.querySelector("details.menu");
-  if (!menu) return;
+  var menus = Array.prototype.slice.call(document.querySelectorAll("details.menu"));
+  if (!menus.length) return;
   document.addEventListener("click", function (e) {
-    if (menu.open && (!menu.contains(e.target) || e.target.closest(".menu-list a"))) menu.open = false;
+    menus.forEach(function (menu) {
+      if (menu.open && (!menu.contains(e.target) || e.target.closest(".menu-list a"))) menu.open = false;
+    });
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") menu.open = false;
+    if (e.key === "Escape") menus.forEach(function (menu) { menu.open = false; });
   });
 })();
 
