@@ -1,5 +1,6 @@
-//! A symbol's trades (`ticks/<T>`, real-time accounts only): the prints that set the last price, the bars of tick
-//! charts. The answer is `{"ticks":[[timeMs, price, size], ...]}`, oldest first.
+//! A symbol's trades (`ticks/<T>`): the prints that set the last price, the bars of tick charts and the rows of a
+//! tape. The answer is `{"ticks":[[timeMs, price, size], ...]}`, oldest first. A real-time account reads any range;
+//! the others only the last ones of 15 minutes ago (no `before_ms`/`from_ms`, 500 at most).
 use super::{get_json, seg};
 use crate::data::gateway::ApiError;
 use crate::data::market_stream::{ticker_of, Tick};

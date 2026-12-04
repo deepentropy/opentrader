@@ -3,10 +3,11 @@
  * the studies and drawings of a chart tab ("Open on a chart tab" shows the symbol there).
  */
 import { createEffect, on, onCleanup, onMount } from "solid-js";
-import { CandlestickSeries, HistogramSeries, createChart, type IChartApi, type ISeriesApi, type Time, type UTCTimestamp } from "lightweight-charts";
+import { CandlestickSeries, HistogramSeries, createChart, type IChartApi, type ISeriesApi, type TickMarkType, type Time, type UTCTimestamp } from "lightweight-charts";
 import { getBars, setLiveSymbol, subscribeBars, type LiveBar } from "../../data/datafeed";
+import { timezone } from "../../data/chart-timezone";
 import { displayTimeZone } from "../../data/session/symbol-sessions";
-import { dateText } from "../../i18n/format";
+import { formatAxisTime, formatTick } from "../chart/view/helpers";
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number };
 
@@ -38,6 +39,7 @@ export function ChartWindow(props: { symbol: string | undefined; interval: strin
   let load = 0;
   const intraday = () => props.interval !== "1D";
   const session = () => (intraday() ? "ETH" : "RTH");
+  const zone = () => displayTimeZone(timezone().label, timezone().label === "Exchange" ? "America/New_York" : timezone().iana, props.symbol);
   const colors = () => ({ up: cssVar("--ot-chart-up", "#089981"), down: cssVar("--ot-chart-down", "#f23645"), text: cssVar("--ot-chart-text", "#787b86") });
   const volumePoint = (b: Bar) => ({ time: b.time as UTCTimestamp, value: b.volume, color: faded(b.close >= b.open ? colors().up : colors().down, 0.45) });
 
@@ -57,17 +59,15 @@ export function ChartWindow(props: { symbol: string | undefined; interval: strin
     if (!box) return;
     chart = createChart(box, {
       autoSize: true,
+      // The colours come with `paint`; the library's logo is decided here only.
+      layout: { attributionLogo: false },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 3 },
       crosshair: { mode: 0 },
-      localization: {
-        // Intraday bars at the exchange's clock; daily bars are stamped at midnight UTC and read in UTC.
-        timeFormatter: (t: Time) =>
-          intraday()
-            ? dateText((t as number) * 1000, { dateStyle: "medium", timeStyle: "short" }, displayTimeZone("Exchange", "America/New_York", props.symbol))
-            : dateText((t as number) * 1000, { dateStyle: "medium" }, "UTC"),
-      },
+      // The times of the chart tabs: the zone the user picked for charts, the symbol's exchange by default.
+      localization: { timeFormatter: (t: Time) => formatAxisTime(t as UTCTimestamp, zone(), intraday(), false) },
     });
+    chart.applyOptions({ timeScale: { tickMarkFormatter: (t: Time, type: TickMarkType) => formatTick(t as UTCTimestamp, type, zone(), {}, intraday()) } });
     candles = chart.addSeries(CandlestickSeries, { priceLineVisible: true, lastValueVisible: true });
     volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "", lastValueVisible: false, priceLineVisible: false });
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });

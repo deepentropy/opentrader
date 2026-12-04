@@ -83,7 +83,7 @@ pub async fn get_second_history(
 
 /// The newest `count` ticks of `symbol` before `before_ms` (none: up to now), oldest first; with `from_ms`, the first
 /// `count` from then on (Bar Replay). A data plugin's symbol asks its plugin (#376); the app's own data has them for a
-/// real-time account (the gateway refuses the others).
+/// real-time account; the others are given only the last ones, 15 minutes late (a range is refused).
 #[tauri::command]
 #[specta::specta]
 pub async fn get_ticks(app: AppHandle, symbol: String, before_ms: Option<f64>, from_ms: Option<f64>, count: u32) -> Result<Vec<plugin::Tick>, String> {

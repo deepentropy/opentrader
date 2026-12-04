@@ -10,6 +10,7 @@ see "Use with a coding agent" in the README.
 src/                     frontend (SolidJS, TypeScript)
   App.tsx                the window: tabs, panes, the stores below wired together
   window/                UI by area: chart/, drawings/, oakscript/ (script editor), strategy-tester/, header/, shell/ …
+                         screens/ = the tabs that are a whole view instead of charts: desk/ (Scalping Desk), themes/
   data/                  stores and data access (datafeed, kv persistence, alerts, scripts, strategy results)
   agent/                 the MCP server's tools, guide and protocol (answered in the window)
   backtester/            strategy engine (worker)
