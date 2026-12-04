@@ -35,7 +35,7 @@ import { tradingAppearance, type TradingAppearance } from "../../header/chart-se
 import { broker, brokerOf, focusPane, tradesOn } from "../../../data/trading/broker";
 import { pluginBroker } from "../../../data/trading/plugin-broker";
 import { ticketQty, tradingUi } from "../../../data/trading/trading-ui";
-import type { TradingOrder, TradingPosition } from "../../../data/trading/types";
+import { parentPosition, type TradingOrder, type TradingPosition } from "../../../data/trading/types";
 import { cachedSymbolSessions } from "../../../data/session";
 import { confirmCancelOrder, confirmClosePosition } from "../../trading/confirm";
 import { BuySellPresetsButton, placePresetOrder } from "../../trading/OrderPresets";
@@ -130,7 +130,8 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
   /** This chart's Trading settings. */
   const ta = (): TradingAppearance => cx.appearance().trading ?? DEFAULT_TRADING;
   const tick = () => cachedSymbolSessions(cx.props.symbol ?? "")?.mintick ?? broker.quote()?.minTick ?? 0.01;
-  const position = () => (on() && ta().positions ? broker.position(paneId) : null);
+  /** The positions drawn: each of a hedging account's on its own line (#446), else the chart's one position. */
+  const positions = () => (on() && ta().positions ? broker.positions(paneId) : []);
   const orders = () => (on() && ta().positions ? broker.orders(paneId) : []);
   const executions = () => (on() && ta().executions ? broker.executions(paneId) : []);
   /** What this chart's broker supports (#320): the lines offer only that. */
@@ -213,6 +214,9 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
     };
 
     const byId = createMemo(() => new Map(orders().map((o) => [o.id, o])));
+    const posById = createMemo(() => new Map(positions().map((p) => [p.id, p])));
+    /** Position rows by id: a row stays from one broker update to the next (a plugin updates on every quote). */
+    const posIds = createMemo(() => positions().map((p) => p.id), [], { equals: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]) });
 
     type Line = OrderLine;
     /** Each line keeps its object (its row) from one broker update to the
@@ -321,14 +325,20 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
 
     const stop = (e: Event) => e.stopPropagation();
 
+    /** The position whose line's menu is open. */
+    const menuPosition = () => {
+      const id = menu()?.position;
+      return id !== undefined ? posById().get(id) ?? null : null;
+    };
+
     /** Right-click menu of a line (reference app): an order "<Side> <qty>
      *  @<price> <Type>" / Modify order / Cancel order; the position Protect
      *  position / Close position / Reverse position. */
-    const [menu, setMenu] = createSignal<{ anchor: HTMLElement; order: TradingOrder | null } | null>(null);
-    const openMenu = (e: MouseEvent, order: TradingOrder | null) => {
+    const [menu, setMenu] = createSignal<{ anchor: HTMLElement; order: TradingOrder | null; position?: string } | null>(null);
+    const openMenu = (e: MouseEvent, order: TradingOrder | null, position?: string) => {
       e.preventDefault();
       e.stopPropagation();
-      setMenu({ anchor: e.currentTarget as HTMLElement, order });
+      setMenu({ anchor: e.currentTarget as HTMLElement, order, position });
     };
 
     /** The row spans the plot: the chips sit right, centre or left (Order and
@@ -490,10 +500,10 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
         const v = at ?? defaultBracket(pos, kind, tick());
         if (hasExits(pos)) {
           const levels = addLevel(pos.qty, pos, kind, v, defaultBracket(pos, kind === "tp" ? "sl" : "tp", tick()));
-          if (levels) broker.setPositionExitLevels(levels, paneId);
+          if (levels) broker.setPositionExitLevels(levels, paneId, pos.id);
           return;
         }
-        broker.setPositionBrackets(kind === "tp" ? v : pos.takeProfit, kind === "sl" ? v : pos.stopLoss, paneId);
+        broker.setPositionBrackets(kind === "tp" ? v : pos.takeProfit, kind === "sl" ? v : pos.stopLoss, paneId, pos.id);
       };
       const chip = (kind: "tp" | "sl") =>
         caps().positionBrackets && (hasExits(p.pos) ? levelRoom(p.pos) : kind === "tp" ? p.pos.takeProfit === null : p.pos.stopLoss === null);
@@ -501,7 +511,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
         <Show when={y() !== null}>
           <div class="ot-trd-row is-position" style={{ "--c": sideColor(p.pos.side), top: `${y()}px`, ...rowBox(p.g) }}>
             <Lead />
-            <Show when={ta().reverseButton}>
+            <Show when={ta().reverseButton && broker.canReverse(paneId)}>
               <Tooltip text="Reverse Position" side="top">
                 <button type="button" class="ot-trd-chip is-button" aria-label="Reverse position" onPointerDown={stop} onMouseDown={stop} onClick={() => broker.reverse(paneId)}>
                   <ReverseIcon />
@@ -510,7 +520,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
               <span class="ot-trd-seg" />
             </Show>
             <BracketChips tp={chip("tp")} sl={chip("sl")} set={setBracket} />
-            <div class="ot-trd-chip is-position-chip" onPointerDown={stop} onMouseDown={stop} onContextMenu={(e) => openMenu(e, null)}>
+            <div class="ot-trd-chip is-position-chip" onPointerDown={stop} onMouseDown={stop} onContextMenu={(e) => openMenu(e, null, p.pos.id)}>
               <Tooltip text={fmtPl(p.pos.pl, broker.currency(paneId))} side="top">
                 <span class="ot-trd-chip__part is-qty is-filled">
                   <Icon name="replay-status" size={14} />
@@ -529,7 +539,10 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
                   type="button"
                   class="ot-trd-chip__part is-close"
                   aria-label="Close position"
-                  onClick={() => askClose(p.pos, () => broker.closePosition(null, paneId))}
+                  onClick={() => {
+                    const pos = p.pos;
+                    askClose(pos, () => broker.closePosition(null, paneId, pos.id));
+                  }}
                 >
                   <CloseIcon />
                 </button>
@@ -549,8 +562,9 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       const at = orderLinePrice(o);
       let base: number | null = null;
       let long = true;
-      if (o.parentId === "position") {
-        const pos = position();
+      const posId = parentPosition(o.parentId);
+      if (posId !== null) {
+        const pos = posId ? posById().get(posId) : positions()[0];
         if (!pos) return null;
         base = pos.avgPrice;
         long = pos.side === "buy";
@@ -787,10 +801,9 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       const g = geom();
       if (!g) return [];
       const out: { key: string; y: number; color: string; filled: boolean; dotted?: boolean; faded?: boolean; text: string }[] = [];
-      const pos = position();
-      if (pos) {
+      for (const pos of positions()) {
         const y = yOf(pos.avgPrice, g);
-        if (y !== null) out.push({ key: "position", y, color: sideColor(pos.side), filled: true, text: fmtPrice(pos.avgPrice, tick()) });
+        if (y !== null) out.push({ key: `position@${pos.id}`, y, color: sideColor(pos.side), filled: true, text: fmtPrice(pos.avgPrice, tick()) });
       }
       for (const l of lines()) {
         const o = byId().get(l.id);
@@ -862,7 +875,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
                 </div>
               )}
             </For>
-            <Show when={position()}>{(pos) => <PositionRow pos={pos()} g={g()} />}</Show>
+            <For each={posIds()}>{(id) => <Show when={posById().get(id)}>{(pos) => <PositionRow pos={pos()} g={g()} />}</Show>}</For>
             <For each={lines()}>{(l) => <OrderRow line={l} g={g()} />}</For>
             <GhostRow g={g()} />
             <Show when={domLine()}>
@@ -883,8 +896,8 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
                           <PopItem
                             title="Protect position"
                             onClick={() => {
+                              const pos = menuPosition();
                               setMenu(null);
-                              const pos = position();
                               if (pos) tradingUi.editPosition(pos, paneId);
                             }}
                           />
@@ -892,18 +905,20 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
                         <PopItem
                           title="Close position"
                           onClick={() => {
+                            const pos = menuPosition();
                             setMenu(null);
-                            const pos = position();
-                            if (pos) askClose(pos, () => broker.closePosition(null, paneId));
+                            if (pos) askClose(pos, () => broker.closePosition(null, paneId, pos.id));
                           }}
                         />
-                        <PopItem
-                          title="Reverse position"
-                          onClick={() => {
-                            setMenu(null);
-                            broker.reverse(paneId);
-                          }}
-                        />
+                        <Show when={broker.canReverse(paneId)}>
+                          <PopItem
+                            title="Reverse position"
+                            onClick={() => {
+                              setMenu(null);
+                              broker.reverse(paneId);
+                            }}
+                          />
+                        </Show>
                       </>
                     }
                   >

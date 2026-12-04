@@ -5,7 +5,7 @@ import { localNumber } from "../../i18n/format";
  * labels, the dialog summaries, tick snapping, the default bracket of a
  * position and the order request a dragged line sends.
  */
-import type { ExitLevel, OrderRequest, TradingExecution, TradingOrder, TradingPosition } from "../../data/trading/types";
+import { parentPosition, type ExitLevel, type OrderRequest, type TradingExecution, type TradingOrder, type TradingPosition } from "../../data/trading/types";
 
 /** Default bracket distances in ticks (the order ticket's). */
 export const TP_TICKS = 75;
@@ -69,7 +69,7 @@ export type OrderLine = { key: string; id: string; limit: boolean };
  *  brackets. A line already in `prev` (by key) is reused as it is. */
 export function orderLines(list: TradingOrder[], prev: ReadonlyMap<string, OrderLine>): OrderLine[] {
   const seq = (o: TradingOrder) => Number(o.kind === "order" ? o.id : o.parentId) || 0;
-  const rank = (o: TradingOrder) => (o.parentId === "position" ? -1 : seq(o));
+  const rank = (o: TradingOrder) => (parentPosition(o.parentId) !== null ? -1 : seq(o));
   const out: OrderLine[] = [];
   const add = (key: string, id: string, limit: boolean) => out.push(prev.get(key) ?? { key, id, limit });
   for (const { o } of list

@@ -111,7 +111,7 @@ function positionMenu(p: BrokerPosition): RowMenuItem[] {
   return [
     ...protect,
     { title: translate("Close position"), onClick: () => closePosition(p) },
-    { title: translate("Reverse position"), disabled: !at, onClick: () => reversePosition(p) },
+    { title: translate("Reverse position"), disabled: !at || !pluginBroker.canReverse(), onClick: () => reversePosition(p) },
     "divider",
     { title: translate("Create new order…"), onClick: () => tradingUi.openOrderTicket({ symbol: pluginBroker.chartSymbolFor(p.ticker) ?? undefined }) },
     { title: translate("Trading settings…"), onClick: () => emitAppEvent("chart-open-settings", { tab: "trading" }) },

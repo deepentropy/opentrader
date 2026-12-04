@@ -51,6 +51,17 @@ export type TradingPosition = {
   exitLevels?: ExitLevel[];
 };
 
+/** Parent id of a position's brackets: "position", the chart's one position; "position@<id>", one of the positions
+ *  of a hedging account, each drawn on its own (#446). */
+export const positionParent = (positionId?: string | null): string => (positionId ? `position@${positionId}` : "position");
+
+/** The position a bracket's parent names: "" the chart's one position, the broker's id for a hedging account's
+ *  position, null when the parent is an order. */
+export function parentPosition(parentId: string | null | undefined): string | null {
+  if (parentId === "position") return "";
+  return parentId?.startsWith("position@") ? parentId.slice("position@".length) : null;
+}
+
 export type TradingExecution = {
   id: string;
   symbol: string;

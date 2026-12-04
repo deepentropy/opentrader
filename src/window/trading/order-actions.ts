@@ -3,7 +3,7 @@
  * (or ladder mark) of an order dragged to a new price.
  */
 import { broker, brokerOf } from "../../data/trading/broker";
-import { ORDER_LABEL, type TradingOrder } from "../../data/trading/types";
+import { ORDER_LABEL, parentPosition, type TradingOrder } from "../../data/trading/types";
 import { orderPriceError } from "../../data/trading/price-rules";
 import { requestWithPrice } from "../chart/trading-lines-model";
 import { quotePrice } from "./ticket";
@@ -29,13 +29,15 @@ export function moveOrder(o: TradingOrder, price: number, limit: boolean, paneId
     broker.modify(o.id, asLimit ? requestWithPrice(o, null, { limitPrice: price }) : requestWithPrice(o, price), paneId);
     return true;
   }
-  const pos = broker.position(paneId);
+  // A position's bracket: the chart's position, or one of a hedging account's (#446).
+  const posId = parentPosition(o.parentId);
+  const pos = posId === null ? null : posId ? broker.positions(paneId).find((p) => p.id === posId) ?? null : broker.position(paneId);
   // A level's line: that level's take profit / stop loss (#330).
   if (o.levelId) {
-    const levels = o.parentId === "position" ? pos?.exitLevels : broker.orders(paneId).find((x) => x.id === o.parentId)?.exitLevels;
+    const levels = posId !== null ? pos?.exitLevels : broker.orders(paneId).find((x) => x.id === o.parentId)?.exitLevels;
     if (!levels) return false;
     const next = levels.map((l) => (l.id === o.levelId ? { ...l, ...(o.kind === "tp" ? { takeProfit: price } : { stopLoss: price }) } : l));
-    if (o.parentId === "position") broker.setPositionExitLevels(next, paneId);
+    if (posId !== null) broker.setPositionExitLevels(next, paneId, posId || null);
     else {
       const parent = broker.orders(paneId).find((x) => x.id === o.parentId);
       if (!parent) return false;
@@ -43,8 +45,9 @@ export function moveOrder(o: TradingOrder, price: number, limit: boolean, paneId
     }
     return true;
   }
-  if (o.parentId === "position" && pos) {
-    broker.setPositionBrackets(o.kind === "tp" ? price : pos.takeProfit, o.kind === "sl" ? price : pos.stopLoss, paneId);
+  if (posId !== null) {
+    if (!pos) return false;
+    broker.setPositionBrackets(o.kind === "tp" ? price : pos.takeProfit, o.kind === "sl" ? price : pos.stopLoss, paneId, posId || null);
     return true;
   }
   const parent = o.parentId ? broker.orders(paneId).find((x) => x.id === o.parentId) : undefined;

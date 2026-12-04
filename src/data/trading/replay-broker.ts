@@ -315,6 +315,13 @@ export const replayBroker = createRoot(() => {
       version();
       return accountOf(paneId, false)?.position() ?? null;
     },
+    /** The positions the chart draws: the replay account's one position. */
+    positions(paneId: number): TradingPosition[] {
+      version();
+      const p = accountOf(paneId, false)?.position() ?? null;
+      return p ? [p] : [];
+    },
+    canReverse: (): boolean => true,
     orders(paneId: number): TradingOrder[] {
       version();
       return accountOf(paneId, false)?.orders() ?? [];

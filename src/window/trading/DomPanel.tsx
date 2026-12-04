@@ -625,10 +625,10 @@ export function DomPanel() {
             <button
               type="button"
               class="trd-dom-btn"
-              aria-disabled={!position()}
+              aria-disabled={!position() || !broker.canReverse(pane() ?? undefined)}
               onClick={() => {
                 const id = pane();
-                if (position() && id !== null) broker.reverse(id);
+                if (position() && id !== null && broker.canReverse(id)) broker.reverse(id);
               }}
             >
               Reverse

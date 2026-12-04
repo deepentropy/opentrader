@@ -27,6 +27,8 @@ export type TicketDraft = {
   editing: string | null;
   /** Chart of the order being modified. */
   paneId: number | null;
+  /** Protect position: the position whose brackets the ticket edits (one of a hedging account's, #446). */
+  positionId?: string;
   // Field types (order ticket menus; absent = price / units):
   /** Limit / stop price typed as a price or as ticks from its base. */
   limitMode?: "price" | "offset";
@@ -352,6 +354,7 @@ export const tradingUi = createRoot(() => {
         stopLoss: pos.stopLoss != null ? String(pos.stopLoss) : "",
         editing: POSITION_EDIT,
         paneId,
+        positionId: pos.id,
         levels: draftLevels(pos.exitLevels),
       });
       setSent(false);

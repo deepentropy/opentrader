@@ -3,7 +3,7 @@
  * only that. A broker plugin reports it in `broker.state.capabilities`; the replay broker supports everything.
  */
 import type { BrokerCapabilities } from "../../bindings";
-import type { OrderRequest, OrderType, TradingOrder } from "./types";
+import { parentPosition, type OrderRequest, type OrderType, type TradingOrder } from "./types";
 
 export type TradingCapabilities = {
   /** Order types, in the ticket's order. */
@@ -81,7 +81,7 @@ export function takesOrder(c: TradingCapabilities, req: Pick<OrderRequest, "type
  *  an order's take profit / stop loss is a modify of its order, the position's sets its brackets. */
 export function canMove(c: TradingCapabilities, o: TradingOrder): boolean {
   if (o.kind === "order") return c.modifyOrders;
-  if (o.parentId === "position") return c.positionBrackets;
+  if (parentPosition(o.parentId) !== null) return c.positionBrackets;
   return c.modifyOrders && c.brackets;
 }
 

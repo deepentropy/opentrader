@@ -3,9 +3,10 @@
  * the way the order ticket, the chart trading lines, the DOM and the toasts read the replay broker.
  *
  * The plugin speaks its broker's tickers; each chart's symbol is mapped to one (`broker_resolve_symbol`), and a
- * chart shows the position and orders of its ticker. In a hedging account several positions of a ticker show as
- * one net position on the chart; the account manager lists them all. Commands go to the plugin and answer later: a
- * refusal comes back as a rejected-order toast.
+ * chart shows the position and orders of its ticker. A hedging account's positions show each on its own line, with
+ * its own take profit / stop loss and close, and none reverses (the reference app's individual positions, #446); the
+ * order ticket and the DOM read them as one net position. Commands go to the plugin and answer later: a refusal comes
+ * back as a rejected-order toast.
  */
 import { createEffect, createRoot, createSignal } from "solid-js";
 import { commands, events, type BrokerState, type OrderPreview, type BrokerStatus, type Execution, type Order, type OrderTicket, type Position as WirePosition } from "../../bindings";
@@ -20,7 +21,7 @@ import { ANY_INSTRUMENT, capabilitiesOf, fieldsFor, instrumentOf, pickDuration, 
 import { applyDepth, type DepthBook } from "./depth-book";
 import { qtyMessage } from "./qty-message";
 import type { Tradability } from "./replay-broker";
-import { ORDER_LABEL, type ExitLevel, type OrderRequest, type Side, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
+import { ORDER_LABEL, parentPosition, positionParent, type ExitLevel, type OrderRequest, type Side, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
 
 const POSITION_ID = "position";
 
@@ -195,27 +196,31 @@ export const pluginBroker = createRoot(() => {
     return t ? (account()?.positions ?? []).filter((p) => p.ticker === t) : [];
   };
 
+  /** A hedging account: several positions of a ticker, each closed and protected on its own. */
+  const hedging = () => account()?.positionMode === "hedging";
+
+  const toPosition = (p: Position, symbol: string): TradingPosition => {
+    const levels = levelsOf(p.exitLevels);
+    return {
+      id: p.id,
+      symbol,
+      side: p.side,
+      qty: p.qty,
+      avgPrice: p.avgPrice,
+      pl: p.unrealizedPnl ?? 0,
+      takeProfit: p.takeProfit ?? null,
+      stopLoss: p.stopLoss ?? null,
+      ...(levels ? { exitLevels: levels } : {}),
+    };
+  };
+
   /** The chart's position: the account's position on its ticker, netted in a hedging account. */
   const position = (paneId: number): TradingPosition | null => {
     version();
     const list = positionsOf(paneId);
     if (!list.length) return null;
     const symbol = symbolOf(paneId) ?? list[0].ticker;
-    if (list.length === 1) {
-      const p = list[0];
-      const levels = levelsOf(p.exitLevels);
-      return {
-        id: p.id,
-        symbol,
-        side: p.side,
-        qty: p.qty,
-        avgPrice: p.avgPrice,
-        pl: p.unrealizedPnl ?? 0,
-        takeProfit: p.takeProfit ?? null,
-        stopLoss: p.stopLoss ?? null,
-        ...(levels ? { exitLevels: levels } : {}),
-      };
-    }
+    if (list.length === 1) return toPosition(list[0], symbol);
     const signed = list.reduce((a, p) => a + (p.side === "buy" ? p.qty : -p.qty), 0);
     if (signed === 0) return null;
     const same = list.filter((p) => (p.side === "buy") === signed > 0);
@@ -223,6 +228,25 @@ export const pluginBroker = createRoot(() => {
     const avg = same.reduce((a, p) => a + p.avgPrice * p.qty, 0) / qty;
     const pl = list.reduce((a, p) => a + (p.unrealizedPnl ?? 0), 0);
     return { id: `net:${list[0].ticker}`, symbol, side: signed > 0 ? "buy" : "sell", qty: Math.abs(signed), avgPrice: avg, pl, takeProfit: null, stopLoss: null };
+  };
+
+  /** The positions the chart draws: each of a hedging account's (#446), else its one position. */
+  const positions = (paneId: number): TradingPosition[] => {
+    version();
+    if (!hedging()) {
+      const p = position(paneId);
+      return p ? [p] : [];
+    }
+    const list = positionsOf(paneId);
+    const symbol = symbolOf(paneId) ?? list[0]?.ticker ?? "";
+    return list.map((p) => toPosition(p, symbol));
+  };
+
+  /** The account's position a command is for: `id`, else the chart's one position. */
+  const targetPosition = (paneId: number, id?: string | null): Position | null => {
+    const list = positionsOf(paneId);
+    if (id) return list.find((p) => p.id === id) ?? null;
+    return list.length === 1 ? list[0] : null;
   };
 
   /** A plugin's exit levels (#330), each with an id the lines and cancels name (its own, else its place). */
@@ -280,11 +304,13 @@ export const pluginBroker = createRoot(() => {
       if (w.stopLoss !== null) out.push(bracket(`${w.id}:sl`, symbol, exitSide(w.side), w.qty, "sl", w.stopLoss, w.id));
       out.push(...levelBrackets(w.id, symbol, exitSide(w.side), w.exitLevels));
     }
-    const p = position(paneId);
-    if (p && !p.id.startsWith("net:")) {
-      if (p.takeProfit !== null) out.push(bracket(`${POSITION_ID}:tp`, symbol, exitSide(p.side), p.qty, "tp", p.takeProfit, POSITION_ID));
-      if (p.stopLoss !== null) out.push(bracket(`${POSITION_ID}:sl`, symbol, exitSide(p.side), p.qty, "sl", p.stopLoss, POSITION_ID));
-      out.push(...levelBrackets(POSITION_ID, symbol, exitSide(p.side), p.exitLevels));
+    // A hedging account's positions each have their own brackets ("position@<id>"); else the one position's.
+    const list = hedging() ? positions(paneId) : [position(paneId)].filter((p): p is TradingPosition => !!p && !p.id.startsWith("net:"));
+    for (const p of list) {
+      const parent = hedging() ? positionParent(p.id) : POSITION_ID;
+      if (p.takeProfit !== null) out.push(bracket(`${parent}:tp`, symbol, exitSide(p.side), p.qty, "tp", p.takeProfit, parent));
+      if (p.stopLoss !== null) out.push(bracket(`${parent}:sl`, symbol, exitSide(p.side), p.qty, "sl", p.stopLoss, parent));
+      out.push(...levelBrackets(parent, symbol, exitSide(p.side), p.exitLevels));
     }
     return out;
   };
@@ -513,8 +539,15 @@ export const pluginBroker = createRoot(() => {
       return account()?.account?.marginFree ?? null;
     },
     position,
+    positions,
     orders,
     executions,
+    /** A position may be reversed: not in a hedging account, where the opposite order would open a position of its
+     *  own (the reference app refuses it on an account of several positions). */
+    canReverse: (): boolean => {
+      version();
+      return !hedging();
+    },
 
     /** What the broker says of an order before it is sent (`broker.previewOrder`): its preview, or why there is none. */
     async preview(req: OrderRequest): Promise<OrderPreview | string> {
@@ -547,12 +580,14 @@ export const pluginBroker = createRoot(() => {
       const pane = paneId ?? null;
       const symbol = symbolOf(pane) ?? "";
       // A bracket line: its order's or the position's take profit / stop loss goes; a level's line, its whole level.
-      const [base, leg, level] = id.split(":");
+      const [, base = id, leg, level] = /^(.*):(tp|sl)(?::([^:]+))?$/.exec(id) ?? [];
+      const posId = parentPosition(base);
+      const pos = () => (pane !== null && posId !== null ? (posId ? positions(pane).find((p) => p.id === posId) ?? null : position(pane)) : null);
       if ((leg === "tp" || leg === "sl") && level) {
         const rest = (list: ExitLevel[] | undefined) => (list ?? []).filter((l) => l.id !== level);
-        if (base === POSITION_ID) {
-          const p = pane !== null ? position(pane) : null;
-          if (p) api.setPositionExitLevels(rest(p.exitLevels), paneId);
+        if (posId !== null) {
+          const p = pos();
+          if (p) api.setPositionExitLevels(rest(p.exitLevels), paneId, posId || null);
           return "sent";
         }
         const o = findOrder(base);
@@ -563,9 +598,9 @@ export const pluginBroker = createRoot(() => {
         return "sent";
       }
       if (leg === "tp" || leg === "sl") {
-        if (base === POSITION_ID) {
-          const p = pane !== null ? position(pane) : null;
-          if (p) api.setPositionBrackets(leg === "tp" ? null : p.takeProfit, leg === "sl" ? null : p.stopLoss, paneId);
+        if (posId !== null) {
+          const p = pos();
+          if (p) api.setPositionBrackets(leg === "tp" ? null : p.takeProfit, leg === "sl" ? null : p.stopLoss, paneId, posId || null);
           return "sent";
         }
         const o = findOrder(base);
@@ -579,10 +614,11 @@ export const pluginBroker = createRoot(() => {
       report(commands.brokerCancel(id), { symbol, side: o?.side ?? "buy", type: o?.type ?? "limit", qty: o?.qty ?? 0 });
       return "sent";
     },
-    /** Close the chart's position (`qty` null: all of it; every position of the ticker in a hedging account). */
-    closePosition(qty: number | null = null, paneId = activePane() ?? undefined): string | null {
+    /** Close the chart's position (`qty` null: all of it): position `positionId` of a hedging account, else every
+     *  position of the ticker. */
+    closePosition(qty: number | null = null, paneId = activePane() ?? undefined, positionId: string | null = null): string | null {
       if (paneId === undefined) return null;
-      const list = positionsOf(paneId);
+      const list = positionId ? positionsOf(paneId).filter((p) => p.id === positionId) : positionsOf(paneId);
       const symbol = symbolOf(paneId) ?? "";
       for (const p of list) {
         report(commands.brokerClosePosition(p.id, list.length === 1 ? qty : null), { symbol, side: exitSide(p.side), type: "market", qty: p.qty });
@@ -594,26 +630,25 @@ export const pluginBroker = createRoot(() => {
       if (paneId === undefined) return null;
       const p = position(paneId);
       const r = ready(paneId);
-      if (!p || !r) return null;
+      if (!p || !r || hedging()) return null;
       const req: OrderRequest = { symbol: r.symbol, side: exitSide(p.side), type: "market", qty: p.qty * 2, limitPrice: null, stopPrice: null, takeProfit: null, stopLoss: null };
       const fields = fieldsOf(r.ticker, req, undefined);
       guarded(summary(req, r.symbol), () => report(commands.brokerPlace(ticketOf(req, r.ticker, fields, durationOf(r.ticker, req))), { ...req, price: null }));
       return "sent";
     },
-    setPositionBrackets(tp: number | null, sl: number | null, paneId = activePane() ?? undefined): string | null {
+    /** The take profit / stop loss of position `positionId`, else of the chart's one position. */
+    setPositionBrackets(tp: number | null, sl: number | null, paneId = activePane() ?? undefined, positionId: string | null = null): string | null {
       if (paneId === undefined) return null;
-      const list = positionsOf(paneId);
-      if (list.length !== 1) return null;
-      const p = list[0];
+      const p = targetPosition(paneId, positionId);
+      if (!p) return null;
       report(commands.brokerSetPositionBrackets(p.id, tp, sl, null), { symbol: symbolOf(paneId) ?? p.ticker, side: exitSide(p.side), type: tp !== null ? "limit" : "stop", qty: p.qty, price: tp ?? sl });
       return "sent";
     },
     /** The position's exit levels (#330), in place of its take profit / stop loss; none: no exits. */
-    setPositionExitLevels(levels: ExitLevel[], paneId = activePane() ?? undefined): string | null {
+    setPositionExitLevels(levels: ExitLevel[], paneId = activePane() ?? undefined, positionId: string | null = null): string | null {
       if (paneId === undefined) return null;
-      const list = positionsOf(paneId);
-      if (list.length !== 1) return null;
-      const p = list[0];
+      const p = targetPosition(paneId, positionId);
+      if (!p) return null;
       const wire = levels.map((l) => ({ qty: l.qty, takeProfit: l.takeProfit, stopLoss: l.stopLoss }));
       report(commands.brokerSetPositionBrackets(p.id, null, null, wire), { symbol: symbolOf(paneId) ?? p.ticker, side: exitSide(p.side), type: "limit", qty: p.qty, price: null });
       return "sent";
@@ -646,13 +681,14 @@ export const pluginBroker = createRoot(() => {
       const p = account()?.positions.find((x) => x.id === id);
       report(commands.brokerClosePosition(id, qty), { symbol: p ? chartSymbolOf(p.ticker) : "", side: p ? exitSide(p.side) : "sell", type: "market", qty: qty ?? p?.qty ?? 0 });
     },
-    /** The chart that can protect or reverse a position: one that shows its ticker, where it is the only position. */
+    /** The chart that can protect or reverse a position: one that shows its ticker, where it is the only position or
+     *  drawn on its own (a hedging account). */
     positionPane(p: Position): { position: TradingPosition; paneId: number } | null {
       version();
       for (const [paneId, sym] of charts) {
         const s = sym();
-        if (!s || tickerOf(s) !== p.ticker || positionsOf(paneId).length !== 1) continue;
-        const pos = position(paneId);
+        if (!s || tickerOf(s) !== p.ticker) continue;
+        const pos = hedging() ? positions(paneId).find((x) => x.id === p.id) : positionsOf(paneId).length === 1 ? position(paneId) : null;
         if (pos) return { position: pos, paneId };
       }
       return null;

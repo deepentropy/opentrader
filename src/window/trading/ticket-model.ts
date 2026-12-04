@@ -71,7 +71,8 @@ export function createTicketModel() {
   });
   const editingPos = createMemo(() => {
     const x = tradingUi.draft();
-    return x && isPos() && x.paneId !== null ? broker.position(x.paneId) : null;
+    if (!x || !isPos() || x.paneId === null) return null;
+    return x.positionId ? broker.positions(x.paneId).find((p) => p.id === x.positionId) ?? null : broker.position(x.paneId);
   });
   const [errorText, setErrorText] = createSignal<string | null>(null);
   /** One-time tips under the quantity / stop loss fields. */
@@ -348,10 +349,12 @@ export function createTicketModel() {
     const x = d();
     if (isPos()) {
       // Levels in place of the take profit / stop loss, or back to them (no levels: none).
-      if (lv && typeof lv !== "string") broker.setPositionExitLevels(lv, x.paneId ?? undefined);
-      else if (editingPos()?.exitLevels?.length && t.takeProfit === null && t.stopLoss === null) broker.setPositionExitLevels([], x.paneId ?? undefined);
-      else broker.setPositionBrackets(t.takeProfit, t.stopLoss, x.paneId ?? undefined);
-      tradingUi.setDraft({ ...x, editing: null, paneId: null, levels: undefined });
+      const pane = x.paneId ?? undefined;
+      const id = x.positionId ?? null;
+      if (lv && typeof lv !== "string") broker.setPositionExitLevels(lv, pane, id);
+      else if (editingPos()?.exitLevels?.length && t.takeProfit === null && t.stopLoss === null) broker.setPositionExitLevels([], pane, id);
+      else broker.setPositionBrackets(t.takeProfit, t.stopLoss, pane, id);
+      tradingUi.setDraft({ ...x, editing: null, paneId: null, positionId: undefined, levels: undefined });
       tradingUi.setSent(true);
       return;
     }
