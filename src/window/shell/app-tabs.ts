@@ -351,9 +351,8 @@ export function createAppTabs(windowLabel: string) {
     if (idx >= 0) recordClosedTab(arr[idx], idx);
     const next = arr.filter((t) => t.id !== id);
     setTabs(next);
-    if (activeTabId() === id) {
-      activateTab(next[Math.min(idx, next.length - 1)].id);
-    }
+    // A close for a tab no longer in the list (a click on a tab bar an interrupted update left behind) shows the first.
+    if (activeTabId() === id) activateTab(next[idx < 0 ? 0 : Math.min(idx, next.length - 1)].id);
   }
   /** Tear a tab off into a new window, then drop it from this one. No-ops (stays
    *  put) outside Tauri or when it's the only tab. */

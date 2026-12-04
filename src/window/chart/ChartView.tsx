@@ -124,7 +124,15 @@ export function ChartView(props: ChartViewProps) {
   // Read once per appearance and theme: reading the CSS variables made every live tick recalculate styles (#249).
   let tokens: { appearance: unknown; theme: string; value: ReturnType<typeof readChartTokens> } | null = null;
   const currentTokens = () => {
-    const a = untrack(appearance);
+    let a: ReturnType<typeof appearance>;
+    try {
+      a = untrack(appearance);
+    } catch (e) {
+      // The pane is going: its tab's <Show> ended in this same update, so the settings it read are gone ("Stale read
+      // from <Show>"). What still draws in that update keeps the last tokens.
+      if (tokens && e instanceof Error && e.message.startsWith("Stale read")) return tokens.value;
+      throw e;
+    }
     const theme = uiTheme();
     if (tokens?.appearance !== a || tokens.theme !== theme) tokens = { appearance: a, theme, value: readChartTokens(a) };
     return tokens.value;

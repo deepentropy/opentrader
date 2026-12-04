@@ -50,6 +50,23 @@ describe("error reports", () => {
     expect(sent[0].props.stack).toBe("at a (App-1.js:1:2)\nat b (…/lib.js:3:4)");
   });
 
+  it("keeps the function and file of a macOS / Linux frame", () => {
+    const err = new Error("Stale read from <Show>.");
+    err.stack = "W@tauri://localhost/assets/index-D1.js:2:9236\n@tauri://localhost/assets/App-2.js:25:102094";
+    const sent = collect();
+    reportError("uncaught", err);
+    expect(sent[0].props.stack).toBe("W@index-D1.js:2:9236\n@App-2.js:25:102094");
+  });
+
+  it("keeps a loop's frames once, so the code under the loop is reported", () => {
+    const loop = Array.from({ length: 40 }, (_, i) => (i % 2 ? "    at on (http://tauri.localhost/assets/index-B.js:2:8013)" : "    at W (http://tauri.localhost/assets/index-B.js:2:7898)"));
+    const err = new RangeError("Maximum call stack size exceeded");
+    err.stack = ["RangeError: Maximum call stack size exceeded", ...loop, "    at Object.fn (http://tauri.localhost/assets/App-C.js:215:44524)", ...loop].join("\n");
+    const sent = collect();
+    reportError("uncaught", err);
+    expect(sent[0].props.stack).toBe("at W (index-B.js:2:7898)\nat on (index-B.js:2:8013)\nat Object.fn (App-C.js:215:44524)");
+  });
+
   it("ignores browser noise and extensions, and stops at the cap", () => {
     const sent = collect();
     reportError("uncaught", "ResizeObserver loop completed with undelivered notifications.");

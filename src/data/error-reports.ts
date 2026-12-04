@@ -7,7 +7,7 @@
  * A report holds the error's kind and type, its message and the top of its stack, cleaned:
  * quoted text (names, symbols, what the user wrote), e-mail addresses, the folders of file paths
  * and everything after a web address's host go, only the code's file names and lines stay.
- * One report per distinct error and at most MAX_PER_RUN per run.
+ * A frame repeated deeper in the stack (a loop) is kept once. One report per distinct error and at most MAX_PER_RUN per run.
  *
  * The same cleaned errors, and the console's errors, are also kept in this window for a bug report (Settings > About >
  * Copy diagnostic info, the get_diagnostics agent tool): the last LOG_SIZE, whether statistics are on or off. They
@@ -19,7 +19,12 @@ type Send = (event: string, props: Report) => void;
 
 const MAX_PER_RUN = 20;
 const MAX_BUFFER = 10;
-const STACK_FRAMES = 6;
+const STACK_FRAMES = 10;
+/**
+ * Frames an error keeps. The engine's default (10) holds only the framework's own frames when an effect loop
+ * overflows the stack ("Maximum call stack size exceeded"); with more, the app code in the loop shows up.
+ */
+const STACK_TRACE_LIMIT = 50;
 
 /** Browser noise with nothing to fix, and errors of other origins (their text is hidden). */
 const IGNORED = [/ResizeObserver loop/, /^Script error\.?$/];
@@ -60,25 +65,27 @@ function cleanAddress(url: string): string {
 /** Text of an error with nothing personal left in it (see the top of the file). */
 export function cleanText(text: string, max = 300): string {
   return text
+    // Addresses first, before the code's addresses become file names: a macOS / Linux frame "fn@index-x.js:2:9" reads as one.
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "…@…")
     .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s)'"`]+/gi, cleanAddress)
     // The property a TypeError names ("Cannot read properties of undefined (reading 'time')") is code, kept.
     .replace(/(\((?:reading|setting) )?(["'`])([^"'`\n]{1,200})\2/g, (_m, prop: string | undefined, q: string, inner: string) =>
       prop && /^[\w$]{1,60}$/.test(inner) ? `${prop}${q}${inner}${q}` : `${prop ?? ""}${q}…${q}`)
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "…@…")
     .replace(/(?:\b[A-Za-z]:)?(?:[\\/][^\\/\s:)'"`]+)+[\\/]([^\\/\s:)'"`]+)/g, (_m, last: string) => `…/${last}`)
     .slice(0, max);
 }
 
-/** The first frames of a stack, cleaned, one per line. */
+/** The first distinct frames of a stack, cleaned, one per line: a loop's frames once each, so what runs it shows too. */
 function cleanStack(stack: string | undefined): string {
   if (!stack) return "";
-  return stack
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => /^at |@/.test(l))
-    .slice(0, STACK_FRAMES)
-    .map((l) => cleanText(l, 160))
-    .join("\n");
+  const frames = new Set<string>();
+  for (const line of stack.split("\n")) {
+    const l = line.trim();
+    if (!/^at |@/.test(l)) continue;
+    frames.add(cleanText(l, 160));
+    if (frames.size >= STACK_FRAMES) break;
+  }
+  return [...frames].join("\n");
 }
 
 function deliver(report: Report): void {
@@ -156,6 +163,9 @@ export function reportUnorderedData(
 
 /** Listen for uncaught errors and unhandled rejections, from page start. */
 export function installErrorReports(): void {
+  // V8 and JavaScriptCore read this engine setting (not in the standard library's types).
+  const engine = Error as { stackTraceLimit?: number };
+  if ((engine.stackTraceLimit ?? 0) < STACK_TRACE_LIMIT) engine.stackTraceLimit = STACK_TRACE_LIMIT;
   window.addEventListener("error", (e: ErrorEvent) => {
     // Failed loads of images and scripts come here too, without an error: not code errors.
     if (!(e instanceof ErrorEvent)) return;
