@@ -14,7 +14,7 @@ import { formatted, translateWith } from "../../i18n/translator";
 import { OAKSCRIPT_OPEN_EVENT } from "../chart/indicators/user-scripts";
 import { tickerOf } from "../../data/symbol-name";
 import { RunCompare } from "./RunCompare";
-import { keptText, moneyText, percentText, rangeText, ratioText } from "./run-format";
+import { dayText, keptText, moneyText, percentText, rangeText, ratioText } from "./run-format";
 
 type Props = {
   /** The strategies on the Lab chart: their runs are shown first, their inputs can be applied. */
@@ -102,6 +102,14 @@ export function RunsView(props: Props) {
                         </span>{" "}
                         <span class="ot-value">{formatted(rangeText(r))}</span>
                       </span>
+                      <Show when={r.split}>
+                        {(s) => (
+                          <span class="lab-runs__sub">
+                            <span class="lab-data__badge is-out">Out of sample</span>{" "}
+                            <span class="ot-value">{formatted(translateWith("from {0}: {1}", dayText(s().at), percentText(s().out.netProfitPercent)))}</span>
+                          </span>
+                        )}
+                      </Show>
                     </span>
                     <span class="ot-value" classList={{ "is-up": r.metrics.netProfit > 0, "is-down": r.metrics.netProfit < 0 }}>
                       {formatted(moneyText(r.metrics.netProfit, r.currency))}

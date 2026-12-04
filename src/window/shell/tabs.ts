@@ -267,13 +267,17 @@ export type TestRange = { from: number; to: number };
 export type LabState = {
   /** Pinned test data: the scripts run on these bars only, and on no new bar. Absent = every loaded bar, live. */
   range?: TestRange;
+  /** The pinned data split in and out of sample (#445): the first bar of the out-of-sample part, UNIX seconds, inside
+   *  the range. */
+  split?: number;
 };
 
 export function reviveLab(raw: unknown): LabState | undefined {
   if (!raw || typeof raw !== "object") return undefined;
-  const r = (raw as { range?: { from?: unknown; to?: unknown } }).range;
+  const { range: r, split } = raw as { range?: { from?: unknown; to?: unknown }; split?: unknown };
   const range = r && typeof r.from === "number" && typeof r.to === "number" && r.from <= r.to ? { from: r.from, to: r.to } : undefined;
-  return range ? { range } : {};
+  if (!range) return {};
+  return typeof split === "number" && split > range.from && split <= range.to ? { range, split } : { range };
 }
 
 /** The panels of a tab: the right panel's page (null = closed), the screener (right or bottom panel), the OakScript

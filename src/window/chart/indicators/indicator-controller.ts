@@ -564,6 +564,16 @@ export class IndicatorController {
     for (const inst of this.instances.values()) if (!inst.owner) inst.layer.setScriptChart(chart);
   }
 
+  /** The chart context the studies run with, on closed bars, and whether they run on Heikin Ashi bars (Script Lab's
+   *  runs off the chart, #445); undefined before the chart has one. */
+  closedBarsChart(): { chart: StudyChart; heikinAshi: boolean } | undefined {
+    if (!this.scriptChart) return undefined;
+    return {
+      chart: { ...this.scriptChart, chartType: this.chartType, realtime: false, lastBarConfirmed: true, lastBarNew: true },
+      heikinAshi: this.chartType === "heikinashi",
+    };
+  }
+
   /** The chart type changed to or from Volume Candles: column plots take the candles' widths or their own. */
   private volumeCandles = false;
   setVolumeCandles(on: boolean): void {

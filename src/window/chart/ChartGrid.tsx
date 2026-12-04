@@ -373,6 +373,7 @@ export function ChartGrid(props: Props) {
                 chartUid={pane().id}
                 lab={!!props.lab}
                 testRange={props.lab?.range}
+                testSplit={props.lab?.range ? props.lab.split : undefined}
                 symbol={pane().symbol}
                 interval={pane().interval}
                 session={pane().session}

@@ -84,6 +84,8 @@ export type ChartViewProps = {
   lab?: boolean;
   /** Script Lab's pinned test data: the studies run on these bars only (test-range.ts). */
   testRange?: TestRange;
+  /** Its split in and out of sample (first out-of-sample bar, UNIX seconds, #445). */
+  testSplit?: number;
   armedTool?: string | null;
   /** Cursor-group interaction mode; drives the chart-host cursor + overlay
    *  erase/laser behaviour. */

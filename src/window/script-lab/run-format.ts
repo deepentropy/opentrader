@@ -10,8 +10,6 @@ export const percentText = (v: number | null) => (v == null || !Number.isFinite(
 export const ratioText = (v: number | null) => (v == null || !Number.isFinite(v) ? "n/a" : numberText(v, { maximumFractionDigits: 3 }));
 export const keptText = (ms: number) =>
   dateText(ms, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-export const rangeText = (r: Pick<LabRun, "range">) => {
-  const d = (ms: number) => dateText(ms, { year: "numeric", month: "2-digit", day: "2-digit" });
-  return `${d(r.range.from)} – ${d(r.range.to)}`;
-};
+export const dayText = (ms: number) => dateText(ms, { year: "numeric", month: "2-digit", day: "2-digit" });
+export const rangeText = (r: Pick<LabRun, "range">) => `${dayText(r.range.from)} – ${dayText(r.range.to)}`;
 

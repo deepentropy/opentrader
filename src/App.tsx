@@ -1164,7 +1164,14 @@ function App() {
                 <LabPanel
                   chartId={activePaneState().id}
                   range={lab().range}
-                  onRange={(range) => appTabs.patchTab(activeTab().id, { lab: { ...lab(), range } })}
+                  onRange={(range) => {
+                    // A split outside the new range goes.
+                    const at = lab().split;
+                    const split = range && at !== undefined && at > range.from && at <= range.to ? at : undefined;
+                    appTabs.patchTab(activeTab().id, { lab: { ...lab(), range, split } });
+                  }}
+                  split={lab().range ? lab().split : undefined}
+                  onSplit={(split) => appTabs.patchTab(activeTab().id, { lab: { ...lab(), split } })}
                   intraday={isIntradayInterval(interval())}
                   timeZone={displayTimeZone(timezone().label, timezone().iana, activeFullSymbol() ?? symbol())}
                 />

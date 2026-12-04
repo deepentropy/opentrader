@@ -2,9 +2,11 @@
  * The chart of a Script Lab tab (#444): its probe for the Lab's panels (data/script-lab.ts), and the clicks that hold
  * a bar for the bar inspector.
  */
-import { createEffect, onCleanup } from "solid-js";
+import { createEffect, on, onCleanup, untrack } from "solid-js";
 import type { MouseEventParams, Time } from "lightweight-charts";
-import { labClick, registerLabProbe, type LabBar } from "../../../data/script-lab";
+import { labClick, registerLabProbe, type LabBar, type LabRunSetup, type LabStrategy } from "../../../data/script-lab";
+import { isTransformType } from "../chart-types";
+import { serverNow } from "../../../data/server-clock";
 import { studyBars } from "./series";
 import { barsInRange, loadedRange } from "../../script-lab/test-range";
 import { indexOfTime } from "../time-search";
@@ -13,13 +15,19 @@ import { onAppEvent } from "../../../data/app-events";
 import { strategyTester } from "../../../data/strategy-tester-store";
 import { recordRun } from "../../../data/lab-runs";
 import * as scripts from "../../../data/oakscript-store";
-import { STRATEGY_UPDATED_EVENT, getStrategyEntry, strategyKeyOf } from "../indicators/strategy-entries";
+import { STRATEGY_UPDATED_EVENT, getStrategyEntry, isStrategyId, strategyKeyOf } from "../indicators/strategy-entries";
 import { scriptIdOfStudy } from "../indicators/script-studies";
 
 export function createLabProbe(cx: ChartCx): void {
   const { props } = cx;
   const chartId = () => props.chartUid ?? String(cx.paneId);
   const runBars = () => barsInRange(studyBars(cx), props.testRange);
+  const strategyName = (studyId: string) => {
+    const scriptId = scriptIdOfStudy(studyId);
+    const script = scriptId ? scripts.loadScript(scriptId) : null;
+    return script?.name ?? (getStrategyEntry(studyId) as { name?: string } | undefined)?.name ?? studyId;
+  };
+  const studyInputs = (studyId: string) => (props.indicatorSettings?.[studyId]?.inputs ?? {}) as Record<string, unknown>;
 
   createEffect(() => {
     if (!props.lab) return;
@@ -38,6 +46,36 @@ export function createLabProbe(cx: ChartCx): void {
         const b = i >= 0 ? bars[i + dir] : undefined;
         return b ? (b.time as number) : null;
       },
+      barTimes: () => runBars().map((b) => b.time as number),
+      setup: (): LabRunSetup | null => {
+        const ctx = cx.controller?.closedBarsChart();
+        const range = props.testRange ?? loadedRange(cx.allBars, cx.lastBarForming());
+        if (!ctx || !range) return null;
+        // The order log is the Lab chart's own.
+        const { orderLog: _log, ...chart } = ctx.chart;
+        const shown = cx.shownSeries();
+        return {
+          symbol: shown?.symbol ?? props.symbol ?? "",
+          interval: shown?.interval ?? props.interval ?? "1D",
+          session: (shown?.session ?? props.session ?? "RTH") === "ETH" ? "ETH" : "RTH",
+          chart: props.testRange ? chart : { ...chart, now: serverNow() },
+          heikinAshi: ctx.heikinAshi,
+          transformed: isTransformType(cx.activeType),
+          bars: barsInRange(studyBars(cx), range).map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 })),
+          range,
+          pinned: !!props.testRange,
+          split: props.testRange ? props.testSplit : undefined,
+        };
+      },
+      strategies: () =>
+        (props.indicators ?? []).filter(isStrategyId).map(
+          (id): LabStrategy => ({
+            id,
+            name: strategyName(id),
+            inputs: studyInputs(id),
+            report: strategyTester.run(String(cx.paneId), strategyKeyOf(id))?.report ?? null,
+          }),
+        ),
       loaded: () => loadedRange(cx.allBars, cx.lastBarForming()),
       goToRange: (from, to) => void cx.goToRange(from, to),
       goToTime: (time) => void cx.goToTime(time, { alignIfVisible: true, driver: true }),
@@ -46,34 +84,49 @@ export function createLabProbe(cx: ChartCx): void {
   });
 
   // A strategy run finished: the Lab keeps it in its run history (data/lab-runs.ts).
+  const record = (studyId: string) => {
+    const run = strategyTester.run(String(cx.paneId), strategyKeyOf(studyId));
+    const report = run?.report;
+    if (!report || run.status !== "done") return;
+    const scriptId = scriptIdOfStudy(studyId);
+    const script = scriptId ? scripts.loadScript(scriptId) : null;
+    const from = report.range.from / 1000;
+    const to = report.range.to / 1000;
+    recordRun(
+      {
+        studyId,
+        scriptId,
+        name: strategyName(studyId),
+        source: script?.source ?? null,
+        inputs: studyInputs(studyId),
+        symbol: props.symbol ?? "",
+        interval: props.interval ?? "1D",
+        pinned: !!props.testRange,
+        split: props.testSplit,
+        barTimes: runBars()
+          .map((b) => b.time as number)
+          .filter((t) => t >= from && t <= to),
+      },
+      report,
+    );
+  };
   onCleanup(
     onAppEvent(STRATEGY_UPDATED_EVENT, (d) => {
       if (!props.lab || d.chartId !== String(cx.paneId)) return;
-      const studyId = (props.indicators ?? []).find((id) => id.startsWith("strategy:") && strategyKeyOf(id) === d.key);
-      const report = strategyTester.run(d.chartId, d.key)?.report;
-      if (!studyId || !report || strategyTester.run(d.chartId, d.key)?.status !== "done") return;
-      const scriptId = scriptIdOfStudy(studyId);
-      const script = scriptId ? scripts.loadScript(scriptId) : null;
-      const entry = getStrategyEntry(studyId) as { name?: string } | undefined;
-      const from = report.range.from / 1000;
-      const to = report.range.to / 1000;
-      recordRun(
-        {
-          studyId,
-          scriptId,
-          name: script?.name ?? entry?.name ?? studyId,
-          source: script?.source ?? null,
-          inputs: (props.indicatorSettings?.[studyId]?.inputs ?? {}) as Record<string, unknown>,
-          symbol: props.symbol ?? "",
-          interval: props.interval ?? "1D",
-          pinned: !!props.testRange,
-          barTimes: runBars()
-            .map((b) => b.time as number)
-            .filter((t) => t >= from && t <= to),
-        },
-        report,
-      );
+      const studyId = (props.indicators ?? []).find((id) => isStrategyId(id) && strategyKeyOf(id) === d.key);
+      if (studyId) record(studyId);
     }),
+  );
+  // The split moved: the same runs are kept again with the figures of their new parts (the bars did not change, so
+  // the strategies do not run again).
+  createEffect(
+    on(
+      () => props.testSplit,
+      () => {
+        if (props.lab) for (const id of untrack(() => props.indicators ?? []).filter(isStrategyId)) untrack(() => record(id));
+      },
+      { defer: true },
+    ),
   );
 
   // A click on a bar holds it in the inspector (not while a drawing tool is armed: that click draws).

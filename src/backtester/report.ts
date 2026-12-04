@@ -23,7 +23,9 @@
 import { equityExtremes, type EquityExtremes } from './broker/equity-extremes';
 import type { Bar, Direction, Performance, SidePerformance, Trade } from './types';
 
-function side(trades: Trade[], open: Trade[], initialCapital: number, maxContracts: number): SidePerformance {
+/** The figures of closed trades `trades` and open trades `open` (all, long or short ones); the percents of
+ *  `initialCapital`. */
+export function sidePerformance(trades: Trade[], open: Trade[], initialCapital: number, maxContracts: number): SidePerformance {
   const wins = trades.filter((t) => t.profit > 0);
   const losses = trades.filter((t) => t.profit < 0);
   const sum = (xs: Trade[], f: (t: Trade) => number) => xs.reduce((s, t) => s + f(t), 0);
@@ -92,7 +94,7 @@ const monthOf = (ms: number) => {
  *     (sqrt(mean(min(0, r - rf)^2))).
  * Null without trades (and when a deviation is 0).
  */
-function riskRatios(closed: Trade[], open: Trade[], openPL: number, lastBarMs: number, initialCapital: number) {
+export function riskRatios(closed: Trade[], open: Trade[], openPL: number, lastBarMs: number, initialCapital: number) {
   if (!closed.length && !open.length) return { sharpeRatio: null, sortinoRatio: null };
   const pnl = new Map<number, number>();
   const add = (m: number, v: number) => pnl.set(m, (pnl.get(m) ?? 0) + v);
@@ -137,7 +139,7 @@ export function computePerformance(
   margin = { max: 0, avg: 0, open: 0 },
 ): Performance {
   const by = (d: Direction) => (t: Trade) => t.direction === d;
-  const all = side(closed, open, initialCapital, maxContracts.all);
+  const all = sidePerformance(closed, open, initialCapital, maxContracts.all);
   const ext = equityExtremes(events, initialCapital);
   // Buy & hold: whole shares bought with the initial capital at the first entry price.
   const first = closed[0] ?? open[0];
@@ -151,8 +153,8 @@ export function computePerformance(
   }
   return {
     all,
-    long: side(closed.filter(by('long')), open.filter(by('long')), initialCapital, maxContracts.long),
-    short: side(closed.filter(by('short')), open.filter(by('short')), initialCapital, maxContracts.short),
+    long: sidePerformance(closed.filter(by('long')), open.filter(by('long')), initialCapital, maxContracts.long),
+    short: sidePerformance(closed.filter(by('short')), open.filter(by('short')), initialCapital, maxContracts.short),
     openPL,
     openPLPercent: openPL / (initialCapital + all.netProfit),
     maxStrategyDrawDown: ext.dd,

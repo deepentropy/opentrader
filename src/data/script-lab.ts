@@ -5,10 +5,32 @@
  */
 import { createSignal } from "solid-js";
 import type { TestRange } from "../window/shell/tabs";
+import type { BacktestReport } from "../backtester/types";
+import type { Bar } from "oakscriptjs";
+import type { StudyChart } from "../window/chart/indicators/script-chart";
+import type { SessionId } from "./session/symbol-sessions";
 
 export type LabPlot = { title: string; value: number; color: string; shown: boolean };
 export type LabStudy = { id: string; title: string; error: string | null; plots: LabPlot[] };
 export type LabBar = { time: number; open: number; high: number; low: number; close: number; volume: number | null };
+/** What a Lab chart's scripts run on, for the runs off the chart (#445): its symbol, interval and session, the chart
+ *  context on closed bars, the bars of the test range (or the loaded ones up to the last closed bar). */
+export type LabRunSetup = {
+  symbol: string;
+  interval: string;
+  session: SessionId;
+  chart: StudyChart;
+  heikinAshi: boolean;
+  /** The chart shows bars made from the candles (Renko, Kagi, Line break...): other symbols run on candles. */
+  transformed: boolean;
+  bars: Bar[];
+  range: TestRange;
+  pinned: boolean;
+  /** First bar of the out-of-sample part (UNIX seconds), when the pinned range is split. */
+  split?: number;
+};
+/** A strategy on a Lab chart: its study id, name, inputs (strategy properties included) and last report. */
+export type LabStrategy = { id: string; name: string; inputs: Record<string, unknown>; report: BacktestReport | null };
 
 export type LabProbe = {
   /** Every study's plots at bar `time`. */
@@ -17,6 +39,12 @@ export type LabProbe = {
   bar: (time?: number) => LabBar | null;
   /** The time of the bar `dir` bars after the one at `time` among the bars the studies run on (null: none). */
   step: (time: number, dir: -1 | 1) => number | null;
+  /** Times of the bars the studies run on (UNIX seconds), oldest first. */
+  barTimes: () => number[];
+  /** What its scripts run on; null before the chart has bars. */
+  setup: () => LabRunSetup | null;
+  /** The chart's strategies (reactive: their reports). */
+  strategies: () => LabStrategy[];
   /** The loaded bars up to the last closed one; null before any. */
   loaded: () => TestRange | null;
   /** Load and show bars [from, to] (UNIX seconds). */

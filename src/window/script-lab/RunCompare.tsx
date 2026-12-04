@@ -1,17 +1,26 @@
 /*
- * Two runs of Script Lab's run history side by side (#444): their key figures and the change, their equity curves on
- * one chart, what differs in their setup (symbol, interval, data, inputs, properties) and in their code.
+ * Two runs of Script Lab's run history side by side (#444): their key figures and the change, their figures in and out
+ * of sample when both ran on split data (#445), their equity curves on one chart, what differs in their setup (symbol,
+ * interval, data, split, inputs, properties) and in their code.
  */
 import { For, Show, createMemo } from "solid-js";
 import { runSource, type LabRun, type LabRunMetrics } from "../../data/lab-runs";
 import { numberText } from "../../i18n/format";
 import { formatted, translate, translateWith } from "../../i18n/translator";
 import { diffLines, splitLines } from "../oakscript/line-diff";
-import { keptText, moneyText, percentText, rangeText, ratioText } from "./run-format";
+import { dayText, keptText, moneyText, percentText, rangeText, ratioText } from "./run-format";
 
 type Props = { a: LabRun; b: LabRun; onBack: () => void };
 
 type MetricRow = { label: string; key: keyof LabRunMetrics; kind: "money" | "percent" | "ratio" | "count" };
+/** The rows of the in and out of sample figures. */
+const SPLIT_ROWS: MetricRow[] = [
+  { label: "Net profit %", key: "netProfitPercent", kind: "percent" },
+  { label: "Total trades", key: "trades", kind: "count" },
+  { label: "Profit factor", key: "profitFactor", kind: "ratio" },
+  { label: "Max drawdown %", key: "maxDrawdownPercent", kind: "percent" },
+  { label: "Sharpe ratio", key: "sharpe", kind: "ratio" },
+];
 const METRIC_ROWS: MetricRow[] = [
   { label: "Net profit", key: "netProfit", kind: "money" },
   { label: "Net profit %", key: "netProfitPercent", kind: "percent" },
@@ -59,6 +68,7 @@ export function setupDiff(a: LabRun, b: LabRun): [string, string, string][] {
   add(translate("Symbol"), a.symbol, b.symbol);
   add(translate("Interval"), a.interval, b.interval);
   add(translate("Data"), data(a), data(b));
+  add(translate("Out of sample from"), a.split ? dayText(a.split.at) : "", b.split ? dayText(b.split.at) : "");
   const keys = [...new Set([...Object.keys(a.inputs), ...Object.keys(b.inputs)])].sort();
   for (const k of keys) {
     const x = a.inputs[k];
@@ -73,8 +83,8 @@ export function setupDiff(a: LabRun, b: LabRun): [string, string, string][] {
 }
 
 export function RunCompare(props: Props) {
-  const value = (r: LabRun, row: MetricRow) => {
-    const v = r.metrics[row.key];
+  const value = (r: LabRun, row: MetricRow, metrics: LabRunMetrics = r.metrics) => {
+    const v = metrics[row.key];
     if (row.kind === "money") return moneyText(v as number, r.currency);
     if (row.kind === "percent") return percentText(v);
     if (row.kind === "ratio") return ratioText(v);
@@ -152,6 +162,46 @@ export function RunCompare(props: Props) {
               </For>
             </tbody>
           </table>
+          <Show when={props.a.split && props.b.split ? ([props.a.split, props.b.split] as const) : null}>
+            {(s) => (
+              <table class="lab-compare__metrics" data-name="lab-compare-split">
+                <thead>
+                  <tr>
+                    <th />
+                    <th>
+                      <span class="lab-compare__swatch is-a" />
+                      <span>In sample</span>
+                    </th>
+                    <th>
+                      <span class="lab-compare__swatch is-a" />
+                      <span>Out of sample</span>
+                    </th>
+                    <th>
+                      <span class="lab-compare__swatch is-b" />
+                      <span>In sample</span>
+                    </th>
+                    <th>
+                      <span class="lab-compare__swatch is-b" />
+                      <span>Out of sample</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <For each={SPLIT_ROWS}>
+                    {(row) => (
+                      <tr>
+                        <th>{translate(row.label)}</th>
+                        <td class="ot-value">{formatted(value(props.a, row, s()[0].in))}</td>
+                        <td class="ot-value">{formatted(value(props.a, row, s()[0].out))}</td>
+                        <td class="ot-value">{formatted(value(props.b, row, s()[1].in))}</td>
+                        <td class="ot-value">{formatted(value(props.b, row, s()[1].out))}</td>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            )}
+          </Show>
           <Show when={curves()}>
             {(c) => (
               <figure class="lab-compare__equity" aria-label="Equity">
