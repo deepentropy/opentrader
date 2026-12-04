@@ -88,6 +88,18 @@ describe("createStrategyRun", () => {
     });
   });
 
+  it("a realtime bar that closed runs the strategy (Script Lab's repaint check, #445), an open one does not", () => {
+    const body = () => {
+      strategy("Closed realtime", { overlay: true });
+      strategy.eachBar(() => strategy.entry("L", strategy.long));
+    };
+    const feed = bars.slice(0, 50);
+    const placed = (chart: OakScriptRunOptions["chart"]) =>
+      runOakScriptStrategy(body, feed, { chart: { ...chart, orderLog: true } as OakScriptRunOptions["chart"] }).report!.orderLog!.filter((o) => o.bar === 49 && o.kind === "placed").length;
+    expect(placed({ ...ds.chart, realtime: true, lastBarConfirmed: true })).toBe(1);
+    expect(placed({ ...ds.chart, realtime: true })).toBe(0);
+  });
+
   // Every built-in and community strategy script: those the runtime resumes and those it calculates in full give the
   // full runs' results.
   for (const s of [...BUILTIN_STRATEGIES, ...SCRIPT_STRATEGIES]) {

@@ -591,8 +591,8 @@ function strategyOptions(body: () => void, opts: OakScriptRunOptions, symbol: Sy
 
 /**
  * Sets `pass` to the bars of a calculation; returns the chart context of the script run. `skipLast`: a realtime last
- * bar the script does not run on without calc_on_every_tick ("On realtime bar tick"); the broker still fills the
- * pending orders on it (see strategyResult).
+ * bar still open, which the script does not run on without calc_on_every_tick ("On realtime bar tick"); the broker
+ * still fills the pending orders on it (see strategyResult). A realtime bar that closed (`lastBarConfirmed`) runs.
  */
 function setPass(pass: StrategyPass, bars: Bar[], opts: OakScriptRunOptions, chart: ChartContext, skipLast: boolean): ChartContext {
   pass.bars = bars;
@@ -628,7 +628,7 @@ export function runOakScriptStrategy(body: () => void, bars: Bar[], opts: OakScr
   const symbol = strategySymbol(opts);
   const chart = strategyChart(chartWithSymbols(opts.chart, opts.symbols), symbol);
   // The declared "On realtime bar tick" is read from a zero-bar run.
-  const realtime = chart.realtime === true && bars.length > 0;
+  const realtime = chart.realtime === true && chart.lastBarConfirmed !== true && bars.length > 0;
   const everyTick = opts.properties?.calcOnEveryTick ?? (realtime ? (declaredProperties(body, opts, chart, symbol)?.calc_on_every_tick ?? false) : true);
   const skipLast = realtime && !everyTick;
   const pass = {} as StrategyPass;
@@ -707,7 +707,7 @@ export function createStrategyRun(body: () => void, options: { verify?: number }
       if (!live.run) return { ...runOakScriptStrategy(body, bars, opts), fullRunReason: live.reason };
       live.symbols = opts.symbols;
       const chart = strategyChart(opts.symbols ? { ...opts.chart, bars: live.barsOf, symbolInfo: live.infoOf, events: live.eventsOf, seedSymbol } : { ...opts.chart, seedSymbol }, symbol);
-      const skipLast = chart.realtime === true && bars.length > 0 && !live.everyTick;
+      const skipLast = chart.realtime === true && chart.lastBarConfirmed !== true && bars.length > 0 && !live.everyTick;
       const runChart = setPass(live.pass, bars, opts, chart, skipLast);
       const script = live.run.update(live.pass.seen, runChart);
       return { ...strategyResult(live.pass, script, skipLast, t0, true), fullRunReason: live.run.fullRunReason };

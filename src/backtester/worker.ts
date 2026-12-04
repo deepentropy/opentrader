@@ -31,7 +31,7 @@ function runStrategy(req: BacktestRequest): (Omit<BacktestOutput, 'fullRunReason
   if (def) {
     const intrabars = intrabarsOf(req.intrabars);
     const intrabarSeconds = req.intrabars ? intervalSeconds(req.intrabars.interval) : undefined;
-    const common = { intrabars, intrabarSeconds, heikinAshi: req.heikinAshi, realtime: req.chart?.realtime === true, orderLog: keepsOrderLog(req.chart) };
+    const common = { intrabars, intrabarSeconds, heikinAshi: req.heikinAshi, realtime: req.chart?.realtime === true && req.chart.lastBarConfirmed !== true, orderLog: keepsOrderLog(req.chart) };
     // syminfo.timezone / mintick of the port = the charted symbol's.
     const symbol = { ...symbolOf(req.chart), ...req.symbol };
     const got = req.live ? live.bars(req.live, req.bars) : { kept: undefined, bars: req.bars };

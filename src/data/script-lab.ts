@@ -31,6 +31,9 @@ export type LabRunSetup = {
 };
 /** A strategy on a Lab chart: its study id, name, inputs (strategy properties included) and last report. */
 export type LabStrategy = { id: string; name: string; inputs: Record<string, unknown>; report: BacktestReport | null };
+/** A script of a Lab chart a repaint check runs (#445): a user script's indicator, or a strategy (the user's or a
+ *  built-in one); its study id, name, inputs and source (null: a built-in strategy). */
+export type LabScript = { id: string; name: string; kind: "indicator" | "strategy"; inputs: Record<string, unknown>; source: string | null };
 
 export type LabProbe = {
   /** Every study's plots at bar `time`. */
@@ -45,6 +48,8 @@ export type LabProbe = {
   setup: () => LabRunSetup | null;
   /** The chart's strategies (reactive: their reports). */
   strategies: () => LabStrategy[];
+  /** The chart's user script indicators and strategies. */
+  scripts: () => LabScript[];
   /** The loaded bars up to the last closed one; null before any. */
   loaded: () => TestRange | null;
   /** Load and show bars [from, to] (UNIX seconds). */

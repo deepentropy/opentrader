@@ -513,7 +513,16 @@ export function StrategyTesterPanel(props: Props) {
               <RunsView strategyIds={strategyIds()} onApplyInputs={(id, inputs) => props.onApplyInputs?.(id, inputs)} />
             </Show>
             <Show when={props.lab && props.labChart && selected() === LAB_TESTS_TAB}>
-              <LabTests labChart={props.labChart!} onSymbol={props.onSymbol} />
+              <LabTests
+                labChart={props.labChart!}
+                onSymbol={props.onSymbol}
+                intraday={props.intraday}
+                timeZone={props.timeZone.iana}
+                onShowBar={(time) => {
+                  holdLabBar(props.labChart!, time);
+                  props.onShowOnChart(time);
+                }}
+              />
             </Show>
             <Show when={selected() === ACCOUNT_TAB && accountShown()}>
               <AccountManager onSymbol={props.onSymbol} height={strategyTester.maximized() ? Infinity : contentHeight()} />

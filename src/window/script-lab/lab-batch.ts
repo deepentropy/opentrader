@@ -10,7 +10,7 @@ import { BacktestFailed } from "../../backtester/client";
 import type { BacktestError } from "../../backtester/worker-types";
 import type { OtherSymbolData } from "../../backtester/oakscript";
 import { OakEngineError } from "../oakscript/engine";
-import { OtherSymbolBars } from "../chart/indicators/other-symbols";
+import { OtherSymbolBars, resolutionOf } from "../chart/indicators/other-symbols";
 import type { TestRange } from "../shell/tabs";
 import { intervalSeconds } from "../../data/interval";
 
@@ -94,6 +94,36 @@ export class BatchSymbols {
     symbols.bars[`${m.symbol}|${m.timeframe}`] = bars ?? [];
     const info = this.bars.symbolInfo(m.symbol);
     if (info) symbols.info[m.symbol] = info;
+  }
+
+  /**
+   * Load the bars on the runs' interval of each symbol a script reads on a higher timeframe (`symbols`, as run() filled
+   * it): cut at a bar (OtherSymbolBars.setCutoff), its higher-timeframe bar still forming is made from them.
+   */
+  async loadChartInterval(symbols: OtherSymbolData, wanted: () => boolean): Promise<void> {
+    for (const key of Object.keys(symbols.bars)) {
+      const symbol = key.slice(0, key.lastIndexOf("|"));
+      const timeframe = key.slice(key.lastIndexOf("|") + 1);
+      if (resolutionOf(timeframe, this.interval) === this.interval) continue;
+      this.bars.bars(symbol, timeframe, this.interval);
+      for (let i = 0; this.bars.bars(symbol, "", this.interval) === undefined && i < 3 && wanted(); i++) await this.arrivals.wait(15_000);
+    }
+  }
+
+  /** The other symbols' bars of `symbols` as they were at `time` (UNIX seconds, as the scripts read the bars): the bars
+   *  opening after it left out, a higher-timeframe bar still forming made from the bars up to it. */
+  cutAt(symbols: OtherSymbolData, time: number): OtherSymbolData {
+    const bars: OtherSymbolData["bars"] = {};
+    this.bars.setCutoff(time);
+    try {
+      for (const key of Object.keys(symbols.bars)) {
+        const at = key.lastIndexOf("|");
+        bars[key] = this.bars.bars(key.slice(0, at), key.slice(at + 1), this.interval) ?? [];
+      }
+    } finally {
+      this.bars.setCutoff(null);
+    }
+    return { ...symbols, bars };
   }
 
   dispose(): void {

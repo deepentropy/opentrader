@@ -507,9 +507,20 @@ export function userStrategyLogs(scriptId: string, studyId?: string): LogEntry[]
 
 /** The workers a run off the charts uses: Script Lab's batch runs have their own (script-lab/lab-pool.ts). */
 export type RunEngines = { oak: OakEngine; backtest: BacktestClient };
-/** Worker generation each user strategy was compiled in, by engine. */
+/** Worker generation each user script was compiled in, by engine. */
 const compiledIn = new WeakMap<OakEngine, Map<string, number>>();
 let onceSeq = 0;
+
+/** Compile user script `scriptId` on `oak` unless it is compiled in its worker already. */
+export async function compileOn(oak: OakEngine, scriptId: string): Promise<void> {
+  let gens = compiledIn.get(oak);
+  if (!gens) compiledIn.set(oak, (gens = new Map()));
+  if (gens.get(scriptId) === oak.generation) return;
+  const script = scripts.loadScript(scriptId);
+  if (!script) throw new OakEngineError({ message: "Script no longer exists." });
+  await oak.compile(scriptId, script.source);
+  gens.set(scriptId, oak.generation);
+}
 
 /**
  * One run of strategy study `studyId` on `bars`, off any chart: nothing is kept in its worker or in the Strategy
@@ -536,14 +547,7 @@ export async function runStrategyOnce(
   const scriptId = userScriptIdOf(key);
   if (scriptId !== null) {
     const { oak } = engines;
-    let gens = compiledIn.get(oak);
-    if (!gens) compiledIn.set(oak, (gens = new Map()));
-    if (gens.get(scriptId) !== oak.generation) {
-      const script = scripts.loadScript(scriptId);
-      if (!script) throw new OakEngineError({ message: "Script no longer exists." });
-      await oak.compile(scriptId, script.source);
-      gens.set(scriptId, oak.generation);
-    }
+    await compileOn(oak, scriptId);
     return oak.backtest(scriptId, bars, typed, properties, chart, heikinAshi, magnifies(key, properties), symbols);
   }
   const out = await engines.backtest.run(`once|${++onceSeq}`, { strategy: key, bars, inputs: typed, properties, chart, heikinAshi, symbols }, { magnify: magnifies(key, properties) });

@@ -4,7 +4,7 @@
  */
 import { createEffect, on, onCleanup, untrack } from "solid-js";
 import type { MouseEventParams, Time } from "lightweight-charts";
-import { labClick, registerLabProbe, type LabBar, type LabRunSetup, type LabStrategy } from "../../../data/script-lab";
+import { labClick, registerLabProbe, type LabBar, type LabRunSetup, type LabScript, type LabStrategy } from "../../../data/script-lab";
 import { isTransformType } from "../chart-types";
 import { serverNow } from "../../../data/server-clock";
 import { studyBars } from "./series";
@@ -22,7 +22,7 @@ export function createLabProbe(cx: ChartCx): void {
   const { props } = cx;
   const chartId = () => props.chartUid ?? String(cx.paneId);
   const runBars = () => barsInRange(studyBars(cx), props.testRange);
-  const strategyName = (studyId: string) => {
+  const studyName = (studyId: string) => {
     const scriptId = scriptIdOfStudy(studyId);
     const script = scriptId ? scripts.loadScript(scriptId) : null;
     return script?.name ?? (getStrategyEntry(studyId) as { name?: string } | undefined)?.name ?? studyId;
@@ -71,11 +71,19 @@ export function createLabProbe(cx: ChartCx): void {
         (props.indicators ?? []).filter(isStrategyId).map(
           (id): LabStrategy => ({
             id,
-            name: strategyName(id),
+            name: studyName(id),
             inputs: studyInputs(id),
             report: strategyTester.run(String(cx.paneId), strategyKeyOf(id))?.report ?? null,
           }),
         ),
+      scripts: () =>
+        (props.indicators ?? []).flatMap((id): LabScript[] => {
+          const strategy = isStrategyId(id);
+          const scriptId = scriptIdOfStudy(id);
+          if (!strategy && scriptId === null) return [];
+          const source = scriptId ? (scripts.loadScript(scriptId)?.source ?? null) : null;
+          return [{ id, name: studyName(id), kind: strategy ? "strategy" : "indicator", inputs: studyInputs(id), source }];
+        }),
       loaded: () => loadedRange(cx.allBars, cx.lastBarForming()),
       goToRange: (from, to) => void cx.goToRange(from, to),
       goToTime: (time) => void cx.goToTime(time, { alignIfVisible: true, driver: true }),
@@ -96,7 +104,7 @@ export function createLabProbe(cx: ChartCx): void {
       {
         studyId,
         scriptId,
-        name: strategyName(studyId),
+        name: studyName(studyId),
         source: script?.source ?? null,
         inputs: studyInputs(studyId),
         symbol: props.symbol ?? "",
