@@ -516,6 +516,7 @@ export function StrategyTesterPanel(props: Props) {
               <LabTests
                 labChart={props.labChart!}
                 onSymbol={props.onSymbol}
+                onApplyInputs={(id, inputs) => props.onApplyInputs?.(id, inputs)}
                 intraday={props.intraday}
                 timeZone={props.timeZone.iana}
                 onShowBar={(time) => {

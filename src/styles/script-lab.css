@@ -614,6 +614,59 @@
 .lab-symbols__grid.has-split {
   grid-template-columns: minmax(80px, 1fr) 140px 70px 80px 70px 130px 70px 100px 40px;
 }
+.lab-opt__metric {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+}
+.lab-opt__params {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 0 20px 6px;
+}
+.lab-opt__param {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+}
+.lab-opt__vary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 180px;
+  cursor: pointer;
+}
+.lab-opt__range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+}
+.lab-opt__num {
+  width: 80px;
+}
+.lab-opt__list {
+  color: var(--color-text-secondary);
+}
+.lab-opt__grid {
+  grid-template-columns: 36px minmax(140px, 1fr) 140px 70px 70px 90px 70px 40px;
+}
+.lab-opt__grid.has-split {
+  grid-template-columns: 36px minmax(140px, 1fr) 140px 70px 70px 90px 70px 110px 40px;
+}
+.lab-opt__grid .lab-symbols__state {
+  grid-column: 3 / -2;
+}
+.lab-opt__inputs {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .lab-repaint__grid {
   grid-template-columns: minmax(100px, 1fr) 90px 130px minmax(90px, 1fr) minmax(90px, 1fr) 40px;
 }

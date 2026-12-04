@@ -1,14 +1,16 @@
 /*
  * Script Lab's Tests tab (#445): the batch runs of a Lab chart's scripts, each a view of its own: a strategy over a
- * symbol list, a script's repaint check.
+ * symbol list, a strategy's optimisation, a script's repaint check.
  */
 import { For, Show, createSignal } from "solid-js";
 import { SymbolRunsView } from "./SymbolRunsView";
 import { RepaintCheckView } from "./RepaintCheckView";
+import { OptimisationView } from "./OptimisationView";
 
-type Mode = "symbols" | "repaint";
+type Mode = "symbols" | "optimisation" | "repaint";
 const MODES: { id: Mode; title: string }[] = [
   { id: "symbols", title: "Symbol list" },
+  { id: "optimisation", title: "Optimisation" },
   { id: "repaint", title: "Repaint check" },
 ];
 
@@ -22,6 +24,8 @@ type Props = {
   onSymbol: (symbol: string) => void;
   /** Show bar `timeSec` on the Lab chart, held in the inspector. */
   onShowBar: (timeSec: number) => void;
+  /** Put `inputs` on study `studyId` of the Lab chart. */
+  onApplyInputs: (studyId: string, inputs: Record<string, unknown>) => void;
   intraday: boolean;
   timeZone: string;
 };
@@ -40,6 +44,9 @@ export function LabTests(props: Props) {
       </div>
       <Show when={mode() === "symbols"}>
         <SymbolRunsView labChart={props.labChart} onSymbol={props.onSymbol} />
+      </Show>
+      <Show when={mode() === "optimisation"}>
+        <OptimisationView labChart={props.labChart} onApplyInputs={props.onApplyInputs} />
       </Show>
       <Show when={mode() === "repaint"}>
         <RepaintCheckView labChart={props.labChart} intraday={props.intraday} timeZone={props.timeZone} onShowBar={props.onShowBar} />
