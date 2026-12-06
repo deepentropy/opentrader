@@ -80,6 +80,15 @@ export function createRegionTools(cx: OverlayCx): RegionToolsApi {
     }
     if (!regionTool()) setRegion(null);
   });
+  // A ruler measures the chart it was placed on: another symbol or interval
+  // drops it, a half-placed one included (its points would land off the new
+  // series, leaving only their marks on the time scale).
+  createEffect(on(() => [props.symbol, props.interval], () => {
+    setMeasureResult(null);
+    setMeasureStart(null);
+    setRegion(null);
+    measureAnchor = null;
+  }, { defer: true }));
   // Shift+Click on the chart (view/pointer.ts) arms Measure and hands over
   // the click: it is the measure's first point.
   onMount(() => {
