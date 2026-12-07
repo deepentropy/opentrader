@@ -33,8 +33,9 @@ describe("strategy run key", () => {
     calc(bars, {}, { ...chart, now: 2_000 });
     await settle();
     expect(backtests.runs).toBe(runs);
-    // A new bar still runs it.
+    // A new bar still runs it (a live update: after the pause of the run before, live-pace.ts).
     calc([...bars, { ...bars[9], time: bars[9].time + 300 }], {}, { ...chart, now: 3_000 });
+    await new Promise((resolve) => setTimeout(resolve, 20));
     await settle();
     expect(backtests.runs).toBe(runs + 1);
   });

@@ -35,7 +35,7 @@ export class LabPool {
     const slot = this.free.pop();
     if (slot) return Promise.resolve(slot);
     if (this.all.length < this.size) {
-      const made = { oak: new OakEngine(), backtest: new BacktestClient() };
+      const made = { oak: new OakEngine(1), backtest: new BacktestClient() };
       this.all.push(made);
       return Promise.resolve(made);
     }

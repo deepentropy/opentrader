@@ -682,6 +682,13 @@ export class IndicatorController {
     const ext = this.host.externalSource(r.id);
     return ext ? alignToBars(ext, bars) : null;
   };
+  /** Version of the values `sourceValuesFor` gives for `name` with the same bars: a study's result version; null for
+   *  the other sources (their values are compared). */
+  private readonly sourceVersionFor = (name: string): string | null => {
+    const r = parseSourceRef(name);
+    const inst = r ? this.instances.get(r.id) : undefined;
+    return inst && !inst.owner ? String(inst.layer.resultVersion()) : null;
+  };
   /** A study's inputs with the description of the other sources its source inputs read (an alert on it calculates them
    *  first), and the bars in view when it reads them. */
   inputsWithSources(id: string, entry: IndicatorRegistryEntry, seen: ReadonlySet<string> = new Set()): Record<string, unknown> {
@@ -1442,6 +1449,7 @@ export class IndicatorController {
     layer.setVolumeCandles(this.volumeCandles);
     layer.setOtherSymbols(this.otherSymbols);
     layer.setSourceValues(this.sourceValuesFor);
+    layer.setSourceVersions(this.sourceVersionFor);
     layer.setOnCalculated((live) => this.studyCalculated(id, layer, live));
     layer.setMainSeries(() => this.host.mainSeries());
     layer.setPricePane(overlay, () => this.host.scaleIds());
