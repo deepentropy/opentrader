@@ -20,6 +20,7 @@ export type RowContext = {
   addCompare: (symbolName: string, placement: ComparePlacement) => void;
   renameSeries: (name: string) => void;
   removeSeries: (name: string) => void;
+  seriesHours: (name: string) => void;
 };
 
 /** Compare dialog row buttons. */
@@ -205,6 +206,22 @@ export function ResultRow(props: { ctx: RowContext; row: FilteredRow; i: () => n
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
                 <path fill="none" stroke="currentColor" d="M11.5 3.5l3 3-8 8H3.5v-3l8-8zM10 5l3 3" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="symbol-search-local-action"
+              title="Trading hours"
+              aria-label="Trading hours"
+              data-name="trading-hours"
+              onClick={(e) => {
+                e.stopPropagation();
+                ctx.seriesHours(row.ticker);
+              }}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
+                <circle fill="none" stroke="currentColor" cx="9" cy="9" r="6.5" />
+                <path fill="none" stroke="currentColor" d="M9 5v4.5l3 2" />
               </svg>
             </button>
             <button

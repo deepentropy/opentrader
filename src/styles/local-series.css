@@ -145,3 +145,21 @@
   gap: 6px;
   margin-top: 12px;
 }
+/* Trading hours of imported series (#450): those of the bars, or an open and a close. */
+.ls-hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ls-hours-times {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ls-hours-times .tj-input {
+  width: 130px;
+}
+.ls-hours-dialog {
+  margin-top: 12px;
+}

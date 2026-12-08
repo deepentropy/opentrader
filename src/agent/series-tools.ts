@@ -2,7 +2,7 @@
  * Imported series tools of Settings > Coding agents (#266): read bars given as CSV text into a "LOCAL:<NAME>"
  * symbol, list them, remove one (the same store as the symbol search's Local tab, data/local-series).
  */
-import { deleteLocalSeries, importLocalSeries, localSeriesList, localSymbol } from "../data/local-series";
+import { deleteLocalSeries, HOURS, importLocalSeries, localSeriesHours, localSeriesList, localSymbol, setLocalSeriesHours } from "../data/local-series";
 import { AgentError, type AgentTool } from "./mcp";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -19,6 +19,8 @@ export function createSeriesTools(): AgentTool[] {
         "from the times (seconds, minutes, day, week, month). A series holds one set of bars per bar size: bars of another " +
         "size add to the series (e.g. recent 1-minute bars and years of daily bars), bars of the same size replace those. " +
         "Each interval is built from the bar sizes that can build it, the coarsest first and the finer ones where it has no bars. " +
+        "Trading hours (the session, in the series' time zone) are those its intraday bars show unless tradingHours sets them: " +
+        "future bars of intraday charts are placed in them and bars built from finer ones start at their open; bars outside them stay. " +
         "Show it with set_symbol. In scripts, request.seed(source, name, expression) reads it too.",
       inputSchema: {
         type: "object",
@@ -27,6 +29,7 @@ export function createSeriesTools(): AgentTool[] {
           csv: { type: "string", description: "The file's text." },
           timeZone: { type: "string", description: 'IANA zone of times written without an offset and of the days (default "UTC").' },
           description: { type: "string" },
+          tradingHours: { type: "string", description: '"HHMM-HHMM" (e.g. "0915-1530"; a close at or before the open is the next day\'s), or "auto": those the bars show. None: unchanged.' },
         },
         required: ["name", "csv"],
       },
@@ -38,6 +41,8 @@ export function createSeriesTools(): AgentTool[] {
         } catch {
           throw new AgentError(`timeZone: unknown zone "${timeZone}".`);
         }
+        const hours = typeof args.tradingHours === "string" ? args.tradingHours.trim().toLowerCase() : undefined;
+        if (hours !== undefined && hours !== "auto" && !HOURS.test(hours)) throw new AgentError('tradingHours: "HHMM-HHMM" (0000 to 2359) or "auto".');
         try {
           const { series, skipped } = await importLocalSeries({
             name: args.name,
@@ -45,8 +50,10 @@ export function createSeriesTools(): AgentTool[] {
             timeZone,
             description: typeof args.description === "string" ? args.description : undefined,
           });
+          if (hours !== undefined) await setLocalSeriesHours(series.name, hours === "auto" ? null : hours);
           const sizes = localSeriesList().find((s) => s.name === series.name)?.timeframes.map((f) => f.base) ?? [series.base];
-          return { symbol: localSymbol(series.name), barSize: series.base, bars: series.bars, first: series.first, last: series.last, hasVolume: series.hasVolume, skippedLines: skipped, seriesBarSizes: sizes };
+          const { set, found } = await localSeriesHours(series.name);
+          return { symbol: localSymbol(series.name), tradingHours: set ?? found ?? "all day", tradingHoursSet: set !== null, barSize: series.base, bars: series.bars, first: series.first, last: series.last, hasVolume: series.hasVolume, skippedLines: skipped, seriesBarSizes: sizes };
         } catch (e) {
           throw new AgentError(message(e));
         }
@@ -56,17 +63,24 @@ export function createSeriesTools(): AgentTool[] {
       name: "list_series",
       title: "List imported series",
       description:
-        "The imported series (LOCAL:<name> symbols): time zone and, for each bar size it holds, the bar count and first and last bar time (UNIX seconds).",
+        "The imported series (LOCAL:<name> symbols): time zone, trading hours (HHMM-HHMM or \"all day\"; tradingHoursSet: set rather than read from the bars) and, for each bar size it holds, the bar count and first and last bar time (UNIX seconds).",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
       run: async () => ({
-        series: localSeriesList().map((s) => ({
-          symbol: localSymbol(s.name),
-          description: s.description,
-          timeZone: s.timezone,
-          hasVolume: s.hasVolume,
-          barSizes: s.timeframes.map((f) => ({ barSize: f.base, bars: f.bars, first: f.first, last: f.last })),
-        })),
+        series: await Promise.all(
+          localSeriesList().map(async (s) => {
+            const { set, found } = await localSeriesHours(s.name).catch(() => ({ set: null, found: null }));
+            return {
+              symbol: localSymbol(s.name),
+              description: s.description,
+              timeZone: s.timezone,
+              tradingHours: set ?? found ?? "all day",
+              tradingHoursSet: set !== null,
+              hasVolume: s.hasVolume,
+              barSizes: s.timeframes.map((f) => ({ barSize: f.base, bars: f.bars, first: f.first, last: f.last })),
+            };
+          }),
+        ),
       }),
     },
     {

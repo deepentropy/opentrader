@@ -17,6 +17,9 @@ import { numberText } from "../../i18n/format";
  * those bars. A word telling the bar size at the end of a file name is left
  * out of the name it suggests ("AAPL_15.csv", "AAPL_1D.csv": LOCAL:AAPL).
  *
+ * Trading hours (#450): a series follows those of its bars, or keeps those
+ * set for it, unless the user chooses others here, for every series imported.
+ *
  * In the desktop app a folder can be kept in sync (data/local-folders).
  *
  * pickSeriesFiles / pickSeriesFolder open the pickers; ImportSeriesHost shows the dialog.
@@ -24,7 +27,8 @@ import { numberText } from "../../i18n/format";
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { commands, type LocalSource } from "../../bindings";
 import { fileStemName, parseBarsCsv, parseSeedSymbolInfo, ROW, SERIES_NAME, seriesNameFromFile, type ParsedBars } from "../../data/local-series-csv";
-import { importLocalSeries, localSeriesChanged, localSeriesList } from "../../data/local-series";
+import { importLocalSeries, localSeriesChanged, localSeriesHours, localSeriesList, setLocalSeriesHours } from "../../data/local-series";
+import { TradingHoursField } from "./TradingHoursField";
 import { addLocalFolder, syncLocalFolder } from "../../data/local-folders";
 import { TIMEZONES } from "../../data/timezones";
 import { showNotice } from "../../components/Dialogs";
@@ -167,6 +171,14 @@ function ImportSeriesDialog(props: { picked: Picked; onClose: () => void }) {
   const [done, setDone] = createSignal(0);
   const [result, setResult] = createSignal<Result | null>(null);
   const [keepInSync, setKeepInSync] = createSignal(false);
+  // Shown: those set for the series added to. Given to the series only once the user chose.
+  const [hours, showHours] = createSignal<string | null>(null);
+  const [hoursChosen, setHoursChosen] = createSignal(false);
+  if (joined) void localSeriesHours(joined.name).then((h) => !hoursChosen() && showHours(h.set), () => {});
+  const setHours = (h: string | null) => {
+    setHoursChosen(true);
+    showHours(h);
+  };
   const preview = props.picked.files.length <= PREVIEW_MAX;
   /** Each previewed file read in the chosen zone: its bars, or why it holds none. */
   const parsed = createMemo(() =>
@@ -261,7 +273,10 @@ function ImportSeriesDialog(props: { picked: Picked; onClose: () => void }) {
           source: e.source ?? null,
           deferRefresh: true,
         });
-        if (!names.includes(out.series.name)) r.imported++;
+        if (!names.includes(out.series.name)) {
+          r.imported++;
+          if (hoursChosen()) await setLocalSeriesHours(out.series.name, hours(), { deferRefresh: true });
+        }
         names.push(out.series.name);
         if (out.skipped) r.notes.push(translatePlural(out.skipped, { one: "{0}: {1} line was not a bar and was left out.", other: "{0}: {1} lines were not bars and were left out." }, out.series.name, numberText(out.skipped)));
       } catch (err) {
@@ -295,6 +310,8 @@ function ImportSeriesDialog(props: { picked: Picked; onClose: () => void }) {
               <select class="tj-select" value={zone()} disabled={busy()} onChange={(e) => setZone(e.currentTarget.value)}>
                 <For each={ZONES}>{(z) => <option value={z.iana}>{z.label}</option>}</For>
               </select>
+              <label class="tj-form-label">Trading hours</label>
+              <TradingHoursField value={hours()} disabled={busy()} onChange={setHours} />
             </div>
             <Show when={isTauri() && props.picked.folder}>
               <label class="ls-import-sync">
