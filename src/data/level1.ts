@@ -21,6 +21,9 @@ export type Level1 = {
   /** Shares at the bid and at the ask. */
   bidSize: number | null;
   askSize: number | null;
+  /** Short names of the exchanges holding the best bid and the best ask ("NSDQ", "ARCA"); null when not known. */
+  bidExchange?: string | null;
+  askExchange?: string | null;
 };
 
 const isDesktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -28,7 +31,8 @@ const isDesktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" i
 const [quotes, setQuotes] = createStore<Record<string, Level1>>({});
 
 /** A quote into the store: an older one than the kept one (a snapshot behind the stream) does not replace it, and a
- *  side it does not carry keeps its last value. */
+ *  side it does not carry keeps its last value. A side without its exchange (a snapshot's) keeps the exchange known
+ *  for the same price. */
 export function takeLevel1(symbol: string, q: Level1): void {
   const key = symbol.toUpperCase();
   const kept = quotes[key];
@@ -39,6 +43,8 @@ export function takeLevel1(symbol: string, q: Level1): void {
     ask: q.ask ?? kept?.ask ?? null,
     bidSize: q.bid == null ? (kept?.bidSize ?? null) : q.bidSize,
     askSize: q.ask == null ? (kept?.askSize ?? null) : q.askSize,
+    bidExchange: q.bid == null ? (kept?.bidExchange ?? null) : (q.bidExchange ?? (kept?.bid === q.bid ? kept?.bidExchange : null) ?? null),
+    askExchange: q.ask == null ? (kept?.askExchange ?? null) : (q.askExchange ?? (kept?.ask === q.ask ? kept?.askExchange : null) ?? null),
   });
 }
 
@@ -46,7 +52,9 @@ let started = false;
 function start(): void {
   if (started || !isDesktop()) return;
   started = true;
-  void onChartQuote((q) => takeLevel1(q.symbol, { time: q.time ?? 0, bid: q.bid, ask: q.ask, bidSize: q.bidSize, askSize: q.askSize }));
+  void onChartQuote((q) =>
+    takeLevel1(q.symbol, { time: q.time ?? 0, bid: q.bid, ask: q.ask, bidSize: q.bidSize, askSize: q.askSize, bidExchange: q.bidExchange, askExchange: q.askExchange }),
+  );
   // The data changed tier (real-time ↔ 15 minutes late): the quotes of the other tier are from another time.
   void events.marketTier.listen(() => setQuotes(produce((s) => { for (const k of Object.keys(s)) delete s[k]; })));
 }

@@ -1,6 +1,6 @@
 /*
  * A quote window: level 1 of one symbol. The last trade and its change on the day, the best bid and ask with their
- * sizes, the spread, and the day's volume, range and previous close.
+ * sizes and the exchanges holding them, the spread, and the day's volume, range and previous close.
  */
 import { createEffect, createSignal, on, onCleanup } from "solid-js";
 import { quoteFor } from "../../data/quotes";
@@ -62,11 +62,13 @@ export function QuoteWindow(props: { symbol: string | undefined; slot: string })
         <div class={`desk-quote-side is-bid ${bidFlash()}`}>
           <span class="desk-quote-label">Bid</span>
           <span class="desk-quote-side-price ot-value">{priceText(level1()?.bid)}</span>
+          <span class="desk-quote-side-exchange" data-no-translate>{level1()?.bidExchange ?? ""}</span>
           <span class="desk-quote-side-size ot-value">{sizeText(level1()?.bidSize)}</span>
         </div>
         <div class={`desk-quote-side is-ask ${askFlash()}`}>
           <span class="desk-quote-label">Ask</span>
           <span class="desk-quote-side-price ot-value">{priceText(level1()?.ask)}</span>
+          <span class="desk-quote-side-exchange" data-no-translate>{level1()?.askExchange ?? ""}</span>
           <span class="desk-quote-side-size ot-value">{sizeText(level1()?.askSize)}</span>
         </div>
       </div>

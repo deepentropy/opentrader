@@ -1108,7 +1108,7 @@ fn on_quote(app: &AppHandle, plugin: &str, params: Value) {
             }
         }
         if (bid.is_some() || ask.is_some()) && (charted || level1(app, &symbol)) {
-            o.quote(ChartQuote { symbol: symbol.clone(), time: time * 1000.0, bid, ask, bid_size: q.bid_size, ask_size: q.ask_size });
+            o.quote(ChartQuote { symbol: symbol.clone(), time: time * 1000.0, bid, ask, bid_size: q.bid_size, ask_size: q.ask_size, bid_exchange: None, ask_exchange: None });
         }
         if let Some(t) = trade {
             o.trade(t);

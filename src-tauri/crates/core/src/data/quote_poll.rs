@@ -188,7 +188,7 @@ impl Poller {
             crate::rt::spawn(async move {
                 match market_rest::fetch_quote(&symbol).await {
                     Ok(Some(q)) => {
-                        let _ = ChartQuote { symbol, time: q.time, bid: q.bid, ask: q.ask, bid_size: q.bid_size, ask_size: q.ask_size }.emit(&app);
+                        let _ = ChartQuote { symbol, time: q.time, bid: q.bid, ask: q.ask, bid_size: q.bid_size, ask_size: q.ask_size, bid_exchange: q.bid_exchange, ask_exchange: q.ask_exchange }.emit(&app);
                     }
                     Ok(None) => {}
                     Err(e) => eprintln!("[quote_poll] last quote of {symbol}: {e:#}"),
@@ -283,8 +283,17 @@ fn trade_tick(symbol: &str, t: &LiveTick) -> Option<TradeTick> {
 /// A symbol whose trades are streamed takes its intraday bars from them
 /// (`ChartTrade`): its day bar only.
 fn chart_quote(symbol: &str, t: &LiveTick) -> Option<ChartQuote> {
-    let q = t.quote?;
-    Some(ChartQuote { symbol: symbol.to_string(), time: q.time, bid: q.bid, ask: q.ask, bid_size: q.bid_size, ask_size: q.ask_size })
+    let q = t.quote.as_ref()?;
+    Some(ChartQuote {
+        symbol: symbol.to_string(),
+        time: q.time,
+        bid: q.bid,
+        ask: q.ask,
+        bid_size: q.bid_size,
+        ask_size: q.ask_size,
+        bid_exchange: q.bid_exchange.clone(),
+        ask_exchange: q.ask_exchange.clone(),
+    })
 }
 
 fn chart_aggregate(symbol: &str, t: &LiveTick) -> Option<ChartAggregate> {

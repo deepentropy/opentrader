@@ -9,6 +9,7 @@
  */
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { translate, translateWith } from "../../i18n/translator";
 import { SymbolSearchDialog } from "../header/SymbolSearchDialog";
 import { isFullSymbol } from "../../data/symbol-name";
 import { toFullSymbol } from "../../data/datafeed";
@@ -173,8 +174,8 @@ export default function DeskScreen(props: DeskScreenProps) {
         <span class="desk-toolbar-label">Add window</span>
         <For each={["quote", "tape", "chart", "list"] as DeskWindowKind[]}>
           {(kind) => (
-            <button type="button" class="desk-toolbar-button" onClick={() => add(kind)}>
-              <Icon name="desk-add" size={16} />
+            <button type="button" class="desk-toolbar-button" title={translateWith("Add a {0} window", translate(KIND_TITLE[kind]))} onClick={() => add(kind)}>
+              <Icon name={`desk-kind-${kind}`} size={18} />
               <span>{KIND_TITLE[kind]}</span>
             </button>
           )}

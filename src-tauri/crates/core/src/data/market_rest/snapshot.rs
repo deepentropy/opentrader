@@ -55,7 +55,7 @@ pub(super) struct WireSnapshot {
     quote: Option<WireQuote>,
 }
 
-#[derive(Deserialize, Clone, Copy)]
+#[derive(Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct WireQuote {
     /// Unix ms.
@@ -69,6 +69,10 @@ pub(super) struct WireQuote {
     pub(super) ask: Option<f64>,
     #[serde(default)]
     pub(super) ask_size: Option<f64>,
+    #[serde(default)]
+    pub(super) bid_exchange: Option<String>,
+    #[serde(default)]
+    pub(super) ask_exchange: Option<String>,
 }
 
 #[derive(Deserialize)]

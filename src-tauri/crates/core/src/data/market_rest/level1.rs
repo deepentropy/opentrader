@@ -1,5 +1,6 @@
 //! A symbol's last bid and ask (`quote/<T>`): what a level 1 window shows before the stream's next quote. The answer
-//! is `{"quote":{"t":ms,"bid":…,"bidSize":…,"ask":…,"askSize":…}}`, `null` when the symbol has none; a delayed
+//! is `{"quote":{"t":ms,"bid":…,"bidSize":…,"ask":…,"askSize":…,"bidExchange":…,"askExchange":…}}`, `null` when the
+//! symbol has none; a delayed
 //! caller gets the quote of 15 minutes ago.
 use super::{get_json, seg, SnapQuote};
 use crate::data::gateway::ApiError;
@@ -19,6 +20,10 @@ struct Row {
     ask: Option<f64>,
     bid_size: Option<f64>,
     ask_size: Option<f64>,
+    #[serde(default)]
+    bid_exchange: Option<String>,
+    #[serde(default)]
+    ask_exchange: Option<String>,
 }
 
 /// The last quote of `symbol`; none when it has neither a bid nor an ask.
@@ -29,7 +34,7 @@ pub async fn fetch_quote(symbol: &str) -> Result<Option<SnapQuote>, ApiError> {
 
 fn quote_of(r: Row) -> SnapQuote {
     let price = |v: Option<f64>| v.filter(|p| p.is_finite() && *p > 0.0);
-    SnapQuote { time: r.t.unwrap_or(0.0), bid: price(r.bid), ask: price(r.ask), bid_size: r.bid_size, ask_size: r.ask_size }
+    SnapQuote { time: r.t.unwrap_or(0.0), bid: price(r.bid), ask: price(r.ask), bid_size: r.bid_size, ask_size: r.ask_size, bid_exchange: r.bid_exchange, ask_exchange: r.ask_exchange }
 }
 
 #[cfg(test)]

@@ -47,13 +47,16 @@ pub struct LiveTick {
 }
 
 /// A snapshot's last quote.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct SnapQuote {
     pub time: f64,
     pub bid: Option<f64>,
     pub ask: Option<f64>,
     pub bid_size: Option<f64>,
     pub ask_size: Option<f64>,
+    /// The exchanges holding the best bid and ask, when the answer names them.
+    pub bid_exchange: Option<String>,
+    pub ask_exchange: Option<String>,
 }
 
 /// Fetch delayed snapshots for many tickers in a single request. Tickers
@@ -119,7 +122,16 @@ pub async fn fetch_snapshots(tickers: &[String]) -> Result<Vec<LiveTick>> {
                 updated_ms: t.updated_ms,
                 quote: t
                     .quote
-                    .map(|q| SnapQuote { time: q.t.unwrap_or(0.0), bid: q.bid.filter(|v| *v > 0.0), ask: q.ask.filter(|v| *v > 0.0), bid_size: q.bid_size, ask_size: q.ask_size })
+                    .clone()
+                    .map(|q| SnapQuote {
+                        time: q.t.unwrap_or(0.0),
+                        bid: q.bid.filter(|v| *v > 0.0),
+                        ask: q.ask.filter(|v| *v > 0.0),
+                        bid_size: q.bid_size,
+                        ask_size: q.ask_size,
+                        bid_exchange: q.bid_exchange,
+                        ask_exchange: q.ask_exchange,
+                    })
                     .filter(|q| q.bid.is_some() || q.ask.is_some()),
             })
         })

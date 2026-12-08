@@ -9,7 +9,7 @@ import { tickerOf } from "../../data/symbol-name";
 import { Icon } from "../../components/Icon";
 import { changeText, moveClass, percentText, priceText, sizeText, volumeText } from "./desk-format";
 
-type ColumnId = "symbol" | "last" | "change" | "percent" | "bid" | "bidSize" | "ask" | "askSize" | "volume";
+type ColumnId = "symbol" | "last" | "change" | "percent" | "bid" | "bidSize" | "bidExchange" | "ask" | "askSize" | "askExchange" | "volume";
 
 const COLUMNS: { id: ColumnId; title: string }[] = [
   { id: "symbol", title: "Symbol" },
@@ -18,8 +18,10 @@ const COLUMNS: { id: ColumnId; title: string }[] = [
   { id: "percent", title: "Chg%" },
   { id: "bid", title: "Bid" },
   { id: "bidSize", title: "Bid size" },
+  { id: "bidExchange", title: "Bid exch." },
   { id: "ask", title: "Ask" },
   { id: "askSize", title: "Ask size" },
+  { id: "askExchange", title: "Ask exch." },
   { id: "volume", title: "Volume" },
 ];
 
@@ -44,6 +46,10 @@ function valueOf(symbol: string, col: ColumnId): number | string | null {
       return l1?.ask ?? null;
     case "askSize":
       return l1?.askSize ?? null;
+    case "bidExchange":
+      return l1?.bidExchange ?? null;
+    case "askExchange":
+      return l1?.askExchange ?? null;
     case "volume":
       return q?.volume ?? null;
   }
@@ -84,7 +90,7 @@ export function ListWindow(props: {
             <tr>
               <For each={COLUMNS}>
                 {(c) => (
-                  <th classList={{ "is-text": c.id === "symbol", "is-sorted": sort()?.col === c.id }} onClick={() => nextSort(c.id)}>
+                  <th classList={{ "is-text": c.id === "symbol" || c.id === "bidExchange" || c.id === "askExchange", "is-sorted": sort()?.col === c.id }} onClick={() => nextSort(c.id)}>
                     {c.title}
                     <Show when={sort()?.col === c.id}>
                       <span class="desk-list-sort" aria-hidden="true">{sort()!.dir === 1 ? "▲" : "▼"}</span>
@@ -112,8 +118,10 @@ export function ListWindow(props: {
                     <td class={`ot-value ${moveClass(q()?.changePercent)}`}>{percentText(q()?.changePercent)}</td>
                     <td class="ot-value is-bid">{priceText(l1()?.bid)}</td>
                     <td class="ot-value">{sizeText(l1()?.bidSize)}</td>
+                    <td class="is-text desk-list-exchange" data-no-translate>{l1()?.bidExchange ?? ""}</td>
                     <td class="ot-value is-ask">{priceText(l1()?.ask)}</td>
                     <td class="ot-value">{sizeText(l1()?.askSize)}</td>
+                    <td class="is-text desk-list-exchange" data-no-translate>{l1()?.askExchange ?? ""}</td>
                     <td class="ot-value">{volumeText(q()?.volume)}</td>
                     <td class="desk-list-remove">
                       <Show when={!props.readOnly}>

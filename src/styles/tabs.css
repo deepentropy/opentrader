@@ -111,6 +111,12 @@
   line-height: 18px;
   white-space: nowrap;
 }
+/* A tab's mark (editor, Script Lab, screens): a box of the icon's height, centred with the name beside it (inline,
+   the icon would sit on the text's baseline and stand 2 px higher than the name). */
+.tab-title .tab-part-editor {
+  display: inline-flex;
+  align-items: center;
+}
 .tab-title .tab-part-ticker {
   font-weight: 600;
   color: var(--color-content-primary-neutral-bold);
