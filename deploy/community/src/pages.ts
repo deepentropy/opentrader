@@ -13,7 +13,7 @@
 import { Env } from "./env";
 import { BOT } from "./bot";
 import { utcDate } from "../../../src/community-shared/dates";
-import { BACKTESTS, SUGGESTIONS, THEME_RE, TICKER_RE, escapeHtml } from "./util";
+import { ANNOUNCEMENTS, BACKTESTS, SUGGESTIONS, THEME_RE, TICKER_RE, escapeHtml } from "./util";
 
 const SITE = "OpenTrader Community";
 const DEFAULT_DESCRIPTION = "Discussions per ticker and per theme: stocks, options, penny stocks, crypto. Free and open source.";
@@ -91,6 +91,7 @@ export function canonicalPath(parts: string[]): string | null {
       if (!b || !THEME_RE.test(b) || (c !== undefined && c !== "about")) return null;
       if (b === "suggestions" && !c) return "/suggestions";
       if (b === "backtests" && !c) return "/backtests";
+      if (b === "announcements" && !c) return "/announcements";
       // Former theme communities: General took them in.
       return `/c/general${c ? "/about" : ""}`;
     case "p":
@@ -99,7 +100,8 @@ export function canonicalPath(parts: string[]): string | null {
     case "suggestions":
       return c === undefined && (b === undefined || b === "new") ? `/suggestions${b ? "/new" : ""}` : null;
     case "backtests":
-      return b === undefined ? "/backtests" : null;
+    case "announcements":
+      return b === undefined ? `/${a}` : null;
     case "following":
       return b === undefined ? "/" : null;
     case "search":
@@ -168,6 +170,7 @@ async function pageFor(env: Env, parts: string[]): Promise<Page> {
   if (a === "suggestions") return b === "new" ? { title: `Suggest a feature · ${SITE}`, noindex: true } : suggestions(env);
   if (a === "tickers") return tickers(env);
   if (a === "backtests") return community(env, BACKTESTS, "/backtests");
+  if (a === "announcements") return community(env, ANNOUNCEMENTS, "/announcements");
   if (a === "p") return post(env, b);
   if (a === "u") return member(env, b);
   if (a === "t") return ticker(env, b.toUpperCase());
@@ -176,7 +179,7 @@ async function pageFor(env: Env, parts: string[]): Promise<Page> {
 }
 
 function nav(): string {
-  return `<nav><a href="/">${SITE}</a> · <a href="/tickers">Tickers</a> · <a href="/c/general">General</a> · <a href="/backtests">Backtests</a> · <a href="/suggestions">Suggestions</a></nav>`;
+  return `<nav><a href="/">${SITE}</a> · <a href="/tickers">Tickers</a> · <a href="/c/general">General</a> · <a href="/backtests">Backtests</a> · <a href="/announcements">Announcements</a> · <a href="/suggestions">Suggestions</a></nav>`;
 }
 
 function postList(rows: ListRow[], empty: string): string {
@@ -268,7 +271,7 @@ async function post(env: Env, id: string): Promise<Page> {
   if (!p) return { title: `Post not found · ${SITE}`, description: "This post doesn't exist.", content: `${nav()}<h1>Post not found</h1><p>This post doesn't exist.</p>`, noindex: true, status: 404 };
   if (p.removed) return { title: `Removed post · ${p.community} · ${SITE}`, description: "This post was removed by the moderators.", noindex: true };
   const where =
-    p.community_id === SUGGESTIONS ? `<a href="/suggestions">Suggestions</a>` : p.community_id === BACKTESTS ? `<a href="/backtests">Backtests</a>` : p.community_id.startsWith("t:") ? `<a href="/t/${h(encodeURIComponent(p.community_id.slice(2)))}">${h(p.community)}</a>` : `<a href="/c/general">${h(p.community)}</a>`;
+    p.community_id === SUGGESTIONS ? `<a href="/suggestions">Suggestions</a>` : p.community_id === BACKTESTS ? `<a href="/backtests">Backtests</a>` : p.community_id === ANNOUNCEMENTS ? `<a href="/announcements">Announcements</a>` : p.community_id.startsWith("t:") ? `<a href="/t/${h(encodeURIComponent(p.community_id.slice(2)))}">${h(p.community)}</a>` : `<a href="/c/general">${h(p.community)}</a>`;
   const { results: comments } = await env.DB.prepare(
     `SELECT k.body, k.created_at, u.name AS author FROM comments k LEFT JOIN users u ON u.id = k.author_id
      WHERE k.post_id = ? AND k.removed = 0 AND k.deleted = 0 ORDER BY k.created_at LIMIT ?`,
@@ -319,6 +322,7 @@ async function sitemap(env: Env): Promise<Response> {
     url("/tickers"),
     url("/c/general"),
     url("/backtests"),
+    url("/announcements"),
     url("/suggestions"),
     ...communities.map((c) => url(`/t/${encodeURIComponent(c.id.slice(2))}`)),
     ...posts.map((p) => url(`/p/${p.id}`, p.at)),

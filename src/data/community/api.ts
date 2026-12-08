@@ -25,6 +25,8 @@ export const GENERAL = "c:general";
 export const SUGGESTIONS = "c:suggestions";
 /** Strategy scripts backtested on many stocks, posted by the project (their own page on the website). */
 export const BACKTESTS = "c:backtests";
+/** The project's news: new features and releases (their own page on the website). */
+export const ANNOUNCEMENTS = "c:announcements";
 
 // The server's answers, typed once for the server and its clients.
 export type * from "../../community-shared/contract";

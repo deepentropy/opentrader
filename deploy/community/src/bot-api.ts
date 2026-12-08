@@ -12,7 +12,7 @@ import { BOT } from "./bot";
 import { createComment, createPost, deleteComment, deletePost, editComment, editPost, getPost } from "./api";
 import { parseImage, saveImage } from "./charts";
 import { editBacktest, parseBacktest, putFile } from "./backtests";
-import { HttpError, SUGGESTIONS, sha256Hex, timingSafeEqual } from "./util";
+import { ANNOUNCEMENTS, HttpError, SUGGESTIONS, sha256Hex, timingSafeEqual } from "./util";
 
 /** The account a request that carries the key writes as: the bot, or `as` when API_AUTHORS lists it. */
 export async function botUser(env: Env, request: Request, as?: unknown): Promise<User> {
@@ -35,7 +35,8 @@ export async function comment(env: Env, request: Request, postId: string, body: 
   return createComment(env, bot, request, postId, { body: body?.body, parent_id: body?.parent_id }, ctx);
 }
 
-/** POST /bot/communities/:id/posts {title, body, image?, image_type?, type?: "backtest", backtest?} — a thread on a ticker or in General;
+/** POST /bot/communities/:id/posts {title, body, image?, image_type?, type?: "backtest", backtest?} — a thread on a ticker or in General,
+ *  an announcement in Announcements;
  *  a backtest in Backtests, with its summary (its files follow: putBacktestFile). */
 export async function post(env: Env, request: Request, community: string, body: any): Promise<Response> {
   const bot = await botUser(env, request, body?.as);
@@ -43,7 +44,9 @@ export async function post(env: Env, request: Request, community: string, body: 
   if (body?.type === "backtest") {
     return createPost(env, bot, request, community, { title: body?.title, body: body?.body, type: "backtest" }, parseBacktest(body?.backtest));
   }
-  return createPost(env, bot, request, community, { title: body?.title, body: body?.body, type: "analysis", image: body?.image, image_type: body?.image_type });
+  // In Announcements, an announcement; anywhere else, an analysis.
+  const type = community === ANNOUNCEMENTS ? "announcement" : "analysis";
+  return createPost(env, bot, request, community, { title: body?.title, body: body?.body, type, image: body?.image, image_type: body?.image_type });
 }
 
 /** PUT /bot/backtests/:postId/<file>?as=<name> — a file of the account's backtest. */

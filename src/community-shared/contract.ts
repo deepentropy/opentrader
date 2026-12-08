@@ -8,9 +8,9 @@
 // ── Words ───────────────────────────────────────────────────────────────
 
 /** The market posts' types, the ones a member picks (suggestions are posted on their own page, backtests by the
- *  project through the posting API). */
+ *  project through the posting API, announcements by the administrators and the project). */
 export const POST_TYPES = ["idea", "analysis", "question", "postmortem"] as const;
-export type PostType = (typeof POST_TYPES)[number] | "suggestion" | "backtest";
+export type PostType = (typeof POST_TYPES)[number] | "suggestion" | "backtest" | "announcement";
 
 export type Direction = "long" | "short";
 /** An idea's entry triggers on a daily close through it, or on a trade through it. */

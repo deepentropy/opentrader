@@ -435,6 +435,7 @@
   "Angles": {"at":["window/drawings/settings/style-sections.tsx:203"]},
   "Animals & nature": {"at":["components/emoji-groups.ts:5","window/drawings/emoji-catalog.ts:26"]},
   "Annotation tools": {"at":["data/drawing-toolbar.ts:234"]},
+  "Announcement": {"at":["data/community/format.ts:11"]},
   "Annual": {"at":["data/screener-catalog.ts:301","window/header/IndicatorsDialog.tsx:109"]},
   "Annual YoY": {"at":["data/screener-catalog.ts:308","data/screener-catalog.ts:437"]},
   "Annualized return (CAGR)": {"at":["window/strategy-tester/MetricsView.tsx:178"]},

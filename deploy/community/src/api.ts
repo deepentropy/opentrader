@@ -21,7 +21,7 @@ import { notify, notifyStatement } from "./notify";
 import { emptyRecord, openingState, parseIdea, quotes, recordsOf, reference, rewardRisk, rMultiple, round2 } from "./ideas";
 import { takeSnapshot } from "./snapshots";
 import { cancelForDeletedAccount } from "./billing";
-import { BACKTESTS, GITHUB_REPO, HttpError, LIMITS, NAME_RE, SUGGESTIONS, hotRank, json, newId, now, parseCommunityId, senderHash, sha256Hex, str } from "./util";
+import { ANNOUNCEMENTS, BACKTESTS, GITHUB_REPO, HttpError, LIMITS, NAME_RE, SUGGESTIONS, hotRank, json, newId, now, parseCommunityId, senderHash, sha256Hex, str } from "./util";
 
 /** A database row: the columns its query selects (the answers sent are typed by the API contract). */
 type Row = Record<string, any>;
@@ -338,24 +338,34 @@ async function attachment(env: Env, u: User, body: any): Promise<{ chart: Shared
   return { chart: parseChart(body?.chart), image: parseImage(body?.image, body?.image_type) };
 }
 
+/** Who speaks for the project: the administrators, the bot and the accounts the posting API writes as (API_AUTHORS). */
+export function projectVoice(env: Env, u: User): boolean {
+  if (u.role === "admin" || u.role === "bot") return true;
+  return (env.API_AUTHORS ?? "").split(",").map((s) => s.trim()).includes(u.id);
+}
+
 /** POST /communities/:id/posts {type, title, body, idea?, linked_id?, origin?, snapshot_id? | chart+image}; a backtest
  *  comes from the posting API only, with its summary checked (backtests.ts). */
 export async function createPost(env: Env, user: User | null, request: Request, id: string, body: any, backtest?: string): Promise<Response> {
   const u = writer(user);
   // Apps from before post types send none: an analysis; their theme communities are General now.
   const type = (str(body?.type) || "analysis") as PostType;
-  // A suggestion goes to Suggestions, a backtest to Backtests, and only they do (suggestions.ts, backtests.ts).
+  // A suggestion goes to Suggestions, a backtest to Backtests, an announcement to Announcements, and only they do
+  // (suggestions.ts, backtests.ts).
   const suggestion = type === "suggestion";
   const isBacktest = type === "backtest";
+  const announcement = type === "announcement";
   if (suggestion !== (id === SUGGESTIONS)) throw new HttpError(400, "Suggestions go on the Suggestions page.");
   if (isBacktest !== (id === BACKTESTS) || isBacktest !== !!backtest) throw new HttpError(400, "Backtests are posted by the project.");
-  if (!suggestion && !isBacktest && !(POST_TYPES as readonly string[]).includes(type)) throw new HttpError(400, "Pick what kind of post this is.");
-  if (id.startsWith("c:") && !suggestion && !isBacktest) id = GENERAL;
+  if (announcement !== (id === ANNOUNCEMENTS) || (announcement && !projectVoice(env, u))) throw new HttpError(403, "Announcements are posted by the project.");
+  const section = suggestion || isBacktest || announcement;
+  if (!section && !(POST_TYPES as readonly string[]).includes(type)) throw new HttpError(400, "Pick what kind of post this is.");
+  if (id.startsWith("c:") && !section) id = GENERAL;
   const origin = postOrigin(type, body?.origin);
   const title = text(body?.title, "The title", LIMITS.titleMin, LIMITS.titleMax);
   const content = str(body?.body).trim();
   if (content.length > LIMITS.bodyMax) throw new HttpError(400, `The text is longer than ${LIMITS.bodyMax} characters.`);
-  if (!id.startsWith("t:") && id !== GENERAL && !suggestion && !isBacktest) throw new HttpError(400, "Post on a ticker, or in General.");
+  if (!id.startsWith("t:") && id !== GENERAL && !section) throw new HttpError(400, "Post on a ticker, or in General.");
   const community = await ensureCommunity(env, id);
   await notBannedIn(env, u, community.id);
   requirePostingCheck(env, u);

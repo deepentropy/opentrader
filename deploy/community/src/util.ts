@@ -95,6 +95,8 @@ export function parseCommunityId(id: string): { kind: "ticker" | "theme"; key: s
 export const SUGGESTIONS = "c:suggestions";
 /** Strategy scripts backtested on many stocks (backtests.ts): posted by the project through the posting API only. */
 export const BACKTESTS = "c:backtests";
+/** The project's news (new features, releases): posted by the administrators and the project's accounts only. */
+export const ANNOUNCEMENTS = "c:announcements";
 /** The project whose GitHub issues track the suggestions. */
 export const GITHUB_REPO = "deepentropy/opentrader";
 

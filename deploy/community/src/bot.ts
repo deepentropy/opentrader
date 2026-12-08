@@ -16,7 +16,7 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import { utcDate } from "../../../src/community-shared/dates";
-import { HttpError, SUGGESTIONS, hotRank, json, newId, now } from "./util";
+import { ANNOUNCEMENTS, BACKTESTS, HttpError, SUGGESTIONS, hotRank, json, newId, now } from "./util";
 
 /** UTC days since 1970. */
 const today = (at = now()) => Math.floor(at / 86_400);
@@ -110,11 +110,11 @@ const weekOf = (at: number) => {
   return Math.floor(at / DAY) * DAY - back * DAY;
 };
 
-/** A weekly thread per theme. Not in Suggestions: it holds suggestions alone. */
+/** A weekly thread per theme. Not in Suggestions, Backtests or Announcements: each holds its own kind of post alone. */
 export async function weeklyThreads(env: Env): Promise<string[]> {
   const monday = weekOf(now());
-  const { results } = await env.DB.prepare("SELECT id, title FROM communities WHERE kind = 'theme' AND id <> ? ORDER BY sort_order")
-    .bind(SUGGESTIONS)
+  const { results } = await env.DB.prepare("SELECT id, title FROM communities WHERE kind = 'theme' AND id NOT IN (?, ?, ?) ORDER BY sort_order")
+    .bind(SUGGESTIONS, BACKTESTS, ANNOUNCEMENTS)
     .all<{ id: string; title: string }>();
   const made: string[] = [];
   for (const c of results) {

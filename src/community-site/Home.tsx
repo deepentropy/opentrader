@@ -30,8 +30,8 @@ export function FeedItem(props: { post: Post }) {
     <article class="cs-item">
       <div class="cs-item-main">
         <div class="cs-meta">
-          {/* A backtest's community says what it is. */}
-          <Show when={p().type !== "backtest"}><TypeTag type={p().type} /></Show>
+          {/* A backtest's or an announcement's community says what it is. */}
+          <Show when={p().type !== "backtest" && p().type !== "announcement"}><TypeTag type={p().type} /></Show>
           <Show when={p().idea}><DirTag dir={p().idea!.direction} /></Show>
           <OriginTag post={p()} />
           <TickerTag id={p().community.id} />
@@ -94,7 +94,7 @@ export function Home() {
   const since = () => view()?.since ?? 0;
   const filters = (): { id: PostType | null; label: string; n: number }[] => [
     { id: null, label: "All", n: view()?.counts.all ?? 0 },
-    ...[...TYPES, "backtest" as const].map((t) => ({ id: t, label: TYPE_PLURAL[t], n: view()?.counts[t] ?? 0 })),
+    ...[...TYPES, "backtest" as const, "announcement" as const].map((t) => ({ id: t, label: TYPE_PLURAL[t], n: view()?.counts[t] ?? 0 })),
   ];
   const r30 = () => view()?.record30;
   return (
