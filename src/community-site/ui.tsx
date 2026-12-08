@@ -107,9 +107,10 @@ export function Snapshot(props: { post: Post; caption?: boolean }) {
   return (
     <Show when={props.post.image_url}>
       <a class="cs-snap" href={`/p/${props.post.id}`} onClick={go(`/p/${props.post.id}`)}>
-        <img src={imageUrl(props.post.image_url!)} alt={`Chart shared with "${props.post.title}"`} loading="lazy" />
+        <img src={imageUrl(props.post.image_url!)} alt={props.post.chart ? `Chart shared with "${props.post.title}"` : props.post.title} loading="lazy" />
       </a>
-      <Show when={props.caption !== false}>
+      {/* A shared chart's picture says what it shows; a picture alone (a post of the project's) has no caption. */}
+      <Show when={props.caption !== false && props.post.chart}>
         <div class="cs-snap-cap">
           {tickerName(props.post.community.id)}
           <Show when={props.post.chart}> · {tfShort(props.post.chart!.interval)}</Show> · OpenTrader snapshot
