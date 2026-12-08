@@ -240,6 +240,8 @@
 /* The edges and corners that resize: over the border, a little inside and outside it. */
 .desk-resize {
   position: absolute;
+  /* Over the window's content: a chart's axis corner and legend have their own layers. */
+  z-index: 30;
   touch-action: none;
 }
 .desk-resize-n, .desk-resize-s { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
