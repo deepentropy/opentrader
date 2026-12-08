@@ -75,7 +75,7 @@ describe("script engine pool", () => {
     // A live update goes to the worker that has the study's bars: the changed bars only.
     const again = await settled(engine.update("chart|b", "s1", bars(11)));
     expect(workerOf(again)).toBe(1);
-    expect(fake.workers[1].posted.at(-1)?.live?.from).toBe(10);
+    expect(fake.workers[1].posted[fake.workers[1].posted.length - 1]?.live?.from).toBe(10);
     // Compiled again (saved in the editor): each worker takes the new source before its next run.
     await settled(engine.compile("s1", "source 2"));
     await settled(Promise.all([engine.update("chart|a", "s1", bars(11)), engine.update("chart|b", "s1", bars(12))]));
@@ -101,7 +101,7 @@ describe("script engine pool", () => {
     const next = await settled(engine.update("chart|a", "s1", bars(11)));
     expect(workerOf(next)).toBe(0);
     expect(compiles(fake.workers[0], "s1")).toBe(1);
-    expect(fake.workers[0].posted.at(-1)?.live?.from).toBe(10);
+    expect(fake.workers[0].posted[fake.workers[0].posted.length - 1]?.live?.from).toBe(10);
   });
 
   it("runs the requests behind a script that does not end again on a new worker", async () => {
