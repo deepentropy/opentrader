@@ -5,7 +5,7 @@
  * Window kinds:
  *  - "quote"  level 1 of one symbol: last, change, bid and ask with their sizes, the day's figures;
  *  - "tape"   time and sales of one symbol;
- *  - "chart"  a small chart of one symbol;
+ *  - "chart"  a chart of one symbol, a chart tab's chart (intervals, chart types, indicators, drawings);
  *  - "list"   level 1 of several symbols, one per row (a click sends the row's symbol to the windows of its colour):
  *             its own rows, or the symbols of one of the user's watchlists.
  */
@@ -27,8 +27,12 @@ export type DeskWindow = {
   symbols?: string[];
   /** Id of the watchlist a list window shows in place of its own rows (they are kept for when it stops). */
   watchlist?: string;
-  /** Interval of a chart window. */
+  /** Interval a new chart window starts on (the chart's own then lives in its pane). */
   interval?: string;
+  /** Id of the chart window's chart in the tab's panes (screens/screen-charts.ts). */
+  pane?: string;
+  /** The chart window's drawing panel is collapsed. */
+  drawingsClosed?: boolean;
   /** Colour link: the windows of one colour show the same symbol, with the tabs linked to that colour. */
   link?: LinkColor;
 };
@@ -47,9 +51,6 @@ export const DESK_SIZES: Record<DeskWindowKind, { w: number; h: number }> = {
   chart: { w: 440, h: 288 },
   list: { w: 520, h: 360 },
 };
-
-/** Intervals a chart window offers. */
-export const DESK_INTERVALS = ["1", "5", "15", "60", "1D"] as const;
 
 let seq = 0;
 export function newDeskWindowId(): string {
@@ -91,7 +92,11 @@ function reviveWindow(raw: unknown): DeskWindow | null {
   if (typeof r.symbol === "string" && r.symbol) out.symbol = r.symbol;
   if (kind === "list") out.symbols = Array.isArray(r.symbols) ? r.symbols.filter((s): s is string => typeof s === "string" && !!s) : [];
   if (kind === "list" && typeof r.watchlist === "string" && r.watchlist) out.watchlist = r.watchlist;
-  if (kind === "chart") out.interval = typeof r.interval === "string" && (DESK_INTERVALS as readonly string[]).includes(r.interval) ? r.interval : "1";
+  if (kind === "chart") {
+    out.interval = typeof r.interval === "string" && r.interval ? r.interval : "1";
+    if (typeof r.pane === "string" && r.pane) out.pane = r.pane;
+    if (r.drawingsClosed === true) out.drawingsClosed = true;
+  }
   if (LINK_PALETTE.some((p) => p.color === r.link)) out.link = r.link;
   return out;
 }

@@ -14,7 +14,7 @@ describe("desk state", () => {
   });
 
   it("reads a stored desk back and drops what is malformed", () => {
-    const stored = { windows: [win("a"), { id: "b", kind: "depth" }, null, win("a", { kind: "chart", interval: "7", w: 10, h: -5, link: "Mauve" as never })] };
+    const stored = { windows: [win("a"), { id: "b", kind: "depth" }, null, win("a", { kind: "chart", interval: 7 as never, w: 10, h: -5, link: "Mauve" as never })] };
     const d = reviveDesk(stored);
     expect(d.windows).toHaveLength(2);
     expect(d.windows[0]).toEqual(win("a"));

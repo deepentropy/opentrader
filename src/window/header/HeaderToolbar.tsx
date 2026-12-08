@@ -102,15 +102,18 @@ type Props = {
 
 /** The toolbar of an embedded chart: symbol search (when the site allows a
  *  symbol change), compare, intervals, chart type, indicators, snapshot (unless
- *  hidden) and the popup button (when on). */
-export type EmbedToolbar = { symbolSearch: boolean; snapshot: boolean; onPopup?: () => void };
+ *  hidden) and the popup button (when on). A chart of a screen tab takes it too. */
+export type EmbedToolbar = { symbolSearch: boolean; snapshot: boolean; onPopup?: () => void; /** Compare (default on). */ compare?: boolean };
 
 const EMBED_ITEMS = new Set(["symbol-search", "compare-symbols", "chart-interval", "candles", "open-indicators-dialog", "take-a-snapshot"]);
 
 /** The sections an embedded chart shows, each with its embed buttons only. */
 function embedSections(e: EmbedToolbar): Section[] {
   const shown = (id: string) =>
-    EMBED_ITEMS.has(id) && (id !== "symbol-search" || e.symbolSearch) && (id !== "take-a-snapshot" || e.snapshot);
+    EMBED_ITEMS.has(id) &&
+    (id !== "symbol-search" || e.symbolSearch) &&
+    (id !== "take-a-snapshot" || e.snapshot) &&
+    (id !== "compare-symbols" || e.compare !== false);
   return SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => shown(i.id) || SLUG_TO_INTERVAL[i.id]) })).filter(
     (s) => s.items.length > 0,
   );

@@ -49,8 +49,18 @@ export function withSymbol(s: DeskState, id: string, symbol: string): DeskState 
   return patch(s, id, (w) => ({ ...w, symbol }));
 }
 
-export function withInterval(s: DeskState, id: string, interval: string): DeskState {
-  return patch(s, id, (w) => ({ ...w, interval }));
+/** Chart windows given their chart: window id → pane id (screens/screen-charts.ts `claimPanes`). */
+export function withPanes(s: DeskState, assign: Record<string, string>): DeskState {
+  return { windows: s.windows.map((w) => (assign[w.id] ? { ...w, pane: assign[w.id] } : w)) };
+}
+
+/** A chart window's drawing panel collapsed or expanded. */
+export function withDrawingsClosed(s: DeskState, id: string, closed: boolean): DeskState {
+  return patch(s, id, (w) => {
+    const { drawingsClosed: _drop, ...rest } = w;
+    void _drop;
+    return closed ? { ...rest, drawingsClosed: true } : rest;
+  });
 }
 
 /** A window's colour link (undefined: none). Leaving a colour keeps the symbol it showed (`shown`). */

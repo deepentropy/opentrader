@@ -6,6 +6,7 @@ import { lazy, Match, Show, Suspense, Switch } from "solid-js";
 import type { TabChart } from "../shell/tabs";
 import type { LinkColor } from "../shell/tab-linking";
 import type { ScreenTab } from "./screen-tab";
+import type { ScreenCharts } from "./screen-charts";
 import "../../styles/screens.css";
 
 const DeskScreen = lazy(() => import("../desk/DeskScreen"));
@@ -17,6 +18,8 @@ export type ScreenHost = {
   onLinkSymbol: (color: LinkColor, symbol: string) => void;
   /** Show a symbol on a chart tab of this window. */
   onOpenChart: (symbol: string) => void;
+  /** The app's chart tools, for the charts of a screen (absent: the screen shows none). */
+  charts?: ScreenCharts;
 };
 
 export function ScreenTabView(props: ScreenHost & { tab: TabChart; onChange: (screen: ScreenTab) => void }) {
@@ -33,7 +36,10 @@ export function ScreenTabView(props: ScreenHost & { tab: TabChart; onChange: (sc
                   <DeskScreen
                     tabId={tabId}
                     state={state()}
+                    panes={props.tab.panes}
+                    activePane={props.tab.activePane}
                     theme={props.theme}
+                    charts={props.charts}
                     onChange={(next) => props.onChange({ kind: "desk", desk: next })}
                     onLinkSymbol={props.onLinkSymbol}
                     onOpenChart={props.onOpenChart}

@@ -96,6 +96,9 @@ type Props = {
   /** The panel is collapsed: its rail is hidden but the toolbar stays mounted,
    *  so the favorites toolbar, the hotkeys and the icon picker still work (#447). */
   collapsed: boolean;
+  /** This toolbar takes the drawing hotkeys and the favorites toolbar's picks (false: another instance does, as the
+   *  drawing panels of a screen's charts leave them to the chart tabs' one, always mounted). */
+  hotkeys?: boolean;
   /** Currently-armed tool id; `null` when nothing is armed. App owns this. */
   armedTool: string | null;
   setArmedTool: (id: string | null) => void;
@@ -404,6 +407,12 @@ export function DrawingToolbar(props: Props) {
 
     // The favorites toolbar drives tool selection through the SAME path via an
     // app event, so MRU-promotion + arming stays in one place.
+    onCleanup(() => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("mousedown", onMenuDown);
+      document.removeEventListener("keydown", onEsc);
+    });
+    if (props.hotkeys === false) return;
     const offSelectTool = onAppEvent("select-drawing-tool", (d) => {
       const id = d?.toolId;
       if (id) selectTool(id);
@@ -467,9 +476,6 @@ export function DrawingToolbar(props: Props) {
     document.addEventListener("keydown", onHideAllHotkey);
 
     onCleanup(() => {
-      document.removeEventListener("mousedown", onMouseDown);
-      document.removeEventListener("mousedown", onMenuDown);
-      document.removeEventListener("keydown", onEsc);
       document.removeEventListener("keydown", onHotkey);
       document.removeEventListener("keydown", onHideAllHotkey);
       offSelectTool();

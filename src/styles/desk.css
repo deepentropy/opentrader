@@ -229,29 +229,6 @@
   font-size: 12px;
   cursor: pointer;
 }
-.desk-intervals {
-  display: inline-flex;
-  gap: 1px;
-  margin-inline-end: 4px;
-}
-.desk-interval {
-  height: 20px;
-  padding-inline: 5px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--color-content-primary-neutral);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-.desk-interval:hover {
-  background: var(--color-bg-primary-hover);
-}
-.desk-interval.is-current {
-  color: var(--color-content-primary-accent, #2962ff);
-  font-weight: 600;
-}
 .desk-window-body {
   position: relative;
   flex: 1 1 0;
@@ -542,7 +519,33 @@
 }
 
 /* ── Chart ───────────────────────────────────────────────────────────────── */
+/* A chart tab's chart: its toolbar above, its drawing panel at the start. */
 .desk-chart {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ot-chart-bg);
+}
+.desk-chart-toolbar {
+  flex: none;
+  min-width: 0;
+  border-bottom: 1px solid var(--desk-line);
+}
+.desk-chart-toolbar .header-toolbar {
+  height: 34px;
+}
+.desk-chart-body {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.desk-chart-drawings {
+  border-inline-end: 1px solid var(--desk-line);
+}
+.desk-chart-view {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
 }

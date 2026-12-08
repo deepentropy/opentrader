@@ -20,6 +20,7 @@
  * app: Ctrl+= / Ctrl+- / Ctrl+0 (numpad too) → app zoom, Ctrl+Shift+Q → Exit.
  * The panel's list (shortcut-list.ts) follows this file: keep them in step.
  */
+import { screenChartFocused } from "../screens/screen-charts";
 import { emitAppEvent } from "../../data/app-events";
 import { replayEnabled } from "../../data/replay";
 import { tradingUi } from "../../data/trading/trading-ui";
@@ -120,15 +121,19 @@ export function installKeyboardShortcuts(a: ShortcutActions): () => void {
         if (e.shiftKey && e.code === "KeyQ") { e.preventDefault(); void commands.appQuit(); return; }
       }
     }
-    // A screen tab (Scalping Desk, Themes) has no chart: of the shortcuts below it takes the tabs' and the window's
-    // only, and its view reads its own keys. F5 and Ctrl+R are stopped (the webview would reload the page).
+    // A screen tab (Scalping Desk, Themes) takes the tabs' and the window's shortcuts only, and its view reads its own
+    // keys, unless one of its charts is in focus: that one takes a chart's. F5 and Ctrl+R are stopped (the webview
+    // would reload the page).
     if (activeTab().screen) {
       const mod = e.ctrlKey || e.metaKey;
       const reload = (e.code === "F5" && !mod && !e.altKey && !e.shiftKey) || (mod && !e.altKey && !e.shiftKey && e.code === "KeyR");
-      if (reload) e.preventDefault();
+      if (reload) {
+        e.preventDefault();
+        return;
+      }
       const tabKey = mod && !e.altKey && (e.shiftKey ? e.code === "KeyT" : e.code === "KeyN" || e.code === "KeyU" || e.code === "KeyW");
       const fullscreen = e.shiftKey && !mod && !e.altKey && e.code === "KeyF";
-      if (!tabKey && !fullscreen) return;
+      if (!tabKey && !fullscreen && !screenChartFocused()) return;
     }
     // F5 → reload the active tab, not the webview.
     if (e.code === "F5" && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {

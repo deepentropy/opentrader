@@ -7,7 +7,7 @@
  * symbol; on a quote list it adds rows. A quote list shows its own rows or one of the user's watchlists (edited in
  * the watchlist panel).
  */
-import { For, Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { translate, translateWith } from "../../i18n/translator";
 import { SymbolSearchDialog } from "../header/SymbolSearchDialog";
@@ -18,23 +18,30 @@ import { setLevel1 } from "../../data/level1";
 import { clearSubscription, setSubscription } from "../../data/subscriptions";
 import { realtimeActive } from "../../data/paid/plan";
 import type { ScreenHost } from "../screens/ScreenTabView";
+import { claimPanes, setScreenChartFocused } from "../screens/screen-charts";
 import type { LinkColor } from "../shell/tab-linking";
-import { DEFAULT_SYMBOL } from "../shell/tabs";
-import { DESK_INTERVALS, type DeskState, type DeskWindow, type DeskWindowKind } from "./desk-state";
-import { added, closed, deskSymbols, duplicated, placed, raised, tiled, withInterval, withLink, withRow, withSymbol, withWatchlist, withoutRow } from "./desk-actions";
+import { DEFAULT_SYMBOL, makeTab, newPaneId, type PaneChart } from "../shell/tabs";
+import type { DeskState, DeskWindow, DeskWindowKind } from "./desk-state";
+import { added, closed, deskSymbols, duplicated, placed, raised, tiled, withDrawingsClosed, withLink, withPanes, withRow, withSymbol, withWatchlist, withoutRow } from "./desk-actions";
 import { watchlistStore } from "../../data/watchlist-store";
 import { snapMove, snapResize, type Edges, type Rect } from "./desk-geometry";
 import { DeskWindowFrame } from "./DeskWindowFrame";
 import { QuoteWindow } from "./QuoteWindow";
 import { TapeWindow } from "./TapeWindow";
-import { ChartWindow } from "./ChartWindow";
+import { DeskChartWindow } from "./DeskChartWindow";
 import { ListWindow } from "./ListWindow";
 import "../../styles/desk.css";
 
-export type DeskScreenProps = ScreenHost & { tabId: string; state: DeskState; onChange: (next: DeskState) => void };
+export type DeskScreenProps = ScreenHost & {
+  tabId: string;
+  state: DeskState;
+  /** The tab's charts (one per chart window) and the one in focus. */
+  panes: PaneChart[];
+  activePane: number;
+  onChange: (next: DeskState) => void;
+};
 
 const KIND_TITLE: Record<DeskWindowKind, string> = { quote: "Quote", tape: "Time and sales", chart: "Chart", list: "Quote list" };
-const INTERVAL_LABEL: Record<string, string> = { "1": "1m", "5": "5m", "15": "15m", "60": "1h", "1D": "D" };
 /** Height of a window's title bar (styles/desk.css): a tape draws the rows that fit under it. */
 const TITLE_H = 28;
 
@@ -76,6 +83,31 @@ export default function DeskScreen(props: DeskScreenProps) {
     clearSubscription(feed);
   });
 
+  // Each chart window shows a chart of the tab: a new window (or a copy) gets its pane, a closed one's goes.
+  createEffect(() => {
+    const charts = props.charts;
+    if (!charts) return;
+    const claims = props.state.windows
+      .filter((w) => w.kind === "chart")
+      .map((w) => ({ id: w.id, pane: w.pane, symbol: shown(w) ?? DEFAULT_SYMBOL, interval: w.interval ?? "1" }));
+    const r = claimPanes(props.panes, props.activePane, claims, (seed) => makeTab({ symbol: seed.symbol, interval: seed.interval, session: "ETH" }).panes[0], newPaneId);
+    if (!r.changed && !Object.keys(r.assign).length) return;
+    const assigned = Object.keys(r.assign).length > 0;
+    charts.update(props.tabId, { panes: r.panes, activePane: r.activePane, ...(assigned ? { screen: { kind: "desk", desk: withPanes(props.state, r.assign) } } : {}) });
+  });
+  const paneOf = (w: DeskWindow) => (w.pane ? props.panes.find((p) => p.id === w.pane) : undefined);
+  /** Put a chart window's chart in focus (the app's chart actions act on the tab's active pane). */
+  const focusChart = (w: DeskWindow) => {
+    const i = w.pane ? props.panes.findIndex((p) => p.id === w.pane) : -1;
+    if (i >= 0 && i !== props.activePane) props.charts?.update(props.tabId, { activePane: i });
+  };
+  createEffect(() => {
+    const id = active();
+    const w = id ? windowOf(id) : undefined;
+    setScreenChartFocused(!!props.charts && w?.kind === "chart");
+  });
+  onCleanup(() => setScreenChartFocused(false));
+
   onMount(() => {
     if (!canvas) return;
     const measure = () => setRoom({ w: canvas!.clientWidth, h: canvas!.clientHeight });
@@ -94,8 +126,8 @@ export default function DeskScreen(props: DeskScreenProps) {
       if (document.querySelector('[role="dialog"]')) return;
       const id = active();
       const w = id ? windowOf(id) : undefined;
-      // A list showing a watchlist takes its rows from there.
-      if (!id || !w || (w.kind === "list" && followed(w))) return;
+      // A list showing a watchlist takes its rows from there; a chart takes the app's symbol search, as on a chart tab.
+      if (!id || !w || (w.kind === "list" && followed(w)) || (w.kind === "chart" && props.charts)) return;
       e.preventDefault();
       setSearch({ id, seed: e.key });
     };
@@ -105,6 +137,8 @@ export default function DeskScreen(props: DeskScreenProps) {
 
   const activate = (id: string) => {
     setActive(id);
+    const w = windowOf(id);
+    if (w?.kind === "chart") focusChart(w);
     const next = raised(props.state, id);
     if (next !== props.state) props.onChange(next);
   };
@@ -227,22 +261,6 @@ export default function DeskScreen(props: DeskScreenProps) {
                     onGestureEnd={endGesture}
                     tools={
                       <>
-                        <Show when={w().kind === "chart"}>
-                          <span class="desk-intervals">
-                            <For each={DESK_INTERVALS}>
-                              {(iv) => (
-                                <button
-                                  type="button"
-                                  class="desk-interval"
-                                  classList={{ "is-current": w().interval === iv }}
-                                  onClick={() => props.onChange(withInterval(props.state, id, iv))}
-                                >
-                                  <span data-no-translate>{INTERVAL_LABEL[iv]}</span>
-                                </button>
-                              )}
-                            </For>
-                          </span>
-                        </Show>
                         <Show when={w().kind === "list"}>
                           <select
                             class="desk-list-source"
@@ -288,8 +306,39 @@ export default function DeskScreen(props: DeskScreenProps) {
                       <Match when={w().kind === "tape"}>
                         <TapeWindow symbol={symbol()} slot={slot} height={rect().h - TITLE_H} />
                       </Match>
-                      <Match when={w().kind === "chart"}>
-                        <ChartWindow symbol={symbol()} interval={w().interval ?? "1"} slot={slot} theme={props.theme} />
+                      <Match when={w().kind === "chart" && props.charts && paneOf(w())}>
+                        {(pane) => {
+                          // The chart follows the window's symbol (its colour's), and the window the chart's (a
+                          // symbol picked on the chart itself: legend, search, watchlist).
+                          createEffect(
+                            on(symbol, (s) => {
+                              const p = pane();
+                              if (!s || p.symbol === s) return;
+                              props.charts!.update(props.tabId, { panes: props.panes.map((x) => (x.id === p.id ? { ...x, symbol: s } : x)) });
+                            }),
+                          );
+                          createEffect(
+                            on(
+                              () => pane().symbol,
+                              (s) => {
+                                if (s && s !== symbol()) setSymbol(id, s);
+                              },
+                              { defer: true },
+                            ),
+                          );
+                          return (
+                            <DeskChartWindow
+                              charts={props.charts!}
+                              tabId={props.tabId}
+                              pane={pane()}
+                              paneIndex={props.panes.indexOf(pane())}
+                              active={active() === id}
+                              drawingsOpen={!w().drawingsClosed}
+                              onToggleDrawings={() => props.onChange(withDrawingsClosed(props.state, id, !w().drawingsClosed))}
+                              onFocus={() => focusChart(w())}
+                            />
+                          );
+                        }}
                       </Match>
                       <Match when={w().kind === "list"}>
                         <ListWindow

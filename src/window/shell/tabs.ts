@@ -527,7 +527,11 @@ export function migrateTab(raw: any): TabChart {
   // Hidden charts come back the way a save keeps them: the edited ones only.
   const hiddenPanes = savedHiddenPanes(Array.isArray(raw?.hiddenPanes) ? raw.hiddenPanes.map(revivePane) : undefined);
   const stub: TabChart = { id, layout, activePane, panes, hiddenPanes, numbering: LAYOUT_NUMBERING, isChart, sync };
-  const reconciled = reconcilePanes(stub, layout);
+  // A screen tab's charts are its windows' (screens/screen-charts.ts), not its layout's cells.
+  const screenCharts = !raw?.editor?.chartTab && raw?.screen != null;
+  const reconciled = screenCharts
+    ? { layout, panes, hiddenPanes: undefined, activePane: Math.min(Math.max(0, activePane), panes.length - 1) }
+    : reconcilePanes(stub, layout);
   const link: TabLink | undefined =
     raw?.link && typeof raw.link.color === "string" ? { color: raw.link.color as LinkColor } : undefined;
   // Tabs saved before the channels moved to the group carry their own switches:
