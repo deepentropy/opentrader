@@ -50,7 +50,7 @@
     "lightweight-charts": "^5.3.0",
     "lightweight-charts-indicators": "^0.28.1",
     "monaco-editor": "^0.55.1",
-    "oakscriptjs": "^0.26.3",
+    "oakscriptjs": "^0.26.4",
     "solid-js": "^1.9.3"
   },
   "devDependencies": {

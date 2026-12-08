@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Script API reference · OpenTrader</title>
   <meta name="description" content="Reference of the OakScript API: 1219 functions, series and constants for indicators and strategies, with their parameters and examples.">
-  <meta name="oakscriptjs-version" content="0.26.3">
+  <meta name="oakscriptjs-version" content="0.26.4">
   <link rel="canonical" href="https://opentrader.markets/script-api.html">
   <meta name="theme-color" content="#0f0f0f">
   <meta property="og:site_name" content="OpenTrader">
@@ -59,7 +59,7 @@
 <main class="wrap api">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="scripting.html">Scripting</a> / <span aria-current="page">Script API reference</span></nav>
   <h1>Script API reference</h1>
-  <p class="api-intro">Every function, series and constant a script can use, with its parameters and an example. The code editor shows the same help when you hover a name, complete it or type its arguments. Generated from <a href="https://github.com/deepentropy/oakscriptJS">oakscriptjs</a> 0.26.3.</p>
+  <p class="api-intro">Every function, series and constant a script can use, with its parameters and an example. The code editor shows the same help when you hover a name, complete it or type its arguments. Generated from <a href="https://github.com/deepentropy/oakscriptJS">oakscriptjs</a> 0.26.4.</p>
   <div class="api-layout">
     <aside class="api-side">
       <input class="api-search" type="search" placeholder="Search, e.g. sma, plot, entry" aria-label="Search the API" autocomplete="off">
@@ -547,9 +547,9 @@ plot(ta.sma(close, 20), &quot;SMA&quot;);</code></pre>
 <h3><a href="#inSession"><code>inSession()</code></a></h3>
 <pre class="api-sig"><code>inSession(time: number, session: string, timezone?: string): boolean</code></pre>
 <p>Whether a time is inside a session (trading hours).</p>
-<dl class="api-params"><dt><code>time</code></dt><dd>A time in UNIX milliseconds, e.g. <code>c.time</code> in <code>eachBar()</code>.</dd><dt><code>session</code></dt><dd>Session hours and days: &quot;0930-1600&quot;, &quot;0930-1600:23456&quot; (Monday to Friday), &quot;1800-0500&quot; (overnight).</dd><dt><code>timezone</code></dt><dd>Time zone of the session hours. Default: the exchange's.</dd></dl>
+<dl class="api-params"><dt><code>time</code></dt><dd>A time in UNIX milliseconds, e.g. <code>c.get(time)</code> in <code>eachBar()</code> (<code>c.time</code> is in the unit of the bars).</dd><dt><code>session</code></dt><dd>Session hours and days: &quot;0930-1600&quot;, &quot;0930-1600:23456&quot; (Monday to Friday), &quot;1800-0500&quot; (overnight).</dd><dt><code>timezone</code></dt><dd>Time zone of the session hours. Default: the exchange's.</dd></dl>
 <p class="api-returns"><span>Returns</span> true when the time is in the session.</p>
-<pre class="api-example"><code>const regular = eachBar((c) =&gt; inSession(c.time, &quot;0930-1600&quot;));
+<pre class="api-example"><code>const regular = eachBar((c) =&gt; inSession(c.get(time), &quot;0930-1600&quot;));
 bgcolor(color.when(regular, color.new(color.blue, 92)));</code></pre>
 </article>
 <article class="api-entry" id="minute" data-name="minute">
@@ -1168,7 +1168,7 @@ plot(body, &quot;Up body&quot;);</code></pre>
 <dl class="api-params"><dt><code>time</code></dt><dd>UNIX time in ms.</dd><dt><code>price</code></dt><dd>Price of the point.</dd></dl>
 <p class="api-returns"><span>Returns</span> The new point.</p>
 <pre class="api-example"><code>eachBar((c) =&gt; {
-  const points = [chart.point.from_time(c.time, c.low), chart.point.from_time(c.time, c.high)];
+  const points = [chart.point.from_time(c.get(time), c.low), chart.point.from_time(c.get(time), c.high)];
   if (c.i === c.n - 1) polyline.new(points, { xloc: xloc.bar_time });
 });</code></pre>
 </article>
