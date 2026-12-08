@@ -12,6 +12,8 @@ describe("what a Themes tab keeps", () => {
     expect(reviveThemes({ view: "price", group: "P0980", ticker: "IONQ" })).toEqual({ view: "price", group: "P0980", ticker: "IONQ" });
     expect(reviveThemes({ view: "other", group: 4 })).toEqual({ view: undefined, group: undefined, ticker: undefined });
     expect(reviveThemes(null)).toEqual({});
+    expect(reviveThemes({ display: "heatmap", collapsed: ["c1", 3, "c2"] })).toMatchObject({ display: "heatmap", collapsed: ["c1", "c2"] });
+    expect(reviveThemes({ display: "grid", collapsed: [] })).toMatchObject({ display: undefined, collapsed: undefined });
   });
 });
 
@@ -29,8 +31,11 @@ describe("the settings of the lists", () => {
       minAdv: 2,
       sort: { key: "adv", dir: "asc" },
       window: "504",
+      widths: DEFAULT_PREFS.widths,
     });
     expect(revivePrefs("x")).toEqual(DEFAULT_PREFS);
+    // A width under the narrowest goes back to its default.
+    expect(revivePrefs({ widths: { groups: 300.4, micros: 20, detail: "x" } }).widths).toEqual({ groups: 300, micros: 232, detail: 380 });
   });
 
   it("are saved when changed", () => {

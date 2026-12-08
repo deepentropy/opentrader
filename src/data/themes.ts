@@ -168,7 +168,8 @@ export type StockFilter = {
   minAdv?: number | null;
 };
 
-const liquid = (s: ThemeStock, f: StockFilter): boolean =>
+/** The company passes the filter's limits on float and traded value. */
+export const liquid = (s: ThemeStock, f: StockFilter): boolean =>
   (f.maxFloat == null || (s.float !== null && s.float <= f.maxFloat)) && (f.minAdv == null || (s.adv !== null && s.adv >= f.minAdv));
 
 /** The companies of `group` (every company with none) that pass the filter, with their weight in it. */

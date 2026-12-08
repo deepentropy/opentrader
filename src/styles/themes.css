@@ -163,9 +163,33 @@
   min-height: 0;
   background: var(--themes-bg);
 }
+/* Between two columns: no width of its own, a handle over the edge. */
+.themes-resizer {
+  position: relative;
+  width: 0;
+  min-width: 0;
+}
+.themes-resizer-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -4px;
+  z-index: 3;
+  width: 8px;
+  cursor: col-resize;
+}
+.themes-resizer-handle:hover,
+.themes-resizing .themes-resizer-handle:active {
+  background: linear-gradient(to right, transparent 3px, var(--themes-accent) 3px, var(--themes-accent) 5px, transparent 5px);
+}
+body.themes-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
 .themes-groups,
 .themes-micros,
-.themes-companies {
+.themes-companies,
+.themes-heatmap {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -227,20 +251,59 @@
   border-bottom: 1px solid var(--themes-line);
   font-weight: 600;
 }
-.themes-group--category {
+/* A category: the fold button, then its row; stays at the top while its tags scroll under it. */
+.themes-category {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding-inline-start: 12px;
+  display: flex;
+  align-items: stretch;
   background: var(--themes-bg);
   border-bottom: 1px solid var(--themes-line);
-  font-weight: 600;
 }
-.themes-group--category:hover {
+.themes-category:hover {
   background: var(--themes-hover);
 }
-.themes-group--category.is-selected {
+.themes-category.is-selected {
   background: var(--themes-selected);
+}
+.themes-category-fold {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+  padding-inline-start: 4px;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.themes-category-fold:hover:not(:disabled) {
+  color: var(--color-text-primary);
+}
+.themes-category-fold:disabled {
+  cursor: default;
+}
+.themes-category-fold svg {
+  transition: transform 0.12s ease;
+}
+.themes-category-fold.is-folded svg {
+  transform: rotate(-90deg);
+}
+.themes-category-fold.is-folded:dir(rtl) svg {
+  transform: rotate(90deg);
+}
+.themes-group--category {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline-start: 2px;
+  font-weight: 600;
+}
+.themes-group--category:hover,
+.themes-group--category.is-selected {
+  background: none;
 }
 .themes-group--micro {
   padding-inline-start: 12px;
@@ -725,4 +788,88 @@
   grid-column: 5;
   text-align: end;
   font-variant-numeric: tabular-nums;
+}
+
+/* ── The heatmap ─────────────────────────────────────────────────────────── */
+.themes-heatmap {
+  color: var(--color-text-primary);
+}
+.themes-heat-path {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--themes-line);
+}
+.themes-heat-step {
+  max-width: 280px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.themes-heat-step:hover {
+  background: var(--themes-hover);
+  color: var(--color-text-primary);
+}
+.themes-heat-step.is-current {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.themes-heat-sep {
+  color: var(--color-text-secondary);
+  transform: rotate(-90deg);
+}
+.themes-heat-sep:dir(rtl) {
+  transform: rotate(90deg);
+}
+.themes-heat-box {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.themes-heat-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.themes-heat-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.themes-heat-legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--themes-line);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.themes-heat-legend-title {
+  margin-inline-end: 4px;
+}
+.themes-heat-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.themes-heat-legend-swatch {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
 }

@@ -1,12 +1,14 @@
 /*
  * The Themes screen: the business groups of the listed companies (tags by category, each split in micro-tags) or the
  * week's price themes on the left, the companies of the group picked with their weight in it, and one company in
- * full: its lines of business and the companies whose prices move with its own.
+ * full: its lines of business and the companies whose prices move with its own. The companies show as a table, or
+ * the groups as a heatmap. The columns are resized by dragging their edges (a double click puts one back).
  *
- * The tab keeps the list shown, the group and the company picked (themes-state.ts); the filters and the table's
- * order are one setting for every Themes tab (themes-prefs.ts).
+ * The tab keeps the list shown, the group and the company picked, the display and the categories folded
+ * (themes-state.ts); the filters, the table's order and the widths are one setting for every Themes tab
+ * (themes-prefs.ts).
  */
-import { createMemo, createSignal, Match, onMount, Show, Switch } from "solid-js";
+import { createMemo, createSignal, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import type { ScreenHost } from "../screens/ScreenTabView";
 import type { ThemesState } from "./themes-state";
 import { LoadingWheel } from "../../components/LoadingWheel";
@@ -15,7 +17,10 @@ import { Icon } from "../../components/Icon";
 import { toFullSymbol } from "../../data/datafeed";
 import { groupCounts, groupsOf, loadThemes, members, searchThemes, sortedBy, type StockFilter, type ThemeGroup, type Themes, type ThemeStock } from "../../data/themes";
 import { translateWith } from "../../i18n/translator";
-import { setThemesPrefs, themesPrefs, type SortKey } from "./themes-prefs";
+import { DEFAULT_WIDTHS, MIN_WIDTHS, setThemesPrefs, themesPrefs, type PaneWidths, type SortKey } from "./themes-prefs";
+import { inlineSign } from "../../components/reading-direction";
+import { heatTickers } from "./themes-heatmap";
+import { ThemesHeatmap } from "./ThemesHeatmap";
 import { dayText } from "./themes-format";
 import { useThemeQuotes, type ThemeQuote } from "./theme-quotes";
 import { GroupList } from "./GroupList";
@@ -116,14 +121,85 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
     if (!group() && f) return members(props.themes, undefined, { minPurity: 0 }).filter((m) => f.stocks.has(m.stock.ticker));
     return members(props.themes, group(), filter());
   });
-  const quoteOf = useThemeQuotes(`themes:${props.host.tabId}`, () => listed().map((r) => r.stock.ticker));
+  const heatmap = () => state().display === "heatmap";
+  const quoteOf = useThemeQuotes(`themes:${props.host.tabId}`, () =>
+    heatmap() ? heatTickers(props.themes, view(), group(), filter()) : listed().map((r) => r.stock.ticker),
+  );
   const rows = createMemo(() => sortedBy(listed(), sortValue(themesPrefs().sort.key, quoteOf), themesPrefs().sort.dir));
 
   const change = (patch: Partial<ThemesState>) => props.host.onChange({ ...state(), ...patch });
+  const collapsed = createMemo(() => new Set(state().collapsed ?? []));
+  const fold = (id: string) => {
+    const next = new Set(collapsed());
+    if (!next.delete(id)) next.add(id);
+    change({ collapsed: next.size ? [...next] : undefined });
+  };
+  /** The category a group is under (itself for a category). */
+  const categoryOf = (g: ThemeGroup | undefined): string | undefined => {
+    for (let x = g; x; x = x.parent ? props.themes.groups.get(x.parent) : undefined) if (x.kind === "category") return x.id;
+    return undefined;
+  };
   const pickGroup = (id: string | undefined) => {
-    const kind = id ? props.themes.groups.get(id)?.kind : undefined;
+    const g = id ? props.themes.groups.get(id) : undefined;
+    const kind = g?.kind;
+    // A group picked elsewhere than its row (the heatmap, a company's lines of business) opens its folded category.
+    const cat = g && g.kind !== "category" ? categoryOf(g) : undefined;
+    const folded = cat && collapsed().has(cat) ? [...collapsed()].filter((c) => c !== cat) : state().collapsed;
     // A group picked from the other list (a company's price theme, a theme's micro-tag) brings its list.
-    change({ group: id, view: kind === "price" ? "price" : kind ? "tags" : view() });
+    change({ group: id, view: kind === "price" ? "price" : kind ? "tags" : view(), collapsed: folded?.length ? folded : undefined });
+  };
+
+  // The widths, the one being dragged first.
+  const [dragged, setDragged] = createSignal<Partial<PaneWidths>>({});
+  const widths = (): PaneWidths => ({ ...themesPrefs().widths, ...dragged() });
+  let body!: HTMLDivElement;
+  const columns = () => {
+    const w = widths();
+    return heatmap() ? `${w.groups}px 0 minmax(0, 1fr) 0 ${w.detail}px` : `${w.groups}px 0 ${w.micros}px 0 minmax(0, 1fr) 0 ${w.detail}px`;
+  };
+  /** The table or heatmap keeps this much when a column grows. */
+  const MIDDLE_MIN = 320;
+  const Resizer = (r: { pane: keyof PaneWidths }) => {
+    let stop: (() => void) | null = null;
+    onCleanup(() => stop?.());
+    const begin = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const startX = e.clientX;
+      const start = widths()[r.pane];
+      const middle = body.querySelector<HTMLElement>(":scope > .themes-companies, :scope > .themes-heatmap")?.offsetWidth ?? 0;
+      const max = Math.max(MIN_WIDTHS[r.pane], start + middle - MIDDLE_MIN);
+      // The detail is on the end side: it grows when its edge moves toward the start.
+      const sign = inlineSign() * (r.pane === "detail" ? -1 : 1);
+      const at = (ev: MouseEvent) => Math.round(Math.min(max, Math.max(MIN_WIDTHS[r.pane], start + sign * (ev.clientX - startX))));
+      const move = (ev: MouseEvent) => setDragged({ [r.pane]: at(ev) });
+      const up = (ev: MouseEvent) => {
+        stop?.();
+        setThemesPrefs({ widths: { ...themesPrefs().widths, [r.pane]: at(ev) } });
+        setDragged({});
+      };
+      stop = () => {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("mouseup", up);
+        document.body.classList.remove("themes-resizing");
+        stop = null;
+      };
+      document.body.classList.add("themes-resizing");
+      window.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", up);
+    };
+    return (
+      <div class="themes-resizer">
+        <div
+          class="themes-resizer-handle"
+          role="separator"
+          aria-orientation="vertical"
+          title="Drag to resize, double-click to reset"
+          onMouseDown={begin}
+          onDblClick={() => setThemesPrefs({ widths: { ...themesPrefs().widths, [r.pane]: DEFAULT_WIDTHS[r.pane] } })}
+        />
+      </div>
+    );
   };
   const openChart = (ticker: string) => {
     void toFullSymbol(ticker).then(
@@ -148,6 +224,16 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
           ]}
           value={view()}
           onChange={(id) => change({ view: id })}
+        />
+        <SegmentedControl
+          class="themes-view"
+          ariaLabel="Display"
+          items={[
+            { id: "list", label: "Table" },
+            { id: "heatmap", label: "Heatmap" },
+          ]}
+          value={heatmap() ? "heatmap" : "list"}
+          onChange={(id) => change({ display: id === "heatmap" ? "heatmap" : undefined })}
         />
         <label class="themes-search">
           <Icon name="scr-search" size={18} />
@@ -219,21 +305,51 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
             : translateWith("Prices to {0}", dayText(props.themes.asof))}
         </span>
       </div>
-      <div class="themes-body">
-        <GroupList themes={props.themes} view={view()} selected={group()} counts={counts()} shown={shown()} marked={marked()} onPick={pickGroup} />
-        <MicroList themes={props.themes} group={group()} counts={counts()} marked={marked()} onPick={pickGroup} />
-        <CompanyTable
+      <div class="themes-body" ref={body} style={{ "grid-template-columns": columns() }}>
+        <GroupList
           themes={props.themes}
-          rows={rows()}
-          group={group()}
-          sort={themesPrefs().sort}
-          onSort={(sort) => setThemesPrefs({ sort })}
-          selected={state().ticker}
-          marked={group() ? found()?.stocks : undefined}
-          quoteOf={quoteOf}
-          onPick={(ticker) => change({ ticker })}
-          onOpenChart={openChart}
+          view={view()}
+          selected={group()}
+          counts={counts()}
+          shown={shown()}
+          marked={marked()}
+          collapsed={collapsed()}
+          onPick={pickGroup}
+          onFold={fold}
         />
+        <Resizer pane="groups" />
+        <Show
+          when={!heatmap()}
+          fallback={
+            <ThemesHeatmap
+              themes={props.themes}
+              view={view()}
+              group={group()}
+              filter={filter()}
+              quoteOf={quoteOf}
+              selected={state().ticker}
+              onPickGroup={pickGroup}
+              onPickTicker={(ticker) => change({ ticker })}
+              onOpenChart={openChart}
+            />
+          }
+        >
+          <MicroList themes={props.themes} group={group()} counts={counts()} marked={marked()} onPick={pickGroup} />
+          <Resizer pane="micros" />
+          <CompanyTable
+            themes={props.themes}
+            rows={rows()}
+            group={group()}
+            sort={themesPrefs().sort}
+            onSort={(sort) => setThemesPrefs({ sort })}
+            selected={state().ticker}
+            marked={group() ? found()?.stocks : undefined}
+            quoteOf={quoteOf}
+            onPick={(ticker) => change({ ticker })}
+            onOpenChart={openChart}
+          />
+        </Show>
+        <Resizer pane="detail" />
         <CompanyDetail
           themes={props.themes}
           stock={picked()}

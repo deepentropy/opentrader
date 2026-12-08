@@ -1,9 +1,10 @@
 /*
  * The groups, on the left of the Themes screen: the tags under their category, or the week's price themes with the
  * strongest over 63 sessions first. Each with the number of companies it holds under the filters; a group that holds
- * none is left out.
+ * none is left out. A category folds away its tags; a search shows every category open.
  */
 import { createEffect, createMemo, For, on, onMount, Show } from "solid-js";
+import { Icon } from "../../components/Icon";
 import type { ThemeGroup, Themes } from "../../data/themes";
 import { numberText } from "../../i18n/format";
 import { changeText, moveClass } from "./themes-format";
@@ -17,7 +18,10 @@ type Props = {
   shown: Set<string> | null;
   /** The groups of the company whose ticker is typed. */
   marked: Set<string>;
+  /** The categories folded. */
+  collapsed: Set<string>;
   onPick: (id: string | undefined) => void;
+  onFold: (id: string) => void;
 };
 
 export function GroupList(props: Props) {
@@ -35,7 +39,8 @@ export function GroupList(props: Props) {
    *  ancestor too. */
   const reveal = () => {
     const el = list.querySelector<HTMLElement>(".themes-group.is-selected");
-    const top = el ? el.offsetTop - list.offsetTop : 0;
+    // From the boxes: a category's row sits in its own (sticky) box, so its offsetTop is not the list's.
+    const top = el ? el.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop : 0;
     list.scrollTop = el && top + el.offsetHeight > list.clientHeight ? Math.max(0, top - list.clientHeight / 3) : 0;
   };
   onMount(reveal);
@@ -85,12 +90,30 @@ export function GroupList(props: Props) {
           }
         >
           <For each={categories()} fallback={<div class="themes-hint">No group matches.</div>}>
-            {(c) => (
-              <>
-                <Row group={c.category} class="themes-group themes-group--category" active={props.selected?.id === c.category.id} />
-                <For each={c.tags}>{(g) => <Row group={g} class="themes-group themes-group--tag" active={openTag() === g.id} />}</For>
-              </>
-            )}
+            {(c) => {
+              const open = () => !!props.shown || !props.collapsed.has(c.category.id);
+              return (
+                <>
+                  <div class="themes-category" classList={{ "is-selected": props.selected?.id === c.category.id }}>
+                    <button
+                      type="button"
+                      class="themes-category-fold"
+                      classList={{ "is-folded": !open() }}
+                      aria-expanded={open()}
+                      title={open() ? "Collapse" : "Expand"}
+                      disabled={!!props.shown}
+                      onClick={() => props.onFold(c.category.id)}
+                    >
+                      <Icon name="scr-caret-small" size={16} />
+                    </button>
+                    <Row group={c.category} class="themes-group themes-group--category" active={props.selected?.id === c.category.id} />
+                  </div>
+                  <Show when={open()}>
+                    <For each={c.tags}>{(g) => <Row group={g} class="themes-group themes-group--tag" active={openTag() === g.id} />}</For>
+                  </Show>
+                </>
+              );
+            }}
           </For>
         </Show>
       </div>

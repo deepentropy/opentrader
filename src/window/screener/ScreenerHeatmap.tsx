@@ -21,6 +21,7 @@ import { COLUMN_BY_ID, fieldOf } from "../../data/screener-catalog";
 import { displayCell } from "../../data/screener-display";
 import {
   COLOR_DEPTHS,
+  LIGHT_CLASSIC,
   SCHEME_COLORS,
   bucketOf,
   colorScale,
@@ -43,7 +44,6 @@ import { PopDivider, PopItem, PopSectionTitle, Popover } from "./Popover";
 /** The reference heatmap scan's row limit. */
 const MAX_TILES = 16_000;
 const FONT = '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
-const LIGHT_CLASSIC = ["#991F29", "#F23645", "#F77C80", "#C9C9C9", "#42BD7F", "#089950", "#056636"];
 
 type Tile = { ticker: string; name: string | null; size: number; color: number | null; group: string; currency: string | null; sizeRaw: number | null };
 type Group = { name: string; rect: Rect; header: Rect | null; tiles: Placed<Tile>[] };

@@ -181,6 +181,9 @@ export const SCHEME_COLORS: Record<"classic" | "colorBlind" | "mono" | "positive
   positive: ["#2B2B2B", "#142E61", "#143A87", "#143EB2", "#1E53E5", "#5B9CF6", "#90BFF9"],
 };
 
+/** The classic colours in the light theme. */
+export const LIGHT_CLASSIC = ["#991F29", "#F23645", "#F77C80", "#C9C9C9", "#42BD7F", "#089950", "#056636"];
+
 /** 7 buckets: [lo, hi) ranges (±Infinity at the ends) and the legend values. */
 export type ColorScale = { ranges: [number, number][]; centres: number[]; percent: boolean; positive: boolean };
 
