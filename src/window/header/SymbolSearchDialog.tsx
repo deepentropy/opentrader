@@ -12,7 +12,8 @@ import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid
 import { Dialog } from "../../components/Dialog";
 import { CATEGORIES, TYPE_FILTERS, type FilteredRow } from "../../data/symbol-search";
 import { ECONOMIC_CATEGORIES } from "../../data/datafeed";
-import { deleteLocalSeries, localSeriesChanged, localSeriesList, localSymbol, renameLocalSeries } from "../../data/local-series";
+import { deleteLocalSeries, localSeriesChanged, localSeriesHours, localSeriesList, localSymbol, renameLocalSeries, setLocalSeriesHours } from "../../data/local-series";
+import { TradingHoursField } from "./TradingHoursField";
 import { baseText, ImportSeriesHost, pickSeriesFiles, pickSeriesFolder } from "./ImportSeriesDialog";
 import { showConfirm, showNotice, showRename } from "../../components/Dialogs";
 import { flagUrl } from "../../data/country-flags";
@@ -207,6 +208,28 @@ export function SymbolSearchDialog(props: Props) {
     });
   }
 
+  /** Local tab: the trading hours of an imported series (#450), those of its bars or set. */
+  function seriesHours(name: string) {
+    const failed = (e: unknown) => showNotice({ title: "Trading hours", text: e instanceof Error ? e.message : String(e) });
+    const zone = localSeriesList().find((s) => s.name === name)?.timezone ?? "UTC";
+    localSeriesHours(name).then(({ set, found }) => {
+      const [hours, setHours] = createSignal(set);
+      showConfirm({
+        title: "Trading hours",
+        text: translateWith("Intraday charts of {0} place their future bars in its trading hours, and the bars built from finer ones start at the open. Time zone: {1}.", localSymbol(name), zone),
+        mainText: "Save",
+        cancelText: "Cancel",
+        intent: "neutral",
+        body: () => (
+          <div class="ls-hours-dialog">
+            <TradingHoursField value={hours()} found={found} onChange={setHours} />
+          </div>
+        ),
+        onConfirm: () => void setLocalSeriesHours(name, hours()).catch(failed),
+      });
+    }, failed);
+  }
+
   function commit(row: FilteredRow | undefined, shift = false) {
     if (formulaMode()) {
       if (row) insertToken(row);
@@ -266,7 +289,7 @@ export function SymbolSearchDialog(props: Props) {
     onCleanup(() => document.removeEventListener("keydown", onKey, true));
   });
 
-  const ctx: RowContext = { s, props, flashed, commit, addRow, afterAction, addCompare, renameSeries, removeSeries };
+  const ctx: RowContext = { s, props, flashed, commit, addRow, afterAction, addCompare, renameSeries, removeSeries, seriesHours };
 
   return (
     <>

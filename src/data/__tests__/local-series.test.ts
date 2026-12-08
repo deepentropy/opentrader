@@ -38,8 +38,13 @@ import {
   localSession,
   localSnapshot,
   localTradingDays,
+  inferTradingHours,
+  localSeriesHours,
   renameLocalSeries,
+  setLocalSeriesHours,
 } from "../local-series";
+import { SessionSpec } from "../session/spec";
+import { sessionFutureTimes } from "../../window/chart/indicators/future-slots";
 import { barmerge, close, executeScript, request } from "oakscriptjs/script";
 import { onAppEvent } from "../app-events";
 
@@ -82,7 +87,8 @@ describe("local series", () => {
     const before = localBarsBefore(await localIntradayBars("LOCAL:MIN1", "1"), Date.UTC(2024, 0, 3) / 1000, 1);
     expect(before).toHaveLength(10);
 
-    expect(await localSession("LOCAL:MIN1")).toMatchObject({ timezone: "Etc/UTC", session: "0000-0000:34", holidays: "", pricescale: 10 });
+    // Its hours are those of its bars (#450).
+    expect(await localSession("LOCAL:MIN1")).toMatchObject({ timezone: "Etc/UTC", session: "1000-1010:34", holidays: "", pricescale: 10 });
     expect(await localSnapshot("LOCAL:MIN1")).toMatchObject({ last: 109.5, change: 0, dayVolume: 100 });
   });
 
@@ -239,5 +245,84 @@ describe("localTradingDays (#303)", () => {
     expect(at("11-02")).toBe(index("10-30"));
     expect(at("11-26")).toBe(index("10-30"));
     expect(at("11-27")).toBe(index("11-27"));
+  });
+});
+
+describe("trading hours of a series (#450)", () => {
+  const IST = "Asia/Kolkata";
+  /** 1-minute bars of the weekdays from 02/11/2026 to 13/11/2026, 09:15-15:29 India time; `extra` adds bars ("MM-DD HH:MM"). */
+  function nseCsv(extra: string[] = []): string {
+    const lines = ["time,open,high,low,close,volume"];
+    const rows: string[] = [];
+    for (let d = 2; d <= 13; d++) {
+      const day = new Date(Date.UTC(2026, 10, d));
+      if (day.getUTCDay() % 6 === 0) continue;
+      for (let m = 9 * 60 + 15; m < 15 * 60 + 30; m++) rows.push(`2026-11-${String(d).padStart(2, "0")} ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+    }
+    rows.push(...extra.map((e) => `2026-${e.replace(" ", " ")}`));
+    rows.sort();
+    for (const r of rows) lines.push(`${r},100,101,99,100,1`);
+    return lines.join("\n");
+  }
+  const ist = (s: string) => Date.parse(`${s}+05:30`) / 1000;
+
+  it("finds the hours of intraday bars; a rare special session does not widen them", () => {
+    const times = (from: number, to: number, step: number) => Array.from({ length: (to - from) / step }, (_, i) => from + i * step);
+    const days = Array.from({ length: 30 }, (_, i) => ist("2026-10-01T00:00") + i * 86400);
+    const regular = days.flatMap((d) => times(d + 33300, d + 55800, 300));
+    expect(inferTradingHours(regular, 300, IST)).toBe("0915-1530");
+    // One evening session in 30 days.
+    const special = [...regular, ...times(days[10] + 18 * 3600, days[10] + 19 * 3600, 300)].sort((a, b) => a - b);
+    expect(inferTradingHours(special, 300, IST)).toBe("0915-1530");
+    // Bars all day: no hours; no bars: none either.
+    expect(inferTradingHours(times(days[0], days[3], 3600), 3600, IST)).toBeNull();
+    expect(inferTradingHours([], 60, IST)).toBeNull();
+  });
+
+  it("follows the hours of its bars: future bars open the next day, hourly bars start at the open", async () => {
+    await importLocalSeries({ name: "NSE450", csv: nseCsv(["11-13 15:45"]), timeZone: IST });
+    expect(await localSeriesHours("NSE450")).toEqual({ set: null, found: "0915-1530" });
+    const s = await localSession("LOCAL:NSE450");
+    expect(s.session).toBe("0915-1530:23456");
+
+    const hourly = await localIntradayBars("LOCAL:NSE450", "60");
+    const friday = hourly.filter((b) => (b.time as number) >= ist("2026-11-13T00:00"));
+    // 09:15 … 15:15, and the bar after the close stays on the chart (in the 15:15 bar).
+    expect(friday.map((b) => b.time)).toEqual([9, 10, 11, 12, 13, 14, 15].map((h) => ist(`2026-11-13T${String(h).padStart(2, "0")}:15`)));
+    expect(friday[6].volume).toBe(16);
+
+    const spec = new SessionSpec(IST, s.session, s.holidays);
+    expect(sessionFutureTimes("60", spec, friday[6].time as number, 8)).toEqual([
+      ...[9, 10, 11, 12, 13, 14, 15].map((h) => ist(`2026-11-16T${String(h).padStart(2, "0")}:15`)),
+      ist("2026-11-17T09:15"),
+    ]);
+    await deleteLocalSeries("NSE450");
+  });
+
+  it("keeps the hours the user sets, through a rename, until the series is removed", async () => {
+    await importLocalSeries({ name: "HRS", csv: nseCsv(), timeZone: IST });
+    await setLocalSeriesHours("LOCAL:hrs", "0900-1600");
+    expect(await localSeriesHours("HRS")).toEqual({ set: "0900-1600", found: "0915-1530" });
+    expect((await localSession("LOCAL:HRS")).session).toBe("0900-1600:23456");
+    // Hourly bars start at the hours' open.
+    expect((await localIntradayBars("LOCAL:HRS", "60"))[0].time).toBe(ist("2026-11-02T09:00"));
+    await expect(setLocalSeriesHours("HRS", "9:00-16:00")).rejects.toThrow();
+
+    await renameLocalSeries("HRS", "HRS2");
+    expect(await localSeriesHours("HRS2")).toEqual({ set: "0900-1600", found: "0915-1530" });
+    await setLocalSeriesHours("HRS2", null);
+    expect((await localSession("LOCAL:HRS2")).session).toBe("0915-1530:23456");
+    await setLocalSeriesHours("HRS2", "0900-1600");
+    await deleteLocalSeries("HRS2");
+    await importLocalSeries({ name: "HRS2", csv: nseCsv(), timeZone: IST });
+    expect(await localSeriesHours("HRS2")).toEqual({ set: null, found: "0915-1530" });
+    await deleteLocalSeries("HRS2");
+  });
+
+  it("puts the hours on the weekdays of its bars", () => {
+    const monday = Date.UTC(2026, 10, 2) / 1000;
+    const days = [0, 1, 2, 3, 4].map((i) => monday + i * 86400);
+    expect(localTradingDays(days, "Etc/UTC", "0915-1530").session).toBe("0915-1530:23456");
+    expect(localTradingDays(Array.from({ length: 7 }, (_, i) => monday + i * 86400), "Etc/UTC", "0915-1530").session).toBe("0915-1530:1234567");
   });
 });

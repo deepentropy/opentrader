@@ -13,8 +13,15 @@
  * minutes and every daily interval; a monthly file: months), the coarsest
  * first: where it has no bars, the finer ones fill in. A daily chart shows the
  * daily file's years, then the days the minute bars build after them.
+ *
+ * A series trades in its trading hours (#450): those the user set, else those
+ * its intraday bars show. Its future bars (the empty area after the last bar)
+ * follow them, and the intraday bars built from finer ones start at their
+ * open. Bars outside them stay on the chart.
  */
 import { createSignal } from "solid-js";
+import * as kv from "./kv";
+import { persisted } from "./persisted";
 import { listen, emit } from "@tauri-apps/api/event";
 import { commands, type Candle, type LocalSeries, type LocalSource, type SymbolSession, type TickerInfo } from "../bindings";
 import type { Snapshot } from "./datafeed-rest";
@@ -192,8 +199,11 @@ function fileBars(name: string, base: string): Promise<Candle[]> {
 }
 
 /** Bars of `step` seconds from finer time-ascending bars, each bucket
- *  starting at a multiple of `step` after its local midnight. */
-function bucketBars(bars: Candle[], step: number, timeZone: string): Candle[] {
+ *  starting at a multiple of `step` from the open (`open`: seconds after
+ *  the local midnight; 09:15 gives 09:15, 10:15… for hours), and none
+ *  before its local midnight. */
+function bucketBars(bars: Candle[], step: number, timeZone: string, open = 0): Candle[] {
+  const offset = open % step;
   const out: Candle[] = [];
   let cur: Candle | null = null;
   let curStart = NaN;
@@ -204,7 +214,7 @@ function bucketBars(bars: Candle[], step: number, timeZone: string): Candle[] {
         ? localToUtc(timeZone, localDay(timeZone, t), 0)
         : (() => {
             const midnight = localToUtc(timeZone, localDay(timeZone, t), 0);
-            return midnight + Math.floor((t - midnight) / step) * step;
+            return Math.max(midnight, midnight + offset + Math.floor((t - midnight - offset) / step) * step);
           })();
     if (start !== curStart) {
       if (cur) out.push(cur);
@@ -282,11 +292,12 @@ export async function localIntradayBars(symbol: string, resolution: string): Pro
   const meta = await metaOf(symbol);
   const step = intervalSeconds(resolution);
   if (!step) return [];
+  const open = openSeconds(await hoursOf(meta));
   const files = meta.timeframes.filter((f) => sizeOf(f.base)?.kind === "intraday" && builds(f.base, resolution)).reverse();
   const parts = await Promise.all(
     files.map(async (f) => {
       const bars = await fileBars(meta.name, f.base);
-      return lengthOf(f.base) === step ? bars : bucketBars(bars, step, meta.timezone);
+      return lengthOf(f.base) === step ? bars : bucketBars(bars, step, meta.timezone, open);
     }),
   );
   return mergeCoverage(parts);
@@ -318,17 +329,18 @@ function dateText(day: number): string {
   return new Date(day * 86400000).toISOString().slice(0, 10).replace(/-/g, "");
 }
 
-/** Trading days of a series from its daily bars: all day in its time zone, on
- *  the weekdays that have bars ("24x7" when every weekday has), and none on
+/** Trading days of a series from its daily bars: in its trading hours (all
+ *  day by default) in its time zone, on the weekdays that have bars ("24x7"
+ *  when every weekday has, all day), and none on
  *  such a weekday without a bar between its first and last bar. A period of a
  *  higher timeframe (request.security, time_close) then ends on its last bar,
  *  as for a symbol with an exchange calendar, and not on a weekend the series
  *  never trades (#303). */
-export function localTradingDays(dailyTimes: number[], timeZone: string): { session: string; holidays: string } {
+export function localTradingDays(dailyTimes: number[], timeZone: string, hours = ALL_DAY): { session: string; holidays: string } {
   const days = dailyTimes.map((t) => localDay(timeZone, t));
   const weekdays = [...new Set(days.map(weekdayOf))].sort();
-  if (days.length === 0) return { session: "24x7", holidays: "" };
-  const session = weekdays.length === 7 ? "24x7" : `0000-0000:${weekdays.join("")}`;
+  if (days.length === 0) return { session: hours === ALL_DAY ? "24x7" : `${hours}:1234567`, holidays: "" };
+  const session = weekdays.length === 7 && hours === ALL_DAY ? "24x7" : `${hours}:${weekdays.join("")}`;
   const traded = new Set(days);
   const open = new Set(weekdays);
   const holidays: string[] = [];
@@ -338,13 +350,14 @@ export function localTradingDays(dailyTimes: number[], timeZone: string): { sess
   return { session, holidays: holidays.join(",") };
 }
 
-/** A local series trades all day in its time zone, on the days of its bars
- *  (localTradingDays); its price grid is its files' finest. */
+/** A local series trades in its trading hours in its time zone, on the days
+ *  of its bars (localTradingDays); its price grid is its files' finest. */
 export async function localSession(symbol: string): Promise<SymbolSession> {
   const [meta, daily] = await Promise.all([metaOf(symbol), localDailyBars(symbol)]);
   const { session, holidays } = localTradingDays(
     daily.map((b) => b.time as number),
     meta.timezone,
+    await hoursOf(meta),
   );
   return {
     timezone: meta.timezone,
@@ -458,6 +471,7 @@ export async function importLocalSeries(opts: {
 export async function deleteLocalSeries(name: string, opts: { base?: string; deferRefresh?: boolean } = {}): Promise<void> {
   const r = await commands.localSeriesDelete(name, opts.base ?? null);
   if (r.status === "error") throw new Error(r.error);
+  if (!opts.base) keepHours(name.toUpperCase(), null);
   if (!opts.deferRefresh) await localSeriesChanged([name]);
 }
 
@@ -466,6 +480,8 @@ export async function renameLocalSeries(from: string, to: string): Promise<void>
   if (!SERIES_NAME.test(target)) throw new Error("A name is 1 to 42 characters: A-Z, 0-9, '.', '_' or '-'.");
   const r = await commands.localSeriesRename(from, target);
   if (r.status === "error") throw new Error(r.error);
+  const hours = setHours()[from.toUpperCase()];
+  if (hours) keepHours(from.toUpperCase(), null, { [target]: hours });
   await localSeriesChanged([from, target]);
 }
 
@@ -502,5 +518,112 @@ if (HAS_TAURI) {
 function forget(name: string): void {
   for (const key of [...barsCache.keys()]) if (key.startsWith(`${name}@`)) barsCache.delete(key);
   dailyCache.delete(name);
+  foundHours.delete(name);
   forgetSymbolSessions(localSymbol(name));
+}
+
+/** Trading hours of a day: "HHMM-HHMM" in the series' time zone; a close at
+ *  or before the open is the next day's (overnight). */
+export const HOURS = /^([01]\d|2[0-3])[0-5]\d-([01]\d|2[0-3])[0-5]\d$/;
+/** All day: the hours of a series whose bars do not show any. */
+export const ALL_DAY = "0000-0000";
+
+/** The hours set by the user, by series name. */
+const [setHours, saveSetHours] = persisted<Record<string, string>>("ot:local-series-hours", {
+  parse: (raw) => {
+    const v: unknown = JSON.parse(raw);
+    if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+    return Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === "string" && HOURS.test(e[1])));
+  },
+  default: {},
+  sync: true,
+});
+/** The hours the bars of each series show (null: all day). */
+const foundHours = new Map<string, Promise<string | null>>();
+
+/** The hours this window last saw set, to tell which series another window changed. */
+let seenHours = setHours();
+// Hours set in another window (the setting follows them before this runs): those series read again here.
+kv.onExternalChange("ot:local-series-hours", () => {
+  const before = seenHours;
+  const next = (seenHours = setHours());
+  const names = [...new Set([...Object.keys(before), ...Object.keys(next)])].filter((n) => before[n] !== next[n]);
+  if (loaded && names.length) void refresh(names).catch(() => {});
+});
+
+function keepHours(name: string, hours: string | null, add: Record<string, string> = {}): void {
+  const next = { ...setHours(), ...add };
+  if (hours) next[name] = hours;
+  else delete next[name];
+  saveSetHours(next);
+  seenHours = next;
+}
+
+/**
+ * The trading hours that intraday bars show (#450), as "HHMM-HHMM" in `timeZone`: from the open of the first bar of a
+ * day to the close of its last, over most days (a tenth of the days may open earlier or close later: a special
+ * session does not widen the hours). Null when the bars fill whole days, or there are none.
+ */
+export function inferTradingHours(times: ArrayLike<number>, step: number, timeZone: string): string | null {
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let day = NaN;
+  let midnight = 0;
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i];
+    const d = localDay(timeZone, t);
+    if (d !== day) {
+      day = d;
+      midnight = localToUtc(timeZone, d, 0);
+      starts.push(t - midnight);
+      ends.push(0);
+    }
+    ends[ends.length - 1] = Math.min(86400, t - midnight + step);
+  }
+  const n = starts.length;
+  if (n === 0) return null;
+  const skip = Math.floor(n / 10);
+  const open = Math.floor(starts.sort((a, b) => a - b)[skip] / 60);
+  const close = Math.ceil(ends.sort((a, b) => a - b)[n - 1 - skip] / 60);
+  if (open <= 0 && close >= 1440) return null;
+  const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}${String(m % 60).padStart(2, "0")}`;
+  return `${hhmm(open)}-${hhmm(close)}`;
+}
+
+/** Seconds after midnight of the open of "HHMM-HHMM". */
+function openSeconds(hours: string): number {
+  return (Number(hours.slice(0, 2)) * 60 + Number(hours.slice(2, 4))) * 60;
+}
+
+function barsHours(meta: LocalSeriesInfo): Promise<string | null> {
+  let p = foundHours.get(meta.name);
+  if (!p) {
+    // The finest intraday file: its bars tell the hours closest.
+    const file = meta.timeframes.find((f) => sizeOf(f.base)?.kind === "intraday");
+    p = file ? fileBars(meta.name, file.base).then((bars) => inferTradingHours(bars.map((b) => b.time as number), lengthOf(file.base), meta.timezone)) : Promise.resolve(null);
+    p.catch(() => foundHours.delete(meta.name));
+    foundHours.set(meta.name, p);
+  }
+  return p;
+}
+
+/** The hours a series trades in: those set, else those its bars show, else all day. */
+async function hoursOf(meta: LocalSeriesInfo): Promise<string> {
+  return setHours()[meta.name] ?? (await barsHours(meta)) ?? ALL_DAY;
+}
+
+/** A series' trading hours: those the user set (null: none) and those its bars show (null: all day). */
+export async function localSeriesHours(name: string): Promise<{ set: string | null; found: string | null }> {
+  const meta = await metaOf(localSymbol(name));
+  return { set: setHours()[meta.name] ?? null, found: await barsHours(meta) };
+}
+
+/** Set a series' trading hours ("HHMM-HHMM"), or follow its bars again (null); its charts read it again.
+ *  `deferRefresh`: see importLocalSeries. */
+export async function setLocalSeriesHours(name: string, hours: string | null, opts: { deferRefresh?: boolean } = {}): Promise<void> {
+  const key = name.trim().replace(/^LOCAL:/i, "").toUpperCase();
+  if (hours !== null && !HOURS.test(hours)) throw new Error("Trading hours are HHMM-HHMM, from 0000 to 2359.");
+  if ((setHours()[key] ?? null) === hours) return;
+  keepHours(key, hours);
+  if (!opts.deferRefresh) await refresh([key]);
 }

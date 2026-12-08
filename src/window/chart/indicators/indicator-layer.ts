@@ -61,6 +61,8 @@ import { windowResult, type DrawWindow } from './draw-window';
 import { fromPost, packPlots, withField } from './packed-points';
 import { callAnswered, chartContextKey, seriesOf } from './symbol-requests';
 import { serverNow } from '../../../data/server-clock';
+import { barsSignature, resultChanged, resultVersion, valuesSignature } from './study-signatures';
+import { livePause } from './live-pace';
 
 type PlotPoint = { time: number; value: number; color?: string };
 type PlotStyle = NonNullable<PlotConfig['style']>;
@@ -117,6 +119,9 @@ export type StudyCalcContext = StudyChart & Pick<IndicatorChartContext, 'leftVis
   /** Financial statement items of a symbol (the chart's when empty): undefined while they load, null when it has
    *  none. */
   fundamentals?: (symbol: string) => Fundamentals | null | undefined;
+  /** Version of the values of another source of the chart a source input names (null: not known): a user script
+   *  reads them again only when it moves (#448). */
+  sourceVersion?: (name: string) => string | null;
 };
 /** Chart type (`chartType`: as scripts name it, `chart.is_*`) and state of the newest bar, read at each calculation.
  *  `realtime`: it is still forming;
@@ -164,61 +169,23 @@ type OffThreadRun = {
   raw: unknown;
   /** Worker the study's jobs go to (it keeps the study's last result). */
   slot: number | undefined;
-  /** A live update does not calculate before this time (performance.now()): see LIVE_PAUSE_FACTOR. */
+  /** A live update does not calculate before this time (performance.now()): see live-pace.ts. */
   liveAfter: number;
   /** Timer that starts the queued live update at `liveAfter`. */
   liveTimer: ReturnType<typeof setTimeout> | null;
   /** What the worker holds for the study: the next job sends the changes only (#255). */
   sent: SentState;
 };
-/**
- * After a calculation of `ms`, the next live update of the study waits LIVE_PAUSE_FACTOR × ms (at most
- * LIVE_PAUSE_MAX_MS; the newest one is calculated): a study that takes 400 ms recalculates about every 1.6 s and uses
- * a quarter of a worker, instead of calculating without a pause on every tick. A light study is not delayed (its pause
- * is shorter than the time between updates); a change of bars, inputs or symbol calculates at once.
- */
-const LIVE_PAUSE_FACTOR = 3;
-const LIVE_PAUSE_MAX_MS = 3000;
+/** Result versions of the layers (IndicatorLayer.resultVersion), unique across layers: a study removed and added
+ *  again does not give a version seen before. */
+let resultVersionSeq = 0;
 /** A job before it is sent: the whole bars and accessor values (runOffThread sends what changed). */
 type StudyWork = Omit<StudyJob, 'id' | 'kind' | 'prev' | 'barsFrom' | 'data'> & { data: Record<string, unknown> };
-
-/** The last signature of a list of bars, kept while its length and its first and last bar objects are the same (a
- *  live update replaces the last bar, a history load the list): every study calculating on a tick read it again. */
-const barsSignatures = new WeakMap<object, { n: number; first: unknown; last: unknown; sig: string }>();
-
-/** Change detector of bars: more history, a live update of the last bar, prices adjusted again (a checksum over
- *  every bar). */
-function barsSignature(bars: ArrayLike<Bar>): string {
-  const first = bars[0];
-  const last = bars[bars.length - 1];
-  const kept = barsSignatures.get(bars);
-  if (kept && kept.n === bars.length && kept.first === first && kept.last === last) return kept.sig;
-  let sum = 0;
-  for (let i = 0; i < bars.length; i++) {
-    const b = bars[i];
-    sum += ((i % 13) + 1) * (b.open + 2 * b.high + 3 * b.low + 5 * b.close) + ((i % 7) + 1) * (b.volume ?? 0);
-  }
-  const sig = `${bars.length}:${first?.time}:${last?.time}:${last?.open}:${last?.high}:${last?.low}:${last?.close}:${last?.volume}:${sum}`;
-  barsSignatures.set(bars, { n: bars.length, first, last, sig });
-  return sig;
-}
 
 /** What a worker calculation of a study was asked for: its bars, inputs and chart context (`chart`: the context's
  *  values, without the clock) before the data it reads. */
 export function studyJobKey(bars: ArrayLike<Bar>, inputsKey: string, chart: Record<string, unknown>): string {
   return `${barsSignature(bars)}|${inputsKey}|${chartContextKey(chart)}`;
-}
-
-/** Checksum of values (NaN counted apart). */
-function valuesSignature(list: ArrayLike<unknown>): string {
-  let sum = 0;
-  let na = 0;
-  for (let i = 0; i < list.length; i++) {
-    const v = list[i] as number;
-    if (Number.isFinite(v)) sum += ((i % 13) + 1) * v;
-    else na += i + 1;
-  }
-  return `${list.length}:${sum}:${na}`;
 }
 
 /**
@@ -495,6 +462,12 @@ export class IndicatorLayer {
   setSourceValues(fn: ((name: string, bars: Bar[]) => ArrayLike<number> | null) | null): void {
     this.sourceValues = fn;
   }
+  /** Version of the values of another source of the chart (null: not known, read them); given to user scripts, which
+   *  calculate again only when it moves. */
+  private sourceVersions: ((name: string) => string | null) | null = null;
+  setSourceVersions(fn: ((name: string) => string | null) | null): void {
+    this.sourceVersions = fn;
+  }
 
   setOtherSymbols(store: OtherSymbolBars | null): void {
     this.otherSymbols = store;
@@ -608,7 +581,8 @@ export class IndicatorLayer {
       this.stale = !calculate;
       this.workerResult = null;
       if (calculate) this.lastResult = bars.length ? this.calculate(entry, bars, inputs, styles, live) : null;
-      else { this.lastResult = null; this.error = null; this.loading = false; }
+      else { this.lastResult = null; this.calcRaw = null; this.error = null; this.loading = false; }
+      this.noteResult();
       // A live update while the worker calculates: the result drawn stays as it is.
       if (live && drewBefore && draw && this.workerResult !== null && this.workerResult === this.drawnWorkerResult) return;
       this.draw(live || sameSettings);
@@ -626,6 +600,24 @@ export class IndicatorLayer {
     if (!this.stale || !this.entry) return;
     this.stale = false;
     this.lastResult = this.lastBars.length ? this.calculate(this.entry, this.lastBars, this.lastInputs, this.lastStyles) : null;
+    this.noteResult();
+  }
+
+  /** The result of the last calculation as the study gave it (before the drawing changes): its version tells the
+   *  studies reading this one whether its values may have changed. */
+  private calcRaw: unknown = null;
+  private resultSeq = 0;
+  private resultRawVersion = '';
+  /** `lastResult` was set again: the version moves when the study gave another result (or changed it in place). */
+  private noteResult(): void {
+    const v = resultVersion(this.calcRaw);
+    if (v === this.resultRawVersion) return;
+    this.resultRawVersion = v;
+    this.resultSeq = ++resultVersionSeq;
+  }
+  /** Version of the values `plotPoints` gives: the same while they cannot have changed (study on study, #448). */
+  resultVersion(): number {
+    return this.resultSeq;
   }
 
   // ── Off the window's thread (study-calc.ts) ───────────────────────────
@@ -761,6 +753,8 @@ export class IndicatorLayer {
         reply.result = packPlots(reply.result);
         off.version = reply.id;
         off.raw = reply.result;
+        // Its changes may have come in place: the studies reading it see another version.
+        resultChanged(reply.result);
       }
       for (const m of reply.missing) if (!calls.some((c) => c.kind === m.kind && callKey(c.kind, c.args) === callKey(m.kind, m.args))) calls.push(m);
       if (reply.retry) off.key = null;
@@ -776,7 +770,7 @@ export class IndicatorLayer {
         off.result = reply.error ? null : reply.pending ? PENDING_RESULT : reply.result;
         off.error = reply.error ? studyErrorOf(Object.assign(new Error(reply.error), { studyTitle: reply.errorTitle })) : null;
       }
-      off.liveAfter = performance.now() + Math.min(LIVE_PAUSE_MAX_MS, LIVE_PAUSE_FACTOR * (reply.ms || 0));
+      off.liveAfter = performance.now() + livePause(reply.ms || 0);
       const next = off.queued;
       if (next && next.key !== off.key && next.live && performance.now() < off.liveAfter) {
         // the newest live update waits for the pause; the result that came is drawn meanwhile
@@ -827,6 +821,7 @@ export class IndicatorLayer {
   private calculate(entry: IndicatorRegistryEntry, bars: Bar[], inputs: Record<string, unknown>, styles: IndicatorStyleOverrides, live = false): any {
     this.error = null;
     this.loading = false;
+    this.calcRaw = null;
     try {
       // A Script Lab chart's pinned test data sets the clock (its end).
       const ctx: StudyCalcContext = { ...this.scriptChart, ...this.chartState(), now: this.scriptChart?.now ?? serverNow(), chartId: this.chartId, studyId: this.studyId };
@@ -887,6 +882,7 @@ export class IndicatorLayer {
       // Source inputs naming another source of the chart read its values (the bars keep their index).
       const values = this.sourceValues;
       setSourceResolver(values ? (name) => values(name, bars) : null);
+      if (this.sourceVersions) ctx.sourceVersion = this.sourceVersions;
       let result: unknown;
       try {
         if (offThread) {
@@ -902,6 +898,7 @@ export class IndicatorLayer {
       } finally {
         setSourceResolver(null);
       }
+      this.calcRaw = result;
       if ((result as { pending?: boolean } | null)?.pending) this.loading = true;
       // Another symbol it reads cannot be loaded: the study fails and draws nothing.
       if (store && [...used].some((k) => store.failed(k))) {

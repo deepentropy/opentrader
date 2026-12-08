@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Script API reference · OpenTrader</title>
   <meta name="description" content="Reference of the OakScript API: 1219 functions, series and constants for indicators and strategies, with their parameters and examples.">
-  <meta name="oakscriptjs-version" content="0.26.2">
+  <meta name="oakscriptjs-version" content="0.26.3">
   <link rel="canonical" href="https://opentrader.markets/script-api.html">
   <meta name="theme-color" content="#0f0f0f">
   <meta property="og:site_name" content="OpenTrader">
@@ -59,7 +59,7 @@
 <main class="wrap api">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="scripting.html">Scripting</a> / <span aria-current="page">Script API reference</span></nav>
   <h1>Script API reference</h1>
-  <p class="api-intro">Every function, series and constant a script can use, with its parameters and an example. The code editor shows the same help when you hover a name, complete it or type its arguments. Generated from <a href="https://github.com/deepentropy/oakscriptJS">oakscriptjs</a> 0.26.2.</p>
+  <p class="api-intro">Every function, series and constant a script can use, with its parameters and an example. The code editor shows the same help when you hover a name, complete it or type its arguments. Generated from <a href="https://github.com/deepentropy/oakscriptJS">oakscriptjs</a> 0.26.3.</p>
   <div class="api-layout">
     <aside class="api-side">
       <input class="api-search" type="search" placeholder="Search, e.g. sma, plot, entry" aria-label="Search the API" autocomplete="off">
@@ -159,7 +159,7 @@
 <article class="api-entry" id="last_bar_index" data-name="last_bar_index">
 <h3><a href="#last_bar_index"><code>last_bar_index</code></a></h3>
 <pre class="api-sig"><code>last_bar_index: Series</code></pre>
-<p>Index of the last bar of the chart, the same on every bar, as a Series. In a bar loop, <code>c.n - 1</code>.</p>
+<p>Index of the last bar of the chart, the same on every bar, as a Series. In a bar loop, <code>c.n - 1</code> (a live chart calculates a script that reads it in full; for the last bar, <code>c.get(barstate.islast) === 1</code>).</p>
 <pre class="api-example"><code>bgcolor(color.when(bar_index.gte(last_bar_index.sub(9)), color.new(color.blue, 90)), { title: &quot;Last 10 bars&quot; });</code></pre>
 </article>
 <article class="api-entry" id="low" data-name="low">
@@ -721,7 +721,7 @@ plotshape(time.eq(from), &quot;Start&quot;);</code></pre></div>
 <p class="api-returns"><span>Returns</span> A box whose <code>.value</code> is the held object, or <code>undefined</code>.</p>
 <pre class="api-example"><code>const level = varDrawing();
 eachBar((c) =&gt; {
-  if (c.i === c.n - 1) level.value = line.new(c.i - 20, c.close, c.i, c.close, { color: color.orange });
+  if (c.get(barstate.islast) === 1) level.value = line.new(c.i - 20, c.close, c.i, c.close, { color: color.orange });
 });</code></pre>
 </article>
 <article class="api-entry" id="varip" data-name="varip">

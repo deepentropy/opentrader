@@ -9,6 +9,7 @@ vi.mock("../../../data/kv", () => ({
   getItem: (k: string) => kv.store.get(k) ?? null,
   setItem: (k: string, v: string) => void kv.store.set(k, v),
   removeItem: (k: string) => void kv.store.delete(k),
+  onExternalChange: () => () => {},
 }));
 
 /** The worker: answers each run after `delay` ms (fake timers) with the live part the test sets. */
