@@ -68,6 +68,16 @@ export function withRow(s: DeskState, id: string, symbol: string): DeskState {
   return patch(s, id, (w) => ((w.symbols ?? []).some((x) => x.toUpperCase() === symbol.toUpperCase()) ? w : { ...w, symbols: [...(w.symbols ?? []), symbol] }));
 }
 
+/** A list window showing the watchlist `listId`, or its own rows again (undefined). */
+export function withWatchlist(s: DeskState, id: string, listId: string | undefined): DeskState {
+  return patch(s, id, (w) => {
+    const next: DeskWindow = { ...w };
+    if (listId) next.watchlist = listId;
+    else delete next.watchlist;
+    return next;
+  });
+}
+
 export function withoutRow(s: DeskState, id: string, symbol: string): DeskState {
   return patch(s, id, (w) => ({ ...w, symbols: (w.symbols ?? []).filter((x) => x !== symbol) }));
 }
@@ -77,11 +87,12 @@ export function tiled(s: DeskState, width: number, height: number): DeskState {
   return { windows: tile(s.windows, width, height) };
 }
 
-/** Every symbol the desk shows level 1 of: each window's shown symbol and the lists' rows. */
-export function deskSymbols(s: DeskState, shown: (w: DeskWindow) => string | undefined): string[] {
+/** Every symbol the desk shows level 1 of: each window's shown symbol and the lists' rows (`rows`: a list's rows,
+ *  its watchlist's when it shows one). */
+export function deskSymbols(s: DeskState, shown: (w: DeskWindow) => string | undefined, rows: (w: DeskWindow) => readonly string[] = (w) => w.symbols ?? []): string[] {
   const out = new Set<string>();
   for (const w of s.windows) {
-    if (w.kind === "list") for (const x of w.symbols ?? []) out.add(x);
+    if (w.kind === "list") for (const x of rows(w)) out.add(x);
     else {
       const sym = shown(w);
       if (sym) out.add(sym);

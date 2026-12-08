@@ -225,7 +225,7 @@ export function createAppTabs(windowLabel: string) {
     setTabs(arr);
     activateTab(t.id);
   }
-  /** "New Script Lab tab" (#444): one chart on the focused chart's symbol and interval, no study yet, with the editor
+  /** A Script Lab tab (#444, the "+" menu): one chart on the focused chart's symbol and interval, no study yet, with the editor
    *  beside it; after the active tab, shown. */
   function newLabTab() {
     const from = activePaneState();
@@ -238,7 +238,7 @@ export function createAppTabs(windowLabel: string) {
     setTabs(arr);
     activateTab(t.id);
   }
-  /** "New Scalping Desk tab" / "New Themes tab": a screen tab of `kind`, after the active tab, shown. */
+  /** A Scalping Desk or Themes tab (the "+" menu): a screen tab of `kind`, after the active tab, shown. */
   function newScreenTab(kind: ScreenKind) {
     const t: TabChart = { ...makeTab({ isChart: false }), screen: newScreen(kind) };
     const arr = tabs().slice();

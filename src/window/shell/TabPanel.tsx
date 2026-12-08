@@ -28,7 +28,8 @@ import { tickerOf } from "../../data/symbol-name";
 import { DEFAULT_TAB_TITLE_PARTS, type TabTitlePartState } from "./tab-title";
 import { localNumber } from "../../i18n/format";
 import { shownScriptName } from "../oakscript/editor-state";
-import { SCREEN_META } from "../screens/screen-tab";
+import { SCREEN_META, type ScreenKind } from "../screens/screen-tab";
+import { NewTabMenu } from "./NewTabMenu";
 
 const PRICE_PARTS = new Set(["priceChangeIcon", "lastPrice", "priceChange"]);
 // In the marks of the interface language ("545,18", "+2,75%").
@@ -40,7 +41,11 @@ type Props = {
   activeId: string;
   onActivate: (id: string) => void;
   onClose: (id: string) => void;
+  /** A new chart tab (the "+" menu's first row, Ctrl + T). */
   onNewTab: () => void;
+  /** The "+" menu's other kinds of tab. */
+  onNewLabTab: () => void;
+  onNewScreenTab: (kind: ScreenKind) => void;
   onReorder: (from: number, to: number) => void;
   onDuplicate: (id: string) => void;
   onCloseOthers: (id: string) => void;
@@ -104,6 +109,8 @@ export function TabPanel(props: Props) {
   let panel!: HTMLDivElement;
   const [drag, setDrag] = createSignal<DragState | null>(null);
   const [menu, setMenu] = createSignal<TabMenuAnchor | null>(null);
+  const [newTabMenu, setNewTabMenu] = createSignal(false);
+  let newTabButton!: HTMLButtonElement;
   const [panelWidth, setPanelWidth] = createSignal(0);
   let lastClicked = "";
 
@@ -386,9 +393,25 @@ export function TabPanel(props: Props) {
           }}
         </For>
       </div>
-      <button class="create-new-tab-button" title="New tab" onClick={props.onNewTab}>
+      <button
+        ref={newTabButton}
+        class="create-new-tab-button"
+        classList={{ opened: newTabMenu() }}
+        title="New tab"
+        aria-haspopup="menu"
+        onClick={() => setNewTabMenu(!newTabMenu())}
+      >
         <Icon name="tab-new" size={14} />
       </button>
+      <Show when={newTabMenu()}>
+        <NewTabMenu
+          anchor={newTabButton}
+          onClose={() => setNewTabMenu(false)}
+          onNewTab={props.onNewTab}
+          onNewLabTab={props.onNewLabTab}
+          onNewScreenTab={props.onNewScreenTab}
+        />
+      </Show>
       <div class="draggable-area" data-tauri-drag-region />
 
       {/* Floating tear-off ghost while dragging below the header band. */}

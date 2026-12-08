@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DESK_GRID, DESK_MIN_H, DESK_MIN_W, newDesk, reviveDesk, type DeskState, type DeskWindow } from "../desk-state";
 import { freeSpot, snapMove, snapResize, tile } from "../desk-geometry";
-import { added, closed, deskSymbols, duplicated, placed, raised, tiled, withLink, withRow, withSymbol, withoutRow } from "../desk-actions";
+import { added, closed, deskSymbols, duplicated, placed, raised, tiled, withLink, withRow, withSymbol, withWatchlist, withoutRow } from "../desk-actions";
 
 const win = (id: string, over: Partial<DeskWindow> = {}): DeskWindow => ({ id, kind: "quote", x: 0, y: 0, w: 200, h: 120, symbol: "NASDAQ:AAPL", ...over });
 
@@ -111,5 +111,16 @@ describe("desk actions", () => {
     const shown = (w: DeskWindow) => (w.link === "Red" ? "NASDAQ:TSLA" : w.symbol);
     expect(deskSymbols(desk, shown).sort()).toEqual(["NASDAQ:AAPL", "NASDAQ:TSLA"]);
     expect(tiled(desk, 1200, 700).windows).toHaveLength(3);
+  });
+
+  it("shows a watchlist in a list window, its own rows kept for later", () => {
+    const following = withWatchlist(desk, "b", "wl-1");
+    expect(following.windows[1]).toMatchObject({ watchlist: "wl-1", symbols: ["NASDAQ:AAPL"] });
+    expect(reviveDesk(JSON.parse(JSON.stringify(following))).windows[1].watchlist).toBe("wl-1");
+    const rows = (w: DeskWindow) => (w.watchlist ? ["NYSE:F", "NYSE:GM"] : (w.symbols ?? []));
+    expect(deskSymbols(following, (w) => w.symbol, rows)).toEqual(expect.arrayContaining(["NYSE:F", "NYSE:GM"]));
+    expect(withWatchlist(following, "b", undefined).windows[1]).not.toHaveProperty("watchlist");
+    // Only a list follows a watchlist.
+    expect(reviveDesk({ windows: [{ ...following.windows[0], watchlist: "wl-1" }] }).windows[0]).not.toHaveProperty("watchlist");
   });
 });

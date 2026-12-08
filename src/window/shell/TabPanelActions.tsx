@@ -4,7 +4,6 @@
  * main-menu button (meatballs glyph for a signed-in user) which opens the
  * window's main menu (MainMenu).
  */
-import type { ScreenKind } from "../screens/screen-tab";
 import { createEffect, createSignal, on, onMount, Show, untrack } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
@@ -32,8 +31,6 @@ type Props = {
   /** Open App Settings (the main menu's Settings row). */
   onOpenAppSettings: () => void;
   onNewTab: () => void;
-  onNewLabTab: () => void;
-  onNewScreenTab: (kind: ScreenKind) => void;
   /** "Reopen closed tab" / "Reopen closed window" (null: nothing to reopen). */
   reopenLabel?: string | null;
   onReopen: () => void;
@@ -170,9 +167,6 @@ export function TabPanelActions(props: Props) {
             onAction={(action) => {
               if (action === "app-settings") props.onOpenAppSettings();
               else if (action === "new-tab") props.onNewTab();
-              else if (action === "new-lab-tab") props.onNewLabTab();
-              else if (action === "new-desk-tab") props.onNewScreenTab("desk");
-              else if (action === "new-themes-tab") props.onNewScreenTab("themes");
               else props.onReopen();
             }}
           />

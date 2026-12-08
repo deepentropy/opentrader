@@ -63,6 +63,9 @@ void hydrateKv().finally(async () => {
   }
   const { default: App } = await import("./App");
   render(() => <App />, document.getElementById("root") as HTMLElement);
+  // Dev: a hot update that reaches this module would run it again and mount a second App beside the first (every
+  // view, key and feed twice); the page loads anew instead.
+  import.meta.hot?.dispose(() => location.reload());
   hideSplash();
   // The indicator library is not part of the first download: it loads now,
   // after the first render (a chart showing one of its studies asks for it

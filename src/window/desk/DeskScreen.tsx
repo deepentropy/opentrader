@@ -4,7 +4,8 @@
  * every window of the app). The tab keeps the windows; a move or a resize is kept when the gesture ends.
  *
  * A typed letter opens the symbol search for the window in use (as a chart does), so a ticker and Enter changes its
- * symbol; on a quote list it adds rows.
+ * symbol; on a quote list it adds rows. A quote list shows its own rows or one of the user's watchlists (edited in
+ * the watchlist panel).
  */
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { Icon } from "../../components/Icon";
@@ -19,7 +20,8 @@ import type { ScreenHost } from "../screens/ScreenTabView";
 import type { LinkColor } from "../shell/tab-linking";
 import { DEFAULT_SYMBOL } from "../shell/tabs";
 import { DESK_INTERVALS, type DeskState, type DeskWindow, type DeskWindowKind } from "./desk-state";
-import { added, closed, deskSymbols, duplicated, placed, raised, tiled, withInterval, withLink, withRow, withSymbol, withoutRow } from "./desk-actions";
+import { added, closed, deskSymbols, duplicated, placed, raised, tiled, withInterval, withLink, withRow, withSymbol, withWatchlist, withoutRow } from "./desk-actions";
+import { watchlistStore } from "../../data/watchlist-store";
 import { snapMove, snapResize, type Edges, type Rect } from "./desk-geometry";
 import { DeskWindowFrame } from "./DeskWindowFrame";
 import { QuoteWindow } from "./QuoteWindow";
@@ -49,6 +51,13 @@ export default function DeskScreen(props: DeskScreenProps) {
   const windowOf = (id: string) => props.state.windows.find((w) => w.id === id);
   /** The symbol a window shows: its colour's when it is linked and the colour has one, else its own. */
   const shown = (w: DeskWindow): string | undefined => (w.link ? (linkGroup(w.link)?.symbol ?? w.symbol) : w.symbol);
+  /** The watchlist a list window shows, while it exists. */
+  const followed = (w: DeskWindow) => (w.watchlist ? watchlistStore.lists().find((l) => l.id === w.watchlist) : undefined);
+  /** A list window's rows: its watchlist's symbols (sections left out), else its own. */
+  const rowsOf = (w: DeskWindow): readonly string[] => {
+    const list = followed(w);
+    return list ? [...list.extras, ...list.groups.flatMap((g) => g.rows)].map((r) => r.ticker) : (w.symbols ?? []);
+  };
 
   // One window = one view, whatever changes in it: the list is its ids, in a steady order (the stacking order is
   // the state's, drawn with z-index, so raising a window moves no element).
@@ -57,7 +66,7 @@ export default function DeskScreen(props: DeskScreenProps) {
   // Level 1 of every symbol on the desk; the same symbols are quoted (last, change, volume) like a watchlist's.
   const feed = `desk:${props.tabId}`;
   createEffect(() => {
-    const symbols = deskSymbols(props.state, shown);
+    const symbols = deskSymbols(props.state, shown, rowsOf);
     setLevel1(feed, symbols);
     setSubscription(feed, symbols);
   });
@@ -83,7 +92,9 @@ export default function DeskScreen(props: DeskScreenProps) {
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       if (document.querySelector('[role="dialog"]')) return;
       const id = active();
-      if (!id || !windowOf(id)) return;
+      const w = id ? windowOf(id) : undefined;
+      // A list showing a watchlist takes its rows from there.
+      if (!id || !w || (w.kind === "list" && followed(w))) return;
       e.preventDefault();
       setSearch({ id, seed: e.key });
     };
@@ -232,9 +243,28 @@ export default function DeskScreen(props: DeskScreenProps) {
                           </span>
                         </Show>
                         <Show when={w().kind === "list"}>
-                          <button type="button" class="desk-title-button" title="Add symbols" aria-label="Add symbols" onClick={() => setSearch({ id, seed: null })}>
-                            <Icon name="desk-add" size={16} />
-                          </button>
+                          <select
+                            class="desk-list-source"
+                            title="Symbols of the list"
+                            aria-label="Symbols of the list"
+                            onChange={(e) => props.onChange(withWatchlist(props.state, id, e.currentTarget.value || undefined))}
+                          >
+                            <option value="" selected={!followed(w())}>
+                              Own symbols
+                            </option>
+                            <For each={watchlistStore.shownLists()}>
+                              {(l) => (
+                                <option value={l.id} selected={followed(w())?.id === l.id} data-no-translate>
+                                  {l.emoji ? `${l.emoji} ${l.name}` : l.name}
+                                </option>
+                              )}
+                            </For>
+                          </select>
+                          <Show when={!followed(w())}>
+                            <button type="button" class="desk-title-button" title="Add symbols" aria-label="Add symbols" onClick={() => setSearch({ id, seed: null })}>
+                              <Icon name="desk-add" size={16} />
+                            </button>
+                          </Show>
                         </Show>
                         <Show when={w().kind !== "list" && symbol()}>
                           <button
@@ -262,7 +292,8 @@ export default function DeskScreen(props: DeskScreenProps) {
                       </Match>
                       <Match when={w().kind === "list"}>
                         <ListWindow
-                          symbols={w().symbols ?? []}
+                          symbols={rowsOf(w())}
+                          readOnly={!!followed(w())}
                           current={w().link ? linkGroup(w().link!)?.symbol : undefined}
                           onPick={(s) => {
                             if (w().link) props.onLinkSymbol(w().link!, s);
@@ -289,20 +320,27 @@ export default function DeskScreen(props: DeskScreenProps) {
               activeSymbol={target() && !isList() ? shown(target()!) : undefined}
               seedQuery={s().seed}
               onSelect={(name) => {
+                // Read before the search closes: once closed, `s` has no value to give.
                 const id = s().id;
+                const list = isList();
                 setSearch(null);
-                if (!isList()) resolved(name, (full) => setSymbol(id, full));
+                if (!list) resolved(name, (full) => setSymbol(id, full));
               }}
               onClose={() => setSearch(null)}
               watchlist={
                 isList()
                   ? {
                       has,
-                      add: (name) => resolved(name, (full) => props.onChange(withRow(props.state, s().id, full))),
+                      add: (name) => {
+                        // The window is read now: the symbol is resolved after the search may have closed.
+                        const id = s().id;
+                        resolved(name, (full) => props.onChange(withRow(props.state, id, full)));
+                      },
                       addMany: (names) => {
+                        const id = s().id;
                         // One after the other: each is added to the rows the one before left.
                         void names.reduce(
-                          (done, name) => done.then(() => toFullSymbol(name).then((full) => props.onChange(withRow(props.state, s().id, full)), () => undefined)),
+                          (done, name) => done.then(() => toFullSymbol(name).then((full) => props.onChange(withRow(props.state, id, full)), () => undefined)),
                           Promise.resolve(),
                         );
                       },

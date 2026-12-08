@@ -1,6 +1,6 @@
 /*
  * A quote list window: level 1 of several symbols, one per row. A click on a row sends its symbol to the windows of
- * the list's colour; a double click opens it on a chart tab.
+ * the list's colour; a double click opens it on a chart tab. Rows of a watchlist are not removed here.
  */
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { quoteFor } from "../../data/quotes";
@@ -51,6 +51,8 @@ function valueOf(symbol: string, col: ColumnId): number | string | null {
 
 export function ListWindow(props: {
   symbols: readonly string[];
+  /** The rows are a watchlist's: no remove button. */
+  readOnly?: boolean;
   /** The symbol the list's colour shows: its row is marked. */
   current: string | undefined;
   onPick: (symbol: string) => void;
@@ -73,7 +75,10 @@ export function ListWindow(props: {
 
   return (
     <div class="desk-list">
-      <Show when={props.symbols.length} fallback={<div class="desk-empty">Add symbols with the + button, or type a ticker</div>}>
+      <Show
+        when={props.symbols.length}
+        fallback={<div class="desk-empty">{props.readOnly ? "This watchlist is empty" : "Add symbols with the + button, or type a ticker"}</div>}
+      >
         <table class="desk-list-table">
           <thead>
             <tr>
@@ -111,17 +116,19 @@ export function ListWindow(props: {
                     <td class="ot-value">{sizeText(l1()?.askSize)}</td>
                     <td class="ot-value">{volumeText(q()?.volume)}</td>
                     <td class="desk-list-remove">
-                      <button
-                        type="button"
-                        title="Remove from the list"
-                        aria-label="Remove from the list"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          props.onRemove(symbol);
-                        }}
-                      >
-                        <Icon name="desk-close" size={14} />
-                      </button>
+                      <Show when={!props.readOnly}>
+                        <button
+                          type="button"
+                          title="Remove from the list"
+                          aria-label="Remove from the list"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            props.onRemove(symbol);
+                          }}
+                        >
+                          <Icon name="desk-close" size={14} />
+                        </button>
+                      </Show>
                     </td>
                   </tr>
                 );

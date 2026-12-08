@@ -6,7 +6,8 @@
  *  - "quote"  level 1 of one symbol: last, change, bid and ask with their sizes, the day's figures;
  *  - "tape"   time and sales of one symbol;
  *  - "chart"  a small chart of one symbol;
- *  - "list"   level 1 of several symbols, one per row (a click sends the row's symbol to the windows of its colour).
+ *  - "list"   level 1 of several symbols, one per row (a click sends the row's symbol to the windows of its colour):
+ *             its own rows, or the symbols of one of the user's watchlists.
  */
 import { LINK_PALETTE, type LinkColor } from "../shell/tab-linking";
 
@@ -24,6 +25,8 @@ export type DeskWindow = {
   symbol?: string;
   /** Rows of a list window, full symbols. */
   symbols?: string[];
+  /** Id of the watchlist a list window shows in place of its own rows (they are kept for when it stops). */
+  watchlist?: string;
   /** Interval of a chart window. */
   interval?: string;
   /** Colour link: the windows of one colour show the same symbol, with the tabs linked to that colour. */
@@ -87,6 +90,7 @@ function reviveWindow(raw: unknown): DeskWindow | null {
   };
   if (typeof r.symbol === "string" && r.symbol) out.symbol = r.symbol;
   if (kind === "list") out.symbols = Array.isArray(r.symbols) ? r.symbols.filter((s): s is string => typeof s === "string" && !!s) : [];
+  if (kind === "list" && typeof r.watchlist === "string" && r.watchlist) out.watchlist = r.watchlist;
   if (kind === "chart") out.interval = typeof r.interval === "string" && (DESK_INTERVALS as readonly string[]).includes(r.interval) ? r.interval : "1";
   if (LINK_PALETTE.some((p) => p.color === r.link)) out.link = r.link;
   return out;

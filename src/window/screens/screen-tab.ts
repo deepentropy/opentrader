@@ -30,8 +30,8 @@ export function cloneScreen(screen: ScreenTab): ScreenTab {
   return reviveScreen(JSON.parse(JSON.stringify(screen)))!;
 }
 
-/** Icon and name of a screen kind, for its tab and the main menu. */
-export const SCREEN_META: Record<ScreenKind, { icon: string; title: string; label: string }> = {
-  desk: { icon: "screen-desk", title: "Scalping Desk", label: "New Scalping Desk tab" },
-  themes: { icon: "screen-themes", title: "Themes", label: "New Themes tab" },
+/** Icon and name of a screen kind, for its tab and the tab bar's "+" menu. */
+export const SCREEN_META: Record<ScreenKind, { icon: string; title: string }> = {
+  desk: { icon: "screen-desk", title: "Scalping Desk" },
+  themes: { icon: "screen-themes", title: "Themes" },
 };

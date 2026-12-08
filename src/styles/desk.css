@@ -205,6 +205,20 @@
   background: var(--color-bg-primary-hover);
   color: var(--color-content-primary-neutral-bold);
 }
+/* A quote list's source: its own symbols or a watchlist. */
+.desk-list-source {
+  max-width: 160px;
+  height: 22px;
+  margin-inline-end: 2px;
+  padding-inline: 4px;
+  border: 1px solid var(--color-border-primary-neutral-light, transparent);
+  border-radius: 4px;
+  background: var(--color-bg-primary);
+  color: var(--color-content-primary-neutral);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
 .desk-intervals {
   display: inline-flex;
   gap: 1px;
