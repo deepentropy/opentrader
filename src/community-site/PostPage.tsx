@@ -464,20 +464,22 @@ export function PostPage(props: { id: string }) {
 
             <Show when={p().image_url}>
               <figure class="cs-figure">
-                <div class="cs-figure-head">
-                  <span>
-                    <strong>{ticker()}</strong>
-                    <Show when={p().chart}> · {tfLong(p().chart!.interval)}</Show> · Snapshot {dateTime(p().created_at)}
-                  </span>
-                  <a href={`opentrader://post/${p().id}`} onClick={openInApp} title="Opens the post and its chart in the OpenTrader app">
-                    Open in OpenTrader
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
-                  </a>
-                </div>
-                <Show when={noApp()}>
-                  <div class="cs-figure-hint">Nothing opened? The chart opens in the OpenTrader app, free: <a href={APP_URL}>get OpenTrader</a>, then open this link again.</div>
+                {/* A chart's picture says what it shows and opens in the app; a picture alone (a post of the project's) is just shown. */}
+                <Show when={p().chart}>
+                  <div class="cs-figure-head">
+                    <span>
+                      <strong>{ticker()}</strong> · {tfLong(p().chart!.interval)} · Snapshot {dateTime(p().created_at)}
+                    </span>
+                    <a href={`opentrader://post/${p().id}`} onClick={openInApp} title="Opens the post and its chart in the OpenTrader app">
+                      Open in OpenTrader
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+                    </a>
+                  </div>
+                  <Show when={noApp()}>
+                    <div class="cs-figure-hint">Nothing opened? The chart opens in the OpenTrader app, free: <a href={APP_URL}>get OpenTrader</a>, then open this link again.</div>
+                  </Show>
                 </Show>
-                <a class="cs-figure-img" href={imageUrl(p().image_url!)} target="_blank" rel="noopener"><img src={imageUrl(p().image_url!)} alt={`Chart shared with "${p().title}"`} /></a>
+                <a class="cs-figure-img" href={imageUrl(p().image_url!)} target="_blank" rel="noopener"><img src={imageUrl(p().image_url!)} alt={p().chart ? `Chart shared with "${p().title}"` : p().title} /></a>
               </figure>
             </Show>
 
