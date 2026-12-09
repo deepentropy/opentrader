@@ -25,6 +25,7 @@ import { type ChartCx } from "./context";
 import { toOHLC, barsSpan, MIN_VISIBLE_BARS, SYMBOL_CHANGE_MAX_BACK } from "./helpers";
 import type { Accessor, Setter } from "solid-js";
 import { lowerBound } from "../time-search";
+import { chartLoadStarted } from "../../shell/startup-splash";
 
 /** What createSymbolLoad adds to the chart context. */
 export interface SymbolLoadApi {
@@ -153,6 +154,9 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
   // `undefined` = nothing applied yet: a first load that resolves to null (no
   // data, or a failed fetch) must still clear the pane and end the transition.
   let lastAppliedReal: BarsResult | null | undefined = undefined;
+  // The startup splash waits for this chart's first bars.
+  const firstLanded = chartLoadStarted();
+  onCleanup(firstLanded);
   createEffect(() => {
     const real = history();
     if (!cx.chart || !cx.series) return;
@@ -185,6 +189,7 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
       cx.swapping = false;
       cx.replayAfterApply();
       cx.loadApplied();
+      firstLanded();
       return;
     }
     // The datafeed already aggregated 1W/1M; `real.daily` carries the
@@ -354,6 +359,7 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
     cx.replayAfterApply();
     // A window of past bars a Go to handed to this load, or the latest bars again.
     cx.loadApplied();
+    firstLanded();
   });
 
   // Dim-and-hold transition: rather than a spinner on a

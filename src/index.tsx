@@ -8,6 +8,7 @@ import { installBrowserMenuBlock } from "./components/browser-menu";
 import { installErrorReports } from "./data/error-reports";
 import { installNewBuildCheck } from "./data/new-build";
 import { embedConfig } from "./embed/config";
+import { hideSplashWhenReady } from "./window/shell/startup-splash";
 
 // App errors from the start, startup included; sent once the statistics start.
 installErrorReports();
@@ -46,14 +47,14 @@ void hydrateKv().finally(async () => {
   if (new URLSearchParams(location.search).get("view") === "screener") {
     const { ScreenerWindow } = await import("./window/screener/ScreenerWindow");
     render(() => <ScreenerWindow />, document.getElementById("root") as HTMLElement);
-    hideSplash();
+    hideSplashWhenReady();
     return;
   }
   // The OakScript editor's own window (#325, "Open editor ▸ New window") holds the editor only.
   if (new URLSearchParams(location.search).get("view") === "oakscript") {
     const { OakScriptWindow } = await import("./window/oakscript/OakScriptWindow");
     render(() => <OakScriptWindow />, document.getElementById("root") as HTMLElement);
-    hideSplash();
+    hideSplashWhenReady();
     return;
   }
   // An embedded widget (#339) holds that widget only (index.html shows no splash in an embed).
@@ -70,7 +71,7 @@ void hydrateKv().finally(async () => {
   // Dev: a hot update that reaches this module would run it again and mount a second App beside the first (every
   // view, key and feed twice); the page loads anew instead.
   import.meta.hot?.dispose(() => location.reload());
-  hideSplash();
+  hideSplashWhenReady();
   // Account sync runs in the main window (one tab of the web version); an embedded chart has no account.
   if (!embed) {
     const { startCloudSync } = await import("./data/cloud-sync");
@@ -85,19 +86,3 @@ void hydrateKv().finally(async () => {
   const { initAnalytics } = await import("./data/analytics");
   initAnalytics();
 });
-
-/** Minimum time the startup splash stays up, from page start, so its delay
- *  warning can be read. The App renders and loads data underneath meanwhile. */
-const SPLASH_MIN_MS = 1500;
-
-/** Fade out the startup splash (index.html) once the App has rendered and the
- *  minimum time has passed. */
-function hideSplash(): void {
-  const splash = document.getElementById("splash");
-  if (!splash) return;
-  const fade = () => {
-    splash.classList.add("is-hidden");
-    splash.addEventListener("transitionend", () => splash.remove(), { once: true });
-  };
-  window.setTimeout(fade, Math.max(0, SPLASH_MIN_MS - performance.now()));
-}
