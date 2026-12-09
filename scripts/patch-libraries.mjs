@@ -22,8 +22,8 @@ const modules = fileURLToPath(new URL("../node_modules/", import.meta.url));
 export const FIXES = [
   {
     file: "lightweight-charts/dist/lightweight-charts.production.mjs",
-    from: "c_(){this.qe()||this.Oo()||(this.Co=null,this._o=null)}",
-    to: "c_(){this.qe()||this.Oo()||null===this.Co||(this.Co=null,this._o=null)}",
+    from: "f_(){this.qe()||this.Fo()||(this.Po=null,this.co=null)}",
+    to: "f_(){this.qe()||this.Fo()||null===this.Po||(this.Po=null,this.co=null)}",
   },
   {
     file: "lightweight-charts/dist/lightweight-charts.development.mjs",

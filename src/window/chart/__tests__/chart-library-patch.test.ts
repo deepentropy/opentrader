@@ -6,7 +6,7 @@ import development from "../../../../node_modules/lightweight-charts/dist/lightw
 // price-range snapshot alone (else every later chart drag throws "Value is null").
 describe("chart library fix", () => {
   it("is in the release build", () => {
-    expect(production).toContain("c_(){this.qe()||this.Oo()||null===this.Co||(this.Co=null,this._o=null)}");
+    expect(production).toContain("f_(){this.qe()||this.Fo()||null===this.Po||(this.Po=null,this.co=null)}");
   });
 
   it("is in the development build", () => {
