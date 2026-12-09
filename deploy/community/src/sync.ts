@@ -4,8 +4,9 @@
  *
  * The app sends the keys it changed and asks for the keys written after the revision it last saw. Each key written
  * takes the account's next revision, so a computer that read up to revision N misses nothing written later, whoever
- * wrote it; the latest write of a key wins. A removed key keeps its row without a value. Values too large for a row
- * are files of the bucket. The account's copy can be deleted; its epoch then changes, and the other computers stop.
+ * wrote it. A computer cannot overwrite a key it has not read the latest of: it reads it and combines it with its own
+ * first. A removed key keeps its row without a value. Values too large for a row are files of the bucket. The
+ * account's copy can be deleted; its epoch then changes, and the other computers stop.
  *
  * Limits keep one account (or a broken app) from running up the bill: the size of a value, of the account's copy,
  * of a request, and the keys written a day.
@@ -102,24 +103,46 @@ export async function read(env: Env, user: User | null, url: URL): Promise<Respo
   return json<SyncRead>({ rev: more ? page[page.length - 1].rev : account.rev, epoch: account.epoch, items, more });
 }
 
+/** The account's copy was deleted: a computer still on the old one stops. */
+const wiped = (epoch: number) => new HttpError(409, "The account's copy was deleted.", { epoch });
+/** Another computer wrote one of the keys after the computer last read: it reads it, combines and sends again. */
+const behind = () => new HttpError(409, "Another computer changed some of these keys. Read them first.", { behind: true });
+
 /**
- * POST /sync {since, changes: [{key, value | null}]} — writes the keys, each at the account's next revision.
+ * POST /sync {since, epoch, changes: [{key, value | null}]} — writes the keys, each at the account's next revision.
  * `caught_up`: nothing else was written since `since`, so the computer has read everything up to `rev`.
+ * A key written after `since` by another computer is not overwritten: the write is refused (409 `behind`). A write
+ * of an epoch the account no longer has (its copy was deleted) is refused too (409 `epoch`). Both are checked again
+ * inside the write's transaction, so a write racing another one or the deletion cannot pass them.
  */
 export async function write(env: Env, user: User | null, body: any): Promise<Response> {
   const u = requireUser(user);
   const changes = readChanges(body);
-  const since = Number(body?.since ?? -1);
+  const since = Number.isSafeInteger(body?.since) && body.since >= 0 ? (body.since as number) : null;
+  const epoch = Number.isSafeInteger(body?.epoch) ? (body.epoch as number) : null;
   const day = today();
+  const keys = JSON.stringify(changes.map((c) => c.key));
 
-  // The quotas, from the account as it is (a write racing this one can pass them by one batch).
-  const acc = await env.DB.prepare("SELECT bytes, day, day_writes, epoch FROM sync_accounts WHERE user_id = ?").bind(u.id).first<{ bytes: number; day: number; day_writes: number; epoch: number }>();
-  if (body?.epoch !== undefined && acc && body.epoch !== acc.epoch) throw new HttpError(409, "The account's copy was deleted.", { epoch: acc.epoch });
+  // The account and the rows the write replaces, as they are now.
+  const [accRows, itemRows] = await env.DB.batch([
+    env.DB.prepare("SELECT bytes, day, day_writes, epoch FROM sync_accounts WHERE user_id = ?").bind(u.id),
+    env.DB.prepare("SELECT key, rev, size FROM sync_items WHERE user_id = ? AND key IN (SELECT value FROM json_each(?))").bind(u.id, keys),
+  ]);
+  const acc = accRows.results[0] as { bytes: number; day: number; day_writes: number; epoch: number } | undefined;
+  const current = itemRows.results as { key: string; rev: number; size: number }[];
+  if (epoch !== null && acc && epoch !== acc.epoch) throw wiped(acc.epoch);
+  if (since !== null && current.some((r) => r.rev > since)) throw behind();
+
+  // The quotas (a write racing this one can pass them by one batch). The size counts what the write adds, less what
+  // it replaces: rewriting a key of a full account is not refused when it does not grow it.
   const written = acc && acc.day === day ? acc.day_writes : 0;
   if (written + changes.length > SYNC_LIMITS.daily) throw new HttpError(429, "This account synced too many changes today. Sync starts again tomorrow.");
   const sizes = changes.map((c) => (c.value === null ? 0 : byteLength(c.value)));
   const added = sizes.reduce((a, b) => a + b, 0);
-  if ((acc?.bytes ?? 0) + added > SYNC_LIMITS.account) throw new HttpError(413, "The account's copy is full. Delete layouts, drawings or scripts you no longer use.");
+  const replaced = current.reduce((a, r) => a + r.size, 0);
+  if (added > replaced && (acc?.bytes ?? 0) + added - replaced > SYNC_LIMITS.account) {
+    throw new HttpError(413, "The account's copy is full. Delete layouts, drawings or scripts you no longer use.");
+  }
 
   // Large values go to the bucket first, under new names: a write of the same key racing this one keeps its own file.
   const blobs = await Promise.all(
@@ -132,16 +155,29 @@ export async function write(env: Env, user: User | null, body: any): Promise<Res
   );
 
   const at = now();
-  const stmts: D1PreparedStatement[] = [
-    env.DB.prepare("INSERT OR IGNORE INTO sync_accounts (user_id) VALUES (?)").bind(u.id),
-    env.DB.prepare("SELECT rev, epoch FROM sync_accounts WHERE user_id = ?").bind(u.id),
+  const stmts: D1PreparedStatement[] = [env.DB.prepare("INSERT OR IGNORE INTO sync_accounts (user_id) VALUES (?)").bind(u.id)];
+  // The checks inside the transaction: each inserts the account's row again when it fails, which fails the write.
+  if (epoch !== null) {
+    stmts.push(env.DB.prepare("INSERT INTO sync_accounts (user_id) SELECT user_id FROM sync_accounts WHERE user_id = ? AND epoch != ?").bind(u.id, epoch));
+  }
+  if (since !== null) {
+    stmts.push(
+      env.DB.prepare(
+        `INSERT INTO sync_accounts (user_id) SELECT user_id FROM sync_accounts WHERE user_id = ?
+         AND EXISTS (SELECT 1 FROM sync_items WHERE user_id = ? AND rev > ? AND key IN (SELECT value FROM json_each(?)))`,
+      ).bind(u.id, u.id, since, keys),
+    );
+  }
+  const beforeAt = stmts.push(env.DB.prepare("SELECT rev, epoch FROM sync_accounts WHERE user_id = ?").bind(u.id)) - 1;
+  stmts.push(
     env.DB.prepare("UPDATE sync_accounts SET day_writes = CASE WHEN day = ? THEN day_writes + ? ELSE ? END, day = ? WHERE user_id = ?").bind(day, changes.length, changes.length, day, u.id),
-  ];
+  );
+  const replacedAt: number[] = [];
   changes.forEach((c, i) => {
     const blob = blobs[i];
+    // The file the write replaces, read in the same transaction.
+    replacedAt.push(stmts.push(env.DB.prepare("SELECT blob FROM sync_items WHERE user_id = ? AND key = ?").bind(u.id, c.key)) - 1);
     stmts.push(
-      // The file the write replaces, read in the same transaction.
-      env.DB.prepare("SELECT blob FROM sync_items WHERE user_id = ? AND key = ?").bind(u.id, c.key),
       env.DB.prepare("UPDATE sync_accounts SET rev = rev + 1, bytes = MAX(0, bytes + ? - COALESCE((SELECT size FROM sync_items WHERE user_id = ? AND key = ?), 0)) WHERE user_id = ?").bind(
         sizes[i], u.id, c.key, u.id,
       ),
@@ -158,32 +194,35 @@ export async function write(env: Env, user: User | null, body: any): Promise<Res
     results = await env.DB.batch(stmts);
   } catch (e) {
     await deleteBlobs(env, u.id, blobs.filter((b): b is string => !!b));
-    throw e;
+    if (!/UNIQUE constraint failed: sync_accounts/i.test(String(e))) throw e;
+    const latest = await state(env, u.id);
+    throw epoch !== null && latest.epoch !== epoch ? wiped(latest.epoch) : behind();
   }
-  const before = results[1].results[0] as { rev: number };
+  const before = results[beforeAt].results[0] as { rev: number };
   const after = results[results.length - 1].results[0] as { rev: number; epoch: number };
-  const replaced = changes.map((_, i) => (results[3 + i * 3].results[0] as { blob: string | null } | undefined)?.blob).filter((b): b is string => !!b);
-  await deleteBlobs(env, u.id, replaced);
+  const replacedBlobs = replacedAt.map((n) => (results[n].results[0] as { blob: string | null } | undefined)?.blob).filter((b): b is string => !!b);
+  await deleteBlobs(env, u.id, replacedBlobs);
   return json<SyncWrite>({ rev: after.rev, epoch: after.epoch, caught_up: before.rev === since });
 }
 
 /** DELETE /sync — the account's copy: every key and file. The other computers see the new epoch and stop syncing. */
 export async function wipe(env: Env, user: User | null): Promise<Response> {
   const u = requireUser(user);
+  await env.DB.prepare("INSERT OR IGNORE INTO sync_accounts (user_id) VALUES (?)").bind(u.id).run();
   await deleteAll(env, u.id);
-  await env.DB.batch([
-    env.DB.prepare("INSERT OR IGNORE INTO sync_accounts (user_id) VALUES (?)").bind(u.id),
-    env.DB.prepare("UPDATE sync_accounts SET epoch = epoch + 1, bytes = 0 WHERE user_id = ?").bind(u.id),
-  ]);
-  const acc = await env.DB.prepare("SELECT rev, epoch FROM sync_accounts WHERE user_id = ?").bind(u.id).first<{ rev: number; epoch: number }>();
-  return json({ rev: acc?.rev ?? 0, epoch: acc?.epoch ?? 0 });
+  return json(await state(env, u.id));
 }
 
-/** Every key and file of an account (its copy deleted, or the account). */
+/** Every key and file of an account (its copy deleted, or the account). The epoch moves first: a write racing the
+ *  deletion is refused from then on (it checks the epoch in its transaction), so nothing it wrote is left after. */
 export async function deleteAll(env: Env, userId: string): Promise<void> {
+  await env.DB.prepare("UPDATE sync_accounts SET epoch = epoch + 1 WHERE user_id = ?").bind(userId).run();
   const { results } = await env.DB.prepare("SELECT blob FROM sync_items WHERE user_id = ? AND blob IS NOT NULL").bind(userId).all<{ blob: string }>();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM sync_items WHERE user_id = ?").bind(userId),
+    env.DB.prepare("UPDATE sync_accounts SET bytes = 0 WHERE user_id = ?").bind(userId),
+  ]);
   await deleteBlobs(env, userId, results.map((r) => r.blob));
-  await env.DB.prepare("DELETE FROM sync_items WHERE user_id = ?").bind(userId).run();
 }
 
 async function deleteBlobs(env: Env, userId: string, blobs: string[]): Promise<void> {

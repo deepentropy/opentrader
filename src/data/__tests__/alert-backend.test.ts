@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 vi.mock("../../bindings", () => ({ commands: { getSymbolSession: vi.fn() } }));
 vi.mock("../providers", () => ({ defaultExchange: () => "NASDAQ" }));
-vi.mock("../alert-store", () => ({ alertStore: { enabledRules: () => mocks.rules, rules: () => mocks.rules, rule: () => undefined } }));
+vi.mock("../alert-store", () => ({ alertStore: { enabledRules: () => mocks.rules, rules: () => mocks.rules, rule: () => undefined }, runsHere: () => true }));
 vi.mock("../../window/drawings/persistence", () => ({ loadDrawings: () => mocks.drawings }));
 vi.mock("../session", async (orig) => ({ ...(await orig<typeof import("../session")>()), cachedSymbolSessions: (s: string) => mocks.sessions.get(s) ?? null }));
 

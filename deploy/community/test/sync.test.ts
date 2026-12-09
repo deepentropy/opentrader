@@ -73,6 +73,29 @@ const status = async (p: Promise<unknown>) => {
   }
 };
 
+const failure = async (p: Promise<unknown>): Promise<HttpError | null> => {
+  try {
+    await p;
+    return null;
+  } catch (e) {
+    if (e instanceof HttpError) return e;
+    throw e;
+  }
+};
+
+/** Runs `fn` just before the next write's transaction (after its checks). */
+function beforeTransaction(s: ReturnType<typeof server>, fn: () => unknown) {
+  const DB = (s.env as unknown as { DB: { batch: (stmts: { sql: string }[]) => Promise<unknown> } }).DB;
+  const batch = DB.batch;
+  DB.batch = async (stmts) => {
+    if (stmts.some((x) => /INSERT INTO sync_items/.test(x.sql))) {
+      DB.batch = batch;
+      await fn();
+    }
+    return batch(stmts);
+  };
+}
+
 describe("account sync", () => {
   it("gives each key written the account's next revision, read back in order", async () => {
     const s = server();
@@ -167,6 +190,45 @@ describe("account sync", () => {
     expect(s.IMAGES.files.size).toBe(0);
     expect(await status(write(s.env, s.user("u1"), { epoch: 0, changes: [{ key: "ot:theme", value: '"light"' }] }))).toBe(409);
     expect((await s.put("u1", { epoch: 1, changes: [{ key: "ot:theme", value: '"light"' }] })).rev).toBe(3);
+  });
+
+  it("refuses a write of a key another computer wrote after the writer's last read", async () => {
+    const s = server();
+    const u = s.user("u1");
+    await s.put("u1", { since: 0, epoch: 0, changes: [{ key: "ot:theme", value: '"dark"' }] });
+    // B read up to 0: its write of the same key is refused, of another key accepted.
+    const e = await failure(write(s.env, u, { since: 0, epoch: 0, changes: [{ key: "ot:theme", value: '"light"' }] }));
+    expect([e?.status, e?.extra]).toEqual([409, { behind: true }]);
+    expect((await s.put("u1", { since: 0, epoch: 0, changes: [{ key: "ot:language", value: '"fr"' }] })).caught_up).toBe(false);
+    // Once it read up to 1, it may.
+    expect(await status(write(s.env, u, { since: 1, epoch: 0, changes: [{ key: "ot:theme", value: '"light"' }] }))).toBe(200);
+  });
+
+  it("checks inside the write's transaction for a write or a deletion racing it", async () => {
+    const s = server();
+    const u = s.user("u1");
+    const big = JSON.stringify("x".repeat(SYNC_LIMITS.inline + 10));
+    await s.put("u1", { since: 0, epoch: 0, changes: [{ key: "ot:theme", value: '"dark"' }] });
+    // Another computer writes the key between this write's checks and its transaction.
+    beforeTransaction(s, () => void s.db.prepare("UPDATE sync_items SET rev = 5 WHERE key = 'ot:theme'").run());
+    const e = await failure(write(s.env, u, { since: 1, epoch: 0, changes: [{ key: "ot:theme", value: '"light"' }, { key: "ot:drawings:X", value: big }] }));
+    expect([e?.status, e?.extra]).toEqual([409, { behind: true }]);
+    expect(s.IMAGES.files.size).toBe(0);
+    // The account's copy is deleted there: nothing of the write is left after it.
+    beforeTransaction(s, () => deleteAll(s.env, "u1"));
+    const w = await failure(write(s.env, u, { since: 5, epoch: 0, changes: [{ key: "ot:language", value: '"fr"' }] }));
+    expect([w?.status, w?.extra]).toEqual([409, { epoch: 1 }]);
+    expect(s.db.prepare("SELECT COUNT(*) AS n FROM sync_items").get()).toEqual({ n: 0 });
+  });
+
+  it("lets a full account rewrite a key that does not grow it", async () => {
+    const s = server();
+    const u = s.user("u1");
+    await s.put("u1", { changes: [{ key: "ot:a", value: "12345" }] });
+    s.db.prepare("UPDATE sync_accounts SET bytes = ?").run(SYNC_LIMITS.account);
+    expect(await status(write(s.env, u, { changes: [{ key: "ot:a", value: "54321" }] }))).toBe(200);
+    expect(await status(write(s.env, u, { changes: [{ key: "ot:a", value: "1" }] }))).toBe(200);
+    expect(await status(write(s.env, u, { changes: [{ key: "ot:a", value: "123456" }] }))).toBe(413);
   });
 
   it("deletes everything of a deleted account", async () => {

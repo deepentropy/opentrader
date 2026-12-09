@@ -33,6 +33,7 @@ vi.mock("../datafeed", () => ({
 vi.mock("../providers", () => ({ defaultExchange: () => "NASDAQ" }));
 vi.mock("../alert-store", () => ({
   alertStore: { enabledRules: () => mocks.rules, rules: () => mocks.rules, rule: (id: string) => (mocks.rules as AlertRule[]).find((r) => r.id === id) },
+  runsHere: () => true,
 }));
 vi.mock("../../window/drawings/persistence", () => ({ loadDrawings: () => [] }));
 vi.mock("../session", async (orig) => ({ ...(await orig<typeof import("../session")>()), cachedSymbolSessions: (s: string) => mocks.sessions.get(s) ?? null }));

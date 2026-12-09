@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SyncEngine, SyncWiped, compareWithCloud, firstSync, readCloud, type SyncState, type SyncStore, type SyncTransport } from "../engine";
+import { SyncBehind, SyncEngine, SyncWiped, compareWithCloud, firstSync, readCloud, type SyncState, type SyncStore, type SyncTransport } from "../engine";
 import { combine, isSynced } from "../keys";
 
 /** The server's rules (deploy/community/src/sync.ts) in memory: one revision per key written, pages of 3. */
@@ -16,7 +16,9 @@ function server() {
       return { rev: more ? page[page.length - 1][1].rev : rev, epoch, more, items: page.map(([key, v]) => ({ key, rev: v.rev, value: v.value })) };
     },
     async write(body) {
-      if (body.epoch !== epoch) throw new Error("409");
+      if (body.epoch !== epoch) throw new SyncWiped();
+      // A key written after the computer's last read is not overwritten.
+      if (body.changes.some((c) => (items.get(c.key)?.rev ?? 0) > body.since)) throw new SyncBehind();
       writes++;
       const before = rev;
       for (const c of body.changes) items.set(c.key, { rev: ++rev, value: c.value });
@@ -189,6 +191,81 @@ describe("account sync engine", () => {
     await B.engine.push();
     await B.engine.pull();
     expect(b.get("ot:timezone")).toBe('"UTC"');
+  });
+
+  it("keeps a change made after its own write was read back", async () => {
+    const srv = server();
+    const a = computer({ "ot:theme": '"dark"' });
+    const A = await join(srv, a);
+    const b = computer();
+    const B = await join(srv, b);
+    // B writes, then A writes without having read B's: A's revision stays behind, so its next read has its own write.
+    edit(b, B.engine, "ot:language", '"fr"');
+    await B.engine.push();
+    edit(a, A.engine, "ot:drawings:X", '[{"id":"d1"},{"id":"d2"}]');
+    edit(a, A.engine, "ot:timezone", '"UTC"');
+    await A.engine.push();
+    // A then removes a drawing and the setting: its own earlier write, read back, does not bring them back.
+    edit(a, A.engine, "ot:drawings:X", '[{"id":"d1"}]');
+    edit(a, A.engine, "ot:timezone", null);
+    await A.engine.sync();
+    expect(a.get("ot:drawings:X")).toBe('[{"id":"d1"}]');
+    expect(a.get("ot:timezone")).toBeNull();
+    expect(srv.items.get("ot:drawings:X")!.value).toBe('[{"id":"d1"}]');
+    expect(srv.items.get("ot:timezone")!.value).toBeNull();
+    expect(a.get("ot:language")).toBe('"fr"');
+  });
+
+  it("does not overwrite what another computer wrote between its read and its write", async () => {
+    const srv = server();
+    const a = computer({ "ot:drawings:X": '[{"id":"d1"}]' });
+    const A = await join(srv, a);
+    const b = computer();
+    const B = await join(srv, b);
+    // B sends its drawing just after A read the account, before A sends its own.
+    const read = srv.transport.read;
+    let once = true;
+    srv.transport.read = async (since) => {
+      const page = await read(since);
+      if (once) {
+        once = false;
+        edit(b, B.engine, "ot:drawings:X", '[{"id":"d1"},{"id":"dB"}]');
+        await B.engine.push();
+      }
+      return page;
+    };
+    edit(a, A.engine, "ot:drawings:X", '[{"id":"d1"},{"id":"dA"}]');
+    await A.engine.sync();
+    expect(JSON.parse(srv.items.get("ot:drawings:X")!.value!).map((d: { id: string }) => d.id)).toEqual(["d1", "dB", "dA"]);
+    await B.engine.sync();
+    expect(b.get("ot:drawings:X")).toBe(srv.items.get("ot:drawings:X")!.value);
+  });
+
+  it("is refused a write of a key it has not read the latest of, and keeps the change for the next sync", async () => {
+    const srv = server();
+    const a = computer({ "ot:theme": '"dark"' });
+    const A = await join(srv, a);
+    const b = computer();
+    const B = await join(srv, b);
+    edit(b, B.engine, "ot:theme", '"light"');
+    await B.engine.push();
+    edit(a, A.engine, "ot:theme", '"blue"');
+    await expect(A.engine.push()).rejects.toBeInstanceOf(SyncBehind);
+    expect(A.engine.hasChanges()).toBe(true);
+  });
+
+  it("counts a value's size in bytes, as the server does", async () => {
+    const srv = server();
+    const a = computer({ "ot:theme": '"dark"' });
+    const A = await join(srv, a);
+    // Under the limit in characters, over it in bytes.
+    const big = JSON.stringify("€".repeat(700_000));
+    edit(a, A.engine, "ot:oakscript:script:s1", big);
+    edit(a, A.engine, "ot:timezone", '"UTC"');
+    await A.engine.sync();
+    expect([...A.engine.tooLarge]).toEqual(["ot:oakscript:script:s1"]);
+    expect(srv.items.has("ot:oakscript:script:s1")).toBe(false);
+    expect(srv.items.get("ot:timezone")!.value).toBe('"UTC"');
   });
 
   it("sends many keys in batches and reads them in pages", async () => {

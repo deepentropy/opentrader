@@ -78,3 +78,21 @@ export function deviceName(id: string): string | null {
   if (id === thisDevice().id) return thisDevice().name;
   return devices()[id]?.name ?? null;
 }
+
+let readAccount: (() => Promise<unknown>) | null = null;
+let reading: Promise<void> | null = null;
+/** While this computer syncs: reads the account's latest changes (index.ts). */
+export function setAccountReader(read: (() => Promise<unknown>) | null): void {
+  readAccount = read;
+}
+
+/** Before an alert fires here: the account's latest changes are read (2 s at most), so an alert another computer
+ *  took over since the last read is seen as moved and does not fire on both. Nothing to read without sync. */
+export function readAccountBeforeFire(): Promise<void> {
+  const read = readAccount;
+  if (!read) return Promise.resolve();
+  reading ??= Promise.race([read().catch(() => undefined), new Promise((r) => setTimeout(r, 2000))]).then(() => {
+    reading = null;
+  });
+  return reading;
+}

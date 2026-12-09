@@ -28,7 +28,8 @@ import { createEffect, createRoot } from "solid-js";
 import { listen } from "@tauri-apps/api/event";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
 import { commands, type AlertFired, type AlertLeader, type EngineGrid, type EngineRule } from "../bindings";
-import { alertStore, type AlertRule } from "./alert-store";
+import { alertStore, runsHere, type AlertRule } from "./alert-store";
+import { readAccountBeforeFire } from "./cloud-sync/device";
 import { conditionRules, drawingValues, isBandOperator, isMovingOperator, LEVEL_OPERATORS, ruleQuoteSymbol, type TimeAxis } from "./alert-condition";
 import { cachedSymbolSessions, localDay, localToUtc, sessionsVersion, type SymbolSessions } from "./session";
 import type { SessionId } from "./session/symbol-sessions";
@@ -287,6 +288,16 @@ export type BackendFire = { rule: AlertRule; price: number; barTime: number | nu
 let started = false;
 let lastKey: string | null = null;
 
+/** `deliver` for the fires of rules this computer still runs once the account was read: with account sync, another
+ *  computer may have taken a rule over since the last read, and the rule then fires there only. */
+function ownerChecked(deliver: (fire: BackendFire) => void): (fire: BackendFire) => void {
+  return (fire) =>
+    void readAccountBeforeFire().then(() => {
+      const rule = alertStore.rule(fire.rule.id);
+      if (rule?.enabled && runsHere(rule)) deliver({ ...fire, rule });
+    });
+}
+
 function sync(): void {
   const now = serverNow();
   const { rules, grids, key } = compileBackendRules(Math.floor(now / 1000), Math.floor(now / RENEW_MS));
@@ -307,9 +318,10 @@ function trackRules(): void {
 
 /** Hand the backend its rules and keep them current; `deliver` receives its
  *  fires. Call in the window that runs the alerts. Idempotent. */
-export function startAlertBackend(deliver: (fire: BackendFire) => void, windowLabel: string): void {
+export function startAlertBackend(deliverAny: (fire: BackendFire) => void, windowLabel: string): void {
   if (started) return;
   started = true;
+  const deliver = ownerChecked(deliverAny);
   if (!HAS_TAURI) {
     startWindowEngine(deliver);
     return;

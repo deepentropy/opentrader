@@ -25,8 +25,9 @@ export type SyncTransport = {
   write(body: { since: number; epoch: number; changes: SyncChange[] }): Promise<SyncWrite>;
 };
 
-/** Where this computer is: the account, the epoch of its copy, the revision read up to, the bases. */
-export type SyncState = { user: string; epoch: number; rev: number; base: Record<string, string> };
+/** Where this computer is: the account, the epoch of its copy, the revision read up to, the bases; `session`: the
+ *  sign-in it was last synced with (boot.ts `sessionMark`). */
+export type SyncState = { user: string; epoch: number; rev: number; base: Record<string, string>; session?: string };
 
 /** The first sync of a computer that has its own: combine both, take the account's, or keep this computer's. */
 export type FirstSyncMode = "combine" | "cloud" | "local";
@@ -38,8 +39,26 @@ export class SyncWiped extends Error {
   }
 }
 
-/** Server limits a request stays under (sync.ts SYNC_LIMITS). */
+/** Another computer wrote a key this one sends after it last read: it reads, combines and sends again. */
+export class SyncBehind extends Error {
+  constructor() {
+    super("Another computer changed some of these keys.");
+  }
+}
+
+/** Server limits a request stays under (sync.ts SYNC_LIMITS): keys, bytes of a value (UTF-8), characters of a request
+ *  (the values as the request's JSON writes them). */
 export const LIMITS = { batch: 200, value: 2_000_000, requestChars: 6_000_000 };
+/** Times a sync reads and sends again when another computer wrote the same keys in between. */
+const RETRIES = 3;
+
+const encoder = new TextEncoder();
+/** Above the server's limit for a value, counted in UTF-8 bytes as it counts (a character is 3 bytes at most, so a
+ *  short text is not encoded to know). */
+function tooLargeToSync(value: string): boolean {
+  if (value.length > LIMITS.value) return true;
+  return value.length * 3 > LIMITS.value && encoder.encode(value).length > LIMITS.value;
+}
 
 /** A value's fingerprint: 53-bit hash and length ("-" for no value). */
 export function fingerprint(value: string | null): string {
@@ -122,6 +141,9 @@ export class SyncEngine {
       this.state.base[key] = theirs;
       return false;
     }
+    // The account's value is the one this computer last had (its own write read back): nothing changed there, what
+    // changed here since stays and is sent.
+    if (theirs === base) return false;
     if (mine === null || base === here) {
       // Not changed here (or removed here and changed there: the change wins).
       this.store.put(key, fromCloud(key, value, local));
@@ -147,18 +169,18 @@ export class SyncEngine {
       }
       this.dirty.clear();
       this.fullScan = false;
-      const changes: (SyncChange & { print: string })[] = [];
+      const changes: (SyncChange & { print: string; size: number })[] = [];
       for (const key of keys) {
         const value = toCloud(key, this.store.get(key));
         const print = fingerprint(value);
         const base = this.state.base[key];
         if (base === print || (value === null && base === undefined)) continue;
-        if (value !== null && value.length > LIMITS.value) {
+        if (value !== null && tooLargeToSync(value)) {
           this.tooLarge.add(key);
           continue;
         }
         this.tooLarge.delete(key);
-        changes.push({ key, value, print });
+        changes.push({ key, value, print, size: value === null ? 0 : JSON.stringify(value).length });
       }
       let sent = 0;
       try {
@@ -166,10 +188,9 @@ export class SyncEngine {
           const batch: typeof changes = [];
           let chars = 0;
           for (let i = sent; i < changes.length && batch.length < LIMITS.batch; i++) {
-            const size = changes[i].value?.length ?? 0;
-            if (batch.length && chars + size > LIMITS.requestChars) break;
+            if (batch.length && chars + changes[i].size > LIMITS.requestChars) break;
             batch.push(changes[i]);
-            chars += size;
+            chars += changes[i].size;
           }
           const res = await this.transport.write({ since: this.state.rev, epoch: this.state.epoch, changes: batch.map(({ key, value }) => ({ key, value })) });
           for (const c of batch) this.state.base[c.key] = c.print;
@@ -186,11 +207,18 @@ export class SyncEngine {
     });
   }
 
-  /** Reads, then sends. */
+  /** Reads, then sends; again when another computer wrote the same keys in between (what it wrote is read and
+   *  combined first). */
   async sync(): Promise<{ applied: number; sent: number }> {
-    const applied = await this.pull();
-    const sent = await this.push();
-    return { applied, sent };
+    let applied = 0;
+    for (let attempt = 1; ; attempt++) {
+      applied += await this.pull();
+      try {
+        return { applied, sent: await this.push() };
+      } catch (e) {
+        if (!(e instanceof SyncBehind) || attempt >= RETRIES) throw e;
+      }
+    }
   }
 }
 

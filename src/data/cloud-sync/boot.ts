@@ -5,19 +5,29 @@
  * web version, not an embedded chart) does it.
  */
 import * as kv from "../kv";
-import { api, setApiToken } from "../community/api";
-import { SyncEngine, type SyncState, type SyncStore, type SyncTransport } from "./engine";
+import { api, CommunityError, setApiToken } from "../community/api";
+import { fingerprint, SyncBehind, SyncEngine, SyncWiped, type SyncState, type SyncStore, type SyncTransport } from "./engine";
 import { isSynced } from "./keys";
 
 const STATE_KEY = "ot:sync:state";
 const ENABLED_KEY = "ot:sync:enabled";
 /** Every window reloads after a first sync put the account's values in place. */
 const RELOAD_EVENT = "cloud-sync://reload";
+/** The web version's lock: the tab holding it syncs. */
+const SYNC_LOCK = "ot-account-sync";
 const WEB = import.meta.env.MODE === "web" || import.meta.env.MODE === "community";
 const isTauri = (): boolean => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export const syncStore: SyncStore = { keys: kv.keys, get: kv.getItem, put: kv.applyFromSync };
-export const syncTransport: SyncTransport = { read: (since) => api.syncRead(since), write: (body) => api.syncWrite(body) };
+export const syncTransport: SyncTransport = {
+  read: (since) => api.syncRead(since),
+  // A refused write: another computer wrote the keys first, or the account's copy was deleted.
+  write: (body) =>
+    api.syncWrite(body).catch((e: unknown) => {
+      if (e instanceof CommunityError && e.status === 409) throw e.data.behind ? new SyncBehind() : new SyncWiped();
+      throw e;
+    }),
+};
 
 /** Sync is on for this computer (the default once signed in). */
 export const syncEnabled = (): boolean => kv.getItem(ENABLED_KEY) !== "0";
@@ -28,7 +38,8 @@ export function setSyncEnabledFlag(on: boolean): void {
 export function readSyncState(): SyncState | null {
   try {
     const s = JSON.parse(kv.getItem(STATE_KEY) ?? "null");
-    return s && typeof s.user === "string" && typeof s.rev === "number" && typeof s.epoch === "number" && s.base && typeof s.base === "object" ? s : null;
+    const valid = s && typeof s.user === "string" && typeof s.rev === "number" && typeof s.epoch === "number" && s.base && typeof s.base === "object";
+    return valid && (s.session === undefined || typeof s.session === "string") ? s : null;
   } catch {
     return null;
   }
@@ -65,13 +76,40 @@ async function sessionToken(): Promise<string | null> {
   return commands.communityTokenGet().catch(() => null);
 }
 
+/** The sign-in a sync state belongs to (a hash of its session's token, SyncState `session`). */
+export async function sessionMark(): Promise<string | null> {
+  const token = await sessionToken();
+  return token ? fingerprint(token) : null;
+}
+
+let tabLock: Promise<boolean> | null = null;
+/** The web version: this tab takes the sync lock when no other tab holds it, and keeps it while it is open; false
+ *  when another tab has it. The desktop app has no lock (its main window syncs). */
+export function holdSyncTab(): Promise<boolean> {
+  const locks = isTauri() || typeof navigator === "undefined" ? undefined : navigator.locks;
+  if (!locks) return Promise.resolve(true);
+  tabLock ??= new Promise<boolean>((resolve) => {
+    void locks.request(SYNC_LOCK, { ifAvailable: true }, (lock) => {
+      resolve(!!lock);
+      return lock ? new Promise<void>(() => {}) : undefined;
+    });
+  });
+  return tabLock;
+}
+
+/** The web version: `start` runs once this tab holds the sync lock (when the tab that held it closes). */
+export function waitSyncTab(start: () => void): void {
+  void navigator.locks.request(SYNC_LOCK, () => new Promise<void>(() => start()));
+}
+
 /** Reads the account's changes before the app starts, for `waitMs` at most (the rest arrives while it runs). */
 export async function prepullCloudSync(waitMs = 1500): Promise<void> {
   try {
     const state = readSyncState();
-    if (!state || !syncEnabled() || !(await isSyncWindow())) return;
+    if (!state || !syncEnabled() || !(await isSyncWindow()) || !(await holdSyncTab())) return;
     const token = await sessionToken();
-    if (!token) return;
+    // Only with the sign-in the state is of: signed in to another account since, this computer asks first.
+    if (!token || state.session !== fingerprint(token)) return;
     setApiToken(token);
     const pulled = engineFor(state).pull().catch(() => 0);
     await Promise.race([pulled, new Promise((r) => setTimeout(r, waitMs))]);

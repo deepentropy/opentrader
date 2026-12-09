@@ -19,10 +19,11 @@ import { initSession, me, ready } from "../community/session";
 import { onSyncRevision, startNotifications } from "../community/notifications";
 import { compareWithCloud, firstSync, readCloud, SyncWiped, type CloudCopy, type FirstSyncMode, type SyncEngine } from "./engine";
 import { isSynced } from "./keys";
-import { registerDevice, thisDevice } from "./device";
+import { registerDevice, setAccountReader, thisDevice } from "./device";
 import { alertStore } from "../alert-store";
 import {
-  engineFor, isSyncWindow, readSyncState, reloadAllWindows, saveSyncState, setSharedEngine, setSyncEnabledFlag, syncEnabled, syncStore, syncTransport,
+  engineFor, holdSyncTab, isSyncWindow, readSyncState, reloadAllWindows, saveSyncState, sessionMark, setSharedEngine, setSyncEnabledFlag, syncEnabled,
+  syncStore, syncTransport, waitSyncTab,
 } from "./boot";
 
 export type SyncStatus =
@@ -85,7 +86,7 @@ async function runCycle(): Promise<void> {
     setTooLarge([...engine.tooLarge]);
     setStatus({ kind: "ok", at: Date.now() });
   } catch (e) {
-    if (e instanceof SyncWiped || (e instanceof CommunityError && e.status === 409)) stopWiped();
+    if (e instanceof SyncWiped) stopWiped();
     else setStatus({ kind: "error", message: errorMessage(e), at });
   } finally {
     running = false;
@@ -111,6 +112,7 @@ function changed(key: string): void {
 
 function stop(next: SyncStatus): void {
   engine = null;
+  setAccountReader(null);
   // Starting: the engine made at start (boot.ts), when it is this account's, goes on.
   if (next.kind !== "starting") setSharedEngine(null);
   if (timer) clearTimeout(timer);
@@ -137,6 +139,15 @@ export function onSyncWiped(fn: () => void): void {
 async function begin(next: SyncEngine): Promise<void> {
   engine = next;
   setSharedEngine(next);
+  // The sign-in this state goes with: the read at the next start is made with it only (boot.ts prepullCloudSync).
+  const session = (await sessionMark()) ?? undefined;
+  if (engine !== next) return;
+  if (next.state.session !== session) {
+    next.state.session = session;
+    saveSyncState(next.state);
+  }
+  // An alert about to fire here first reads whether another computer took it over.
+  setAccountReader(() => next.pull());
   // The alerts made before sync run on this computer, not on every computer of the account.
   alertStore.claimUnowned(thisDevice().id);
   await runCycle();
@@ -157,6 +168,8 @@ async function reconcile(): Promise<void> {
   stop({ kind: "starting" });
   const state = readSyncState();
   if (state?.user === id) return void begin(engineFor(state));
+  // Another account's state: forgotten, so nothing of this account is read before the user answers.
+  if (state) saveSyncState(null);
   try {
     const cloud = await readCloud(syncTransport);
     if (me()?.user.id !== id || !enabled()) return;
@@ -212,11 +225,10 @@ export async function deleteAccountCopy(): Promise<void> {
 }
 
 /** Web version: one tab of the browser syncs; the next one takes over when it closes. */
-function whenSyncTab(start: () => void): void {
-  const locks = "__TAURI_INTERNALS__" in window ? undefined : navigator.locks;
-  if (!locks) return start();
+async function whenSyncTab(start: () => void): Promise<void> {
+  if (await holdSyncTab()) return start();
   setSyncWindow(false);
-  void locks.request("ot-account-sync", () => new Promise<void>(() => start()));
+  waitSyncTab(start);
 }
 
 /** Starts the sync in the window that syncs (once); the other windows only learn that they don't. */
@@ -226,7 +238,7 @@ export async function startCloudSync(): Promise<void> {
   // No account server in this build: nothing syncs.
   if (!COMMUNITY_ENABLED) return;
   if (!(await isSyncWindow())) return void setSyncWindow(false);
-  whenSyncTab(() => {
+  void whenSyncTab(() => {
     setSyncWindow(true);
     run();
   });
