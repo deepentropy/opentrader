@@ -382,7 +382,7 @@ export function createPointer(cx: ChartCx): PointerApi {
       const inPricePane = ((param as { paneIndex?: number }).paneIndex ?? 0) === cx.mainPane();
       cx.crosshairAt =
         param.point && barTime != null && inPricePane
-          ? { time: barTime as number, y: param.point.y }
+          ? { time: barTime as number, y: param.point.y, x: param.point.x }
           : null;
       // Locked cursor line: the legend shows the locked bar.
       const locked = crosshairLockTime();

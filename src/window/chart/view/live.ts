@@ -4,7 +4,7 @@
  * seconds REST refresh and the ticks of tick charts.
  */
 import { createEffect, onCleanup, onMount } from "solid-js";
-import { type UTCTimestamp } from "lightweight-charts";
+import { type MouseEventParams, type UTCTimestamp } from "lightweight-charts";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import {
   getBars,
@@ -168,7 +168,8 @@ export function createLive(cx: ChartCx): LiveApi {
    *  crosshair is shown, each data change of the library re-runs its hit test,
    *  which rebuilds every changed series' points over ALL bars (05/10/2026,
    *  .tmp/scroll-lag: ~280 ms of a 400 ms live update on a 87k-bar pane).
-   *  Put back at the same point afterwards, without crosshair events. */
+   *  Put back afterwards, without crosshair events: under the mouse, which a new bar that moved the view leaves over
+   *  another bar (#453), the legend then following that bar; a mirrored crosshair on its time. */
   function withCrosshairParked(fn: () => void) {
     const at = cx.crosshairAt;
     if (!cx.chart || !cx.series || !at) {
@@ -179,10 +180,16 @@ export function createLive(cx: ChartCx): LiveApi {
     try {
       fn();
     } finally {
-      const s = cx.series;
+      const { chart, series: s } = cx;
       const price = s?.coordinateToPrice(at.y);
-      if (cx.chart && s && price != null && cx.raw.length > 0 && at.time >= (cx.raw[0].time as number)) {
-        try { cx.chart.setCrosshairPosition(price as number, at.time as UTCTimestamp, s); } catch { /* time no longer on the chart */ }
+      const underMouse = chart && at.x !== undefined ? (chart.timeScale().coordinateToTime(at.x) as number | null) : null;
+      const time = underMouse ?? at.time;
+      if (chart && s && price != null && cx.raw.length > 0 && time >= (cx.raw[0].time as number)) {
+        try { chart.setCrosshairPosition(price as number, time as UTCTimestamp, s); } catch { /* time no longer on the chart */ }
+        if (time !== at.time && at.x !== undefined) {
+          const logical = chart.timeScale().coordinateToLogical(at.x);
+          cx.emitCrosshair?.({ time, logical: logical ?? undefined, point: { x: at.x, y: at.y }, seriesData: new Map(), paneIndex: cx.mainPane() } as unknown as MouseEventParams);
+        }
       }
     }
   }

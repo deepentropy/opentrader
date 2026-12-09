@@ -388,9 +388,15 @@ export function createPlacement(cx: OverlayCx): PlacementApi {
   };
   // Not told again on unmount: the overlay goes with its chart, whose legend then reads a closed tab (the error
   // stopped the tab from closing).
+  // Told nothing while no armed cursor is shown: the effect re-runs on every edit of the tab (a live bar that moves
+  // the view saves its range), and each "none" cleared the crosshair the mouse had put on the chart (#453).
+  let armedShown = false;
   createEffect(() => {
     if (!props.onArmedCursor) return;
-    props.onArmedCursor(armedMain());
+    const at = armedMain();
+    if (!at && !armedShown) return;
+    armedShown = at !== null;
+    props.onArmedCursor(at);
   });
 
   /** Placement crosshair — while a tool is armed the overlay captures the pane,

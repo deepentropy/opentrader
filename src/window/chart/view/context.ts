@@ -223,7 +223,8 @@ export interface ChartCore {
   /** The chart's crosshair handler (legend, crosshair sync), for a crosshair the chart was told to show (an armed
    *  drawing tool): the chart reports no move for it. */
   emitCrosshair: ((param: MouseEventParams) => void) | null;
-  crosshairAt: { time: number; y: number } | null;
+  /** The crosshair on a bar of the main pane; `x` when the mouse put it there (a mirrored one follows its time). */
+  crosshairAt: { time: number; y: number; x?: number } | null;
   crosshairPrice: number | null;
   ctxMenu: Accessor<ChartMenuState | null>;
   currentTokens: () => ReturnType<typeof readChartTokens>;
