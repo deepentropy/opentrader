@@ -15,6 +15,10 @@ vi.mock("../registry", () => {
     rsi: { overlay: false, metadata: {} },
     macd: { overlay: false, metadata: {} },
     volume: { overlay: false, metadata: { ownScaleId: "vol" } },
+    // scripts that declare a scale (indicator(..., scale = scale.none / scale.left))
+    noscale: { overlay: true, metadata: { scale: "none" } },
+    lefty: { overlay: true, metadata: { scale: "left" } },
+    righty: { overlay: false, metadata: { scale: "left" } },
   };
   return { getIndicatorEntry: (id: string) => entries[id.split("#")[0]] };
 });
@@ -59,6 +63,22 @@ describe("StudyScales", () => {
     // The new scale goes to the side with fewer scales.
     expect(scales.scaleOf("rsi")).toBe("left");
     expect(layout().sourcesOn(0, "right")).toEqual(["_series", "sma"]);
+  });
+
+  it("a script's declared scale: no scale over the series, the left scale; a pin wins", () => {
+    const { scales, layout, pin } = chart({
+      noscale: { overlay: true, group: null },
+      lefty: { overlay: true, group: null },
+      righty: { paneIndex: 1 },
+    });
+    expect(scales.keyOf("noscale")).toBe("none");
+    expect(scales.scaleOf("noscale")).toBe("none");
+    expect(scales.keyOf("lefty")).toBe("left");
+    expect(layout().sourcesOn(0, "left")).toEqual(["lefty"]);
+    // in its own pane: the pane's left scale
+    expect(scales.keyOf("righty")).toBe("left");
+    pin("noscale", "right");
+    expect(scales.keyOf("noscale")).toBe("right");
   });
 
   it("a study in its own pane is on the pane's scale; Volume on its own hidden scale", () => {

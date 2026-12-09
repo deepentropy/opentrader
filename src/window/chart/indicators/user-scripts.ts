@@ -98,6 +98,11 @@ function dispatchUpdated(scriptId: string, structural: boolean): void {
   emitAppEvent(OAKSCRIPT_UPDATED_EVENT, { scriptId, structural });
 }
 
+/** The compiled meta moves the script's studies: to or from a pane of their own, or to another declared scale. */
+function movesStudy(entry: IndicatorRegistryEntry, meta: OakCompiledMeta): boolean {
+  return (entry.overlay ?? true) !== meta.overlay || (entry.metadata as { scale?: string } | undefined)?.scale !== meta.scale;
+}
+
 /** Mutate the shared entry object to the given compiled meta (or the stored
  *  fallback when a script has never compiled). */
 function applyMeta(entry: IndicatorRegistryEntry, name: string, meta: OakCompiledMeta | undefined): void {
@@ -109,6 +114,7 @@ function applyMeta(entry: IndicatorRegistryEntry, name: string, meta: OakCompile
     title: meta?.title ?? name,
     shortTitle: meta?.shortTitle ?? name,
     overlay: meta?.overlay ?? true,
+    ...(meta?.scale ? { scale: meta.scale } : {}),
   };
   e.inputConfig = meta?.inputConfig ?? [];
   e.plotConfig = meta?.plotConfig ?? [];
@@ -143,7 +149,7 @@ async function runInWorker(rt: Runtime, run: Run, runKey: string, scriptId: stri
       const meta = await engine.compile(scriptId, script.source);
       rt.compiledGen = engine.generation;
       scripts.saveCompiledMeta(scriptId, meta);
-      structural = (rt.entry.overlay ?? true) !== meta.overlay;
+      structural = movesStudy(rt.entry, meta);
       applyMeta(rt.entry, script.name, meta);
     }
     // Daily and longer bars: put at the session open in the worker, as scripts read them; the result comes back on the
@@ -329,7 +335,7 @@ async function compilePluginScripts(ids: Iterable<string>): Promise<void> {
       scripts.saveCompiledMeta(id, meta);
       const rt = runtimes.get(id);
       if (!rt) continue;
-      const structural = (rt.entry.overlay ?? true) !== meta.overlay;
+      const structural = movesStudy(rt.entry, meta);
       applyMeta(rt.entry, script.name, meta);
       dispatchUpdated(id, structural);
     } catch {
@@ -345,7 +351,7 @@ export function notifyScriptCompiled(scriptId: string, meta: OakCompiledMeta): v
   scripts.saveCompiledMeta(scriptId, meta);
   const rt = runtimes.get(scriptId);
   if (!rt) return; // not on any chart — nothing to redraw
-  const structural = (rt.entry.overlay ?? true) !== meta.overlay;
+  const structural = movesStudy(rt.entry, meta);
   const script = scripts.loadScript(scriptId);
   applyMeta(rt.entry, script?.name ?? meta.title, meta);
   rt.compiledGen = getOakEngine().generation; // the engine the panel compiled on (it runs this source on every worker)

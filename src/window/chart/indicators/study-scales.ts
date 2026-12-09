@@ -60,7 +60,9 @@ export class StudyScales {
   }
 
   /** Scale key of a study (scale-layout.ts): its pinned scale ("Pin to
-   *  scale"), else the reference rules: a price study over the series takes
+   *  scale"), else the scale its script declares (`scale.left` / `scale.right`:
+   *  the first scale of that side, `scale.none` over the series: no scale),
+   *  else the reference rules: a price study over the series takes
    *  the series' scale, another study there a new scale; in a stacked pane the
    *  study the pane was made for takes the pane's scale, a price study joins
    *  it when it shows prices, another study takes a new scale. "own" = the
@@ -74,6 +76,9 @@ export class StudyScales {
     if (pinned === 'none') return 'none';
     if (pinned && isScaleKey(pinned)) return pinned;
     if ((entry.metadata as { ownScaleId?: string }).ownScaleId) return 'own';
+    const declared = (entry.metadata as { scale?: string }).scale;
+    if (declared === 'none' && inst.overlay) return 'none';
+    if (declared === 'left' || declared === 'right') return declared;
     const ids = this.host.scaleIds();
     if (inst.overlay) return entry.overlay ? ids.price : 'new';
     const lead = this.groupLead(inst.group);

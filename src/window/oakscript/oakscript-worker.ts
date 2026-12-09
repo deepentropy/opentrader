@@ -137,7 +137,13 @@ function metaOf(mod: UserModule, source: string): OakCompiledMeta {
         : undefined,
     hasAlertFunction: mod.hasAlertFunction === true || undefined,
     usesVisibleRange: (typeof mod.usesVisibleRange === "boolean" ? mod.usesVisibleRange : readsVisibleRange(source)) || undefined,
+    scale: declaredScale(md.scale),
   };
+}
+
+/** The price scale of a declaration (`scale.left`, `scale.right`, `scale.none`), else undefined. */
+function declaredScale(scale: unknown): OakCompiledMeta["scale"] {
+  return scale === "left" || scale === "right" || scale === "none" ? scale : undefined;
 }
 
 /** The source calls alert() (comments, strings and member calls such as `x.alert(` left out): known before any bar
@@ -175,6 +181,7 @@ function scriptMetaOf(run: oakScript.ScriptRunResult, source: string): OakCompil
     // calls only".
     hasAlertFunction: run.hasAlertFunction || callsAlert(source) ? true : undefined,
     usesVisibleRange: run.usesVisibleRange || readsVisibleRange(source) || undefined,
+    scale: declaredScale(run.metadata.scale),
   };
 }
 

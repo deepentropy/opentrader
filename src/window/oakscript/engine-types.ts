@@ -77,6 +77,9 @@ export type OakCompiledMeta = {
   hasAlertFunction?: boolean;
   /** The script reads the visible range of the chart: calculated again when the user scrolls or zooms. */
   usesVisibleRange?: boolean;
+  /** The price scale the declaration gives (indicator / strategy `scale`): the study is put there unless the user
+   *  pinned it elsewhere. */
+  scale?: "left" | "right" | "none";
 };
 
 /** A backtest failure: a script error, or a strategy runtime error (Pine

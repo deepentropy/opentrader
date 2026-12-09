@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Script API reference · OpenTrader</title>
-  <meta name="description" content="Reference of the OakScript API: 1219 functions, series and constants for indicators and strategies, with their parameters and examples.">
-  <meta name="oakscriptjs-version" content="0.26.4">
+  <meta name="description" content="Reference of the OakScript API: 1220 functions, series and constants for indicators and strategies, with their parameters and examples.">
+  <meta name="oakscriptjs-version" content="0.27.1">
   <link rel="canonical" href="https://opentrader.markets/script-api.html">
   <meta name="theme-color" content="#0f0f0f">
   <meta property="og:site_name" content="OpenTrader">
   <meta property="og:title" content="Script API reference · OpenTrader">
-  <meta property="og:description" content="Reference of the OakScript API: 1219 functions, series and constants for indicators and strategies, with their parameters and examples.">
+  <meta property="og:description" content="Reference of the OakScript API: 1220 functions, series and constants for indicators and strategies, with their parameters and examples.">
   <meta property="og:url" content="https://opentrader.markets/script-api.html">
   <meta property="og:image" content="https://opentrader.markets/assets/site/editor.png">
   <meta property="og:type" content="website">
@@ -59,7 +59,7 @@
 <main class="wrap api">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="scripting.html">Scripting</a> / <span aria-current="page">Script API reference</span></nav>
   <h1>Script API reference</h1>
-  <p class="api-intro">Every function, series and constant a script can use, with its parameters and an example. The code editor shows the same help when you hover a name, complete it or type its arguments. Generated from <a href="https://github.com/deepentropy/oakscriptJS">oakscriptjs</a> 0.26.4.</p>
+  <p class="api-intro">Every function, series and constant a script can use, with its parameters and an example. The code editor shows the same help when you hover a name, complete it or type its arguments. Generated from <a href="https://github.com/deepentropy/oakscriptJS">oakscriptjs</a> 0.27.1.</p>
   <div class="api-layout">
     <aside class="api-side">
       <input class="api-search" type="search" placeholder="Search, e.g. sma, plot, entry" aria-label="Search the API" autocomplete="off">
@@ -767,7 +767,7 @@ bgcolor(color.when(newYear, color.new(color.blue, 80)));</code></pre></div>
 
 <article class="api-entry" id="box" data-name="box">
 <h3><a href="#box"><code>box</code></a></h3>
-<pre class="api-sig"><code>box: Omit&lt;ScriptDrawing&lt;typeof import(&quot;/mnt/data/projects/opentrader/node_modules/oakscriptjs/dist/esm/box/index&quot;)&gt;, &quot;all&quot;&gt; &amp; { readonly all: Box[]; } &amp; { new: ((args: BoxNewArgs) =&gt; Box) &amp; ((left: Numeric, top: Numeric, right: Numeric, bottom: Numeric, args: BoxNewArgs) =&gt; Box) &amp; ((top_left: ChartPoint, bottom_right: ChartPoint, args: BoxNewArgs) =&gt; Box); }</code></pre>
+<pre class="api-sig"><code>box: Omit&lt;ScriptDrawing&lt;typeof import(&quot;D:/projects/opentrader/node_modules/oakscriptjs/dist/esm/box/index&quot;)&gt;, &quot;all&quot;&gt; &amp; { readonly all: Box[]; } &amp; { new: ((args: BoxNewArgs) =&gt; Box) &amp; ((left: Numeric, top: Numeric, right: Numeric, bottom: Numeric, args: BoxNewArgs) =&gt; Box) &amp; ((top_left: ChartPoint, bottom_right: ChartPoint, args: BoxNewArgs) =&gt; Box); }</code></pre>
 <p>Rectangles between two x coordinates and two prices, with optional text: <code>box.new()</code> draws one, <code>box.set_*</code> / <code>box.get_*</code> change and read it, <code>box.all</code> lists the live boxes.</p>
 </article>
 <article class="api-entry" id="FORMULA_FUNCTIONS" data-name="formula_functions">
@@ -777,17 +777,17 @@ bgcolor(color.when(newYear, color.new(color.blue, 80)));</code></pre></div>
 </article>
 <article class="api-entry" id="label" data-name="label">
 <h3><a href="#label"><code>label</code></a></h3>
-<pre class="api-sig"><code>label: Omit&lt;ScriptDrawing&lt;typeof import(&quot;/mnt/data/projects/opentrader/node_modules/oakscriptjs/dist/esm/label/index&quot;) &amp; { readonly style_none: &quot;none&quot;; readonly style_xcross: &quot;xcross&quot;; readonly style_cross: &quot;cross&quot;; readonly style_triangleup: &quot;triangleup&quot;; readonly style_triangledown: &quot;triangledown&quot;; readonly style_flag: &quot;flag&quot;; readonly style_circle: &quot;circle&quot;; readonly style_arrowup: &quot;arrowup&quot;; readonly style_arrowdown: &quot;arrowdown&quot;; readonly style_label_up: &quot;label_up&quot;; readonly style_label_down: &quot;label_down&quot;; readonly style_label_left: &quot;label_left&quot;; readonly style_label_right: &quot;label_right&quot;; readonly style_label_lower_left: &quot;label_lower_left&quot;; readonly style_label_lower_right: &quot;label_lower_right&quot;; readonly style_label_upper_left: &quot;label_upper_left&quot;; readonly style_label_upper_right: &quot;label_upper_right&quot;; readonly style_label_center: &quot;label_center&quot;; readonly style_square: &quot;square&quot;; readonly style_diamond: &quot;diamond&quot;; readonly style_text_outline: &quot;text_outline&quot;; }&gt;, &quot;all&quot;&gt; &amp; { readonly all: Label[]; } &amp; { new: ((args: LabelNewArgs) =&gt; Label) &amp; ((x: Numeric, y: Numeric, args: LabelNewArgs) =&gt; Label) &amp; ((x: Numeric, y: Numeric, text: string, args: LabelNewArgs) =&gt; Label) &amp; ((point: ChartPoint, args: LabelNewArgs) =&gt; Label) &amp; ((point: ChartPoint, text: string, args: LabelNewArgs) =&gt; Label); }</code></pre>
+<pre class="api-sig"><code>label: Omit&lt;ScriptDrawing&lt;typeof import(&quot;D:/projects/opentrader/node_modules/oakscriptjs/dist/esm/label/index&quot;) &amp; { readonly style_none: &quot;none&quot;; readonly style_xcross: &quot;xcross&quot;; readonly style_cross: &quot;cross&quot;; readonly style_triangleup: &quot;triangleup&quot;; readonly style_triangledown: &quot;triangledown&quot;; readonly style_flag: &quot;flag&quot;; readonly style_circle: &quot;circle&quot;; readonly style_arrowup: &quot;arrowup&quot;; readonly style_arrowdown: &quot;arrowdown&quot;; readonly style_label_up: &quot;label_up&quot;; readonly style_label_down: &quot;label_down&quot;; readonly style_label_left: &quot;label_left&quot;; readonly style_label_right: &quot;label_right&quot;; readonly style_label_lower_left: &quot;label_lower_left&quot;; readonly style_label_lower_right: &quot;label_lower_right&quot;; readonly style_label_upper_left: &quot;label_upper_left&quot;; readonly style_label_upper_right: &quot;label_upper_right&quot;; readonly style_label_center: &quot;label_center&quot;; readonly style_square: &quot;square&quot;; readonly style_diamond: &quot;diamond&quot;; readonly style_text_outline: &quot;text_outline&quot;; }&gt;, &quot;all&quot;&gt; &amp; { readonly all: Label[]; } &amp; { new: ((args: LabelNewArgs) =&gt; Label) &amp; ((x: Numeric, y: Numeric, args: LabelNewArgs) =&gt; Label) &amp; ((x: Numeric, y: Numeric, text: string, args: LabelNewArgs) =&gt; Label) &amp; ((point: ChartPoint, args: LabelNewArgs) =&gt; Label) &amp; ((point: ChartPoint, text: string, args: LabelNewArgs) =&gt; Label); }</code></pre>
 <p>Text boxes and shapes at a chart point: <code>label.new()</code> draws one, <code>label.set_*</code> / <code>label.get_*</code> change and read it, <code>label.style_*</code> are its styles, <code>label.all</code> lists the live labels.</p>
 </article>
 <article class="api-entry" id="line" data-name="line">
 <h3><a href="#line"><code>line</code></a></h3>
-<pre class="api-sig"><code>line: Omit&lt;ScriptDrawing&lt;typeof import(&quot;/mnt/data/projects/opentrader/node_modules/oakscriptjs/dist/esm/line/index&quot;) &amp; { readonly style_solid: &quot;solid&quot;; readonly style_dotted: &quot;dotted&quot;; readonly style_dashed: &quot;dashed&quot;; readonly style_arrow_left: &quot;arrow_left&quot;; readonly style_arrow_right: &quot;arrow_right&quot;; readonly style_arrow_both: &quot;arrow_both&quot;; }&gt;, &quot;all&quot;&gt; &amp; { readonly all: Line[]; } &amp; { new: ((args: LineNewArgs) =&gt; Line) &amp; ((x1: Numeric, y1: Numeric, x2: Numeric, y2: Numeric, args: LineNewArgs) =&gt; Line) &amp; ((first_point: ChartPoint, second_point: ChartPoint, args: LineNewArgs) =&gt; Line); }</code></pre>
+<pre class="api-sig"><code>line: Omit&lt;ScriptDrawing&lt;typeof import(&quot;D:/projects/opentrader/node_modules/oakscriptjs/dist/esm/line/index&quot;) &amp; { readonly style_solid: &quot;solid&quot;; readonly style_dotted: &quot;dotted&quot;; readonly style_dashed: &quot;dashed&quot;; readonly style_arrow_left: &quot;arrow_left&quot;; readonly style_arrow_right: &quot;arrow_right&quot;; readonly style_arrow_both: &quot;arrow_both&quot;; }&gt;, &quot;all&quot;&gt; &amp; { readonly all: Line[]; } &amp; { new: ((args: LineNewArgs) =&gt; Line) &amp; ((x1: Numeric, y1: Numeric, x2: Numeric, y2: Numeric, args: LineNewArgs) =&gt; Line) &amp; ((first_point: ChartPoint, second_point: ChartPoint, args: LineNewArgs) =&gt; Line); }</code></pre>
 <p>Lines between two chart points: <code>line.new()</code> draws one, <code>line.set_*</code> / <code>line.get_*</code> move and read it, <code>line.style_*</code> are its styles, <code>line.all</code> lists the live lines.</p>
 </article>
 <article class="api-entry" id="linefill" data-name="linefill">
 <h3><a href="#linefill"><code>linefill</code></a></h3>
-<pre class="api-sig"><code>linefill: Omit&lt;ScriptDrawing&lt;typeof import(&quot;/mnt/data/projects/opentrader/node_modules/oakscriptjs/dist/esm/linefill/index&quot;)&gt;, &quot;all&quot;&gt; &amp; { readonly all: Linefill[]; } &amp; { new: ((args: LinefillNewArgs) =&gt; Linefill) &amp; ((line1: Line, line2: Line, args: LinefillNewArgs) =&gt; Linefill); }</code></pre>
+<pre class="api-sig"><code>linefill: Omit&lt;ScriptDrawing&lt;typeof import(&quot;D:/projects/opentrader/node_modules/oakscriptjs/dist/esm/linefill/index&quot;)&gt;, &quot;all&quot;&gt; &amp; { readonly all: Linefill[]; } &amp; { new: ((args: LinefillNewArgs) =&gt; Linefill) &amp; ((line1: Line, line2: Line, args: LinefillNewArgs) =&gt; Linefill); }</code></pre>
 <p>Colour fills between two lines that follow the lines when they move: <code>linefill.new()</code>, <code>linefill.set_color()</code>, <code>linefill.all</code>.</p>
 </article>
 <article class="api-entry" id="MAX_LOG_ENTRIES" data-name="max_log_entries">
@@ -797,7 +797,7 @@ bgcolor(color.when(newYear, color.new(color.blue, 80)));</code></pre></div>
 </article>
 <article class="api-entry" id="polyline" data-name="polyline">
 <h3><a href="#polyline"><code>polyline</code></a></h3>
-<pre class="api-sig"><code>polyline: Omit&lt;ScriptDrawing&lt;Omit&lt;typeof import(&quot;/mnt/data/projects/opentrader/node_modules/oakscriptjs/dist/esm/polyline/index&quot;), &quot;clear_all&quot; | &quot;reset_id_counter&quot;&gt;&gt;, &quot;all&quot;&gt; &amp; { readonly all: Polyline[]; } &amp; { new: ((args: PolylineNewArgs) =&gt; Polyline) &amp; ((points: ChartPoint[], args: PolylineNewArgs) =&gt; Polyline); }</code></pre>
+<pre class="api-sig"><code>polyline: Omit&lt;ScriptDrawing&lt;Omit&lt;typeof import(&quot;D:/projects/opentrader/node_modules/oakscriptjs/dist/esm/polyline/index&quot;), &quot;clear_all&quot; | &quot;reset_id_counter&quot;&gt;&gt;, &quot;all&quot;&gt; &amp; { readonly all: Polyline[]; } &amp; { new: ((args: PolylineNewArgs) =&gt; Polyline) &amp; ((points: ChartPoint[], args: PolylineNewArgs) =&gt; Polyline); }</code></pre>
 <p>Shapes through many chart points, straight or curved, open or closed and filled: <code>polyline.new()</code>, <code>polyline.delete()</code>, <code>polyline.all</code>.</p>
 </article>
 </section>
@@ -9124,22 +9124,27 @@ plotshape(newDay, &quot;New day&quot;, { location: location.bottom, color: color
 </section>
 <section class="api-section" id="yloc">
 <h2><code>yloc</code></h2>
-<p>Vertical placement of a label (<code>label.new(..., { yloc })</code>).</p>
+<p>Vertical placement of a drawing (<code>label.new(..., { yloc })</code>; <code>line.new</code>, <code>box.new</code> and <code>polyline.new</code> take <code>yloc.price</code> or <code>yloc.pane</code>).</p>
 
 <article class="api-entry" id="yloc.price" data-name="yloc.price">
 <h3><a href="#yloc.price"><code>yloc.price</code></a></h3>
 <pre class="api-sig"><code>yloc.price: &quot;price&quot;</code></pre>
-<p>At the y value given to the label (the default).</p>
+<p>At the y value given to the drawing, a price (the default).</p>
 </article>
 <article class="api-entry" id="yloc.abovebar" data-name="yloc.abovebar">
 <h3><a href="#yloc.abovebar"><code>yloc.abovebar</code></a></h3>
 <pre class="api-sig"><code>yloc.abovebar: &quot;abovebar&quot;</code></pre>
-<p>Above the high of the bar at the label's x; the y value is not used.</p>
+<p>Above the high of the bar at the label's x; the y value is not used (labels only).</p>
 </article>
 <article class="api-entry" id="yloc.belowbar" data-name="yloc.belowbar">
 <h3><a href="#yloc.belowbar"><code>yloc.belowbar</code></a></h3>
 <pre class="api-sig"><code>yloc.belowbar: &quot;belowbar&quot;</code></pre>
-<p>Below the low of the bar at the label's x; the y value is not used.</p>
+<p>Below the low of the bar at the label's x; the y value is not used (labels only).</p>
+</article>
+<article class="api-entry" id="yloc.pane" data-name="yloc.pane">
+<h3><a href="#yloc.pane"><code>yloc.pane</code></a></h3>
+<pre class="api-sig"><code>yloc.pane: &quot;pane&quot;</code></pre>
+<p>Percents of the pane's height (0 bottom edge, 100 top edge), not prices: the drawing stays at that height while the user scrolls and zooms the price scale.</p>
 </article>
 
 </section>
