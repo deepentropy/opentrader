@@ -21,6 +21,7 @@
  * The panel's list (shortcut-list.ts) follows this file: keep them in step.
  */
 import { screenChartFocused } from "../screens/screen-charts";
+import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import { emitAppEvent } from "../../data/app-events";
 import { replayEnabled } from "../../data/replay";
 import { tradingUi } from "../../data/trading/trading-ui";
@@ -174,7 +175,7 @@ export function installKeyboardShortcuts(a: ShortcutActions): () => void {
       }
     }
     // Alt+A → Create alert. Handled before the modifier guard.
-    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "a" || e.key === "A")) {
+    if (ALERTS_AVAILABLE && e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "a" || e.key === "A")) {
       if (document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
       // On the selected study when it is a source, at the crosshair price.

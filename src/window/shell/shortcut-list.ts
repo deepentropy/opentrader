@@ -4,6 +4,7 @@
  * them), DrawingToolbar.tsx (drawing tools), BottomBar.tsx (Alt + G, Alt + Enter),
  * the watchlist rows and the script editor.
  */
+import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 
 /** One way to type it: the keys pressed together ("Ctrl", "T"), or a text
  *  such as "Any letter key". */
@@ -100,12 +101,7 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       { label: "Depth of market", combos: [k("Shift", "D")], note: "In Bar Replay." },
     ],
   },
-  {
-    id: "alerts",
-    title: "Alerts",
-    icon: "header-create-alert",
-    items: [{ label: "Add alert", combos: [k("Alt", "A")] }],
-  },
+  ...(ALERTS_AVAILABLE ? [{ id: "alerts", title: "Alerts", icon: "header-create-alert", items: [{ label: "Add alert", combos: [k("Alt", "A")] }] } as ShortcutSection] : []),
   {
     id: "script-editor",
     title: "Script editor",

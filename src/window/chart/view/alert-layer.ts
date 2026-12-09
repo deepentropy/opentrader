@@ -3,6 +3,7 @@
  * they read, their hover / selection / drag and their menu.
  */
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
+import { ALERTS_AVAILABLE } from "../../../data/alerts-available";
 import { priceAxisWidth } from "../axis-width";
 import { type ISeriesApi, type SeriesType } from "lightweight-charts";
 import { crosshairLockTime } from "../crosshair-lock";
@@ -60,7 +61,8 @@ export function createAlertLayer(cx: ChartCx): AlertLayerApi {
   function alertLabelTargets(): AlertLabelTarget[] {
     const key = (props.symbol ?? "").toUpperCase();
     const out: AlertLabelTarget[] = [];
-    if (!key || !cx.series || !cx.controller) return out;
+    // The web version has no alerts (one saved by an earlier version is not shown).
+    if (!ALERTS_AVAILABLE || !key || !cx.series || !cx.controller) return out;
     const t = currentTokens();
     const theme = alertLabelTheme(uiTheme() !== "light");
     for (const r of alertStore.rules()) {

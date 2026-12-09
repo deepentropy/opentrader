@@ -17,12 +17,15 @@ import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { TOP_TABS, type Tab } from "../../data/right-rail-tabs";
 import { COMMUNITY_ENABLED } from "../../data/community/api";
+import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import { isTauri } from "../shell/window-bridge";
 import { unread as communityUnread } from "../../data/community/notifications";
 import { moveInLayout, railLayout, resetRailLayout, setHiddenInLayout, setRailLayout, type RailGroup } from "../../data/right-rail-layout";
 
-// The AI assistant needs the desktop app (its requests go through Rust).
-const SHOWN_TABS = TOP_TABS.filter((t) => (t.id !== "community" || COMMUNITY_ENABLED) && (t.id !== "assistant-button" || isTauri()));
+// The AI assistant needs the desktop app (its requests go through Rust); the web version has no alerts.
+const SHOWN_TABS = TOP_TABS.filter(
+  (t) => (t.id !== "community" || COMMUNITY_ENABLED) && (t.id !== "assistant-button" || isTauri()) && (t.id !== "alerts" || ALERTS_AVAILABLE),
+);
 const TAB_BY_ID = new Map(SHOWN_TABS.map((t) => [t.id, t]));
 const IDS = SHOWN_TABS.map((t) => t.id);
 /** Pointer travel (px) before a press becomes a drag. */

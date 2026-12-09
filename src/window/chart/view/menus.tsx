@@ -32,6 +32,7 @@ import { isFavoriteIndicator, toggleFavoriteIndicator } from "../../../data/indi
 import { menuPrice, roundedPrice } from "./helpers";
 import { PANE_MENU_ICONS } from "./pane-icons";
 import { COMMUNITY_ENABLED } from "../../../data/community/api";
+import { ALERTS_AVAILABLE } from "../../../data/alerts-available";
 import { requestShare } from "../../../data/community/share";
 import { type ChartCx } from "./context";
 import { emitAppEvent } from "../../../data/app-events";
@@ -368,8 +369,8 @@ export function createMenus(cx: ChartCx): MenusApi {
       },
     }));
     const nodes: CtxNode[] = [
-      { kind: "item", id: "alert", label: translateWith("Add alert on {0} at {1}…", sym, localNumber(p)), shortcut: "Alt + A", icon: CtxIcons.alert,
-        onSelect: () => emitAppEvent("chart-open-alert-dialog", { symbol: full, price: last ?? undefined }) },
+      ...(ALERTS_AVAILABLE ? [{ kind: "item", id: "alert", label: translateWith("Add alert on {0} at {1}…", sym, localNumber(p)), shortcut: "Alt + A", icon: CtxIcons.alert,
+        onSelect: () => emitAppEvent("chart-open-alert-dialog", { symbol: full, price: last ?? undefined }) } as CtxNode] : []),
       { kind: "item", id: "add-indicator", label: translateWith("Add indicator/strategy on {0}…", sym), icon: CtxIcons.addIndicator,
         onSelect: () => emitAppEvent("chart-open-indicators") },
       { kind: "separator" },
@@ -437,10 +438,12 @@ export function createMenus(cx: ChartCx): MenusApi {
     const list = entry && row.inputValues ? statusLineInputs(entry, row.inputValues, ", ", (v) => cx.sourceInputText(v)) : "";
     return list ? formatted(`${name} (${list})`) : name;
   }
+  /** No alert rows: a tick chart takes none, and the web version has no alerts. */
+  const noAlerts = () => !ALERTS_AVAILABLE || isTickResolution(props.interval ?? "1D");
   /** "Add alert on <study>…" row of the study menu; `price` = at the pointer (right click), else its last value. */
   function studyAlertRow(id: string, price?: number | null): Extract<CtxNode, { kind: "item" }> | null {
     const row = (cx.controller?.getLegend() ?? []).find((r) => r.id === id);
-    if (!row || !studyAlertable(id, row) || isTickResolution(props.interval ?? "1D")) return null;
+    if (!row || !studyAlertable(id, row) || noAlerts()) return null;
     const entry = getIndicatorEntry(id);
     const fmt = cx.controller?.studySeries(id)?.priceFormatter();
     let value = price ?? null;
@@ -461,7 +464,7 @@ export function createMenus(cx: ChartCx): MenusApi {
   function plusAlertRows(paneIdx: number, y: number): CtxNode[] {
     const out: CtxNode[] = [];
     // Bar Replay shows past bars, a tick chart takes no alerts: no alert rows (the reference app).
-    if (cx.replayActive || isTickResolution(props.interval ?? "1D")) return out;
+    if (cx.replayActive || noAlerts()) return out;
     const side = currentTokens().scalesPlacement;
     const mainIdx = cx.mainPane();
     const plainScale = (mode: PriceScaleMode | undefined) => mode !== PriceScaleMode.Percentage && mode !== PriceScaleMode.IndexedTo100;
@@ -510,7 +513,7 @@ export function createMenus(cx: ChartCx): MenusApi {
    *  click on its line), else its last value. */
   function compareAlertRow(id: string, price?: number | null): CtxNode | null {
     const c = cx.compareSources().find((x) => x.id === id);
-    if (!c || isTickResolution(props.interval ?? "1D")) return null;
+    if (!c || noAlerts()) return null;
     const v = price ?? c.last;
     const value = v == null ? null : roundedPrice(v, c.format);
     return {
@@ -752,7 +755,7 @@ export function createMenus(cx: ChartCx): MenusApi {
         price: localNumber(priceStr),
         study: studyTitle,
         alertLabel: studyId && rawPrice != null ? studyAlertRow(studyId, rawPrice)?.label : undefined,
-        noAlerts: isTickResolution(props.interval ?? "1D"),
+        noAlerts: noAlerts(),
         drawingCount: ds.length,
         indicatorCount: (props.indicators ?? []).length,
         cursorLockByTime: crosshairLockTime() !== null,

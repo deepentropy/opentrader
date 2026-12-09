@@ -23,6 +23,7 @@ import { CommunityPanel } from "./community/CommunityPanel";
 import { CommunityNotifier } from "./community/CommunityNotifier";
 import { shareRequest } from "../../data/community/share";
 import { COMMUNITY_ENABLED } from "../../data/community/api";
+import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
 import * as kv from "../../data/kv";
 import { watchlistNeed } from "./watchlist/need-width";
@@ -246,7 +247,7 @@ export function RightRail(props: Props) {
               onClone={props.cloneDrawing}
             />
           </Match>
-          <Match when={props.activeTab === "alerts"}>
+          <Match when={props.activeTab === "alerts" && ALERTS_AVAILABLE}>
             <AlertsPanel
               symbol={props.activeSymbol}
               interval={props.interval}

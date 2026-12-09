@@ -16,6 +16,7 @@
  * market, the watchlist). Undo / Redo are not shown.
  */
 import { trackScreener } from "../../data/screener-telemetry";
+import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import { For, Show, createSignal, type JSX } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { LayoutNameDialog } from "../header/LayoutNameDialog";
@@ -184,16 +185,18 @@ export function ScreenerTopbar(props: Props) {
           <PopItem title="Download results as CSV" iconSpace onClick={() => run(() => void downloadCsv())} />
           <PopDivider />
           <PopItem title="Create new screen…" iconSpace onClick={() => run(() => setDialog({ mode: "create", initial: "" }))} />
-          <PopItem
-            title="Add alert…"
-            description={screenerStore.savedId() ? undefined : "Save the screen first"}
-            iconSpace
-            disabled={!screenerStore.saved()}
-            onClick={() => run(() => {
-              const s = screenerStore.saved();
-              if (s) openScreenAlertDialog({ screen: { id: s.id, title: s.screen.title } });
-            })}
-          />
+          <Show when={ALERTS_AVAILABLE}>
+            <PopItem
+              title="Add alert…"
+              description={screenerStore.savedId() ? undefined : "Save the screen first"}
+              iconSpace
+              disabled={!screenerStore.saved()}
+              onClick={() => run(() => {
+                const s = screenerStore.saved();
+                if (s) openScreenAlertDialog({ screen: { id: s.id, title: s.screen.title } });
+              })}
+            />
+          </Show>
           <Show when={screenerStore.recentScreens().length > 0}>
             <PopDivider />
             <PopSectionTitle title="Recently used" />

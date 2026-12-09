@@ -3,6 +3,7 @@
  * labels.
  */
 import type { IconName } from "../components/Icon";
+import { ALERTS_AVAILABLE } from "./alerts-available";
 
 export type Item = {
   id: string;
@@ -78,7 +79,7 @@ export const SECTIONS: Section[] = [
   {
     sectionIndex: 4,
     items: [
-      { id: "create-alert", label: "Create alert", text: "Alert", iconName: "header-create-alert", hotkey: "Alt+A" },
+      ...(ALERTS_AVAILABLE ? [{ id: "create-alert", label: "Create alert", text: "Alert", iconName: "header-create-alert", hotkey: "Alt+A" } as Item] : []),
       // Bar Replay button + the "Replay mode" chevron of multi-chart layouts
       // (rendered by ReplayHeaderButton).
       { id: "header-toolbar-replay", label: "Bar replay", text: "Replay", iconName: "header-bar-replay" },

@@ -1,6 +1,7 @@
 // Registers the saved-template default hook of the shared drawing core
 // before any module reads tool defaults.
 import { track } from "./data/analytics";
+import { ALERTS_AVAILABLE } from "./data/alerts-available";
 import "./window/drawings/templates";
 import { batch, createEffect, createMemo, createSignal, For, lazy, on, onCleanup, onMount, Show, untrack } from "solid-js";
 import { HeaderToolbar } from "./window/header/HeaderToolbar";
@@ -891,8 +892,8 @@ function App() {
     // OS notification, webhook POST) and race the shared kv fire log. The
     // backend names the window that runs it (another one takes over when it
     // is closed). The other windows still read the store for their alert UI.
-    // An embedded chart keeps no alerts (#338).
-    if (!embed)
+    // An embedded chart keeps no alerts (#338), nor does the web version.
+    if (!embed && ALERTS_AVAILABLE)
       whenAlertLeader(windowLabel, () => {
         startAlertEngine(windowLabel);
         startScreenAlerts();
