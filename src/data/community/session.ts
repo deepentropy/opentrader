@@ -50,6 +50,27 @@ async function saveToken(token: string | null): Promise<void> {
   }
   const r = await commands.communityTokenSet(token);
   if (r.status === "error") console.warn("[community] session kept until the app closes:", r.error);
+  void import("@tauri-apps/api/event").then(({ emit }) => emit(SESSION_EVENT, WINDOW_ID)).catch(() => {});
+}
+
+// A sign-in or sign-out made in one window of the app (or one tab of the browser) is followed by the others: the
+// account sync runs in one of them only.
+const SESSION_EVENT = "community://session";
+const WINDOW_ID = randomString();
+
+async function followSession(): Promise<void> {
+  const token = await readToken();
+  setApiToken(token);
+  if (!token) return void setMe(null);
+  await refreshMe().catch(() => {});
+}
+
+function followOtherWindows(): void {
+  if (WEB) return void kv.onExternalChange(WEB_TOKEN_KEY, () => void followSession());
+  if (!("__TAURI_INTERNALS__" in window)) return;
+  void import("@tauri-apps/api/event")
+    .then(({ listen }) => listen<string>(SESSION_EVENT, (e) => void (e.payload !== WINDOW_ID && followSession())))
+    .catch(() => {});
 }
 
 setUnauthorizedHandler(() => {
@@ -62,6 +83,7 @@ let initStarted = false;
 export async function initSession(): Promise<void> {
   if (initStarted) return;
   initStarted = true;
+  followOtherWindows();
   const token = await readToken();
   if (token) {
     setApiToken(token);

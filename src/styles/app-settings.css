@@ -437,6 +437,35 @@
 }
 .app-settings-action-label { font-size: 14px; }
 
+/* Sync tab */
+.app-settings-sync-note { margin-inline-start: 0; }
+.app-settings-sync-links { display: flex; gap: 16px; }
+.app-settings-sync-signin { display: flex; flex-direction: column; gap: 8px; max-width: 320px; margin-block: 12px; }
+.app-settings-sync-status { max-width: none; gap: 16px; margin-block-start: 12px; }
+.app-settings-sync-status .app-settings-action-label { font-size: 13px; color: var(--color-content-secondary-neutral); }
+.app-settings-sync-status .app-settings-action-label.is-error { color: var(--color-ripe-red-500); }
+.app-settings-sync-status .app-settings-btn { flex: none; }
+.app-settings-sync-device { display: flex; justify-content: space-between; gap: 16px; max-width: 360px; font-size: 13px; }
+.app-settings-sync-device-seen { color: var(--color-content-secondary-neutral); }
+/* The first sync's choices (shell/cloud-sync-prompts.tsx) */
+.sync-choices { display: flex; flex-direction: column; gap: 8px; margin-block-start: 16px; }
+.sync-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-cold-gray-650);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sync-choice:hover { background-color: var(--color-cold-gray-800); }
+.sync-choice-title { font-weight: 600; }
+.sync-choice-text { font-size: 12px; line-height: 16px; color: var(--color-content-secondary-neutral); }
+
 /* Alert volume slider */
 .app-settings-slider {
   width: 220px;

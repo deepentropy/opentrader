@@ -25,6 +25,10 @@ installBrowserMenuBlock();
 // dependency graph isn't evaluated until hydration resolves. hydrateKv always
 // resolves (it falls back to localStorage on failure), so .finally is enough.
 void hydrateKv().finally(async () => {
+  // Account sync: the account's changes since the last run, before anything reads its saved values.
+  const { prepullCloudSync, followSyncReload } = await import("./data/cloud-sync/boot");
+  await prepullCloudSync();
+  if (!embedConfig()) followSyncReload();
   // Restart: main may take over a saved window's tabs (window session).
   const { adoptSavedWindowTabs } = await import("./window/shell/window-bridge");
   await adoptSavedWindowTabs();
@@ -67,6 +71,11 @@ void hydrateKv().finally(async () => {
   // view, key and feed twice); the page loads anew instead.
   import.meta.hot?.dispose(() => location.reload());
   hideSplash();
+  // Account sync runs in the main window (one tab of the web version); an embedded chart has no account.
+  if (!embed) {
+    const { startCloudSync } = await import("./data/cloud-sync");
+    void startCloudSync();
+  }
   // The indicator library is not part of the first download: it loads now,
   // after the first render (a chart showing one of its studies asks for it
   // already).

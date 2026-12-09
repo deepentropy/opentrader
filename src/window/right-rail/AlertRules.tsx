@@ -31,7 +31,8 @@ import { tickerOf } from "../../data/symbol-name";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { IconButton } from "../../components/IconButton";
-import { alertStore, type AlertRule, type Operand } from "../../data/alert-store";
+import { alertStore, runsHere, type AlertRule, type Operand } from "../../data/alert-store";
+import { deviceName } from "../../data/cloud-sync/device";
 import { watchlistStore, clearFiredForList } from "../../data/watchlist-store";
 import { AddAlertDialog } from "./AddAlertDialog";
 import { defaultAlertMessage, ruleConditions } from "../../data/alert-condition";
@@ -393,7 +394,14 @@ export function AlertRulesList(props: {
   };
   const ticker = (i: Item) =>
     i.kind === "list" ? `${i.list.name}, 1D` : i.rule.left.kind === "screen" ? `Screen · ${i.rule.left.title}` : `${tickerOf(i.rule.symbol)}, ${intervalLabel(i.rule.resolution)}`;
-  const statusText = (i: Item) => (itemEnabled(i) ? "Active" : i.kind === "rule" && i.rule.cloned ? "Paused — Cloned" : "Inactive");
+  /** The rule runs on another computer of the synced account. */
+  const elsewhere = (i: Item) => i.kind === "rule" && !runsHere(i.rule);
+  const statusText = (i: Item) => {
+    if (!itemEnabled(i)) return i.kind === "rule" && i.rule.cloned ? "Paused — Cloned" : "Inactive";
+    if (i.kind !== "rule" || runsHere(i.rule)) return "Active";
+    const name = deviceName(i.rule.device ?? "");
+    return name ? translateWith("Active on {0}", name) : translateWith("Active on another computer");
+  };
   const ruleOf = (i: Item) => (i.kind === "rule" ? i.rule : null);
   return (
     <>
@@ -491,6 +499,9 @@ export function AlertRulesList(props: {
               <MenuAction icon={<Icon name="ot-header-copy-clone" size={28} />} label="Clone" onSelect={act(() => alertStore.clone(itemId(m().item)))} />
             </Show>
             <MenuAction icon={GLYPH.trash()} label="Delete" onSelect={act(() => askDelete(m().item))} />
+            <Show when={elsewhere(m().item)}>
+              <MenuAction icon={GLYPH.restart()} label="Run on this computer" onSelect={act(() => alertStore.runHere(itemId(m().item)))} />
+            </Show>
             <MenuSep />
             <MenuAction label="Restart as per filter" disabled={!items().some((i) => !itemEnabled(i))} onSelect={act(() => restartShown(props.ctx))} />
             <MenuAction label="Pause as per filter" disabled={!items().some(itemEnabled)} onSelect={act(() => pauseShown(props.ctx))} />

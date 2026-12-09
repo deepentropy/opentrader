@@ -25,7 +25,7 @@ import {
   getDailyHistoryBefore,
   getTickerInfo,
 } from "./datafeed-rest";
-import { getItem, setItem } from "./kv";
+import { getItem, onExternalChange, setItem } from "./kv";
 import { isTransientError, retryTransient } from "./connection";
 import {
   onChartAggregate,
@@ -744,6 +744,9 @@ const ADJUSTED_KEY = "ot:adjust-dividends";
 export function isAdjusted(): boolean {
   return getItem(ADJUSTED_KEY) === "true";
 }
+
+/** The preference was changed outside this window (another window, the account's sync). Returns what stops listening. */
+export const onAdjustedChangedOutside = (cb: () => void): (() => void) => onExternalChange(ADJUSTED_KEY, cb);
 
 /** Store the dividend-adjustment preference (the caller reloads the charts). */
 export function setAdjusted(on: boolean): void {

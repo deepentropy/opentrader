@@ -115,6 +115,77 @@ function applyRemoteChange(payload: ChangePayload): void {
     mem.set(key, value);
   }
   notifyExternal(key, value);
+  notifyWrite(key, value);
+}
+
+// ── Account sync (data/cloud-sync) ──────────────────────────────────────────
+// The sync runs in one window: it hears every change the user makes, in that window or another one (through the
+// cross-window event above), and puts the account's values in place without hearing them back.
+type WriteCb = (key: string, value: string | null) => void;
+const writeSubs = new Set<WriteCb>();
+
+/** Calls `cb` on every change of a key made in the app (this window or another one), not on `applyFromSync`'s.
+ *  Returns the unsubscribe. */
+export function onWrite(cb: WriteCb): () => void {
+  writeSubs.add(cb);
+  return () => writeSubs.delete(cb);
+}
+
+function notifyWrite(key: string, value: string | null): void {
+  for (const cb of [...writeSubs]) {
+    try { cb(key, value); } catch (e) { console.error(`[kv] write subscriber error for ${key}`, e); }
+  }
+}
+
+/** Puts a value from the account (null: removes the key): saved and sent to the other windows like a change, and
+ *  the key's owner re-reads it, but `onWrite` does not hear it. */
+export function applyFromSync(key: string, value: string | null): void {
+  if (useStore) {
+    if (value === null ? !mem.has(key) : mem.get(key) === value) return;
+    if (value === null) mem.delete(key);
+    else mem.set(key, value);
+    pending.set(key, value);
+    scheduleFlush();
+  } else {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch (e) {
+      console.error(`[kv] persist failed for ${key}`, e);
+      return;
+    }
+  }
+  notifyExternal(key, value);
+}
+
+/**
+ * Web version: follows the changes the browser's other tabs make to the keys `follow` accepts (they share the page
+ * storage), like the desktop app's windows follow each other. Returns what stops it.
+ */
+export function followOtherTabs(follow: (key: string) => boolean): () => void {
+  if (useStore || typeof window === "undefined") return () => {};
+  const onStorage = (e: StorageEvent): void => {
+    if (e.storageArea !== localStorage || !e.key || !e.key.startsWith(PREFIX) || !follow(e.key)) return;
+    notifyExternal(e.key, e.newValue);
+    notifyWrite(e.key, e.newValue);
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
+/** Every saved key of the app ("ot:…"). */
+export function keys(): string[] {
+  if (useStore) return [...mem.keys()].filter((k) => k.startsWith(PREFIX));
+  const out: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(PREFIX)) out.push(k);
+    }
+  } catch {
+    /* unavailable */
+  }
+  return out;
 }
 
 // ── Write coalescing ────────────────────────────────────────────────────────
@@ -242,10 +313,13 @@ export function setItem(key: string, value: string): void {
     mem.set(key, value); // synchronous: reads see it immediately
     pending.set(key, value); // durable write + broadcast are coalesced (see flushPending)
     scheduleFlush();
+    notifyWrite(key, value);
     return;
   }
   try {
+    if (writeSubs.size && localStorage.getItem(key) === value) return;
     localStorage.setItem(key, value);
+    notifyWrite(key, value);
   } catch (e) {
     console.error(`[kv] persist failed for ${key}`, e);
   }
@@ -258,10 +332,13 @@ export function removeItem(key: string): void {
     mem.delete(key);
     pending.set(key, null); // coalesced delete + broadcast (see flushPending)
     scheduleFlush();
+    notifyWrite(key, null);
     return;
   }
   try {
+    if (writeSubs.size && localStorage.getItem(key) === null) return;
     localStorage.removeItem(key);
+    notifyWrite(key, null);
   } catch (e) {
     console.error(`[kv] remove failed for ${key}`, e);
   }

@@ -57,10 +57,10 @@
 <section class="section privacy">
   <div class="wrap">
     <h1>Privacy</h1>
-    <p class="privacy-updated">Last updated 16/11/2026</p>
+    <p class="privacy-updated">Last updated 09/12/2026</p>
 
     <h2>In short</h2>
-    <p>OpenTrader sells nothing, and the charting app needs no account. Only the optional Community (discussions) asks you to sign in to post. The app and the online demo send usage statistics so we can see which features are used and from where; in the desktop app they also carry your conversations with the AI assistant, so we can improve it. They include your IP address. You can switch them off at any time.</p>
+    <p>OpenTrader sells nothing, and the charting app needs no account. Only the optional Community (discussions) asks you to sign in to post, and the optional sync of your settings between your computers uses the same account. The app and the online demo send usage statistics so we can see which features are used and from where; in the desktop app they also carry your conversations with the AI assistant, so we can improve it. They include your IP address. You can switch them off at any time.</p>
 
     <h2>What the statistics contain</h2>
     <ul>
@@ -100,9 +100,19 @@
       <li>Messages sent through the contact form: the message, and your e-mail address if you gave one. The address is erased once the message is handled. To limit abuse we keep a scrambled form of your IP address combined with the day, which can't be used to find your address.</li>
     </ul>
     <p><strong>Why:</strong> to run the service you asked for (your account and what you post), to moderate it and prevent abuse (legitimate interest), and to meet our legal duties as a host of public content.</p>
-    <p><strong>Where and how long:</strong> on Cloudflare (our hosting provider). Your account stays until you delete it. Deleting it (<em>Account</em> in the Community menu) erases your account, sessions, ratings, snapshots and tickers and empties your posts and replies; reports you made stay without your name, and the moderation log is kept to answer appeals and authorities.</p>
+    <p><strong>Where and how long:</strong> on Cloudflare (our hosting provider). Your account stays until you delete it. Deleting it (<em>Account</em> in the Community menu) erases your account, sessions, ratings, snapshots and tickers, the synced copy of your settings and data, and empties your posts and replies; reports you made stay without your name, and the moderation log is kept to answer appeals and authorities.</p>
     <p>Your posts, comments and user name are public and can appear in search engines. The sign-in service you use learns that you signed in to OpenTrader Community; its own privacy policy applies.</p>
     <p>To ask for a copy of your data, a correction or an erasure, or to object, use the <a href="https://community.opentrader.markets/contact">contact form</a>. You can also complain to your data protection authority (in France, the CNIL).</p>
+
+    <h2>Sync between your computers</h2>
+    <p>Signed in, the app can keep your settings and your work on your account, so you find them on every computer and browser where you sign in. It is optional: each computer asks before its first sync, and <em>Settings &gt; Sync</em> turns it off. What the account then keeps:</p>
+    <ul>
+      <li>Your settings (theme, language, time zone, chart and indicator defaults, templates, favourites), your watchlists with their flags and notes, your saved layouts, drawings, scripts, screens, alerts, trade journal and private ideas, and your recent symbols.</li>
+      <li>A name for each computer that syncs (you can change it) and the day it last synced, so an alert can say on which computer it runs.</li>
+    </ul>
+    <p>Not kept on the account: window and panel sizes, sound and notification settings, trading settings, broker and plugin settings, webhook addresses, imported files, and your conversations with the AI assistant. They stay on each computer.</p>
+    <p><strong>Why:</strong> to run the sync you turned on. We don't read this data for any other purpose, and nobody else sees it.</p>
+    <p><strong>Where and how long:</strong> on Cloudflare (our hosting provider), until you delete it: <em>Settings &gt; Sync &gt; Delete what the account keeps</em> erases the account's copy at once (each computer keeps its own), and deleting your account erases it too.</p>
 
     <h2>Market data</h2>
     <p>Charts and quotes come from our own server. Requests for market data carry the symbols you open, the app version and a random code for this copy of the app, created when it first starts (it says nothing about you and is not linked to the statistics). Our server keeps them in its request log, with a code of your network address that changes every day, to measure use and stop abuse of the data; they are not part of the statistics.</p>

@@ -33,11 +33,16 @@ function requireUser(user: User | null): User {
   return user;
 }
 
-/** GET /me/unread — how many are unread (cheap: the app asks every minute). */
+/** GET /me/unread — how many are unread (cheap: the app asks every minute), and the account sync's revision and epoch
+ *  (sync.ts): the app reads the synced keys only when they changed. */
 export async function unread(env: Env, user: User | null): Promise<Response> {
   const u = requireUser(user);
-  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL").bind(u.id).first<{ n: number }>();
-  return json({ unread: r?.n ?? 0 });
+  const [n, acc] = await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL").bind(u.id),
+    env.DB.prepare("SELECT rev, epoch FROM sync_accounts WHERE user_id = ?").bind(u.id),
+  ]);
+  const sync = (acc.results[0] as { rev: number; epoch: number } | undefined) ?? { rev: 0, epoch: 0 };
+  return json({ unread: (n.results[0] as { n: number } | undefined)?.n ?? 0, sync_rev: sync.rev, sync_epoch: sync.epoch });
 }
 
 /** GET /me/notifications — the latest 50, newest first. */

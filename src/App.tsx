@@ -42,7 +42,7 @@ import { startScreenAlerts } from "./data/screen-alerts";
 import { AlertToasts, type AlertToastData } from "./window/alerts/AlertToast";
 import { UpdateRequiredBanner } from "./window/shell/UpdateRequiredBanner";
 import { NewBuildBanner } from "./window/shell/NewBuildBanner";
-import { loadTabTitleParts, saveTabTitleParts, type TabTitlePartState } from "./window/shell/tab-title";
+import { loadTabTitleParts, onTabTitlePartsChanged, saveTabTitleParts, type TabTitlePartState } from "./window/shell/tab-title";
 import { reopenLabel } from "./window/shell/closed-stack";
 import { initShellBus } from "./window/shell/shell-bus";
 import { currentWindowLabel, initWindowStorageCleanup, isTauri, openScreenerWindow, toggleFullscreen } from "./window/shell/window-bridge";
@@ -74,6 +74,7 @@ import { onListFull } from "./data/watchlist-limit";
 import { warnListFull } from "./window/right-rail/watchlist/list-full";
 import { startLocalFolderSync } from "./data/local-folders";
 import { installDialogDrag } from "./components/dialog-drag";
+import { installCloudSyncPrompts } from "./window/shell/cloud-sync-prompts";
 import { buildFavoriteIndicatorsMenu } from "./data/indicator-favorites";
 import { OAKSCRIPT_OPEN_EVENT } from "./window/chart/indicators/user-scripts";
 import * as oakScripts from "./data/oakscript-store";
@@ -260,12 +261,14 @@ function App() {
   onCleanup(() => disposeStorageCleanup());
 
   onCleanup(installDialogDrag());
+  installCloudSyncPrompts();
   // A watchlist change past the list size limit is refused with this warning (#358).
   onListFull(warnListFull);
 
   // Tab-title parts (App Settings → Tabs).
   const [tabTitleParts, setTabTitlePartsRaw] = createSignal<TabTitlePartState[]>(loadTabTitleParts());
   const setTabTitleParts = (p: TabTitlePartState[]) => { setTabTitlePartsRaw(p); saveTabTitleParts(p); };
+  onCleanup(onTabTitlePartsChanged(() => setTabTitlePartsRaw(loadTabTitleParts())));
 
   // ── App theme and chart theme ──────────────────────────────────────────
   createChartThemeSync(theme, appTabs);

@@ -66,6 +66,9 @@ export function loadTabTitleParts(): TabTitlePartState[] {
   return DEFAULT_TAB_TITLE_PARTS.map((p) => ({ ...p }));
 }
 
+/** The parts were changed outside this window (another window, the account's sync). Returns what stops listening. */
+export const onTabTitlePartsChanged = (cb: () => void): (() => void) => kv.onExternalChange(STORAGE_KEY, cb);
+
 export function saveTabTitleParts(parts: TabTitlePartState[]): void {
   try {
     kv.setItem(STORAGE_KEY, JSON.stringify(parts));

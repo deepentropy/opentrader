@@ -19,6 +19,7 @@ import { createStore, produce } from "solid-js/store";
 import { isFullSymbol, toFullSymbol } from "./datafeed";
 import { migrateDrawingKey } from "../window/drawings/persistence";
 import * as kv from "./kv";
+import { thisDevice } from "./cloud-sync/device";
 import { typeIdOf } from "../window/chart/indicators/study-id";
 import { currentInputs, currentTypeId } from "../window/chart/indicators/retired-ids";
 import type { StudyFormat } from "./study-format";
@@ -224,7 +225,15 @@ export type AlertRule = {
   activeSince?: number;
   /** Epoch ms after which the rule auto-disables; null = no expiry. */
   expiresAt: number | null;
+  /** The computer that runs it (data/cloud-sync/device.ts): with account sync, the other computers list it without
+   *  checking it, so it fires once. Unset: runs here (alerts made before sync, until the sync gives them this one). */
+  device?: string;
 };
+
+/** The rule runs on this computer (not on another computer of the synced account). */
+export function runsHere(rule: AlertRule): boolean {
+  return !rule.device || rule.device === thisDevice().id;
+}
 
 /** A fired event: a `Fire` record, trimmed to the fields we can populate
  *  locally. */
@@ -424,7 +433,24 @@ export const alertStore = {
     const up = symbol.toUpperCase();
     return state.rules.filter((r) => r.symbol === up);
   },
-  enabledRules: (): AlertRule[] => state.rules.filter((r) => r.enabled),
+  /** The active rules this computer checks (those of another computer of the synced account are left to it). */
+  enabledRules: (): AlertRule[] => state.rules.filter((r) => r.enabled && runsHere(r)),
+
+  /** The rules with no computer run on this one (account sync starting): only one computer checks each. */
+  claimUnowned(deviceId: string): void {
+    if (!state.rules.some((r) => !r.device)) return;
+    setState("rules", (r) => !r.device, "device", deviceId);
+  },
+
+  /** "Run on this computer": a rule of another computer is checked here from now on (the missed bars are not). */
+  runHere(id: string): void {
+    const i = state.rules.findIndex((r) => r.id === id);
+    if (i < 0 || runsHere(state.rules[i])) return;
+    setState("rules", i, produce((r: AlertRule) => {
+      r.device = thisDevice().id;
+      r.activeSince = Date.now();
+    }));
+  },
 
   /** Create a rule and return its id. */
   add(rule: NewAlertRule): string {
@@ -436,6 +462,7 @@ export const alertStore = {
       id,
       createdAt: Date.now(),
       activeSince: Date.now(),
+      device: thisDevice().id,
     };
     setState("rules", (rs) => [...rs, full]);
     return id;

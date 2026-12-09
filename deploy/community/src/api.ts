@@ -21,6 +21,7 @@ import { notify, notifyStatement } from "./notify";
 import { emptyRecord, openingState, parseIdea, quotes, recordsOf, reference, rewardRisk, rMultiple, round2 } from "./ideas";
 import { takeSnapshot } from "./snapshots";
 import { cancelForDeletedAccount } from "./billing";
+import { deleteAll as deleteAllSynced } from "./sync";
 import { ANNOUNCEMENTS, BACKTESTS, GITHUB_REPO, HttpError, LIMITS, NAME_RE, SUGGESTIONS, hotRank, json, newId, now, parseCommunityId, senderHash, sha256Hex, str } from "./util";
 
 /** A database row: the columns its query selects (the answers sent are typed by the API contract). */
@@ -856,7 +857,7 @@ export async function me(env: Env, user: User | null): Promise<Response> {
     .all<CommunityRef>();
   const bio = (await env.DB.prepare("SELECT bio FROM users WHERE id = ?").bind(u.id).first<{ bio: string }>())?.bio ?? "";
   return json<Me>({
-    user: { name: u.name, role: u.role, created_at: u.created_at, banned_until: u.banned_until, ban_reason: u.ban_reason, post_checked: !!u.post_checked, bio },
+    user: { id: u.id, name: u.name, role: u.role, created_at: u.created_at, banned_until: u.banned_until, ban_reason: u.ban_reason, post_checked: !!u.post_checked, bio },
     moderates: u.role === "admin" ? "all" : await moderated(env, u),
     follows,
   });
@@ -880,7 +881,7 @@ export async function rename(env: Env, user: User | null, body: any): Promise<Re
   return me(env, { ...u, name });
 }
 
-/** DELETE /me — the account, its sessions, ratings, snapshots and follows; its posts and comments are emptied. */
+/** DELETE /me — the account, its sessions, ratings, snapshots, follows and synced data; its posts and comments are emptied. */
 export async function deleteAccount(env: Env, user: User | null): Promise<Response> {
   const u = requireUser(user);
   // A paid subscription ends first: the account is not charged again.
@@ -891,6 +892,8 @@ export async function deleteAccount(env: Env, user: User | null): Promise<Respon
   await deleteImages(env, replies.map((c) => c.id), "comments");
   const { results: snaps } = await env.DB.prepare("SELECT id FROM snapshots WHERE user_id = ?").bind(u.id).all<{ id: string }>();
   await deleteImages(env, snaps.map((s) => s.id), "snapshots");
+  // The synced settings, watchlists, layouts… and their files.
+  await deleteAllSynced(env, u.id);
   await env.DB.batch([
     env.DB.prepare("UPDATE posts SET deleted = 1, title = '[deleted]', body = '', chart = NULL, has_image = 0 WHERE author_id = ?").bind(u.id),
     env.DB.prepare("UPDATE comments SET deleted = 1, body = '', chart = NULL, has_image = 0 WHERE author_id = ?").bind(u.id),

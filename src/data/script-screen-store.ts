@@ -105,6 +105,7 @@ const store = createRoot(() => {
 
 const persistCurrent = () => kv.setItem(SCREEN_KEY, JSON.stringify({ savedId: store.savedId(), screen: store.screen() }));
 const persistSaved = () => kv.setItem(SAVED_KEY, JSON.stringify(store.saved()));
+kv.onExternalChange(SAVED_KEY, () => store.setSaved(readSaved()));
 const newId = () => `sscr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

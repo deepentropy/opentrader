@@ -1,7 +1,8 @@
 /*
  * Community notifications (#208): the unread count, asked every minute while
  * signed in (the dot on the Community rail button, the panel menu), the list,
- * and the new ones as they arrive (the notifier's pop-ups). A pop-up or a
+ * and the new ones as they arrive (the notifier's pop-ups). The account sync's
+ * revision comes with the count (data/cloud-sync). A pop-up or a
  * list line opens its post in the panel through `requestOpenPost`.
  */
 import { createSignal } from "solid-js";
@@ -16,6 +17,14 @@ const [openPost, setOpenPost] = createSignal<{ id: string; at: number; openChart
 /** Unread notifications; new ones since the last look (pop-ups); a post to open in the panel. */
 export { unread, incoming, openPost };
 
+/** Account sync (data/cloud-sync) hears the account's revision and epoch with each count. */
+type SyncRevListener = (rev: number, epoch: number) => void;
+const syncListeners = new Set<SyncRevListener>();
+export function onSyncRevision(fn: SyncRevListener): () => void {
+  syncListeners.add(fn);
+  return () => syncListeners.delete(fn);
+}
+
 let timer: ReturnType<typeof setInterval> | null = null;
 /** Newest notification already seen (no pop-up for it again). */
 let newestSeen = 0;
@@ -27,7 +36,8 @@ async function poll(): Promise<void> {
     return;
   }
   try {
-    const { unread: n } = await api.unread();
+    const { unread: n, sync_rev, sync_epoch } = await api.unread();
+    if (typeof sync_rev === "number") for (const fn of syncListeners) fn(sync_rev, sync_epoch ?? 0);
     const grew = n > unread();
     setUnread(n);
     if (!grew && primed) return;

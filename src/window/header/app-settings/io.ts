@@ -18,7 +18,7 @@ export async function clearAppCache(): Promise<boolean> {
   return r.status === "ok";
 }
 
-/** Wipe ALL durable state: the kv store file + localStorage, then reload. kv exposes no enumeration, so the store is cleared
+/** Wipe ALL durable state: the kv store file + localStorage, then reload (the copy an account keeps stays: account sync is left off). kv exposes no enumeration, so the store is cleared
  *  through the plugin directly; `load` is by-path shared with kv's own handle
  *  (see kv.ts STORE_FILE), so clearing it also stops kv's later autosaves from
  *  resurrecting old keys. */
@@ -34,6 +34,8 @@ export async function factoryReset(): Promise<void> {
       const { load } = await import("@tauri-apps/plugin-store");
       const store = await load("opentrader.json");
       await store.clear();
+      // The account's copy is not put back by itself: sync stays off here until it is turned on again.
+      await store.set("ot:sync:enabled", "0");
       await store.save();
     } catch {
       /* store unavailable — the rest of the reset still runs */
@@ -41,6 +43,7 @@ export async function factoryReset(): Promise<void> {
   }
   try {
     localStorage.clear();
+    if (!("__TAURI_INTERNALS__" in window)) localStorage.setItem("ot:sync:enabled", "0");
   } catch {
     /* unavailable */
   }

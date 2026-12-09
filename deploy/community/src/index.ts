@@ -24,6 +24,7 @@ import { payPage, payScript } from "./pay-page";
 import * as suggestions from "./suggestions";
 import * as botApi from "./bot-api";
 import * as backtests from "./backtests";
+import * as sync from "./sync";
 
 export { PostRoom } from "./live";
 import { HttpError, json } from "./util";
@@ -52,7 +53,7 @@ function cors(request: Request, env: Env): Record<string, string> {
 async function readBody(request: Request, path: string): Promise<any> {
   if (request.method === "GET" || request.method === "DELETE") return null;
   const text = await request.text();
-  if (text.length > (PICTURED.test(path) ? MAX_POST_BODY : MAX_BODY)) throw new HttpError(413, "Too long.");
+  if (text.length > (path === "/sync" ? sync.MAX_SYNC_BODY : PICTURED.test(path) ? MAX_POST_BODY : MAX_BODY)) throw new HttpError(413, "Too long.");
   if (!text) return {};
   try {
     return JSON.parse(text);
@@ -61,8 +62,10 @@ async function readBody(request: Request, path: string): Promise<any> {
   }
 }
 
-/** Bursts from one connection: sign-ins, and writes (posts, comments, ratings, reports). */
+/** Bursts from one connection: sign-ins, and writes (posts, comments, ratings, reports). Account sync has its own
+ *  quotas per account (sync.ts): its writes are not counted with the posts of everyone behind the same address. */
 async function burstLimit(env: Env, request: Request, path: string): Promise<void> {
+  if (path === "/sync") return;
   const key = request.headers.get("CF-Connecting-IP") ?? "unknown";
   const limiter = path === "/auth/start" || path === "/auth/token" || path === "/auth/verify" || path.startsWith("/auth/email") || path === "/check/verify" ? env.AUTH_LIMITER : request.method === "GET" ? undefined : env.WRITE_LIMITER;
   if (limiter && !(await limiter.limit({ key })).success) throw new HttpError(429, "Too many requests. Wait a minute and try again.");
@@ -98,6 +101,10 @@ const ROUTES: [string, RegExp, Handler][] = [
 
   ["GET", /^\/me$/, ({ env, user }) => api.me(env, user)],
   ["GET", /^\/me\/unread$/, ({ env, user }) => notices.unread(env, user)],
+  // Account sync (sync.ts).
+  ["GET", /^\/sync$/, ({ env, user, url }) => sync.read(env, user, url)],
+  ["POST", /^\/sync$/, ({ env, user, body }) => sync.write(env, user, body)],
+  ["DELETE", /^\/sync$/, ({ env, user }) => sync.wipe(env, user)],
   ["GET", /^\/me\/notifications$/, ({ env, user }) => notices.list(env, user)],
   ["POST", /^\/me\/notifications\/read$/, ({ env, user }) => notices.markRead(env, user)],
   ["POST", /^\/check\/start$/, ({ env, user }) => check.startCheck(env, user)],

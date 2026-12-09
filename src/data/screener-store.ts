@@ -96,11 +96,14 @@ migrateShown();
 
 const store = createRoot(() => {
   const [shown, setShown] = persisted<ScreenerShown>(SHOWN_KEY, { parse: oneOf("stock", "etf", "script"), format: String, default: "stock" });
-  const saved = readJson<Persisted>(SCREENS_KEY);
-  const [screens, setScreens] = createSignal<SavedScreen[]>(
-    (saved?.screens ?? []).filter((x) => x && typeof x.id === "string" && isScreen(x.screen)),
-  );
-  const [recent, setRecent] = createSignal<string[]>(saved?.recent ?? []);
+  const savedScreens = (): SavedScreen[] => (readJson<Persisted>(SCREENS_KEY)?.screens ?? []).filter((x) => x && typeof x.id === "string" && isScreen(x.screen));
+  const [screens, setScreens] = createSignal<SavedScreen[]>(savedScreens());
+  const [recent, setRecent] = createSignal<string[]>(readJson<Persisted>(SCREENS_KEY)?.recent ?? []);
+  // Another window, or the account's sync, changed the saved screens.
+  kv.onExternalChange(SCREENS_KEY, () => {
+    setScreens(savedScreens());
+    setRecent(readJson<Persisted>(SCREENS_KEY)?.recent ?? []);
+  });
   // Stock or ETF: the one shown, else (the Script Screener shown) the one it goes back to.
   const [type, setType] = createSignal<ScreenerType>(shown() === "etf" ? "etf" : "stock");
   const draft = readDraft(type());

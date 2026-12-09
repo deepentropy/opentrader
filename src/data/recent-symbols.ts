@@ -46,6 +46,14 @@ const signals = {
   compare: createSignal<string[]>(load("compare")),
 };
 const sources = { search: loadSources("search"), compare: loadSources("compare") };
+// Another window, or the account's sync, changed a list.
+for (const list of ["search", "compare"] as const) {
+  kv.onExternalChange(KEYS[list], () => signals[list][1](load(list)));
+  kv.onExternalChange(SOURCE_KEYS[list], () => {
+    sources[list] = loadSources(list);
+    signals[list][1](load(list));
+  });
+}
 
 /** Whether `symbol` is still served as when it was picked (a formula: each of its legs). */
 function served(list: RecentList, symbol: string): boolean {

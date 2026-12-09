@@ -191,7 +191,7 @@ export function AccountView(props: { onBack: () => void }) {
   const remove = () =>
     showConfirm({
       title: "Delete account",
-      text: "Delete your Community account? Your posts and replies are emptied, your ratings, snapshots and tickers removed. This can't be undone.",
+      text: "Delete your Community account? Your posts and replies are emptied, your ratings, snapshots and tickers removed, and the synced copy of your settings and data deleted. This can't be undone.",
       mainText: "Delete account",
       cancelText: "Cancel",
       intent: "danger",

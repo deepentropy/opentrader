@@ -20,7 +20,7 @@ import { SessionMenu, type SessionId } from "./SessionMenu";
 import { GoToDateDialog } from "./GoToDateDialog";
 import { lastGotoDate, queryGotoContext, rememberGotoDate } from "../chart/goto-query";
 import type { TimezoneEntry } from "../../data/timezones";
-import { isAdjusted, isIntradayInterval, setAdjusted as storeAdjusted } from "../../data/datafeed";
+import { isAdjusted, isIntradayInterval, onAdjustedChangedOutside, setAdjusted as storeAdjusted } from "../../data/datafeed";
 import { emitAppEvent, onAppEvent } from "../../data/app-events";
 import { serverNow } from "../../data/server-clock";
 
@@ -130,6 +130,10 @@ export function BottomBar(props: Props) {
   // follow it so the button state stays in sync (same-window kv writes don't
   // notify).
   onCleanup(onAppEvent("adjusted-changed", () => setAdjusted(isAdjusted())));
+  onCleanup(onAdjustedChangedOutside(() => {
+    setAdjusted(isAdjusted());
+    emitAppEvent("chart-reload-data");
+  }));
   const [goToAnchor, setGoToAnchor] = createSignal<DOMRect | null>(null);
   let goToButton!: HTMLButtonElement;
   const openGoTo = () => setGoToAnchor(goToButton.getBoundingClientRect());

@@ -105,6 +105,9 @@ export const tradeJournal = createRoot(() => {
   }
 
   const save = () => kv.setItem(LISTS_KEY, JSON.stringify(journals()));
+  // Another window, or the account's sync, changed them.
+  kv.onExternalChange(LISTS_KEY, () => setJournals(readJson<Journal[]>(LISTS_KEY, [])));
+  kv.onExternalChange(PREFS_KEY, () => setPrefsRaw({ ...DEFAULT_PREFS, ...readJson<Partial<JournalPrefs>>(PREFS_KEY, {}) }));
   const active = () => journals().find((j) => j.id === activeId()) ?? journals()[0] ?? null;
 
   function setActiveId(id: string | null) {

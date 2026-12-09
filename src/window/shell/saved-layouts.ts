@@ -81,6 +81,7 @@ export function createSavedLayouts(t: Pick<AppTabs, "tabs" | "setTabs" | "active
   // "Create layout" dialog: its "Open in new tab" box is remembered (default on).
   const CREATE_NEW_TAB_KEY = "ot:create-layout-new-tab";
   const [createInNewTab, setCreateInNewTab] = createSignal(kv.getItem(CREATE_NEW_TAB_KEY) !== "false");
+  kv.onExternalChange(CREATE_NEW_TAB_KEY, (v) => setCreateInNewTab(v !== "false"));
   // "Open layout" browser modal (lists every saved layout; load / delete).
   const [layoutBrowserOpen, setLayoutBrowserOpen] = createSignal(false);
   // Manage layouts → "Download chart data…" (CSV export dialog).

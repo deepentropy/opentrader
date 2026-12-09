@@ -26,6 +26,8 @@ import { LocalDataTab } from "./app-settings/LocalDataTab";
 import { NetworkTab } from "./app-settings/NetworkTab";
 import { PluginsTab } from "./app-settings/PluginsTab";
 import { ServiceTab } from "./app-settings/ServiceTab";
+import { SyncTab } from "./app-settings/SyncTab";
+import { COMMUNITY_ENABLED } from "../../data/community/api";
 import { TabsTab } from "./app-settings/TabsTab";
 
 // Read by other parts of the app (crosshair relay, onboarding).
@@ -33,7 +35,7 @@ export { crosshairSyncSetting } from "./app-settings/store";
 export { ThemePicker } from "./app-settings/GeneralTab";
 
 export type AppSettingsTabId =
-  | "general" | "tabs" | "alerts" | "service" | "network" | "agents" | "plugins" | "local-data" | "about";
+  | "general" | "tabs" | "alerts" | "sync" | "service" | "network" | "agents" | "plugins" | "local-data" | "about";
 
 type Props = {
   onClose: () => void;
@@ -51,6 +53,8 @@ const TABS: { id: AppSettingsTabId; label: string; icon: string }[] = [
   { id: "general", label: "General", icon: "settings-general" },
   { id: "tabs", label: "Tabs", icon: "settings-tabs" },
   { id: "alerts", label: "Alerts", icon: "settings-alerts" },
+  // Account sync (data/cloud-sync): not where the Community server is turned off.
+  ...(COMMUNITY_ENABLED ? [{ id: "sync" as const, label: "Sync", icon: "settings-sync" }] : []),
   { id: "service", label: "Service", icon: "settings-service" },
   // The desktop app's own connections (the browser has its own proxy settings).
   ...(isTauri() ? [{ id: "network" as const, label: "Network", icon: "settings-network" }] : []),
@@ -70,6 +74,7 @@ export function AppSettingsDialog(props: Props) {
     switch (tab()) {
       case "tabs": return <TabsTab parts={props.tabParts} onChange={props.onTabPartsChange} />;
       case "alerts": return <AlertsTab />;
+      case "sync": return <SyncTab />;
       case "service": return <ServiceTab />;
       case "network": return <NetworkTab />;
       case "agents": return <AgentsTab />;

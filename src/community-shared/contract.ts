@@ -238,7 +238,8 @@ export type PostList = { posts: Post[]; next_offset: number | null };
 export type Snapshot = { id: string; symbol: string; interval: string; created_at: number };
 
 export type Me = {
-  user: { name: string; role: string; created_at: number; banned_until: number | null; ban_reason: string | null; post_checked: boolean; bio: string };
+  /** id: the account's own, for what the app keeps per account (account sync). */
+  user: { id: string; name: string; role: string; created_at: number; banned_until: number | null; ban_reason: string | null; post_checked: boolean; bio: string };
   moderates: string[] | "all";
   follows: CommunityRef[];
 };

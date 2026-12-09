@@ -216,6 +216,7 @@ function setRecents(next: string[]): void {
   setRecentsRaw(next);
   kv.setItem(RECENTS_KEY, JSON.stringify(next));
 }
+kv.onExternalChange(RECENTS_KEY, () => setRecentsRaw(loadRecents()));
 createRoot(() => {
   createEffect(
     on(() => state.activeId, (id) => {

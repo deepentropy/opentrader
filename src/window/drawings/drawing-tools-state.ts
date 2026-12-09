@@ -99,6 +99,8 @@ const readMode = (key: string, def: ObjectsMode): ObjectsMode => {
 const [hideMode, setHideMode] = createSignal<ObjectsMode>(readMode("ot:hide-mode", "drawings"));
 const [lockMode, setLockMode] = createSignal<ObjectsMode>(readMode("ot:lock-mode", "all"));
 export { hideMode, setHideMode, lockMode, setLockMode };
+kv.onExternalChange("ot:hide-mode", () => setHideMode(readMode("ot:hide-mode", "drawings")));
+kv.onExternalChange("ot:lock-mode", () => setLockMode(readMode("ot:lock-mode", "all")));
 
 // ── Removal of locked drawings ───────────────────────────────────────────
 // Locked drawings in a removal (reference rules): a confirm asks whether
@@ -108,6 +110,8 @@ export { hideMode, setHideMode, lockMode, setLockMode };
 const [alwaysRemoveLocked, setAlwaysRemoveLocked] = createSignal(kv.getItem("ot:delete-locked-drawings") === "1");
 const [lockedNoConfirm, setLockedNoConfirm] = createSignal(kv.getItem("ot:delete-locked-no-confirm") === "1");
 export { alwaysRemoveLocked, lockedNoConfirm };
+kv.onExternalChange("ot:delete-locked-drawings", (v) => setAlwaysRemoveLocked(v === "1"));
+kv.onExternalChange("ot:delete-locked-no-confirm", (v) => setLockedNoConfirm(v === "1"));
 export const storeAlwaysRemoveLocked = (v: boolean): void => {
   setAlwaysRemoveLocked(v);
   kv.setItem("ot:delete-locked-drawings", v ? "1" : "0");

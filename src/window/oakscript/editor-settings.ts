@@ -44,6 +44,7 @@ function load(): EditorSettings {
 
 const [editorSettings, setSettings] = createSignal<EditorSettings>(load());
 export { editorSettings };
+kv.onExternalChange(KEY, () => setSettings(load()));
 
 export function saveEditorSettings(s: EditorSettings): void {
   setSettings(s);

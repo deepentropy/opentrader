@@ -180,7 +180,14 @@ export const api = {
   contact: (kind: ContactKind, email: string, url: string, body: string) => request<{ ok: true }>("POST", "/contact", { kind, email, url, body }),
   queue: () => request<{ items: QueueItem[] }>("GET", "/mod/queue"),
   checkStart: () => request<{ url: string }>("POST", "/check/start"),
-  unread: () => request<{ unread: number }>("GET", "/me/unread"),
+  /** The unread count, and the account sync's revision and epoch (data/cloud-sync). */
+  unread: () => request<{ unread: number; sync_rev?: number; sync_epoch?: number }>("GET", "/me/unread"),
+  /** Account sync (data/cloud-sync): the keys written after revision `since`, a batch of changes, the copy deleted. */
+  syncRead: (since: number) =>
+    request<{ rev: number; epoch: number; more: boolean; items: { key: string; rev: number; value: string | null }[] }>("GET", `/sync?since=${since}`),
+  syncWrite: (body: { since: number; epoch: number; changes: { key: string; value: string | null }[] }) =>
+    request<{ rev: number; epoch: number; caught_up: boolean }>("POST", "/sync", body),
+  syncWipe: () => request<{ rev: number; epoch: number }>("DELETE", "/sync"),
   notifications: () => request<{ notifications: Notice[] }>("GET", "/me/notifications"),
   markRead: () => request<{ ok: true }>("POST", "/me/notifications/read"),
   moderators: (id: string) => request<{ moderators: string[] }>("GET", `/communities/${enc(id)}/moderators`),
