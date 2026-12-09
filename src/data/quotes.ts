@@ -104,16 +104,35 @@ function applyTick(t: TradeTick): void {
   });
 }
 
+/** The web version is a demo without a live stream: every listed symbol's last values are read the way an economic
+ *  series' are (when listed, and again every half hour). */
+const LIVE_FEED = import.meta.env.MODE !== "web";
+
 const ECONOMIC_REFRESH_MS = 30 * 60_000;
 const economicRead = new Set<string>();
 const [economicTick, setEconomicTick] = createSignal(0);
 
-function loadEconomic(symbol: string): void {
+/** A symbol's last value, read once: an economic or imported series' (no day fields), or with `day` a ticker's whole
+ *  snapshot (the web version's). */
+function loadEconomic(symbol: string, day = false): void {
   const key = symbol.toUpperCase();
   if (economicRead.has(key)) return;
   economicRead.add(key);
   getTickerSnapshot(key)
-    .then((s) => setQuotes(key, { last: s.last, change: s.change, changePercent: s.changePercent, extChangePercent: null, volume: null, dayHigh: null, dayLow: null, time: null, receivedMs: Date.now(), source: "prev" }))
+    .then((s) =>
+      setQuotes(key, {
+        last: s.last,
+        change: s.change,
+        changePercent: s.changePercent,
+        extChangePercent: day ? s.extChangePercent : null,
+        volume: day ? s.dayVolume : null,
+        dayHigh: day ? s.dayHigh : null,
+        dayLow: day ? s.dayLow : null,
+        time: null,
+        receivedMs: Date.now(),
+        source: day && s.source === "live" ? "live" : "prev",
+      }),
+    )
     .catch(() => {
       economicRead.delete(key);
       // An imported series is read from this computer: a failure means it is gone (deleted, renamed, emptied), so
@@ -143,7 +162,11 @@ createRoot(() => {
     // Economic and imported series have no live feed: their last value, read
     // when listed and again every half hour.
     void economicTick();
-    for (const sym of symbols) if (isEconomicSymbol(sym) || isLocalSymbol(sym)) loadEconomic(sym);
+    for (const sym of symbols) {
+      if (isEconomicSymbol(sym) || isLocalSymbol(sym)) loadEconomic(sym);
+      // A formula's quote is made from its legs'.
+      else if (!LIVE_FEED) for (const leg of isSpreadSymbol(sym) ? spreadLegs(sym) : [sym]) loadEconomic(leg, true);
+    }
   });
   setInterval(() => { economicRead.clear(); setEconomicTick((n) => n + 1); }, ECONOMIC_REFRESH_MS);
 

@@ -5,7 +5,7 @@
  * web version, not an embedded chart) does it.
  */
 import * as kv from "../kv";
-import { api, CommunityError, setApiToken } from "../community/api";
+import { api, COMMUNITY_ENABLED, CommunityError, setApiToken } from "../community/api";
 import { fingerprint, SyncBehind, SyncEngine, SyncWiped, type SyncState, type SyncStore, type SyncTransport } from "./engine";
 import { isSynced } from "./keys";
 
@@ -106,7 +106,7 @@ export function waitSyncTab(start: () => void): void {
 export async function prepullCloudSync(waitMs = 1500): Promise<void> {
   try {
     const state = readSyncState();
-    if (!state || !syncEnabled() || !(await isSyncWindow()) || !(await holdSyncTab())) return;
+    if (!COMMUNITY_ENABLED || !state || !syncEnabled() || !(await isSyncWindow()) || !(await holdSyncTab())) return;
     const token = await sessionToken();
     // Only with the sign-in the state is of: signed in to another account since, this computer asks first.
     if (!token || state.session !== fingerprint(token)) return;
@@ -131,6 +131,7 @@ export async function reloadAllWindows(): Promise<void> {
 /** Each window of the desktop app follows `reloadAllWindows`; each tab of the web version follows the synced keys
  *  the other tabs change. */
 export function followSyncReload(): void {
+  if (!COMMUNITY_ENABLED) return;
   if (!isTauri()) return void kv.followOtherTabs((key) => isSynced(key) || key === "ot:community:token");
   void import("@tauri-apps/api/event").then(({ listen }) => listen(RELOAD_EVENT, () => location.reload()));
 }

@@ -15,6 +15,9 @@ import { isSpreadSymbol, spreadLegs } from "./spread-symbol";
 
 type BarField = "time" | "open" | "high" | "low" | "close" | "volume";
 
+/** The web version is a demo of the charts: they show the delayed history, with no live stream. */
+const LIVE = import.meta.env.MODE !== "web";
+
 /** One minute bar of a charted symbol; `time` is the bar start, UNIX seconds.
  *  `day` is today's full-session daily bar when the transport knows it: its
  *  `time` is the snapshot's update stamp, not a bar boundary (the datafeed
@@ -37,6 +40,7 @@ export type TradeTick = Omit<Finite<gen.TradeTick, "price">, "source"> & { sourc
  *  it "<window>:<pane>"), so multi-pane layouts each hold their own symbol
  *  instead of overwriting a single global slot. */
 export async function setChartSubscription(symbol: string | null, pane = "0"): Promise<void> {
+  if (!LIVE) return;
   // A formula streams its legs: the first in the pane's slot, the others in slots of their own ("<pane>~1"…).
   const legs = isSpreadSymbol(symbol) ? spreadLegs(symbol!) : [symbol];
   const had = legSlots.get(pane) ?? 1;
@@ -63,6 +67,7 @@ function liveLegs(symbols: string[]): string[] {
  *  tab titles — see data/subscriptions.ts); the backend merges the per-window
  *  sets, so another window's union can't clobber this one. */
 export async function setWatchlistSubscription(symbols: string[]): Promise<void> {
+  if (!LIVE) return;
   await unwrap(commands.setWatchlistSubscription(liveLegs(symbols)));
 }
 
