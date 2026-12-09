@@ -8,6 +8,7 @@ import { studyPaneCoords, type DrawingPane } from "../../drawings/pane-coords";
 import { PANE_ICONS } from "./pane-icons";
 import { MAIN_SOURCE_ID } from "../object-tree-sources";
 import { capturePaneSizes, sameFactor, savedPaneSize, type PaneSizes } from "../pane-sizes";
+import { readChartTokens } from "../chart-tokens";
 import { type ChartCx } from "./context";
 import type { Accessor, JSX, Setter } from "solid-js";
 
@@ -276,48 +277,65 @@ export function createPanes(cx: ChartCx): PanesApi {
     };
   };
 
+  /** A collapsed pane shows its legend only (reference: the pane is painted with the background, no plots, grid,
+   *  drawings or price labels): a plate of the chart background over the pane, under the legends and pane buttons. */
+  function CollapsedPaneCovers() {
+    const fill = () => {
+      const t = readChartTokens(appearance());
+      return t.bgGradient ? `linear-gradient(${t.bg}, ${t.bgBottom})` : t.bg;
+    };
+    return (
+      <For each={paneBoxes().filter((b) => collapsedPanes().has(b.index))}>
+        {(b) => <div class="ot-pane-collapsed-cover" style={{ top: `${b.top}px`, height: `${b.height}px`, background: fill() }} />}
+      </For>
+    );
+  }
+
   function PaneControls() {
     return (
-      <Show when={cx.scaleGeom() && paneBoxes().length > 1 && (cx.host?.clientWidth ?? 0) >= 356}>
-        <For each={paneBoxes()}>
-          {(b) => {
-            const shown = () => {
-              const mode = appearance().paneButtons ?? "visibleOnMouseOver";
-              return mode === "alwaysOn" || (mode === "visibleOnMouseOver" && hoverPane() === b.index);
-            };
-            const compact = () => (cx.host?.clientWidth ?? 0) < 666.65;
-            const a = () => paneActions(b.index);
-            // Pane buttons: common tooltip; collapse / restore carry the
-            // "Ctrl + Double click" hint (data-tooltip-hotkey). The tooltip
-            // side is not verified.
-            const btn = (svg: string, title: string, run: () => void, active = false, hint = false) => (
-              <Tooltip text={title} hotkey={hint ? "Ctrl" : undefined} hotkeyText={hint ? "{0} + Double click" : undefined} side="bottom">
-                <div class={`ot-pane-btn${active ? " is-active" : ""}`} aria-label={title} onMouseDown={(e) => e.stopPropagation()} onClick={run} innerHTML={svg} />
-              </Tooltip>
-            );
-            return (
-              <Show when={shown()}>
-                <div class="ot-pane-controls" style={{ top: `${b.top + 4}px`, [cx.scaleGeom()!.left ? "left" : "right"]: `${cx.scaleGeom()!.w + 4}px` }}>
-                  <Show
-                    when={!compact()}
-                    fallback={
-                      <Tooltip text="Manage panes" side="bottom">
-                        <div class="ot-pane-btn" aria-label="Manage panes" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => cx.openPaneMenu(e, b.index)} innerHTML={PANE_ICONS.more} />
-                      </Tooltip>
-                    }
-                  >
-                    <Show when={a().up}>{btn(PANE_ICONS.up, "Move pane up", () => movePane(b.index, -1))}</Show>
-                    <Show when={a().down}>{btn(PANE_ICONS.down, "Move pane down", () => movePane(b.index, 1))}</Show>
-                    <Show when={a().close}>{btn(PANE_ICONS.close, "Delete pane", () => deletePane(b.index))}</Show>
-                    <Show when={a().collapse}>{btn(PANE_ICONS.collapse, "Collapse pane", () => toggleCollapse(b.index), false, true)}</Show>
-                    <Show when={a().restore}>{btn(PANE_ICONS.restore, "Restore pane", () => toggleCollapse(b.index), true, true)}</Show>
-                  </Show>
-                </div>
-              </Show>
-            );
-          }}
-        </For>
-      </Show>
+      <>
+        <CollapsedPaneCovers />
+        <Show when={cx.scaleGeom() && paneBoxes().length > 1 && (cx.host?.clientWidth ?? 0) >= 356}>
+          <For each={paneBoxes()}>
+            {(b) => {
+              const shown = () => {
+                const mode = appearance().paneButtons ?? "visibleOnMouseOver";
+                return mode === "alwaysOn" || (mode === "visibleOnMouseOver" && hoverPane() === b.index);
+              };
+              const compact = () => (cx.host?.clientWidth ?? 0) < 666.65;
+              const a = () => paneActions(b.index);
+              // Pane buttons: common tooltip; collapse / restore carry the
+              // "Ctrl + Double click" hint (data-tooltip-hotkey). The tooltip
+              // side is not verified.
+              const btn = (svg: string, title: string, run: () => void, active = false, hint = false) => (
+                <Tooltip text={title} hotkey={hint ? "Ctrl" : undefined} hotkeyText={hint ? "{0} + Double click" : undefined} side="bottom">
+                  <div class={`ot-pane-btn${active ? " is-active" : ""}`} aria-label={title} onMouseDown={(e) => e.stopPropagation()} onClick={run} innerHTML={svg} />
+                </Tooltip>
+              );
+              return (
+                <Show when={shown()}>
+                  <div class="ot-pane-controls" style={{ top: `${b.top + 4}px`, [cx.scaleGeom()!.left ? "left" : "right"]: `${cx.scaleGeom()!.w + 4}px` }}>
+                    <Show
+                      when={!compact()}
+                      fallback={
+                        <Tooltip text="Manage panes" side="bottom">
+                          <div class="ot-pane-btn" aria-label="Manage panes" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => cx.openPaneMenu(e, b.index)} innerHTML={PANE_ICONS.more} />
+                        </Tooltip>
+                      }
+                    >
+                      <Show when={a().up}>{btn(PANE_ICONS.up, "Move pane up", () => movePane(b.index, -1))}</Show>
+                      <Show when={a().down}>{btn(PANE_ICONS.down, "Move pane down", () => movePane(b.index, 1))}</Show>
+                      <Show when={a().close}>{btn(PANE_ICONS.close, "Delete pane", () => deletePane(b.index))}</Show>
+                      <Show when={a().collapse}>{btn(PANE_ICONS.collapse, "Collapse pane", () => toggleCollapse(b.index), false, true)}</Show>
+                      <Show when={a().restore}>{btn(PANE_ICONS.restore, "Restore pane", () => toggleCollapse(b.index), true, true)}</Show>
+                    </Show>
+                  </div>
+                </Show>
+              );
+            }}
+          </For>
+        </Show>
+      </>
     );
   }
 

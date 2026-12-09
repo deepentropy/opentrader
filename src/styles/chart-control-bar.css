@@ -198,6 +198,15 @@
   column-gap: 4px;
   pointer-events: auto;
 }
+/* A collapsed pane's cover (panes.tsx): over the plots and drawings (5/6), under the pane buttons (after it) and the
+   legends (10). */
+.ot-pane-collapsed-cover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  pointer-events: none;
+}
 .ot-pane-btn {
   width: 24px;
   height: 24px;
