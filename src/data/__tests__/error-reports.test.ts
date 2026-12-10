@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { cleanText, reportError, reportUnorderedData, reportWorkerError, reportWorkerLoad, resetErrorReports, startErrorReports } from "../error-reports";
+import {
+  cleanText, controlName, keyName, noteActionForTest, recentActions, reportError, reportUnorderedBars, reportUnorderedData, reportWorkerError, reportWorkerLoad,
+  resetErrorReports, startErrorReports,
+} from "../error-reports";
 
 type Sent = { event: string; props: Record<string, string | number> };
 
@@ -107,5 +110,53 @@ describe("error reports", () => {
     expect(sent).toHaveLength(2);
     expect(sent[0].props).toMatchObject({ kind: "study_data", name: "UnorderedData", message: "Histogram points out of time order", where: "study volume", output: "vol", points: 6000, dropped: 1, index: 5999, live: 1 });
     expect(sent[1].props).toMatchObject({ output: "vol_ma", live: 0 });
+  });
+
+  it("sends a chart's bars out of time order once per chart type", () => {
+    const sent = collect();
+    const info = { points: 900, dropped: 1, index: 899, time: 1700000000, previous: 1700000000 };
+    reportUnorderedBars("candle", info);
+    reportUnorderedBars("candle", { ...info, index: 5 });
+    reportUnorderedBars("line", info);
+    expect(sent).toHaveLength(2);
+    expect(sent[0].props).toMatchObject({ kind: "chart_data", name: "UnorderedData", message: "bars out of time order", where: "chart candle", dropped: 1 });
+  });
+
+  it("names only the keys that act, never what is typed", () => {
+    const key = (k: Partial<KeyboardEvent>) => keyName({ ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...k } as KeyboardEvent);
+    expect(key({ key: "a" })).toBe("type");
+    expect(key({ key: "A", shiftKey: true })).toBe("type");
+    expect(key({ key: "Escape" })).toBe("Escape");
+    expect(key({ key: "z", ctrlKey: true })).toBe("Ctrl+Z");
+    expect(key({ key: "Delete", shiftKey: true })).toBe("Shift+Delete");
+  });
+
+  it("adds the last actions to an uncaught error, not to its identity", () => {
+    const overflow = () => new RangeError("Maximum call stack size exceeded");
+    const sent = collect();
+    noteActionForTest("press Add symbol");
+    noteActionForTest("key Escape");
+    const now = performance.now();
+    expect(recentActions(now + 3000)).toBe("3s press Add symbol; 3s key Escape");
+    reportError("uncaught", overflow());
+    expect(String(sent[0].props.recent)).toMatch(/^\d+s press Add symbol; \d+s key Escape$/);
+    // The same error after more actions is the same report.
+    noteActionForTest("press chart");
+    reportError("uncaught", overflow());
+    expect(sent).toHaveLength(1);
+    // A study's data report carries no actions.
+    reportUnorderedBars("candle", { points: 2, dropped: 0, index: 1, time: 1, previous: 2 });
+    expect(sent[1].props.recent).toBeUndefined();
+  });
+
+  it("names a control by its interface name, else its tag", () => {
+    // Elements reduced to what is read: the nearest named ancestor and the tag.
+    const el = (tagName: string, named: Record<string, string> | null) =>
+      ({ tagName, closest: () => (named ? { getAttribute: (a: string) => named[a] ?? null } : null) }) as unknown as Element;
+    expect(controlName(el("SPAN", { "aria-label": "Add symbol" }))).toBe("Add symbol");
+    expect(controlName(el("I", { "data-name": "watchlist", "aria-label": "List" }))).toBe("watchlist");
+    expect(controlName(el("P", null))).toBe("p");
+    expect(controlName(el("CANVAS", null))).toBe("chart");
+    expect(controlName(null)).toBe("page");
   });
 });

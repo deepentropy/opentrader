@@ -7,6 +7,7 @@
  */
 import { For, Show, createEffect, createResource, createSignal, onCleanup, onMount } from "solid-js";
 import type { IChartApi, ISeriesApi } from "lightweight-charts";
+import { removeChart } from "../window/chart/remove-chart";
 import { GENERAL, api, type Bar, type Post, type PostType, type TickerView } from "../data/community/api";
 import { me, refreshMe } from "../data/community/session";
 import { errorText } from "../community-shared/parts";
@@ -56,7 +57,7 @@ function LevelsChart(props: { bars: Bar[]; levels: Level[] }) {
     series = chart.addSeries(lc.CandlestickSeries, { upColor: UP, downColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, borderVisible: false, priceLineVisible: false, lastValueVisible: true });
     draw();
   });
-  onCleanup(() => chart?.remove());
+  onCleanup(() => removeChart(chart));
   return <div class="cs-tchart" ref={el} />;
 }
 

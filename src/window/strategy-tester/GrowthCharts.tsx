@@ -12,6 +12,7 @@ import { dateText } from "../../i18n/format";
  */
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { LineStyle, createChart, type IChartApi, type IPriceLine, type ISeriesApi, type MouseEventParams, type Time } from "lightweight-charts";
+import { removeChart } from "../chart/remove-chart";
 import type { BacktestReport } from "../../backtester/types";
 import type { EquityPeriod } from "./equity-data";
 import { money, percent } from "./format";
@@ -88,7 +89,7 @@ export function AlternatingChart(props: { report: BacktestReport; periods: Equit
     onCleanup(() => {
       setTip(null);
       chart?.unsubscribeCrosshairMove(onMove);
-      chart?.remove();
+      removeChart(chart);
       chart = null;
     });
   });

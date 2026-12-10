@@ -7,6 +7,7 @@
  */
 import { createEffect, onCleanup, onMount } from "solid-js";
 import { AreaSeries, createChart, TickMarkType, type IChartApi, type ISeriesApi, type Time, type UTCTimestamp } from "lightweight-charts";
+import { removeChart } from "../../window/chart/remove-chart";
 import type { EmbedConfig, EmbedRange } from "../config";
 import { getBars, tickerOf } from "../../data/datafeed";
 import { displayTimeZone } from "../../data/session";
@@ -132,7 +133,7 @@ export function MiniChart(props: { config: EmbedConfig; theme: () => string }) {
       .catch((e) => console.warn(`[embed] ${s} bars: ${e}`));
     onCleanup(() => {
       alive = false;
-      chart?.remove();
+      removeChart(chart);
       chart = undefined;
     });
   });

@@ -38,6 +38,7 @@ import {
   type TickMarkType,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { removeChart } from "../chart/remove-chart";
 import { formatTick } from "../chart/view/helpers";
 import type { BacktestReport, MarginPoint } from "../../backtester/types";
 import { Icon } from "../../components/Icon";
@@ -533,7 +534,7 @@ export function MarginChart(props: { report: BacktestReport; intraday: boolean; 
       scroller?.removeEventListener("scroll", closePopover);
       setTip(null);
       chart?.unsubscribeCrosshairMove(pinnedOrTip);
-      chart?.remove();
+      removeChart(chart);
       chart = null;
     });
   });

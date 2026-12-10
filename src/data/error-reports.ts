@@ -8,6 +8,10 @@
  * quoted text (names, symbols, what the user wrote), e-mail addresses, the folders of file paths
  * and everything after a web address's host go, only the code's file names and lines stay.
  * A frame repeated deeper in the stack (a loop) is kept once. One report per distinct error and at most MAX_PER_RUN per run.
+ * An uncaught error also carries the user's last few actions (`recent`): which control was pressed or which special key,
+ * seconds before the error, and the window going to the background or back. Only the interface's names of the controls
+ * (`data-name`, `aria-label`) are kept, never what the user typed: a stack that overflowed holds none of the app's code,
+ * and what was done just before is then the only lead.
  *
  * The same cleaned errors, and the console's errors, are also kept in this window for a bug report (Settings > About >
  * Copy diagnostic info, the get_diagnostics agent tool): the last LOG_SIZE, whether statistics are on or off. They
@@ -25,6 +29,8 @@ const STACK_FRAMES = 10;
  * overflows the stack ("Maximum call stack size exceeded"); with more, the app code in the loop shows up.
  */
 const STACK_TRACE_LIMIT = 50;
+/** Actions kept for `recent`. */
+const RECENT_ACTIONS = 8;
 
 /** Browser noise with nothing to fix, and errors of other origins (their text is hidden). */
 const IGNORED = [/ResizeObserver loop/, /^Script error\.?$/];
@@ -48,6 +54,37 @@ function remember(kind: string, text: string): void {
   entry.count++;
   log.push(entry);
   if (log.length > LOG_SIZE) log.shift();
+}
+
+/** The user's last actions: what, and when (ms since page start). */
+const actions: { at: number; what: string }[] = [];
+
+function noteAction(what: string): void {
+  actions.push({ at: performance.now(), what });
+  if (actions.length > RECENT_ACTIONS) actions.shift();
+}
+
+/** The control an event hit, by its interface name: the nearest `data-name`, else `aria-label`, else its tag. */
+export function controlName(target: EventTarget | null): string {
+  const el = target && typeof (target as Element).closest === "function" ? (target as Element) : null;
+  if (!el) return "page";
+  const named = el.closest("[data-name], [aria-label]");
+  const name = named?.getAttribute("data-name") || named?.getAttribute("aria-label");
+  if (name) return cleanText(name, 40);
+  const tag = el.tagName.toLowerCase();
+  return tag === "canvas" ? "chart" : tag;
+}
+
+/** Keys worth naming: the ones that act (Escape, Enter, Delete…) and shortcuts. A plain character is only "type". */
+export function keyName(e: KeyboardEvent): string {
+  const mods = `${e.ctrlKey ? "Ctrl+" : ""}${e.metaKey ? "Meta+" : ""}${e.altKey ? "Alt+" : ""}`;
+  if (e.key.length === 1) return mods ? `${mods}${e.key.toUpperCase()}` : "type";
+  return `${mods}${e.shiftKey ? "Shift+" : ""}${e.key}`;
+}
+
+/** The last actions, oldest first, with how long before `now` each happened: "12s press Add symbol; 3s key Escape". */
+export function recentActions(now = performance.now()): string {
+  return actions.map((a) => `${Math.max(0, Math.round((now - a.at) / 1000))}s ${a.what}`).join("; ");
 }
 
 /** The last errors of this run, oldest first. */
@@ -106,14 +143,16 @@ export function reportError(kind: string, error: unknown, at: { where?: string; 
   if (at.source && FOREIGN.test(at.source)) return;
   const stack = cleanStack(err?.stack);
   if (/(chrome|moz|safari)(-web)?-extension:/.test(err?.stack ?? "")) return;
-  submit(kind, name, cleanText(raw), stack, at);
+  const recent = kind === "uncaught" || kind === "rejection" ? recentActions() : "";
+  submit(kind, name, cleanText(raw), stack, at, recent ? { recent } : {});
 }
 
 /** Log, then send once per distinct error. `detail`: the report's message, cleaned already. */
 function submit(kind: string, name: string, detail: string, stack: string, at: { where?: string; source?: string; line?: number; column?: number }, extra: Report = {}): void {
   const top = stack.split("\n")[0] ?? "";
   remember(at.where ? `${kind} (${at.where})` : kind, [name && `${name}:`, detail, top && `(${top})`].filter(Boolean).join(" "));
-  const key = [kind, at.where ?? "", name, detail, top, ...Object.values(extra)].join("|");
+  const { recent: _recent, ...distinct } = extra;
+  const key = [kind, at.where ?? "", name, detail, top, ...Object.values(distinct)].join("|");
   if (seen.has(key) || reported >= MAX_PER_RUN) return;
   seen.add(key);
   reported++;
@@ -161,6 +200,20 @@ export function reportUnorderedData(
   submit("study_data", "UnorderedData", `${seriesType} points out of time order`, "", { where: `study ${study}` }, { ...rest, live: live ? 1 : 0 });
 }
 
+/**
+ * A chart's bars not in ascending time order (or two at one time): the chart put them in order before drawing them
+ * (the chart library throws "Value is null" at paint on them). Sent once per chart type, with what locates the cause.
+ */
+export function reportUnorderedBars(
+  chartType: string,
+  info: { points: number; dropped: number; index: number; time: number; previous: number },
+): void {
+  const key = `bars|${chartType}`;
+  if (unorderedSeen.has(key)) return;
+  unorderedSeen.add(key);
+  submit("chart_data", "UnorderedData", "bars out of time order", "", { where: `chart ${chartType}` }, info);
+}
+
 /** Listen for uncaught errors and unhandled rejections, from page start. */
 export function installErrorReports(): void {
   // V8 and JavaScriptCore read this engine setting (not in the standard library's types).
@@ -172,6 +225,15 @@ export function installErrorReports(): void {
     reportError("uncaught", e.error ?? e.message, { source: e.filename || undefined, line: e.lineno || undefined, column: e.colno || undefined });
   });
   window.addEventListener("unhandledrejection", (e: PromiseRejectionEvent) => reportError("rejection", e.reason));
+  // The user's actions, seen before any handler can stop them.
+  window.addEventListener("pointerdown", (e) => noteAction(`press ${controlName(e.target)}`), { capture: true, passive: true });
+  window.addEventListener("keydown", (e) => {
+    const key = keyName(e);
+    // A run of typing is one action.
+    if (key === "type" && actions[actions.length - 1]?.what === "key type") actions[actions.length - 1].at = performance.now();
+    else noteAction(`key ${key}`);
+  }, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => noteAction(document.hidden ? "window hidden" : "window shown"));
   // Errors the code caught and logged: often the only trace of a feature that silently failed.
   const consoleError = console.error.bind(console);
   console.error = (...args: unknown[]) => {
@@ -203,4 +265,8 @@ export function resetErrorReports(): void {
   unorderedSeen.clear();
   reported = 0;
   log.length = 0;
+  actions.length = 0;
 }
+
+/** Tests: record an action as the listeners do. */
+export const noteActionForTest = noteAction;

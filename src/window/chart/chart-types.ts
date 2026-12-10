@@ -41,6 +41,7 @@ import {
 import type { ChartContext } from "oakscriptjs/script";
 import type { ChartTokens } from "./chart-tokens";
 import * as kv from "../../data/kv";
+import { reportUnorderedBars } from "../../data/error-reports";
 import type { CandleStyleS } from "../header/chart-settings";
 import { FootprintPaneView, type FootprintSource } from "./footprint-view";
 import {
@@ -410,15 +411,31 @@ function keepTransformBars(series: AnySeries, items: { time: Time; open: number;
   transformBarsBySeries.set(series, { bars, realTime });
 }
 
+/** Bars in ascending time order, one per time (the last one kept). The chart library checks the order only in its
+ *  development build: bars out of order make it throw "Value is null" at paint. Reported once per chart type, with
+ *  where the order broke, so their source can be found. */
+export function barsInTimeOrder(raw: OHLC[], type: string): OHLC[] {
+  for (let i = 1; i < raw.length; i++) {
+    if ((raw[i].time as number) > (raw[i - 1].time as number)) continue;
+    const byTime = new Map<number, OHLC>();
+    for (const b of raw) byTime.set(b.time as number, b);
+    const ordered = [...byTime.values()].sort((a, b) => (a.time as number) - (b.time as number));
+    reportUnorderedBars(type, { points: raw.length, dropped: raw.length - ordered.length, index: i, time: raw[i].time as number, previous: raw[i - 1].time as number });
+    return ordered;
+  }
+  return raw;
+}
+
 /** Series data for a chart type. `lastForming`: the newest bar is still
  *  forming (drives projection bars of the price-based types). */
 export function setDataForType(
   series: AnySeries,
   type: ChartTypeId,
-  raw: OHLC[],
+  bars: OHLC[],
   tokens: ChartTokens,
   extras?: { footprint?: FootprintSource; lastForming?: boolean; sessions?: SymbolSessions | null },
 ): void {
+  const raw = barsInTimeOrder(bars, type);
   const st = tokens.styles;
   const forming = !!extras?.lastForming;
   const custom = series as ISeriesApi<"Custom">;

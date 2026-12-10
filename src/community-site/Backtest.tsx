@@ -7,6 +7,7 @@
  */
 import { For, type JSX, Show, createEffect, createMemo, createResource, createSignal, onCleanup, onMount } from "solid-js";
 import type { IChartApi, ISeriesApi, SeriesMarker, Time } from "lightweight-charts";
+import { removeChart } from "../window/chart/remove-chart";
 import {
   BACKTESTS, api, type Backtest, type BacktestPeriod, type BacktestStats, type BacktestStock, type BacktestStockRow, type BacktestSummary, type BacktestTrade, type Post,
 } from "../data/community/api";
@@ -253,7 +254,7 @@ function TradesChart(props: { stock: BacktestStock; setting: Setting; focus: Bac
     markers = lc.createSeriesMarkers(series, []);
     setReady(true);
   });
-  onCleanup(() => chart?.remove());
+  onCleanup(() => removeChart(chart));
   createEffect(() => {
     if (!ready() || !series || !chart) return;
     const b = props.stock.bars;

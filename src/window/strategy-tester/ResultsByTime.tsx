@@ -8,6 +8,7 @@
  */
 import { Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { LineStyle, createChart, type IChartApi, type IPriceLine, type ISeriesApi, type MouseEventParams, type Time } from "lightweight-charts";
+import { removeChart } from "../chart/remove-chart";
 import { count } from "./format";
 import type { EntryBuckets, TimeUnit } from "./metrics";
 import { HoverBar, PALETTE as P, PrettyPriceScale, chartBase, reportTheme, themed, withAlpha } from "./report-chart-kit";
@@ -98,7 +99,7 @@ export function ResultsByTime(props: { buckets: EntryBuckets }) {
     onCleanup(() => {
       setTip(null);
       chart?.unsubscribeCrosshairMove(onMove);
-      chart?.remove();
+      removeChart(chart);
       chart = null;
     });
   });

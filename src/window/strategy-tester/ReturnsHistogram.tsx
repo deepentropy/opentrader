@@ -21,6 +21,7 @@ import {
   type SeriesAttachedParameter,
   type Time,
 } from "lightweight-charts";
+import { removeChart } from "../chart/remove-chart";
 import type { BacktestReport } from "../../backtester/types";
 import { Icon } from "../../components/Icon";
 import { DASH, percent } from "./format";
@@ -227,7 +228,7 @@ export function ReturnsHistogram(props: { report: BacktestReport }) {
     onCleanup(() => {
       setTip(null);
       chart?.unsubscribeCrosshairMove(onMove);
-      chart?.remove();
+      removeChart(chart);
       chart = null;
     });
   });

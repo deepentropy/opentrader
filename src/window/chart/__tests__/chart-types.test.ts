@@ -2,12 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../bindings", () => ({ commands: {} }));
 vi.mock("../../../data/kv", () => ({ getItem: () => null, setItem: () => {}, onExternalChange: () => () => {} }));
+const reported = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../../data/error-reports", () => ({ reportUnorderedBars: (...args: unknown[]) => reported.push(args) }));
 
 import { LineStyle, type Time } from "lightweight-charts";
 import type { OHLC } from "lightweight-charts-drawing/core/coords";
 import { DEFAULT_SERIES_STYLES, type SeriesStyles } from "../../header/chart-settings";
 import type { ChartTokens } from "../chart-tokens";
 import {
+  barsInTimeOrder,
   CHART_TYPE_ICON,
   CHART_TYPE_IDS,
   heikinAshiLast,
@@ -114,5 +117,22 @@ describe("setDataForType", () => {
     setDataForType(f.series, "pb", rising, tokens(), { lastForming: true });
     const pb = DEFAULT_SERIES_STYLES.pb;
     expect((f.calls.data as { color: string }[]).map((d) => d.color)).toEqual([pb.up.fill, pb.projUp.fill]);
+  });
+});
+
+describe("bars in time order", () => {
+  it("leaves ordered bars as they are and reports nothing", () => {
+    reported.length = 0;
+    expect(barsInTimeOrder(raw, "candle")).toBe(raw);
+    expect(reported).toHaveLength(0);
+  });
+
+  it("puts bars out of order in order, keeps the last bar of a time, and reports where the order broke", () => {
+    reported.length = 0;
+    const late = bar(1, 1, 2, 0.5, 1.5);
+    const out = barsInTimeOrder([raw[0], raw[2], raw[1], late], "candle");
+    expect(out.map((b) => b.time)).toEqual([1000, 1060, 1120]);
+    expect(out[1]).toBe(late);
+    expect(reported).toEqual([["candle", { points: 4, dropped: 1, index: 2, time: 1060, previous: 1120 }]]);
   });
 });

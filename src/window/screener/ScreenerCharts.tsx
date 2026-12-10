@@ -30,6 +30,7 @@ import {
   type TickMarkType,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { removeChart } from "../chart/remove-chart";
 import { Icon } from "../../components/Icon";
 import { CheckMarkBox } from "../../components/form";
 import { LoadingWheel } from "../../components/LoadingWheel";
@@ -132,7 +133,7 @@ function MiniChart(props: { ticker: string; name: string | null; flag: FlagColor
   let hover: (index: number, x: number, y: number) => void = () => {};
   onCleanup(() => {
     alive = false;
-    chart?.remove();
+    removeChart(chart);
     chart = null;
   });
 

@@ -16,6 +16,7 @@
 import { Show, createEffect, createMemo, createResource, createSignal, onCleanup, onMount, untrack } from "solid-js";
 import { createStore } from "solid-js/store";
 import { CrosshairMode, createChartEx, type IChartApi, type MouseEventParams } from "lightweight-charts";
+import { removeChart } from "./remove-chart";
 import { trackPendingRange } from "./pending-range";
 import { readChartTokens, readFontFamily } from "./chart-tokens";
 import { chartNumberOptions, localizeLibraryNumbers } from "./price-format";
@@ -535,7 +536,7 @@ export function ChartView(props: ChartViewProps) {
       cx.chart?.timeScale().unsubscribeVisibleLogicalRangeChange(onStyleRange);
       cx.controller?.destroy();
       cx.controller = null;
-      cx.chart?.remove();
+      removeChart(cx.chart);
       cx.chart = null;
       cx.series = null;
     });

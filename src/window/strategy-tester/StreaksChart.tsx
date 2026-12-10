@@ -8,6 +8,7 @@
  */
 import { Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { LineStyle, createChart, type IChartApi, type IPriceLine, type ISeriesApi, type MouseEventParams, type Time } from "lightweight-charts";
+import { removeChart } from "../chart/remove-chart";
 import type { BacktestReport } from "../../backtester/types";
 import { count as countFormat, money, percent, tradeDate } from "./format";
 import { streakBars, type StreakBar } from "./metrics";
@@ -67,7 +68,7 @@ export function StreaksChart(props: { report: BacktestReport; intraday: boolean;
     onCleanup(() => {
       setTip(null);
       chart?.unsubscribeCrosshairMove(onMove);
-      chart?.remove();
+      removeChart(chart);
       chart = null;
     });
   });

@@ -16,6 +16,7 @@
  */
 import { Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { LineStyle, createChart, type IChartApi, type IPriceLine, type ISeriesApi, type MouseEventParams, type Time } from "lightweight-charts";
+import { removeChart } from "../chart/remove-chart";
 import type { BacktestReport } from "../../backtester/types";
 import { BUCKET_DETAILS, benchmarking, periodicals, withEmptyBuckets, type BucketBar, type BucketDetail } from "./metrics";
 import { HoverBar, PALETTE as P, PrettyPriceScale, chartBase, hoveredBar, quarterLabel, reportTheme, themed, tipMoney, utcDate, volume2, withAlpha } from "./report-chart-kit";
@@ -105,7 +106,7 @@ function BucketChart(props: { config: Config; report: BacktestReport; intervalSe
     onCleanup(() => {
       setTip(null);
       chart?.unsubscribeCrosshairMove(onMove);
-      chart?.remove();
+      removeChart(chart);
       chart = null;
     });
   });
