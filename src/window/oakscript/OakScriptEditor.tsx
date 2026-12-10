@@ -17,7 +17,7 @@
  * hints, diff decorations (#325) and word wrap. Profiler mode (#312): the profile of the script's runs in a column left of the line numbers.
  */
 import { Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
-import { monaco, setupMonaco, applyOakTheme } from "./monaco-setup";
+import { monaco, setupMonaco, applyOakTheme, DEFAULT_COLOR_DECORATORS } from "./monaco-setup";
 import * as scripts from "../../data/oakscript-store";
 import { onAppEvent } from "../../data/app-events";
 import { editorOptions, editorSettings } from "./editor-settings";
@@ -99,6 +99,7 @@ export default function OakScriptEditor(props: Props) {
       tabSize: 2,
       // Drawer clips overflow; keep completion widgets visible near its edges.
       fixedOverflowWidgets: true,
+      defaultColorDecorators: DEFAULT_COLOR_DECORATORS,
       ...editorOptions(editorSettings()),
     });
     setShownEditor(editor);

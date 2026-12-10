@@ -9,7 +9,7 @@
  */
 import { render } from "solid-js/web";
 import type { editor as MonacoEditor, IDisposable } from "monaco-editor";
-import { monaco } from "./monaco-setup";
+import { DEFAULT_COLOR_DECORATORS, monaco } from "./monaco-setup";
 import { diffLines, markedLines, splitLines, type DiffHunk } from "./line-diff";
 import { DiffZone } from "./DiffZone";
 
@@ -195,6 +195,7 @@ export class DiffDecorations {
       renderOverviewRuler: false,
       scrollBeyondLastLine: true,
       minimap: { enabled: false },
+      defaultColorDecorators: DEFAULT_COLOR_DECORATORS,
       glyphMargin: false,
       lineNumbersMinChars: 5,
       fontFamily: ed.getOption(monaco.editor.EditorOption.fontFamily),

@@ -24,6 +24,19 @@ import { translate, translateWith } from "../../i18n/translator";
 
 export { monaco };
 
+/**
+ * The editor's own colour swatches (a `#hex` or `rgb()` in the text) find colours with a look-behind regular
+ * expression, which older WebKit (macOS before 13.3) cannot compile: every check of the text then throws. Off there.
+ */
+export const DEFAULT_COLOR_DECORATORS: "auto" | "never" = (() => {
+  try {
+    new RegExp("(?<=a)b");
+    return "auto";
+  } catch {
+    return "never";
+  }
+})();
+
 const OAKSCRIPT_DTS = import.meta.glob("../../../node_modules/oakscriptjs/dist/esm/**/*.d.ts", {
   query: "?raw",
   import: "default",
