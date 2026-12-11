@@ -1,6 +1,7 @@
 /*
- * What account sync carries: the user's settings and work, not what belongs to one computer (window sizes, panel
- * places, the shown tab, sign-in tokens, webhook addresses, imported files, plugins, sounds, trading switches).
+ * What account sync carries: the user's settings and work, and like the reference app their panels' sizes and views,
+ * hints already seen, alert sounds and trading preferences. Not what belongs to one computer: the windows and their
+ * tabs, the floating toolbars' places, sign-in tokens, webhook addresses, imported files, plugins, what fired here.
  *
  * A key is carried as it is saved, except where part of it belongs to the computer: `out` takes that part off before
  * it is sent, `in` puts this computer's part back into the account's value. Both work on the parsed value.
@@ -15,6 +16,9 @@ type Rule = {
   in?: (cloud: Json, local: Json | null) => Json;
   /** The value when both sides changed it apart, from their carried parts (without it: `combine`). */
   both?: (local: Json, cloud: Json) => Json;
+  /** Put in place for the next start only, as the reference app reads these when it starts: a panel opened or
+   *  resized on another computer does not change here while the app runs. */
+  atStart?: true;
 };
 
 /** Registry of the computers that sync the account: id → name and when it last synced (epoch ms). */
@@ -109,6 +113,10 @@ const watchlists: Rule = {
   },
 };
 
+function nextStart(keys: string[]): Record<string, Rule> {
+  return Object.fromEntries(keys.map((k) => [k, { atStart: true }]));
+}
+
 const EXACT: Record<string, Rule> = {
   // Settings.
   "ot:app-settings": appSettings,
@@ -120,10 +128,10 @@ const EXACT: Record<string, Rule> = {
   "ot:adjust-dividends": {},
   "ot:tab-title-parts": {},
   "ot:layout-autosave": {},
-  "ot:create-layout-new-tab": {},
   "ot:sync-crosshair": {},
   "ot:emoji:recently-used": {},
   // Drawing tool modes.
+  "ot:cursor-mode": {},
   "ot:magnet-on": {},
   "ot:magnet-mode": {},
   "ot:stay-in-drawing-mode": {},
@@ -131,6 +139,7 @@ const EXACT: Record<string, Rule> = {
   "ot:lock-mode": {},
   "ot:hide-mode": {},
   "ot:drawing-sync": {},
+  "ot:drawing-sync-last": {},
   "ot:delete-locked-drawings": {},
   "ot:delete-locked-no-confirm": {},
   // Recent symbols (a plugin's symbol stays hidden on a computer without it).
@@ -143,6 +152,7 @@ const EXACT: Record<string, Rule> = {
   "ot:replay-delay": {},
   "ot:replay-timing-mode": {},
   "ot:replay-save-session": {},
+  "ot:replay-mode-change-hide-confirm": {},
   "ot:replay-trading:defaults": {},
   "ot:journal:prefs": {},
   // Chart and study defaults, templates and favourites.
@@ -154,6 +164,7 @@ const EXACT: Record<string, Rule> = {
   "ot:favorite-chart-types": {},
   "ot:favorite-intervals": {},
   "ot:custom-intervals": {},
+  "ot:last-single-value-type": {},
   "ot:compare-style-default": {},
   "ot:drawing-templates-by-tool": {},
   "ot:drawing-kind-defaults": {},
@@ -172,17 +183,58 @@ const EXACT: Record<string, Rule> = {
   "ot:screener:screens:v1": {},
   "ot:screener:settings:v1": {},
   "ot:screener:script:saved:v1": {},
+  "ot:screener:shown:v1": {},
+  "ot:screener:draft:v1": {},
+  "ot:screener:draft-etf:v1": {},
+  "ot:screener:script:v1": {},
+  "ot:themes-prefs": {},
   // Layouts, scripts, alerts, journal, private ideas.
   "ot:layouts": {},
   "ot:oakscript:scripts": {},
   "ot:alerts:v1": {},
   "ot:journal:lists": {},
   "ot:community:private-ideas": {},
+  // Alert sounds and notifications, trading preferences.
+  "ot:alert-settings:v1": {},
+  "ot:plugin-toasts:position": {},
+  "ot:trading:app-prefs": {},
+  "ot:trading:hide-account-values": {},
+  "ot:order-ticket:prefs": {},
+  "ot:order-ticket:presets": {},
+  "ot:order-ticket:mode": {},
+  "ot:order-ticket:tab": {},
+  "ot:order-ticket:show-preview": {},
+  "ot:order-ticket:sl-enables-risk": {},
+  "ot:order-ticket:dom-prices": {},
+  "ot:order-ticket:dom-steps": {},
+  // Hints and questions already answered.
+  "ot:app-onboarding": {},
+  "ot:live-beta-told": {},
+  "ot:live-beta-reminded": {},
+  "ot:replay-highlight-counter": {},
+  "ot:replay-jump-hint-closed": {},
+  "ot:screener:script:replace-ask": {},
+  "ot:oakscript:releaseNotesSeen": {},
+  "ot:oakscript:heavyClosed": {},
+  "ot:order-ticket:tip-count": {},
+  ...nextStart([
+    // Panels: open, sizes and places in the window.
+    "ot:rail:width", "ot:rail:detailHeight", "ot:rail:detailCollapsed", "ot:right-rail:layout", "ot:drawing-panel-visible",
+    "ot:oakscript:panelOpen", "ot:oakscript:panelHeight", "ot:oakscript:panelMinimized", "ot:lab:editorWidth", "ot:lab:panelWidth",
+    "ot:assistant:mode", "ot:assistant:width", "ot:screener:open", "ot:screener:width", "ot:screener:height", "ot:screener:mode",
+    "ot:screener:overlay-width", "ot:screener:placement", "ot:strategy-tester:collapsed", "ot:strategy-tester:height",
+    "ot:order-ticket:width", "ot:replay-trading:view",
+    // Views: tabs, sorts and filters of panels and dialogs.
+    "ot:strategy-tester:view", "ot:strategy-tester:equity", "ot:strategy-tester:margin-axis", "ot:alerts:list-view:v1",
+    "ot:alerts:log-view:v1", "ot:community:sort", "ot:community:home-sort", "ot:community:source", "ot:symbol-search:category",
+    "ot:symbol-search:type-filter", "ot:interval-menu-view-state", "ot:compare-settings:tab", "ot:strategy-settings:tab",
+    "ot:goto-dialog-tab", "ot:oakscript:openSort",
+  ]),
   [DEVICES_KEY]: {},
 };
 
-/** Keys carried by their prefix: a symbol's drawings, a script's source. */
-const PREFIXES = ["ot:drawings:", "ot:oakscript:script:"];
+/** Keys carried by their prefix: a symbol's drawings, a script's source, a trading table's columns. */
+const PREFIXES = ["ot:drawings:", "ot:oakscript:script:", "ot:trading:table:"];
 
 /** The key is carried by account sync. */
 export function isSynced(key: string): boolean {
@@ -190,6 +242,11 @@ export function isSynced(key: string): boolean {
 }
 
 const ruleOf = (key: string): Rule => EXACT[key] ?? {};
+
+/** The account's value of the key is put in place for the next start only. */
+export function appliesAtStart(key: string): boolean {
+  return ruleOf(key).atStart === true;
+}
 
 function parse(raw: string): Json | undefined {
   try {

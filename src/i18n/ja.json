@@ -4612,7 +4612,7 @@
 "Your hard work shows on {0} in Bar Replay": "バーリプレイでの{0}の努力が実を結びました",
 "Your open position and working orders sit on the chart at their prices. Drag one to move it.": "保有ポジションと未約定の注文が、チャート上のそれぞれの価格に表示されます。ドラッグして移動できます。",
 "Your orders, where the price is": "注文をその価格の位置に表示",
-"Your settings, watchlists, layouts, drawings, scripts and alerts are kept on your account and are the same on every computer and browser that syncs. Window and panel sizes, sounds, trading settings, plugins and imported files stay on each computer.": "設定、ウォッチリスト、レイアウト、描画、スクリプト、アラートはアカウントに保存され、同期しているすべてのコンピューターとブラウザで同じになります。ウィンドウとパネルのサイズ、サウンド、トレード設定、プラグイン、インポートしたファイルは各コンピューターに残ります。",
+"Your settings, watchlists, layouts, drawings, scripts and alerts are kept on your account and are the same on every computer and browser that syncs. Panel sizes, sounds and trading settings follow too. Your windows and their tabs, plugins, webhook addresses and imported files stay on each computer.": "設定、ウォッチリスト、レイアウト、描画、スクリプト、アラートはアカウントに保存され、同期しているすべてのコンピューターとブラウザで同じになります。パネルのサイズ、サウンド、トレード設定も同期されます。ウィンドウとそのタブ、プラグイン、Webhookアドレス、インポートしたファイルは各コンピューターに残ります。",
 "Your subscription ends on {0}.": "サブスクリプションは{0}に終了します。",
 "Your subscription is active.": "サブスクリプションは有効です。",
 "Your subscription renews on {0}.": "サブスクリプションは{0}に更新されます。",

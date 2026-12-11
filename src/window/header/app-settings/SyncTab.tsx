@@ -171,7 +171,8 @@ export function SyncTab() {
           <CheckField variant="settings" label="Sync this computer with my account" checked={syncOn()} onChange={() => setSyncEnabled(!syncOn())} />
           <div class="app-settings-note">
             Your settings, watchlists, layouts, drawings, scripts and alerts are kept on your account and are the same on every computer and
-            browser that syncs. Window and panel sizes, sounds, trading settings, plugins and imported files stay on each computer.{" "}
+            browser that syncs. Panel sizes, sounds and trading settings follow too. Your windows and their tabs, plugins, webhook
+            addresses and imported files stay on each computer.{" "}
             <Link href={PRIVACY_URL} what="privacy">Privacy policy</Link>
           </div>
           <Show when={syncOn()}>

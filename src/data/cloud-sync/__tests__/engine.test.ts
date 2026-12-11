@@ -66,7 +66,7 @@ const lists = (...ids: string[]) => JSON.stringify({ lists: ids.map((id) => ({ i
 describe("account sync engine", () => {
   it("carries settings and work from one computer to another, both ways", async () => {
     const srv = server();
-    const a = computer({ "ot:theme": '"dark"', "ot:drawings:NASDAQ:AAPL": '[{"id":"d1"}]', "ot:rail:width": "300" });
+    const a = computer({ "ot:theme": '"dark"', "ot:drawings:NASDAQ:AAPL": '[{"id":"d1"}]', "ot:favorite-tools-pos": "{\"x\":300}" });
     const A = await join(srv, a);
     expect([...srv.items.keys()].sort()).toEqual(["ot:drawings:NASDAQ:AAPL", "ot:theme"]);
 
@@ -74,7 +74,7 @@ describe("account sync engine", () => {
     const B = await join(srv, b);
     expect(B.applied).toBe(2);
     expect(b.get("ot:theme")).toBe('"dark"');
-    expect(b.get("ot:rail:width")).toBeNull();
+    expect(b.get("ot:favorite-tools-pos")).toBeNull();
 
     edit(b, B.engine, "ot:theme", '"light"');
     await B.engine.sync();

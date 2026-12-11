@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addsToCloud, combineRaw, fromCloud, isSynced, toCloud } from "../keys";
+import { addsToCloud, appliesAtStart, combineRaw, fromCloud, isSynced, toCloud } from "../keys";
 
 /**
  * The saved keys that stay on their computer, by reason. A key the code saves is either carried by account sync
@@ -12,35 +12,18 @@ const STAYS: Record<string, string[]> = {
   ],
   "windows, tabs and what they show": [
     "ot:tabs:", "ot:active-tab:", "ot:detach:", "ot:closed-stack", "ot:shell", "ot:tab-link", "ot:link-groups", "ot:replay-link", "ot:layout-sync",
-    "ot:oakscript:currentScript", "ot:oakscript:detachedWindow", "ot:journal:active", "ot:journal:open", "ot:screener:shown:v1", "ot:screener:type:v1",
-    "ot:screener:kind:v1", "ot:screener:draft:v1", "ot:screener:draft-etf:v1", "ot:screener:script:v1", "ot:community:draft",
+    "ot:oakscript:currentScript", "ot:oakscript:detachedWindow", "ot:journal:active", "ot:journal:open", "ot:community:draft",
+    "ot:create-layout-new-tab",
   ],
-  "panel places, sizes and views": [
-    "ot:rail:width", "ot:rail:detailHeight", "ot:rail:detailCollapsed", "ot:right-rail:layout", "ot:watchlist:col-widths", "ot:drawing-panel-visible",
-    "ot:drawing-toolbar-pos", "ot:favorite-tools-pos", "ot:favorite-tools-visible", "ot:oakscript:panelOpen", "ot:oakscript:panelHeight",
-    "ot:oakscript:panelMinimized", "ot:oakscript:consoleOpen", "ot:oakscript:openSort", "ot:lab:editorWidth", "ot:lab:panelWidth",
-    "ot:assistant:mode", "ot:assistant:width", "ot:screener:open", "ot:screener:width", "ot:screener:height", "ot:screener:mode",
-    "ot:screener:overlay-width", "ot:screener:placement", "ot:strategy-tester:collapsed", "ot:strategy-tester:height", "ot:strategy-tester:view",
-    "ot:strategy-tester:equity", "ot:strategy-tester:margin-axis", "ot:alerts:list-view:v1", "ot:alerts:log-view:v1", "ot:community:sort",
-    "ot:community:home-sort", "ot:community:source", "ot:symbol-search:category", "ot:symbol-search:type-filter", "ot:interval-menu-view-state",
-    "ot:compare-settings:tab", "ot:strategy-settings:tab", "ot:goto-dialog-tab", "ot:goto-last-date", "ot:last-single-value-type",
-    "ot:drawing-sync-last", "ot:themes-prefs",
+  "floating toolbars and what the reference keeps on the computer": [
+    "ot:watchlist:col-widths", "ot:drawing-toolbar-pos", "ot:favorite-tools-pos", "ot:favorite-tools-visible", "ot:oakscript:consoleOpen",
+    "ot:goto-last-date",
   ],
-  "hints and questions already answered here": [
-    "ot:app-onboarding", "ot:live-beta-told", "ot:live-beta-reminded", "ot:replay-highlight-counter", "ot:replay-jump-hint-closed",
-    "ot:replay-mode-change-hide-confirm", "ot:screener:script:replace-ask", "ot:oakscript:releaseNotesSeen", "ot:oakscript:heavyClosed",
-    "ot:order-ticket:tip-count",
-  ],
-  "sounds, notifications and what fired here": ["ot:alert-settings:v1", "ot:alert-fires:v1", "ot:alert-webhooks:v1", "ot:watchlist:list-alert-fired:v1"],
-  "trading, as set up on this computer": [
-    "ot:trading:app-prefs", "ot:trading:hide-account-values", "ot:trading:table:", "ot:order-ticket:prefs", "ot:order-ticket:presets",
-    "ot:order-ticket:mode", "ot:order-ticket:tab", "ot:order-ticket:width", "ot:order-ticket:show-preview", "ot:order-ticket:sl-enables-risk",
-    "ot:order-ticket:dom-prices", "ot:order-ticket:dom-steps", "ot:replay-trading:view",
-  ],
+  "webhook addresses and what fired here": ["ot:alert-fires:v1", "ot:alert-webhooks:v1", "ot:watchlist:list-alert-fired:v1"],
   "plugins, imported files and results computed here": [
-    "ot:plugin-toasts:position", "ot:local-folders", "ot:local-series-hours", "ot:lab:runs", "ot:assistant:chats:v1",
+    "ot:local-folders", "ot:local-series-hours", "ot:lab:runs", "ot:assistant:chats:v1",
   ],
-  "replaced by another key": ["ot:watchlist:notes:v1"],
+  "replaced by another key": ["ot:watchlist:notes:v1", "ot:screener:type:v1", "ot:screener:kind:v1"],
 };
 
 const stays = Object.values(STAYS).flat();
@@ -79,6 +62,23 @@ describe("what account sync carries", () => {
     ]) {
       expect(isSynced(key), key).toBe(true);
     }
+  });
+
+  it("carries what the reference keeps on the account: panels, views, hints, sounds, trading and drawing modes", () => {
+    for (const key of [
+      "ot:rail:width", "ot:screener:open", "ot:strategy-tester:view", "ot:goto-dialog-tab", "ot:app-onboarding", "ot:alert-settings:v1",
+      "ot:order-ticket:prefs", "ot:trading:table:positions", "ot:cursor-mode", "ot:magnet-on", "ot:stay-in-drawing-mode",
+    ]) {
+      expect(isSynced(key), key).toBe(true);
+    }
+    for (const key of ["ot:create-layout-new-tab", "ot:favorite-tools-pos", "ot:alert-webhooks:v1"]) expect(isSynced(key), key).toBe(false);
+  });
+
+  it("puts a panel's size or view in place for the next start, a setting at once", () => {
+    expect(appliesAtStart("ot:screener:open")).toBe(true);
+    expect(appliesAtStart("ot:rail:width")).toBe(true);
+    expect(appliesAtStart("ot:theme")).toBe(false);
+    expect(appliesAtStart("ot:magnet-on")).toBe(false);
   });
 
   it("leaves the downloads folder, a path of this computer, out of the app settings", () => {

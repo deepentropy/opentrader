@@ -4612,7 +4612,7 @@
   "Your hard work shows on {0} in Bar Replay": {"at":["window/replay/ReplayEndDialog.tsx:87"],"values":["{0}"]},
   "Your open position and working orders sit on the chart at their prices. Drag one to move it.": {"at":["data/chart-properties.ts:526"]},
   "Your orders, where the price is": {"at":["data/chart-properties.ts:526"]},
-  "Your settings, watchlists, layouts, drawings, scripts and alerts are kept on your account and are the same on every computer and browser that syncs. Window and panel sizes, sounds, trading settings, plugins and imported files stay on each computer.": {"at":["window/header/app-settings/SyncTab.tsx:172"]},
+  "Your settings, watchlists, layouts, drawings, scripts and alerts are kept on your account and are the same on every computer and browser that syncs. Panel sizes, sounds and trading settings follow too. Your windows and their tabs, plugins, webhook addresses and imported files stay on each computer.": {"at":["window/header/app-settings/SyncTab.tsx:173"]},
   "Your subscription ends on {0}.": {"at":["window/paid/PlanDialog.tsx:154"],"values":["{0}"]},
   "Your subscription is active.": {"at":["window/paid/PlanDialog.tsx:156"]},
   "Your subscription renews on {0}.": {"at":["window/paid/PlanDialog.tsx:155"],"values":["{0}"]},

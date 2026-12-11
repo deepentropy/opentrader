@@ -12,8 +12,20 @@ import type { ObjectsMode, SyncMode } from "./DrawingToolbar";
 
 const [armedTool, setArmedTool] = createSignal<string | null>(null);
 // Chart interaction mode set by the Cursor group (cross / dot / arrow /
-// eraser / demonstration). Shared with the chart host + overlay.
-const [cursorMode, setCursorMode] = createSignal<CursorMode>("cross");
+// eraser / demonstration). Shared with the chart host + overlay. The last
+// pointer (cross, dot or arrow) is a saved preference the app starts with;
+// the eraser and the demonstration pointer are not kept (reference rule).
+const SAVED_CURSORS: readonly CursorMode[] = ["cross", "dot", "arrow"];
+const [cursorMode, setCursorModeRaw] = createSignal<CursorMode>(
+  ((): CursorMode => {
+    const v = kv.getItem("ot:cursor-mode") as CursorMode | null;
+    return v && SAVED_CURSORS.includes(v) ? v : "cross";
+  })(),
+);
+const setCursorMode = (m: CursorMode): void => {
+  setCursorModeRaw(m);
+  if (SAVED_CURSORS.includes(m)) kv.setItem("ot:cursor-mode", m);
+};
 // Glyph staged by the FontIconPicker, consumed when a `font-icon` is placed.
 const [armedGlyph, setArmedGlyph] = createSignal<string>("");
 export { armedTool, setArmedTool, cursorMode, setCursorMode, armedGlyph, setArmedGlyph };

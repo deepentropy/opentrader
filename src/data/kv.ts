@@ -44,7 +44,8 @@ type StoreLike = {
  *  emitting Store's `resourceId` and therefore only fires in the SAME window —
  *  no use for cross-window sync. `emit`/`listen` are genuinely app-wide. */
 const CHANGE_EVENT = "kv://change";
-type ChangePayload = { key: string; value: string | null };
+/** `quiet`: an account value kept for the next start; the windows save it without their owners re-reading it. */
+type ChangePayload = { key: string; value: string | null; quiet?: boolean };
 
 /** External-change subscribers. On any window's write, the writer broadcasts a
  *  CHANGE_EVENT; every window applies it to `mem` and notifies the owner of that
@@ -114,7 +115,7 @@ function applyRemoteChange(payload: ChangePayload): void {
     if (mem.get(key) === value) return; // unchanged → our own set echo
     mem.set(key, value);
   }
-  notifyExternal(key, value);
+  if (!payload.quiet) notifyExternal(key, value);
   notifyWrite(key, value);
 }
 
@@ -138,13 +139,16 @@ function notifyWrite(key: string, value: string | null): void {
 }
 
 /** Puts a value from the account (null: removes the key): saved and sent to the other windows like a change, and
- *  the key's owner re-reads it, but `onWrite` does not hear it. */
-export function applyFromSync(key: string, value: string | null): void {
+ *  the key's owner re-reads it, but `onWrite` does not hear it. `atStart`: only saved, for the app's next start (a
+ *  panel opened on another computer does not open here). */
+export function applyFromSync(key: string, value: string | null, atStart = false): void {
   if (useStore) {
     if (value === null ? !mem.has(key) : mem.get(key) === value) return;
     if (value === null) mem.delete(key);
     else mem.set(key, value);
     pending.set(key, value);
+    if (atStart) quietPending.add(key);
+    else quietPending.delete(key);
     scheduleFlush();
   } else {
     try {
@@ -155,7 +159,7 @@ export function applyFromSync(key: string, value: string | null): void {
       return;
     }
   }
-  notifyExternal(key, value);
+  if (!atStart) notifyExternal(key, value);
 }
 
 /**
@@ -197,6 +201,7 @@ export function keys(): string[] {
 const FLUSH_DELAY = 120; // ms trailing debounce
 const FLUSH_MAX_WAIT = 600; // ms hard cap measured from the first queued write
 const pending = new Map<string, string | null>(); // latest value per key; null = delete
+const quietPending = new Set<string>(); // pending keys put by the account sync for the next start
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let firstQueuedAt = 0;
 
@@ -214,13 +219,14 @@ function flushPending(): Promise<void> {
   for (const [key, value] of pending) {
     if (value === null) {
       if (store) writes.push(store.delete(key).catch((e) => console.error(`[kv] remove failed for ${key}`, e)));
-      broadcast?.({ key, value: null });
+      broadcast?.({ key, value: null, ...(quietPending.has(key) && { quiet: true }) });
     } else {
       if (store) writes.push(store.set(key, value).catch((e) => console.error(`[kv] persist failed for ${key}`, e)));
-      broadcast?.({ key, value });
+      broadcast?.({ key, value, ...(quietPending.has(key) && { quiet: true }) });
     }
   }
   pending.clear();
+  quietPending.clear();
   return Promise.all(writes).then(() => undefined);
 }
 
@@ -311,6 +317,7 @@ export function setItem(key: string, value: string): void {
   if (useStore) {
     if (mem.get(key) === value) return; // idempotent: skip redundant write + broadcast
     mem.set(key, value); // synchronous: reads see it immediately
+    quietPending.delete(key);
     pending.set(key, value); // durable write + broadcast are coalesced (see flushPending)
     scheduleFlush();
     notifyWrite(key, value);
@@ -330,6 +337,7 @@ export function removeItem(key: string): void {
   if (useStore) {
     if (!mem.has(key)) return; // idempotent: nothing to remove
     mem.delete(key);
+    quietPending.delete(key);
     pending.set(key, null); // coalesced delete + broadcast (see flushPending)
     scheduleFlush();
     notifyWrite(key, null);

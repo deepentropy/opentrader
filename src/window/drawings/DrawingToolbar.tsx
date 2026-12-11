@@ -193,14 +193,21 @@ const indicatorsText = (n: number) => translatePlural(n, { one: "{0} indicator",
 export function DrawingToolbar(props: Props) {
   // Which tool each group displays on its toolbar button — per-group MRU
   // behaviour. Pure UI state, stays local.
+  // The Cursor group starts on the saved pointer.
+  const startCursor = CURSOR_MODE_TOOL[props.cursorMode];
   const [groupDefault, setGroupDefault] = createSignal<Record<string, string>>(
-    Object.fromEntries(GROUPS.map((g) => [g.id, groupTools(g)[0]?.id ?? ""])),
+    Object.fromEntries(
+      GROUPS.map((g) => {
+        const ids = groupTools(g).map((x) => x.id);
+        return [g.id, ids.includes(startCursor) ? startCursor : ids[0] ?? ""];
+      }),
+    ),
   );
   const [openGroup, setOpenGroup] = createSignal<string | null>(null);
   // Which tool id reads as "selected" on the rail. Tracks the last pick so the
   // Cursor group (whose tools arm nothing) can still show its active row — the
   // armedTool signal alone can't, since cursor modes clear it. Initial: Cross.
-  const [selectedTool, setSelectedTool] = createSignal<string>("cross");
+  const [selectedTool, setSelectedTool] = createSignal<string>(startCursor);
   // Drawing-sync split control (No sync / Sync in layout / Sync globally).
   // App owns the value + persistence; the toolbar just reads/sets it.
   const syncMode = () => props.syncMode;

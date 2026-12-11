@@ -5314,7 +5314,7 @@
 "Your hard work shows on {0} in Bar Replay": "您在 {0} 的K线回放中的努力有了回报",
 "Your open position and working orders sit on the chart at their prices. Drag one to move it.": "您的持仓和挂单显示在图表上各自的价位。拖动即可移动。",
 "Your orders, where the price is": "您的订单，标在对应价位",
-"Your settings, watchlists, layouts, drawings, scripts and alerts are kept on your account and are the same on every computer and browser that syncs. Window and panel sizes, sounds, trading settings, plugins and imported files stay on each computer.": "您的设置、自选列表、布局、绘图、脚本和警报保存在您的账户中，并在每台同步的电脑和浏览器上保持一致。窗口和面板大小、声音、交易设置、插件和导入的文件保留在各台电脑上。",
+"Your settings, watchlists, layouts, drawings, scripts and alerts are kept on your account and are the same on every computer and browser that syncs. Panel sizes, sounds and trading settings follow too. Your windows and their tabs, plugins, webhook addresses and imported files stay on each computer.": "您的设置、自选列表、布局、绘图、脚本和警报保存在您的账户中，并在每台同步的电脑和浏览器上保持一致。面板大小、声音和交易设置也会同步。您的窗口及其标签页、插件、Webhook 地址和导入的文件保留在各台电脑上。",
 "Your subscription ends on {0}.": "您的订阅将于 {0} 结束。",
 "Your subscription is active.": "您的订阅有效。",
 "Your subscription renews on {0}.": "您的订阅将于 {0} 续订。",
