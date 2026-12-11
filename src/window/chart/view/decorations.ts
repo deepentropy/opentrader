@@ -428,6 +428,9 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
     }
     const labelOn = t.symbolLastValue && last != null;
     const active = last != null && (showCountdown || (labelOn && (pctText !== "" || haReal)));
+    // As the library label it replaces: the Symbol line colour picked in Scales, else the last bar's,
+    // without its transparency, and text in black or white to read on it (a white up bar takes black text).
+    const backColor = mixColor(t.symbolPriceLineColor || (labelUp ? t.up : t.down), "#000000", 0);
     countdown.setState({
       visible: active,
       price: labelPrice,
@@ -441,8 +444,8 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
           : "",
       pctText: active && labelOn ? pctText : "",
       text: showCountdown ? text ?? "" : "",
-      backColor: labelUp ? t.up : t.down,
-      textColor: "#ffffff",
+      backColor,
+      textColor: textColorOn(backColor),
       fontSize: t.scaleFontSize,
       fontFamily: readFontFamily(),
     });
