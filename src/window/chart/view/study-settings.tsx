@@ -38,6 +38,8 @@ export function createStudySettings(cx: ChartCx): StudySettingsApi {
           const entry = getIndicatorEntry(id());
           const values = controller?.getInputs(id());
           const styles = controller?.getStyles(id());
+          // The plots with the colours this chart draws (a script's colour can depend on the symbol, #454).
+          const plotConfig = controller?.getPlotConfig(id()) ?? entry?.plotConfig ?? [];
           // Read once: the dialog's controls may call back while it closes.
           const strategy = values ? cx.strategyDialogConfig(id(), values) : undefined;
           const tab = cx.settingsTab();
@@ -70,8 +72,8 @@ export function createStudySettings(cx: ChartCx): StudySettingsApi {
                 initialTab={tab}
                 inputConfig={entry!.inputConfig}
                 sourceChoices={cx.sourceChoicesFor(id())}
-                plotConfig={entry!.plotConfig}
-                styleItems={styleItems(entry! as unknown as StyleEntry)}
+                plotConfig={plotConfig}
+                styleItems={styleItems({ ...entry!, plotConfig } as unknown as StyleEntry)}
                 valueRows={outputValueRows(entry! as unknown as Parameters<typeof outputValueRows>[0])}
                 onPreview={(next) => {
                   if (next) step(next);

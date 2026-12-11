@@ -249,4 +249,20 @@ describe("declaration run", () => {
     expect(run.metadata.title).toBe("OI");
     expect(run.plotConfig.map((p) => p.title)).toEqual(["OI"]);
   });
+
+  it("a plot colour that depends on the symbol rides with the chart run's result (#454)", async () => {
+    const { executeScript, indicator, plot, syminfo } = await import("oakscriptjs/script");
+    const { DECLARATION_CHART, drawnResult } = await import("../oakscript");
+    const body = () => {
+      indicator("Syminfo Plot Colour", { overlay: true });
+      const isPE = (syminfo.tickerid || "").endsWith("PE");
+      plot(close, "Close", { color: isPE ? "#2962FF" : "#F23645" });
+    };
+    const declared = executeScript(body, [], {}, DECLARATION_CHART);
+    expect(declared.plotConfig[0].color).toBe("#F23645");
+    const bar = { time: 1_700_000_000, open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 };
+    const run = executeScript(body, [bar], {}, { ...DECLARATION_CHART, tickerid: "NFO:NIFTY26D1526000PE" });
+    const result = drawnResult(run) as { plotColors?: Record<string, string> };
+    expect(result.plotColors).toEqual({ [run.plotConfig[0].id]: "#2962FF" });
+  });
 });

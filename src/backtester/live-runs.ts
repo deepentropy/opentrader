@@ -7,7 +7,7 @@
  * Host side: `SentRuns` (what was sent for each key). Worker side: `KeptRuns` (the bars and runs kept).
  */
 import { applyDelta, encodeDelta } from '../window/chart/indicators/study-worker-types';
-import { createStrategyRun, type OakScriptRunOptions, type OakScriptStrategyRun } from './oakscript';
+import { createStrategyRun, drawnResult, type OakScriptRunOptions, type OakScriptStrategyRun } from './oakscript';
 import type { BacktestReport, Bar } from './types';
 
 /** A request of a live run: its `bars` are the bars from `from` (0: all of them). */
@@ -186,7 +186,7 @@ export function updateLiveStrategy(
     kept.drop(live.key);
     throw err;
   }
-  const visuals = out.script.drawingKinds.length ? { ...out.script.result, drawingKinds: out.script.drawingKinds } : out.script.result;
+  const visuals = drawnResult(out.script);
   const reply = kept.keep(live, got.kept, got.bars, strategy, visuals, out.fullRunReason);
   return { report: out.report, visuals: reply.result, live: reply.live };
 }

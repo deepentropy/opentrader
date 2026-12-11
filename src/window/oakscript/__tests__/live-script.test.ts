@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { close, eachBar, executeScript, indicator, input, label, persist, plot, strategy, ta, type ChartContext } from "oakscriptjs/script";
 import { KeptRuns, SentRuns, updateLiveStrategy, type KeptStrategy } from "../../../backtester/live-runs";
-import { restoreTimes, runOakScriptStrategy, scriptBars, type OakScriptRunOptions } from "../../../backtester/oakscript";
+import { drawnResult, restoreTimes, runOakScriptStrategy, scriptBars, type OakScriptRunOptions } from "../../../backtester/oakscript";
 import { liveFeed } from "../../../backtester/__tests__/live-feed";
 import { dailySeries, intradaySeries } from "../../../backtester/__tests__/synthetic";
 import type { Bar } from "../../../backtester/types";
@@ -37,7 +37,7 @@ class ScriptChannel {
 /** The output of a full run, as the worker sends it. */
 function fullRun(body: () => void, bars: Bar[], inputs: Record<string, unknown> = {}): unknown {
   const run = executeScript(body, bars, inputs, CHART);
-  return structuredClone(run.drawingKinds.length ? { ...run.result, drawingKinds: run.drawingKinds } : run.result);
+  return structuredClone(drawnResult(run));
 }
 
 const trendBody = () => {
@@ -126,7 +126,7 @@ describe("user scripts on live updates", () => {
       const seen = scriptBars(bars, daily);
       expect(seen).not.toBe(bars);
       const run = executeScript(trendBody, seen, {}, daily);
-      const want = structuredClone(run.result);
+      const want = structuredClone(drawnResult(run));
       restoreTimes(want, seen, bars);
       expect(got.result).toEqual(want);
       if (k > 0) {
@@ -172,7 +172,7 @@ describe("strategies on live updates", () => {
       expect(out.live.fullRunReason).toBeNull();
       const full = runOakScriptStrategy(body, bars, opts);
       expect({ ...out.report!, elapsedMs: 0 }).toEqual(structuredClone({ ...full.report!, elapsedMs: 0 }));
-      expect(visuals).toEqual(structuredClone(full.script.result));
+      expect(visuals).toEqual(structuredClone(drawnResult(full.script)));
     }
   });
 });

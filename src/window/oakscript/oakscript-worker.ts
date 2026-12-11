@@ -22,7 +22,7 @@ import * as indicatorHelpers from "lightweight-charts-indicators/helpers";
 import type { OakCompiledMeta, OakRequest, OakResponse, OakScriptError } from "./engine-types";
 import { isConventionStyle, readsVisibleRange, SCRIPT_LINE_OFFSET, wrapScriptStyle } from "./script-transform";
 import { StrategyRuntimeError } from "../../backtester/broker";
-import { BrokerEngine, brokerProperties, chartWithSymbols, DECLARATION_CHART } from "../../backtester/oakscript";
+import { BrokerEngine, brokerProperties, chartWithSymbols, DECLARATION_CHART, drawnResult } from "../../backtester/oakscript";
 import { DEFAULT_SYMBOL } from "../../backtester/types";
 import { KeptRuns, type KeptStrategy } from "../../backtester/live-runs";
 import { runScriptRequest } from "../../backtester/script-request";
@@ -276,8 +276,7 @@ function handleRun(req: Extract<OakRequest, { type: "run" }>): OakResponse {
       }
       if (entry.kind === "script") {
         const run = oakScript.executeScript(entry.run, req.bars as never[], req.inputs ?? {}, chartWithSymbols(req.chart, req.symbols));
-        // The kinds of drawings this run created: the drawing rows of the Style settings.
-        return { id: req.id, type: "run", ok: true, result: run.drawingKinds.length ? { ...run.result, drawingKinds: run.drawingKinds } : run.result };
+        return { id: req.id, type: "run", ok: true, result: drawnResult(run) };
       }
       const result = entry.mod.calculate!(req.bars, req.inputs ?? {}, chartWithSymbols(req.chart, req.symbols));
       return { id: req.id, type: "run", ok: true, result };

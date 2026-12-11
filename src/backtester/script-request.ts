@@ -2,7 +2,7 @@
  * One OakScript strategy request, run the same way by both workers that take it: the backtest worker (the
  * strategies the app ships) and the script editor's worker (a user's compiled script).
  */
-import { runOakScriptStrategy, type OakScriptRunOptions } from './oakscript';
+import { drawnResult, runOakScriptStrategy, type OakScriptRunOptions } from './oakscript';
 import { intrabarsOf } from './intrabar-cache';
 import { intervalSeconds } from './magnifier';
 import { updateLiveStrategy, type KeptRuns, type KeptStrategy, type LiveReply } from './live-runs';
@@ -34,6 +34,5 @@ export function runScriptRequest(
   };
   if (req.live) return updateLiveStrategy(kept, req.live, body, req.bars, opts);
   const { report, script } = runOakScriptStrategy(body, req.bars, opts);
-  // The kinds of drawings the run created ride with the drawn outputs (the Style tab lists one row per kind).
-  return { report, visuals: script.drawingKinds.length ? { ...script.result, drawingKinds: script.drawingKinds } : script.result };
+  return { report, visuals: drawnResult(script) };
 }

@@ -831,6 +831,13 @@ export class IndicatorController {
     return this.styles.get(id) ?? {};
   }
 
+  /** A study's plots as its chart draws them (a script's plot colours of its run on this symbol), for the Style tab.
+   *  Null when the study isn't active. */
+  getPlotConfig(id: string): IndicatorRegistryEntry['plotConfig'] | null {
+    const inst = this.instances.get(id);
+    return inst && !inst.owner ? inst.layer.plotDefs() : null;
+  }
+
   /** A study's current inputs (defaults + overrides), for seeding the Settings
    *  dialog. Null when the study isn't active. */
   getInputs(id: string): Record<string, unknown> | null {

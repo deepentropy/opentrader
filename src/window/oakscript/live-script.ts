@@ -5,7 +5,7 @@
  */
 import { createScriptRun, type ChartContext, type ScriptRun } from "oakscriptjs/script";
 import type { KeptRuns, LiveReply, LiveRequest } from "../../backtester/live-runs";
-import { scriptBars, withChartTimes } from "../../backtester/oakscript";
+import { drawnResult, scriptBars, withChartTimes } from "../../backtester/oakscript";
 import type { Bar } from "../../backtester/types";
 import { seedSymbol } from "../../data/symbol-name";
 import type { OakBar, OakSourceData, OakSymbolData } from "./engine-types";
@@ -112,8 +112,7 @@ export function updateLiveScript(kept: KeptRuns<LiveScript>, entry: Compiled, re
   try {
     if (live.run) {
       const run = live.run.update(seen as never[], chart);
-      // The kinds of drawings this run created: the drawing rows of the Style settings.
-      result = run.drawingKinds.length ? { ...run.result, drawingKinds: run.drawingKinds } : run.result;
+      result = drawnResult(run);
     } else {
       result = (entry as Extract<Compiled, { kind: "convention" }>).mod.calculate!(seen, inputs, chart);
     }

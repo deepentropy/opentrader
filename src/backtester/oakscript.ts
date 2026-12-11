@@ -512,6 +512,24 @@ export function withChartTimes<T>(result: T, seen: Bar[], bars: Bar[], kept?: We
   return copy(result) as T;
 }
 
+/**
+ * What a run gives the chart to draw: its result, with the kinds of drawings it created (the Style tab lists one row
+ * per kind) and the colour of each plot on this chart (`plotColors`). A plot's colour can depend on the symbol
+ * (`syminfo.tickerid.endsWith("PE") ? a : b`, #454): the compile step declares the plots on a stand-in symbol, so the
+ * chart draws the colour of its own run.
+ */
+export function drawnResult(run: Pick<ScriptRunResult, 'result' | 'drawingKinds' | 'plotConfig'>): ScriptRunResult['result'] {
+  const plotColors: Record<string, string> = {};
+  for (const p of run.plotConfig) if (typeof p.color === 'string') plotColors[p.id] = p.color;
+  const colored = Object.keys(plotColors).length > 0;
+  if (!colored && !run.drawingKinds.length) return run.result;
+  return {
+    ...run.result,
+    ...(run.drawingKinds.length ? { drawingKinds: run.drawingKinds } : {}),
+    ...(colored ? { plotColors } : {}),
+  };
+}
+
 export interface OakScriptRunResult {
   /** undefined when the script did not declare strategy() or did not run strategy.eachBar(). */
   report?: BacktestReport;
