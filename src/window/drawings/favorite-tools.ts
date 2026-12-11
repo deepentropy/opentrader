@@ -18,9 +18,9 @@ const FAV_KEY = "ot:favorite-tools";
 const VISIBLE_KEY = "ot:favorite-tools-visible";
 const POS_KEY = "ot:favorite-tools-pos";
 
-/** Free offset of the favorites toolbar from its default dock, in
- *  offsetParent-relative coords. null = still at the CSS dock (never dragged). */
-export type FavoritesToolbarPos = { x: number; y: number };
+/** Where the favorites toolbar was dropped, in window coordinates (its top-left corner). null = still at the CSS
+ *  dock (never dragged). The bar is drawn at this place pulled inside the window, so a smaller window never hides it. */
+export type FavoritesToolbarPos = { left: number; top: number };
 
 /** Initial favourites: none, so a fresh install shows no favorites toolbar
  *  until a tool is starred. */
@@ -73,8 +73,9 @@ function loadPos(): FavoritesToolbarPos | null {
   try {
     const raw = kv.getItem(POS_KEY);
     if (raw) {
+      // An older { x, y } was an offset inside the chart area, which moves with the panels: it goes back to the dock.
       const v = JSON.parse(raw) as FavoritesToolbarPos;
-      if (typeof v?.x === "number" && typeof v?.y === "number") return v;
+      if (Number.isFinite(v?.left) && Number.isFinite(v?.top)) return { left: v.left, top: v.top };
     }
   } catch {
     /* malformed / unavailable — fall back to the default dock */
@@ -125,7 +126,7 @@ export function setFavoritesToolbarVisible(v: boolean): void {
   }
 }
 
-/** Live, persisted free offset of the favorites toolbar (null = default dock). */
+/** Live, persisted place of the favorites toolbar (null = default dock). */
 export const favoritesToolbarPos = pos;
 
 /** The drawing toolbar's selected tool (a drawing tool, a cursor tool or an

@@ -19,7 +19,7 @@
  * Show/hide: right-click → "Hide Favorite Drawing Tools Toolbar" (the inverse
  * "Show …" lives on the left toolbar's context menu — see DrawingToolbar).
  */
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
 import {
   favoriteToolIds,
@@ -29,69 +29,67 @@ import {
   railSelectedTool,
   setFavoritesToolbarPos,
   setFavoritesToolbarVisible,
+  type FavoritesToolbarPos,
 } from "./favorite-tools";
 import { emitAppEvent } from "../../data/app-events";
 import { createPopover } from "../../components/popover";
 
 export function FavoritesToolbar() {
-  // Position is a free offset from the default dock (top-centre of the chart
-  // pane). Persisted to storage (favorite-tools.ts) so it survives reloads and
-  // syncs across windows; reset is not exposed (the bar stays where you drag
-  // it).
-  const pos = favoritesToolbarPos;
-  const setPos = setFavoritesToolbarPos;
+  // Until dragged the bar sits at its dock (top-centre of the chart area). Once dropped, its place is kept in window
+  // coordinates (favorite-tools.ts, shared by every window) and drawn pulled inside the window, again on every resize
+  // and width change: a smaller window, another monitor or a window with other panels never leaves it out of view,
+  // and it goes back to the dropped place when there is room again. The pulled-in place is not saved.
   let drag: null | { startX: number; startY: number; baseX: number; baseY: number } = null;
-  let root!: HTMLDivElement;
+  let root: HTMLDivElement | undefined;
+  const [dragPos, setDragPos] = createSignal<FavoritesToolbarPos | null>(null);
+  // Bumped when the window or the bar changes size, so the clamped place is computed again.
+  const [layout, setLayout] = createSignal(0, { equals: false });
+  const relayout = () => setLayout(0);
+  window.addEventListener("resize", relayout);
+  const sizeWatch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(relayout);
+  onCleanup(() => { window.removeEventListener("resize", relayout); sizeWatch?.disconnect(); });
 
   // Right-click context menu (single item: "Hide …").
   const [menu, setMenu] = createSignal<{ x: number; y: number } | null>(null);
 
-  // Clamp an offsetParent-relative position to the viewport, with one carve-out:
-  // the bar may roam the whole screen (chart, header, watchlist) but never up
-  // onto the window tab bar above the header. So the only tightened edge is the
-  // top, pinned to the header's top edge; the rest are the viewport bounds.
-  const clampPos = (x: number, y: number): { x: number; y: number } => {
-    const parent = root.offsetParent as HTMLElement | null;
-    if (!parent) return { x, y };
-    const pr = parent.getBoundingClientRect();
-    const w = root.offsetWidth;
-    const h = root.offsetHeight;
+  // Keep the bar inside the window, with one carve-out: it may roam the whole window (chart, header, watchlist) but
+  // never up onto the window tab bar above the header. A window narrower than the bar shows its start.
+  const clampPos = (left: number, top: number): FavoritesToolbarPos => {
+    const w = root?.offsetWidth ?? 0;
+    const h = root?.offsetHeight ?? 0;
     const header = document.querySelector(".header-toolbar");
-    const headerTop = header ? header.getBoundingClientRect().top : pr.top;
-    // Bounds are viewport edges expressed in offsetParent-relative coords
-    // (subtract the parent's viewport offset).
-    const minX = -pr.left;
-    const maxX = window.innerWidth - pr.left - w;
-    const minY = headerTop - pr.top;
-    const maxY = window.innerHeight - pr.top - h;
+    const minTop = header ? header.getBoundingClientRect().top : 0;
     return {
-      x: Math.max(minX, Math.min(maxX, x)),
-      y: Math.max(minY, Math.min(maxY, y)),
+      left: Math.max(0, Math.min(window.innerWidth - w, left)),
+      top: Math.max(minTop, Math.min(window.innerHeight - h, top)),
     };
   };
 
+  const shownPos = createMemo((): FavoritesToolbarPos | null => {
+    layout();
+    const p = dragPos() ?? favoritesToolbarPos();
+    return p ? clampPos(p.left, p.top) : null;
+  });
+
   const onDragDown = (e: PointerEvent) => {
+    if (!root) return;
     e.preventDefault();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    // Start from where the bar is drawn: its dock before the first drag, its pulled-in place after a resize.
     const r = root.getBoundingClientRect();
-    // Seed the base in offsetParent-relative coords (the same space `pos` is
-    // applied in). On the FIRST drag the bar is still placed by its CSS dock,
-    // so without this conversion the first move jumps it by the chart pane's
-    // own offset — the gap between pointer and toolbar.
-    const pr = (root.offsetParent as HTMLElement | null)?.getBoundingClientRect();
-    drag = {
-      startX: e.clientX, startY: e.clientY,
-      baseX: pos()?.x ?? (r.left - (pr?.left ?? 0)),
-      baseY: pos()?.y ?? (r.top - (pr?.top ?? 0)),
-    };
+    drag = { startX: e.clientX, startY: e.clientY, baseX: r.left, baseY: r.top };
   };
   const onDragMove = (e: PointerEvent) => {
     if (!drag) return;
-    setPos(clampPos(drag.baseX + (e.clientX - drag.startX), drag.baseY + (e.clientY - drag.startY)));
+    setDragPos(clampPos(drag.baseX + (e.clientX - drag.startX), drag.baseY + (e.clientY - drag.startY)));
   };
   const onDragUp = (e: PointerEvent) => {
     drag = null;
     try { (e.currentTarget as Element).releasePointerCapture?.(e.pointerId); } catch { /* noop */ }
+    // Saved once, on the drop.
+    const dropped = dragPos();
+    setDragPos(null);
+    if (dropped) setFavoritesToolbarPos(dropped);
   };
 
   // Hide closes any open context menu too.
@@ -121,11 +119,11 @@ export function FavoritesToolbar() {
   return (
     <Show when={show()}>
       <div
-        ref={root}
+        ref={(el) => { root = el; sizeWatch?.observe(el); onCleanup(() => sizeWatch?.unobserve(el)); }}
         class="selected-toolbar favorites-toolbar"
         data-name="favorited-drawings-toolbar"
         aria-label="Favorite drawing tools toolbar"
-        style={pos() ? { left: `${pos()!.x}px`, top: `${pos()!.y}px`, transform: "none" } : undefined}
+        style={shownPos() ? { position: "fixed", left: `${shownPos()!.left}px`, top: `${shownPos()!.top}px`, transform: "none" } : undefined}
         onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}
       >
         <div

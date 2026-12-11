@@ -28,8 +28,8 @@
 /* ── Favorite drawing tools toolbar ────────────────────────────────────── *
  * Reuses the `.selected-toolbar` shell tokens (38px tall, 6px radius, #1f1f1f,
  * shadow). Floats over the chart canvas: default dock is top-centre of the
- * positioned `.chart-pane-canvas` ancestor; once dragged, the component sets
- * inline `left/top` px and `transform: none`. z-index 20, as for
+ * positioned chart area; once dragged, the component sets `position: fixed`,
+ * window `left/top` px and `transform: none`. z-index 20, as for
  * `ot-floating-toolbar`. */
 .favorites-toolbar {
   position: absolute;
