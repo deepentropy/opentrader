@@ -80,6 +80,9 @@ export type OakCompiledMeta = {
   /** The price scale the declaration gives (indicator / strategy `scale`): the study is put there unless the user
    *  pinned it elsewhere. */
   scale?: "left" | "right" | "none";
+  /** The declaration's `scale_margins`, in fractions of the pane's height: the margins of the study's scale when it
+   *  is on no scale over the series (a side not given: the pane's). */
+  scaleMargins?: { top?: number; bottom?: number };
 };
 
 /** A backtest failure: a script error, or a strategy runtime error (Pine

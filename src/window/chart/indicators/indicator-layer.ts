@@ -1140,7 +1140,7 @@ export class IndicatorLayer {
       // No axis for this scale: no value label either.
       for (const s of series) applyChanged(s, { priceScaleId: this.detachedScale, lastValueVisible: false });
       const scale = (series[0] as ISeriesApi<SeriesType> | undefined)?.priceScale();
-      if (scale) applyChanged(scale, { visible: false });
+      if (scale) applyChanged(scale, { visible: false, scaleMargins: this.noScaleMargins(entry) });
     } else if (!ownScale) {
       // Over the series: on the series' scale (in a pane it shares with
       // another study the series has the other side); a study pane: on the
@@ -1221,6 +1221,15 @@ export class IndicatorLayer {
     if (this.lastInputs[def.visible] !== undefined) return Boolean(this.lastInputs[def.visible]);
     if (result.visibility?.[def.visible] !== undefined) return Boolean(result.visibility[def.visible]);
     return (result.plots?.[def.id] ?? []).some((p: PlotPoint) => p.value != null && !Number.isNaN(p.value));
+  }
+
+  /** Margins of the study's scale on no scale: the pane's (reference), or the ones its script declares
+   *  (`scale_margins`) when it is over the series (the reference applies a study's own margins there only). */
+  private noScaleMargins(entry: IndicatorRegistryEntry): { top: number; bottom: number } {
+    const pane = this.chart.options().overlayPriceScales.scaleMargins;
+    const declared = (entry.metadata as { scaleMargins?: { top?: number; bottom?: number } } | undefined)?.scaleMargins;
+    if (!declared || !this.pricePane) return { top: pane.top, bottom: pane.bottom };
+    return { top: declared.top ?? pane.top, bottom: declared.bottom ?? pane.bottom };
   }
 
   /** Pin a plot series to the entry's dedicated hidden scale when its

@@ -103,6 +103,15 @@ oakScript.setLogLineResolver((stack) => {
 });
 
 const compiled = new Map<string, Compiled>();
+/** The margins a declaration gives (`scale_margins`, fractions of the pane), else undefined. */
+function declaredMargins(m: unknown): OakCompiledMeta["scaleMargins"] {
+  if (!m || typeof m !== "object") return undefined;
+  const side = (v: unknown) => (typeof v === "number" && v >= 0 && v < 1 ? v : undefined);
+  const top = side((m as { top?: unknown }).top);
+  const bottom = side((m as { bottom?: unknown }).bottom);
+  return top === undefined && bottom === undefined ? undefined : { top, bottom };
+}
+
 /** The runs of the studies and strategies on the charts, by script and run key (see live-runs.ts). */
 const liveScripts = new KeptRuns<LiveScript>();
 const liveStrategies = new KeptRuns<KeptStrategy | null>();
@@ -138,6 +147,7 @@ function metaOf(mod: UserModule, source: string): OakCompiledMeta {
     hasAlertFunction: mod.hasAlertFunction === true || undefined,
     usesVisibleRange: (typeof mod.usesVisibleRange === "boolean" ? mod.usesVisibleRange : readsVisibleRange(source)) || undefined,
     scale: declaredScale(md.scale),
+    scaleMargins: declaredMargins(md.scaleMargins),
   };
 }
 
@@ -182,6 +192,7 @@ function scriptMetaOf(run: oakScript.ScriptRunResult, source: string): OakCompil
     hasAlertFunction: run.hasAlertFunction || callsAlert(source) ? true : undefined,
     usesVisibleRange: run.usesVisibleRange || readsVisibleRange(source) || undefined,
     scale: declaredScale(run.metadata.scale),
+    scaleMargins: declaredMargins(run.metadata.scaleMargins),
   };
 }
 

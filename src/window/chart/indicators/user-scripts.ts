@@ -115,6 +115,7 @@ function applyMeta(entry: IndicatorRegistryEntry, name: string, meta: OakCompile
     shortTitle: meta?.shortTitle ?? name,
     overlay: meta?.overlay ?? true,
     ...(meta?.scale ? { scale: meta.scale } : {}),
+    ...(meta?.scaleMargins ? { scaleMargins: meta.scaleMargins } : {}),
   };
   e.inputConfig = meta?.inputConfig ?? [];
   e.plotConfig = meta?.plotConfig ?? [];

@@ -189,6 +189,10 @@ export function appearanceOptions(t: ReturnType<typeof readChartTokens>) {
     },
     rightPriceScale: { ...scaleOpts, visible: !onLeft },
     leftPriceScale: { ...scaleOpts, visible: onLeft },
+    // The scales without an axis (a study or compared symbol on no scale, the extra axes) keep the pane's margins
+    // too (reference), not the library's 20% / 10%. A study with margins of its own (Volume, a script's declared
+    // ones) sets them on its scale again when it is redrawn after this.
+    overlayPriceScales: { scaleMargins: scaleOpts.scaleMargins },
     // A series with no scale id takes the chosen side even while the other
     // side is shown too (the series in a study pane, a compared symbol on a
     // new price scale).
