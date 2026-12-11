@@ -124,7 +124,9 @@ const EXACT: Record<string, Rule> = {
   "ot:sync-crosshair": {},
   "ot:emoji:recently-used": {},
   // Drawing tool modes.
+  "ot:magnet-on": {},
   "ot:magnet-mode": {},
+  "ot:stay-in-drawing-mode": {},
   "ot:magnet-snap-indicators": {},
   "ot:lock-mode": {},
   "ot:hide-mode": {},
