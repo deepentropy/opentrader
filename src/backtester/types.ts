@@ -49,6 +49,14 @@ export interface StrategyProperties {
   calcOnEveryHistoryTick: boolean;
   /** fill_orders_on_standard_ohlc: on Heikin Ashi charts, fills use the standard bars ("Heikin Ashi mode"). */
   fillOrdersOnStandardOhlc: boolean;
+  /** Not a strategy() argument (Bar Replay trading): the bars are bid prices and buy orders deal at the ask, this
+   *  much above them (a price, on the tick grid). Buy orders trigger and fill at the ask, sell orders at the bid,
+   *  and a short position is valued at the ask. 0 or left out: no spread. */
+  spread?: number;
+  /** Not a strategy() argument (Bar Replay trading): with a position open, the path of a bar visits the extreme
+   *  against it first (the low for a long, the high for a short), so a bar that reaches both the stop loss and the
+   *  take profit fills the stop loss. Left out: the extreme nearer the open first. */
+  adverseFirst?: boolean;
 }
 
 export const DEFAULT_PROPERTIES: StrategyProperties = {

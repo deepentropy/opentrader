@@ -9,17 +9,21 @@
  * (the account is rebuilt with it) as an undo step ("Change Initial Capital"
  * ...); Ok, Cancel, Escape and a click outside close the dialog. "Defaults":
  * Reset settings / Save as default.
+ *
+ * Then the execution model (spread, stop loss first) and the risk rules of
+ * the account (replay-rules.ts), all off by default.
  */
 import { For, Show, createResource, createSignal, onMount, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
-import { translateWith } from "../../i18n/translator";
+import { translate, translateWith } from "../../i18n/translator";
 import { getTickerInfo } from "../../data/datafeed";
 import type { CommissionType, ReplaySettings } from "../../data/trading/replay-account";
+import { LOCKED_ACCOUNT, LOCKED_DAY, type ReplayRules } from "../../data/trading/replay-rules";
 import { replayBroker } from "../../data/trading/replay-broker";
 import { tradingUi } from "../../data/trading/trading-ui";
-import { NumberField } from "../../components/form";
+import { CheckField, NumberField } from "../../components/form";
 import { Chevron } from "../../components/form/glyphs";
 import { createPopover } from "../../components/popover";
 import { Dialog } from "../../components/Dialog";
@@ -116,7 +120,35 @@ function SettingsDialog() {
     currency: "Base Currency",
     commissionType: "Commission Type",
     commissionValue: "Commission Value",
+    spreadTicks: "Spread",
+    stopLossFirst: "Stop Loss First",
+    rules: "Risk Rules",
   };
+  const setRules = (patch: Partial<ReplayRules>) => {
+    const rules = s().rules;
+    if ((Object.keys(patch) as (keyof ReplayRules)[]).every((k) => patch[k] === rules[k])) return;
+    set({ rules: { ...rules, ...patch } });
+  };
+  const locked = () => replayBroker.lockedBy(paneId);
+  /** A number field of a rule: 0 turns it off. */
+  const RuleField = (p: { label: string; rule: Exclude<keyof ReplayRules, "requireStopLoss" | "dayStart">; unit?: string; info: string; step?: number }) => (
+    <div class="rs-row">
+      <span class="rs-label rs-rule-label">{p.label}</span>
+      <NumberField
+        value={String(s().rules[p.rule])}
+        width={100}
+        num={{ min: 0, max: 1.79e308, step: p.step ?? 1 }}
+        noSpin
+        onChange={(v) => {
+          const n = num(v);
+          if (n !== null) setRules({ [p.rule]: n });
+        }}
+      />
+      <span class="rs-unit">{p.unit ?? ""}</span>
+      <Info text={p.info} />
+    </div>
+  );
+  const hour = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const set = (patch: Partial<ReplaySettings>) => {
     const next = { ...s(), ...patch };
     const keys = (Object.keys(patch) as (keyof ReplaySettings)[]).filter((k) => next[k] !== s()[k]);
@@ -231,6 +263,74 @@ function SettingsDialog() {
           </MenuButton>
           <Info text="Fees paid for each entry and exit" />
         </div>
+        <div class="rs-row">
+          <span class="rs-label">Spread</span>
+          <NumberField
+            value={String(s().spreadTicks)}
+            width={126}
+            num={{ min: 0, max: 100000, step: 1 }}
+            noSpin
+            onChange={(v) => {
+              const n = num(v);
+              if (n !== null) set({ spreadTicks: Math.round(n) });
+            }}
+          />
+          <span class="rs-unit">ticks</span>
+          <Info text="The bars are bid prices: buy orders deal at the ask, this many ticks above them. 0: bid = ask" />
+        </div>
+        <CheckField
+          variant="settings"
+          class="rs-check"
+          label="Stop loss first when a bar reaches both brackets"
+          checked={s().stopLossFirst}
+          onChange={(v) => set({ stopLossFirst: v })}
+        />
+        <div class="rs-section">Risk rules</div>
+        <Show when={locked()}>
+          {(l) => (
+            <div class="rs-locked" role="status">
+              {translate(l() === "account" ? LOCKED_ACCOUNT : LOCKED_DAY)}
+            </div>
+          )}
+        </Show>
+        <RuleField label="Max risk per trade" rule="maxRiskPerTrade" unit={accountCur()} info="Loss at the stop loss of a new order, commissions included. 0: off" step={10} />
+        <RuleField
+          label="Daily loss limit"
+          rule="dailyLossLimit"
+          unit={accountCur()}
+          info="The day's realized loss plus the risk of the open position and orders stays within it; reached, the orders are cancelled, the position is closed and trading stops until the next day. 0: off"
+          step={10}
+        />
+        <RuleField
+          label="Max drawdown"
+          rule="maxDrawdown"
+          unit={accountCur()}
+          info="The balance may not fall this much below the initial capital; reached, the account stops trading. 0: off"
+          step={10}
+        />
+        <RuleField label="Max trades a day" rule="maxTradesPerDay" info="Orders filled in the trading day plus the working ones. 0: off" />
+        <RuleField label="Max open position and orders" rule="maxOpenOrders" info="The open position plus the working orders. 0: off" />
+        <RuleField label="Min reward:risk" rule="minRewardRisk" info="The take profit is at least this many times the stop loss distance. 0: off" step={0.5} />
+        <RuleField label="Max spread" rule="maxSpreadPercentOfStop" unit="% of stop" info="The spread is at most this percent of the stop loss distance. 0: off" />
+        <div class="rs-row">
+          <span class="rs-label rs-rule-label">Trading day starts</span>
+          <MenuButton display={hour(s().rules.dayStart)} width={100} label="Trading day starts">
+            {(close) => (
+              <For each={Array.from({ length: 24 }, (_, h) => h * 60)}>
+                {(m) => <Item title={hour(m)} tag={m === 17 * 60 ? "Forex" : undefined} selected={s().rules.dayStart === m} onClick={() => { setRules({ dayStart: m }); close(); }} />}
+              </For>
+            )}
+          </MenuButton>
+          <span class="rs-unit" />
+          <Info text="In the symbol's time zone: 17:00 New York is the forex day" />
+        </div>
+        <CheckField
+          variant="settings"
+          class="rs-check"
+          label="Require a stop loss"
+          checked={s().rules.requireStopLoss}
+          onChange={(v) => setRules({ requireStopLoss: v })}
+        />
       </div>
       <div class="rs-footer">
         <MenuButton display="Defaults" class="rs-defaults" label="Defaults">

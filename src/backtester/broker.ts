@@ -357,7 +357,10 @@ export class Broker extends OrderBook {
       const high = this.roundPrice(b.high);
       const low = this.roundPrice(b.low);
       const close = this.roundPrice(b.close);
-      const upFirst = Math.abs(b.high - b.open) < Math.abs(b.low - b.open);
+      // adverseFirst (Bar Replay trading): the extreme against the open position first, so a bar that reaches
+      // both brackets fills the stop loss.
+      const pos = this.positionSize;
+      const upFirst = this.props.adverseFirst && pos !== 0 ? pos < 0 : Math.abs(b.high - b.open) < Math.abs(b.low - b.open);
       // [price on the tick grid, exact price] (trailing stops follow the exact price).
       const path: [number, number][] = upFirst ? [[high, b.high], [low, b.low], [close, b.close]] : [[low, b.low], [high, b.high], [close, b.close]];
       for (let n = 0; n < path.length; n++) {
