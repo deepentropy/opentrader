@@ -72,11 +72,15 @@ function optionFields(param, node) {
       seen.add(prop.getName());
       const optional = (prop.flags & ts.SymbolFlags.Optional) !== 0;
       const fieldType = checker.typeToString(checker.getTypeOfSymbolAtLocation(prop, node), undefined, FORMAT);
-      fields.push({ name: prop.getName() + (optional ? "?" : ""), type: fieldType.replace(/ \| undefined$/, ""), doc });
+      fields.push({ name: prop.getName() + (optional ? "?" : ""), type: portable(fieldType.replace(/ \| undefined$/, "")), doc });
     }
   }
   return fields;
 }
+
+/** A type as written in the page: an import of the package's own files is named by the package, not by the folder of
+ *  the machine that made the page ("D:/projects/…/node_modules/oakscriptjs/dist/esm/box/index" → "oakscriptjs/box"). */
+const portable = (text) => text.replace(/import\("[^"]*\/node_modules\/([^/"]+)\/dist\/esm\/([^"]+?)(?:\/index)?"\)/g, 'import("$1/$2")');
 
 /** A callable's entry: its signatures and the doc of each (overloads may share one). */
 function functionEntry(name, type, symbol) {
@@ -92,13 +96,13 @@ function functionEntry(name, type, symbol) {
       const fields = optionFields(param, node);
       if (fields.length) options[param.getName()] = fields;
     }
-    return { text: name + checker.signatureToString(sig, undefined, FORMAT), doc: doc && { ...doc, options } };
+    return { text: name + portable(checker.signatureToString(sig, undefined, FORMAT)), doc: doc && { ...doc, options } };
   });
   return { kind: "function", name, signatures };
 }
 
 function valueEntry(name, type, symbol) {
-  return { kind: "value", name, type: checker.typeToString(type, undefined, FORMAT), doc: docOf(symbol) };
+  return { kind: "value", name, type: portable(checker.typeToString(type, undefined, FORMAT)), doc: docOf(symbol) };
 }
 
 /** The members of a namespace object, nested namespaces after the functions and values. */
