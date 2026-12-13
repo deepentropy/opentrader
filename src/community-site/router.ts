@@ -3,7 +3,7 @@
  *
  *   /                 home: posts since the last visit   /tickers          the tickers
  *   /t/NVDA           a ticker's page                    /c/general        General
- *   /t/NVDA/about     its moderators and log             /p/<id>           a post
+ *   /t/NVDA/about     its moderators and log             /p/<id>           a post (/p/<id>/edit: its author edits it)
  *   /submit?to=&type= new post                           /search?q=        search
  *   /u/<name>         a trader's profile                 /suggestions      feature suggestions
  *   /backtests        strategy backtests (one opens at /p/<id>)
@@ -25,6 +25,7 @@ export type Route =
   | { page: "announcements" }
   | { page: "about"; community: string }
   | { page: "post"; id: string }
+  | { page: "edit"; id: string }
   | { page: "submit"; to: string | null; type: string | null }
   | { page: "search"; q: string }
   | { page: "user"; name: string }
@@ -49,7 +50,7 @@ export function parseRoute(path: string, search: string): Route {
     case "following":
       return { page: "home" };
     case "p":
-      return b ? { page: "post", id: b } : { page: "notfound" };
+      return b ? (c === "edit" ? { page: "edit", id: b } : c === undefined ? { page: "post", id: b } : { page: "notfound" }) : { page: "notfound" };
     case "u":
       return b ? { page: "user", name: b } : { page: "notfound" };
     case "submit":

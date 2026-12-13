@@ -34,7 +34,7 @@ const DESKTOP_ORIGINS = ["http://tauri.localhost", "tauri://localhost"];
 const MAX_BODY = 64 * 1024;
 /** A new post, a reply or a snapshot may carry a chart's picture; the posting API's posts, a picture. */
 const MAX_POST_BODY = 2_500_000;
-const PICTURED = /^\/(communities\/[^/]+\/posts|posts\/[a-z0-9]+\/comments|me\/snapshots|bot\/communities\/[^/]+\/posts|bot\/posts\/[a-z0-9]+)$/;
+const PICTURED = /^\/(communities\/[^/]+\/posts|posts\/[a-z0-9]+|posts\/[a-z0-9]+\/comments|me\/snapshots|bot\/communities\/[^/]+\/posts|bot\/posts\/[a-z0-9]+)$/;
 
 function cors(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get("Origin");

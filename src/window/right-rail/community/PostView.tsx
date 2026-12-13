@@ -9,10 +9,10 @@ import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { showConfirm } from "../../../components/Dialogs";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { COMMUNITY_URL, api, imageUrl, type Comment, type Reason, type SharedChart } from "../../../data/community/api";
+import { COMMUNITY_URL, api, imageUrl, type Comment, type Post, type Reason, type SharedChart } from "../../../data/community/api";
 import { chartBridge } from "../../../data/community/chart-share";
 import { shortIntervalLabel } from "../../chart/interval-favorites";
-import { Age, Author, AuthorRecord, BanForm, BotBadge, ErrorBanner, ExternalLink, IdeaLevels, MarkdownBody, PostState, ReasonForm, ReportForm, Thumb, TypeBadges, errorText } from "../../../community-shared/parts";
+import { Age, Author, AuthorRecord, BanForm, BotBadge, ErrorBanner, ExternalLink, IdeaLevels, MarkdownBody, PostState, ReasonForm, ReportForm, Thumb, TypeBadges, errorText, growToText } from "../../../community-shared/parts";
 import { KINDS, KIND_LABEL, createPostThread, type FormKind } from "../../../community-shared/post-thread";
 import { translatePlural, translateWith } from "../../../i18n/translator";
 
@@ -30,6 +30,8 @@ type Props = {
   onNeedSignIn: () => void;
   /** The post was deleted or rated: the list refreshes. */
   onChanged: () => void;
+  /** Its author edits it: in the whole panel (PostEditor), a reply in place. */
+  onEdit: (post: Post) => void;
 };
 
 /** The author asks the moderators to look again at a removal. */
@@ -143,7 +145,7 @@ export function PostView(props: Props) {
 
   const Editor = (p: { placeholder: string; action: string; onSubmit: () => void }) => (
     <div class="cm-form" onClick={(e) => e.stopPropagation()}>
-      <textarea class="cm-textarea" placeholder={p.placeholder} value={draft()} onInput={(e) => setDraft(e.currentTarget.value)} ref={(el) => setTimeout(() => el.focus())} />
+      <textarea class="cm-textarea" placeholder={p.placeholder} value={draft()} onInput={(e) => { setDraft(e.currentTarget.value); growToText(e.currentTarget); }} ref={(el) => setTimeout(() => { growToText(el); el.focus(); })} />
       <div class="cm-form-actions">
         <button type="button" class="cm-btn" onClick={() => setOpen(null)}>Cancel</button>
         <button type="button" class="cm-btn is-primary" disabled={busy() || !draft().trim()} onClick={() => p.onSubmit()}>{p.action}</button>
@@ -297,7 +299,7 @@ export function PostView(props: Props) {
                   <div class="cm-actions">
                     <span class="cm-comment-count"><Icon name="community-comment" size={18} />{p().comment_count}</span>
                     <Show when={p().own && !p().deleted && !p().removed}>
-                      <button type="button" class="cm-action" onClick={() => { toggle("post", "edit"); setDraft(p().body); }}>Edit</button>
+                      <button type="button" class="cm-action" onClick={() => { setOpen(null); props.onEdit(p()); }}>Edit</button>
                       <button type="button" class="cm-action" onClick={() => remove("post")}>Delete</button>
                     </Show>
                     <Show when={!p().own && !p().deleted}>
@@ -315,7 +317,6 @@ export function PostView(props: Props) {
                       </Show>
                     </Show>
                   </div>
-                  <Show when={isPost("edit")}><Editor placeholder="Text" action="Save" onSubmit={() => saveEdit("post")} /></Show>
                   <Show when={isPost("report")}><ReportForm type="post" id={p().id} onDone={() => setOpen(null)} /></Show>
                   <Show when={isPost("remove")}>
                     <ReasonForm title="Remove this post" action="Remove" danger onCancel={() => setOpen(null)} onSubmit={(r) => moderate("remove", "post", p().id, r)} />

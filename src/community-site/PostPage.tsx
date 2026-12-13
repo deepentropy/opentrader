@@ -15,7 +15,7 @@ import { CommunityError, api, imageUrl, type Comment, type Idea, type Post, type
 import { withPostingCheck } from "../data/community/posting-check";
 import { me } from "../data/community/session";
 import { showConfirm } from "../components/Dialogs";
-import { BanForm, ErrorBanner, MarkdownBody, PostingCheckPrompt, ReasonForm, ReportForm, Thumb, errorText } from "../community-shared/parts";
+import { BanForm, ErrorBanner, MarkdownBody, PostingCheckPrompt, ReasonForm, ReportForm, Thumb, errorText, growToText } from "../community-shared/parts";
 import { KINDS, KIND_LABEL, createPostThread, type FormKind } from "../community-shared/post-thread";
 import { SnapshotPicker } from "./SnapshotPicker";
 import { BacktestBody } from "./Backtest";
@@ -173,7 +173,7 @@ export function PostPage(props: { id: string }) {
     const [text, setText] = createSignal(ep.initial ?? "");
     return (
       <div class="cs-inline-form" onClick={(e) => e.stopPropagation()}>
-        <textarea class="cs-textarea" placeholder={ep.placeholder} value={text()} onInput={(e) => setText(e.currentTarget.value)} ref={(el) => setTimeout(() => el.focus())} />
+        <textarea class="cs-textarea" placeholder={ep.placeholder} value={text()} onInput={(e) => { setText(e.currentTarget.value); growToText(e.currentTarget); }} ref={(el) => setTimeout(() => { growToText(el); el.focus(); })} />
         <div class="cs-row">
           <button type="button" class="cs-btn is-primary" disabled={busy() || !text().trim()} onClick={() => ep.onSubmit(text())}>{ep.action}</button>
           <button type="button" class="cs-btn" onClick={() => setOpen(null)}>Cancel</button>
@@ -186,7 +186,10 @@ export function PostPage(props: { id: string }) {
   const Actions = (ap: { type: "post" | "comment"; id: string; own: boolean; deleted: boolean; removed: boolean; author: string | null; body: string; target: "post" | Comment }) => (
     <>
       <Show when={ap.own && !ap.deleted && !ap.removed}>
-        <button type="button" class="cs-act" onClick={() => toggle(ap.id, "edit")}>Edit</button>
+        {/* A post is edited on its own page, where the whole text is in view; a reply in place. */}
+        <Show when={ap.type === "post"} fallback={<button type="button" class="cs-act" onClick={() => toggle(ap.id, "edit")}>Edit</button>}>
+          <a class="cs-act" href={`/p/${ap.id}/edit`} onClick={go(`/p/${ap.id}/edit`)}>Edit</a>
+        </Show>
         <button type="button" class="cs-act" onClick={() => remove(ap.target)}>Delete</button>
       </Show>
       <Show when={!ap.own && !ap.deleted}>
@@ -511,7 +514,6 @@ export function PostPage(props: { id: string }) {
               </button>
               <Actions type="post" id={p().id} own={p().own} deleted={p().deleted} removed={p().removed} author={p().author} body={p().body} target="post" />
             </div>
-            <Show when={isPost("edit")}><Editor initial={p().body} placeholder="Text" action="Save" onSubmit={(t) => saveEdit("post", t)} /></Show>
             <Show when={isPost("report")}><ReportForm type="post" id={p().id} onDone={() => setOpen(null)} /></Show>
             <Show when={isPost("remove")}><ReasonForm title="Remove this post" action="Remove" danger onCancel={() => setOpen(null)} onSubmit={(r) => moderate("remove", "post", p().id, r)} /></Show>
             <Show when={isPost("appeal")}>

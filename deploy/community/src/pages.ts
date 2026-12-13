@@ -96,7 +96,8 @@ export function canonicalPath(parts: string[]): string | null {
       return `/c/general${c ? "/about" : ""}`;
     case "p":
     case "u":
-      return b && c === undefined ? `/${a}/${enc(b)}` : null;
+      // A post's edit page (its author's) is /p/<id>/edit.
+      return b && (c === undefined || (a === "p" && c === "edit")) ? `/${a}/${enc(b)}${c ? "/edit" : ""}` : null;
     case "suggestions":
       return c === undefined && (b === undefined || b === "new") ? `/suggestions${b ? "/new" : ""}` : null;
     case "backtests":
@@ -171,7 +172,7 @@ async function pageFor(env: Env, parts: string[]): Promise<Page> {
   if (a === "tickers") return tickers(env);
   if (a === "backtests") return community(env, BACKTESTS, "/backtests");
   if (a === "announcements") return community(env, ANNOUNCEMENTS, "/announcements");
-  if (a === "p") return post(env, b);
+  if (a === "p") return c === "edit" ? { title: `Edit post · ${SITE}`, noindex: true } : post(env, b);
   if (a === "u") return member(env, b);
   if (a === "t") return ticker(env, b.toUpperCase());
   if (a === "c") return community(env, "c:general", "/c/general");

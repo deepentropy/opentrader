@@ -165,7 +165,9 @@ export const api = {
 
   /** supported: a suggestion the viewer supports. */
   post: (id: string) => request<PostDetail>("GET", `/posts/${enc(id)}`),
-  editPost: (id: string, body: string) => request<PostThread>("PATCH", `/posts/${enc(id)}`, { body }),
+  /** The text, and the chart: "keep" it, "remove" it, or a new one. */
+  editPost: (id: string, body: string, chart: ChartAttachment | "keep" | "remove" = "keep") =>
+    request<PostThread>("PATCH", `/posts/${enc(id)}`, { body, ...(chart === "remove" ? { remove_chart: true } : chart === "keep" ? {} : attachBody(chart)) }),
   deletePost: (id: string) => request<{ ok: true }>("DELETE", `/posts/${enc(id)}`),
   rate: (id: string, reason: Reason, on: boolean) => request<{ useful_count: number; flag_count: number } & Ratings>("POST", `/posts/${enc(id)}/rate`, { reason, on }),
   markAnswer: (id: string, commentId: string | null) => request<{ answer_id: string | null }>("POST", `/posts/${enc(id)}/answer`, { comment_id: commentId }),

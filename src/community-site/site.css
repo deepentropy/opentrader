@@ -214,6 +214,16 @@ a.cs-tk:hover { background: var(--cs-signal-hover); color: var(--color-white); }
 select.cs-input { padding-inline-end: 8px; }
 .cs-textarea { height: auto; min-height: 96px; padding: 9px 12px; line-height: 1.55; resize: vertical; }
 .cs-textarea.is-tall { min-height: 150px; line-height: 1.6; }
+/* The edit page's text box: as tall as the post (EditPost grows it), code in a fixed-width font. */
+.cs-textarea.is-editor { min-height: 55vh; padding: 14px 16px; font: 14px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; resize: none; overflow: hidden; }
+.cs-edit-preview { min-height: 55vh; padding: 14px 16px; border: 1px solid var(--cs-rule); border-radius: 6px; }
+.cs-edit-preview .cs-post-body { margin-top: 0; max-width: none; }
+.cs-post-title.is-edit { margin: 12px 0 6px; }
+.cs-center.is-edit .cs-crumbs { margin: 0; }
+.cs-right.is-edit { position: sticky; top: 56px; align-self: start; }
+.cs-inline-form .cs-textarea { max-height: 70vh; }
+a.cs-act { color: var(--cs-fog); }
+a.cs-act:hover { color: var(--cs-chalk); }
 .cs-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cs-field label { color: var(--cs-fog); font-size: 13px; font-weight: 600; }
 .cs-box { display: inline-block; flex-shrink: 0; width: 16px; height: 16px; border: 1.5px solid var(--cs-rule); }

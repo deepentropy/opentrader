@@ -257,7 +257,8 @@ export function postOut(r: Row, viewer: User | null, mod: boolean, withBody = tr
     // The shared chart: its state in the post (lists: symbol and interval only), its picture as a path on this server.
     chart: withBody ? chart : chart ? { symbol: chart.symbol, interval: chart.interval, drawings: [] } : null,
     has_chart: shown && !!r.chart,
-    image_url: shown && r.has_image ? `/images/${r.id}` : null,
+    // An edit can replace the picture under the same address: the edit time tells the browsers' copies apart.
+    image_url: shown && r.has_image ? `/images/${r.id}${r.edited_at ? `?v=${r.edited_at}` : ""}` : null,
   };
 }
 
@@ -513,13 +514,31 @@ export async function getPost(env: Env, user: User | null, id: string, status = 
 }
 
 /** PATCH /posts/:id {body} — the author edits the text (the title and an idea's levels stay). */
+/** PATCH /posts/:id {body?, snapshot_id? | chart+image?, remove_chart?} — by its author: the text, and the chart
+ *  replaced (a snapshot, or the chart sent with the edit) or taken off. A text left out stays; an idea keeps the chart
+ *  it was posted with, like its levels, and a backtest's charts are part of it. */
 export async function editPost(env: Env, user: User | null, id: string, body: any): Promise<Response> {
   const u = writer(user);
   const row = await postRow(env, id);
   if (row.author_id !== u.id || row.deleted || row.removed) throw new HttpError(403, "You can't edit this post.");
-  const content = str(body?.body).trim();
+  const content = typeof body?.body === "string" ? body.body.trim() : row.body;
   if (content.length > LIMITS.bodyMax) throw new HttpError(400, `The text is longer than ${LIMITS.bodyMax} characters.`);
-  await env.DB.prepare("UPDATE posts SET body = ?, edited_at = ? WHERE id = ?").bind(content, now(), id).run();
+  const removeChart = body?.remove_chart === true;
+  const { chart, image } = removeChart ? { chart: null, image: null } : await attachment(env, u, body);
+  const chartChange = removeChart || !!chart || !!image;
+  if (chartChange && (row.type === "idea" || row.type === "backtest")) {
+    throw new HttpError(400, row.type === "idea" ? "An idea keeps the chart it was posted with." : "A backtest's charts come with it.");
+  }
+  // A new picture under the same address: the post's edit time is in the address it is shown at (postOut).
+  if (image) await saveImage(env, id, image);
+  else if (removeChart && row.has_image) await deleteImages(env, [id]);
+  const sets = ["body = ?", "edited_at = ?"];
+  const values: unknown[] = [content, now()];
+  if (chartChange) {
+    sets.push("chart = ?", "has_image = ?");
+    values.push(chart ? JSON.stringify(chart) : null, image ? 1 : 0);
+  }
+  await env.DB.prepare(`UPDATE posts SET ${sets.join(", ")} WHERE id = ?`).bind(...values, id).run();
   return getPost(env, user, id);
 }
 

@@ -30,6 +30,7 @@ import { shortIntervalLabel } from "../../chart/interval-favorites";
 import { initSession, me, ready, refreshMe, signOut } from "../../../data/community/session";
 import { watchlistStore, listItems, isSectionId } from "../../../data/watchlist-store";
 import { PostView } from "./PostView";
+import { PostEditor } from "./PostEditor";
 import { AboutView, AccountView, NotificationsView } from "./MoreViews";
 import { openPost, startNotifications, unread } from "../../../data/community/notifications";
 import { withPostingCheck } from "../../../data/community/posting-check";
@@ -50,6 +51,7 @@ type Source = string;
 type View =
   | { kind: "list" }
   | { kind: "post"; id: string; openChart?: boolean }
+  | { kind: "edit"; post: Post }
   | { kind: "private"; id: string }
   | { kind: "compose" }
   | { kind: "signin" }
@@ -703,8 +705,12 @@ export function CommunityPanel(props: Props) {
               onOpenCommunity={choose}
               onNeedSignIn={needSignIn}
               onChanged={() => { void reload(); void refetchInfo(); }}
+              onEdit={(post) => setView({ kind: "edit", post })}
             />
           )}
+        </Match>
+        <Match when={view().kind === "edit" && (view() as { post: Post }).post}>
+          {(post) => <PostEditor post={post()} onDone={(saved) => { setView({ kind: "post", id: post().id }); if (saved) void reload(); }} />}
         </Match>
         {/* Keyed: a share asked while the composer is open starts a new post with its own content. */}
         <Match when={view().kind === "compose" ? view() : null} keyed><Composer /></Match>

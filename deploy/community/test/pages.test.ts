@@ -5,7 +5,7 @@ const at = (path: string) => canonicalPath(path.split("/").filter(Boolean));
 
 describe("canonicalPath", () => {
   it("keeps the website's own addresses", () => {
-    for (const p of ["/", "/t/AAPL", "/t/BRK.B", "/t/AAPL/about", "/c/general", "/c/general/about", "/p/b7b82f2kg6", "/u/Begood", "/suggestions", "/suggestions/new", "/tickers", "/search", "/contact"]) {
+    for (const p of ["/", "/t/AAPL", "/t/BRK.B", "/t/AAPL/about", "/c/general", "/c/general/about", "/p/b7b82f2kg6", "/p/b7b82f2kg6/edit", "/u/Begood", "/suggestions", "/suggestions/new", "/tickers", "/search", "/contact"]) {
       expect(at(p)).toBe(p);
     }
   });
@@ -17,7 +17,7 @@ describe("canonicalPath", () => {
     expect(at("/following")).toBe("/");
   });
   it("leaves the API's addresses and unknown ones", () => {
-    for (const p of ["/home", "/me", "/feed", "/posts/abc", "/tickers/AAPL", "/suggestions/abc", "/mod/queue", "/auth/start", "/check", "/nonexistent", "/t/$AAPL", "/p/abc/extra"]) {
+    for (const p of ["/home", "/me", "/feed", "/posts/abc", "/tickers/AAPL", "/suggestions/abc", "/mod/queue", "/auth/start", "/check", "/nonexistent", "/t/$AAPL", "/p/abc/extra", "/u/abc/edit"]) {
       expect(at(p)).toBeNull();
     }
   });

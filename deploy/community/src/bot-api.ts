@@ -9,8 +9,7 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import { BOT } from "./bot";
-import { createComment, createPost, deleteComment, deletePost, editComment, editPost, getPost } from "./api";
-import { parseImage, saveImage } from "./charts";
+import { createComment, createPost, deleteComment, deletePost, editComment, editPost } from "./api";
 import { editBacktest, parseBacktest, putFile } from "./backtests";
 import { ANNOUNCEMENTS, HttpError, SUGGESTIONS, sha256Hex, timingSafeEqual } from "./util";
 
@@ -60,13 +59,7 @@ export async function change(env: Env, request: Request, kind: string, id: strin
   const bot = await botUser(env, request, body?.as ?? new URL(request.url).searchParams.get("as"));
   if (request.method === "DELETE") return kind === "comments" ? deleteComment(env, bot, id) : deletePost(env, bot, id);
   if (kind === "posts" && body?.backtest) return editBacktest(env, bot, id, body);
-  if (kind === "posts" && body?.image) {
-    // A picture given to a post already out (its text changes with it): the address of the post stays.
-    const image = parseImage(body.image, body.image_type);
-    await editPost(env, bot, id, { body: body?.body });
-    await saveImage(env, id, image!);
-    await env.DB.prepare("UPDATE posts SET has_image = 1 WHERE id = ?").bind(id).run();
-    return getPost(env, bot, id);
-  }
+  // A picture given to a post already out (its text changes with it): the address of the post stays.
+  if (kind === "posts" && body?.image) return editPost(env, bot, id, { body: body?.body, image: body.image, image_type: body.image_type });
   return kind === "comments" ? editComment(env, bot, id, { body: body?.body }) : editPost(env, bot, id, { body: body?.body });
 }

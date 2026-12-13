@@ -24,6 +24,7 @@ import { TopBar } from "./TopBar";
 import { Home } from "./Home";
 import { PostPage } from "./PostPage";
 import { Compose } from "./Compose";
+import { EditPost } from "./EditPost";
 import { GeneralPage, TickerPage } from "./TickerPage";
 import { BacktestsPage } from "./Backtest";
 import { AnnouncementsPage } from "./Announcements";
@@ -43,6 +44,7 @@ const TITLES: Partial<Record<Route["page"], string>> = {
   suggestions: "Suggestions · OpenTrader Community",
   suggest: "Suggest a feature · OpenTrader Community",
   submit: "New post · OpenTrader Community",
+  edit: "Edit post · OpenTrader Community",
   notifications: "Notifications · OpenTrader Community",
   account: "Account · OpenTrader Community",
   queue: "Moderation queue · OpenTrader Community",
@@ -103,6 +105,7 @@ function Site() {
           <Match when={r().page === "backtests"}><BacktestsPage /></Match>
           <Match when={r().page === "announcements"}><AnnouncementsPage /></Match>
           <Match when={r().page === "post" && (r() as { id: string }).id}>{(id) => <PostPage id={id()} />}</Match>
+          <Match when={r().page === "edit" && (r() as { id: string }).id}>{(id) => <EditPost id={id()} />}</Match>
           <Match when={r().page === "submit" && (r() as Extract<Route, { page: "submit" }>)}>{(s) => <Compose to={s().to} type={s().type} />}</Match>
           <Match when={r().page === "search"}><SearchPage q={(r() as { q: string }).q} /></Match>
           <Match when={r().page === "user" && (r() as { name: string }).name}>{(n) => <ProfilePage name={n()} />}</Match>

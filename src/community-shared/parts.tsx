@@ -52,6 +52,32 @@ function onLinkClick(e: MouseEvent) {
   void openUrl(a.href).catch((err) => console.warn("[community] link not opened", err));
 }
 
+/** A text box as tall as its text (up to the CSS max-height): a long post or reply is read whole while edited. */
+export function growToText(el: HTMLTextAreaElement): void {
+  // Measuring shrinks the box for a moment: the page (or the panel) around it keeps its place.
+  let scroller: HTMLElement | null = el.parentElement;
+  while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+  const top = scroller ? scroller.scrollTop : window.scrollY;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight + 2}px`;
+  // The shrunk box took the scroll bar away, so the text was measured wider than it is now: grow to what overflows.
+  for (let i = 0; i < 3 && el.scrollHeight > el.clientHeight; i++) el.style.height = `${el.scrollHeight + 2}px`;
+  if (scroller) scroller.scrollTop = top;
+  else window.scrollTo(window.scrollX, top);
+}
+
+/** growToText now and whenever the box's width changes (a scroll bar that appears, a panel resized): the text
+ *  wraps again, so its height changes too. */
+export function keepGrownToText(el: HTMLTextAreaElement): void {
+  growToText(el);
+  let width = el.clientWidth;
+  new ResizeObserver(() => {
+    if (el.clientWidth === width) return;
+    width = el.clientWidth;
+    growToText(el);
+  }).observe(el);
+}
+
 export function MarkdownBody(props: { text: string; class?: string }) {
   return <div class={"cm-markdown " + (props.class ?? "")} innerHTML={renderMarkdown(props.text)} onClick={onLinkClick} />;
 }
