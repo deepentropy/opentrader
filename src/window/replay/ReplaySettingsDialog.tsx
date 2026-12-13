@@ -21,6 +21,9 @@ import { translate, translateWith } from "../../i18n/translator";
 import { getTickerInfo } from "../../data/datafeed";
 import type { CommissionType, ReplaySettings } from "../../data/trading/replay-account";
 import { LOCKED_ACCOUNT, LOCKED_DAY, type ReplayRules } from "../../data/trading/replay-rules";
+
+/** The rules set by a number (0: off). */
+type NumericRule = Exclude<keyof ReplayRules, "requireStopLoss" | "dayStart">;
 import { replayBroker } from "../../data/trading/replay-broker";
 import { tradingUi } from "../../data/trading/trading-ui";
 import { CheckField, NumberField } from "../../components/form";
@@ -131,23 +134,34 @@ function SettingsDialog() {
   };
   const locked = () => replayBroker.lockedBy(paneId);
   /** A number field of a rule: 0 turns it off. */
-  const RuleField = (p: { label: string; rule: Exclude<keyof ReplayRules, "requireStopLoss" | "dayStart">; unit?: string; info: string; step?: number }) => (
-    <div class="rs-row">
-      <span class="rs-label rs-rule-label">{p.label}</span>
-      <NumberField
-        value={String(s().rules[p.rule])}
-        width={100}
-        num={{ min: 0, max: 1.79e308, step: p.step ?? 1 }}
-        noSpin
-        onChange={(v) => {
-          const n = num(v);
-          if (n !== null) setRules({ [p.rule]: n });
-        }}
-      />
-      <span class="rs-unit">{p.unit ?? ""}</span>
-      <Info text={p.info} />
-    </div>
-  );
+  /** The value a rule takes when its box is ticked: the usual prop firm terms, money ones in percent of the initial
+   *  capital, so the box alone gives a working rule (typed values still win). */
+  const ruleOn = (rule: NumericRule): number => {
+    const cap = s().initialCapital;
+    const pct = (x: number) => Math.max(1, Math.round((cap * x) / 100));
+    return { maxRiskPerTrade: pct(1), dailyLossLimit: pct(5), maxDrawdown: pct(10), maxTradesPerDay: 3, maxOpenOrders: 1, minRewardRisk: 2, maxSpreadPercentOfStop: 15 }[rule];
+  };
+  const RuleField = (p: { label: string; rule: NumericRule; unit?: string; info: string; step?: number }) => {
+    const on = () => s().rules[p.rule] > 0;
+    return (
+      <div class="rs-row">
+        <CheckField variant="settings" class="rs-check rs-rule-label" label={p.label} checked={on()} onChange={(v) => setRules({ [p.rule]: v ? ruleOn(p.rule) : 0 })} />
+        <NumberField
+          value={String(s().rules[p.rule])}
+          width={100}
+          num={{ min: 0, max: 1.79e308, step: p.step ?? 1 }}
+          noSpin
+          disabled={!on()}
+          onChange={(v) => {
+            const n = num(v);
+            if (n !== null) setRules({ [p.rule]: n });
+          }}
+        />
+        <span class="rs-unit">{p.unit ?? ""}</span>
+        <Info text={p.info} />
+      </div>
+    );
+  };
   const hour = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const set = (patch: Partial<ReplaySettings>) => {
     const next = { ...s(), ...patch };
