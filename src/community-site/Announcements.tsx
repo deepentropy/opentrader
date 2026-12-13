@@ -6,6 +6,7 @@ import { Show, For, createEffect, createResource } from "solid-js";
 import { ANNOUNCEMENTS, api } from "../data/community/api";
 import { errorText } from "../community-shared/parts";
 import { FeedItem } from "./Home";
+import { BellButton } from "./Bell";
 
 export function AnnouncementsPage() {
   createEffect(() => { document.title = "Announcements · OpenTrader Community"; });
@@ -17,6 +18,8 @@ export function AnnouncementsPage() {
           <h1 class="cs-tk is-big">Announcements</h1>
           <div class="cs-fog">New features and releases of OpenTrader, from the project.</div>
         </div>
+        <span />
+        <BellButton community={ANNOUNCEMENTS} />
       </div>
       <div>
         <main id="cs-main" class="cs-center is-wide">

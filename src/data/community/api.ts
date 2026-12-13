@@ -120,6 +120,8 @@ export const api = {
   me: () => request<Me>("GET", "/me"),
   updateMe: (fields: { name?: string; bio?: string }) => request<Me>("PATCH", "/me", fields),
   rename: (name: string) => request<Me>("PATCH", "/me", { name }),
+  /** An administrator's e-mail for each member's post and reply: the address, or null (off). */
+  setMailAlerts: (address: string | null) => request<{ mail_alerts: string | null }>("PUT", "/me/mail-alerts", { address }),
   deleteAccount: () => request<{ ok: true }>("DELETE", "/me"),
   logout: () => request<{ ok: true }>("POST", "/auth/logout"),
   setTickers: (tickers: string[]) => request<Me>("PUT", "/me/tickers", { tickers }),
@@ -148,6 +150,8 @@ export const api = {
 
   community: (id: string) => request<{ community: Community }>("GET", `/communities/${enc(id)}`),
   follow: (id: string, on: boolean) => request<{ ok: true }>(on ? "POST" : "DELETE", `/communities/${enc(id)}/follow`),
+  /** A notification for each new post in the community, or none. */
+  bell: (id: string, on: boolean) => request<{ belled: boolean }>(on ? "POST" : "DELETE", `/communities/${enc(id)}/bell`),
   posts: (id: string, sort: Sort, offset = 0, type: PostType | null = null) =>
     request<PostList>("GET", `/communities/${enc(id)}/posts?${qs({ sort, offset, type })}`),
   feed: (scope: "following" | "all", sort: Sort, offset = 0, type: PostType | null = null) =>

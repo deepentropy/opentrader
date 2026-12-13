@@ -11,6 +11,7 @@ import { removeChart } from "../window/chart/remove-chart";
 import { GENERAL, api, type Bar, type Post, type PostType, type TickerView } from "../data/community/api";
 import { me, refreshMe } from "../data/community/session";
 import { errorText } from "../community-shared/parts";
+import { BellButton } from "./Bell";
 import { go, navigate } from "./router";
 import { DOWN, FOG, Pills, TypeTag, UP, UserLink, age, date, fmtPct, fmtR, price, rColor, signInPath } from "./ui";
 
@@ -153,6 +154,7 @@ export function TickerPage(props: { ticker: string }) {
                 </div>
                 <div class="cs-row">
                   <button type="button" class="cs-btn" onClick={follow}>{v().community.followed ? "Remove from my tickers" : "Add to my tickers"}</button>
+                  <BellButton community={v().community.id} belled={v().community.belled} onError={setError} />
                   <a class="cs-btn is-primary" href={postHref()} onClick={go(postHref())}>Post on {v().ticker}</a>
                 </div>
               </div>
@@ -261,6 +263,7 @@ export function GeneralPage() {
         </div>
         <span />
         <div class="cs-row">
+          <BellButton community={GENERAL} />
           <a class="cs-btn is-primary" href="/submit?to=c%3Ageneral" onClick={go("/submit?to=c%3Ageneral")}>Post in General</a>
         </div>
       </div>

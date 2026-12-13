@@ -14,6 +14,7 @@ import {
 import { errorText } from "../community-shared/parts";
 import { DOWN, FOG, INK, Pills, UP, UserLink, age, tfLong, tfShort } from "./ui";
 import { go } from "./router";
+import { BellButton } from "./Bell";
 
 type Setting = "default" | "optimized";
 
@@ -502,6 +503,8 @@ export function BacktestsPage() {
           <h1 class="cs-tk is-big">Backtests</h1>
           <div class="cs-fog">Public strategy scripts run on hundreds of US stocks: their rules, every trade, and how they did on data they had not seen.</div>
         </div>
+        <span />
+        <BellButton community={BACKTESTS} />
       </div>
       <div>
         <main id="cs-main" class="cs-center is-wide cs-bt-list">

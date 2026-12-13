@@ -10,6 +10,7 @@ import { Env } from "./env";
 import { User } from "./auth";
 import { POST_TYPES, type HomeView, type PostList, type Profile, type RecordTotals, type SearchView, type TickerView } from "../../../src/community-shared/contract";
 import { POST_SELECT, findCommunity, ideaOut, order, postsOut, requireUser } from "./api";
+import { belled } from "./bells";
 import { RECORD_COLUMNS, dailyBars, nyTime, quotes, recordOf, recordsOf, reference, round2 } from "./ideas";
 import { HttpError, SUGGESTIONS, json, now, parseCommunityId, str } from "./util";
 
@@ -124,6 +125,7 @@ export async function tickerPage(env: Env, user: User | null, raw: string): Prom
   const id = c.id;
   const [ref, q] = await Promise.all([reference(env, ticker).catch(() => null), quotes(env, [ticker]).then((m) => m.get(ticker) ?? null).catch(() => null)]);
   const followed = !!user && !c.virtual && !!(await env.DB.prepare("SELECT 1 FROM follows WHERE user_id = ? AND community_id = ?").bind(user.id, id).first());
+  const rung = !c.virtual && (await belled(env, user, id));
   const { results: open } = await env.DB.prepare(
     `SELECT p.*, u.name AS author_name FROM posts p LEFT JOIN users u ON u.id = p.author_id
       WHERE p.community_id = ? AND p.type = 'idea' AND p.status IN ('pending','open') AND p.deleted = 0 AND p.removed = 0`,
@@ -160,7 +162,7 @@ export async function tickerPage(env: Env, user: User | null, raw: string): Prom
     .bind(id)
     .all<TickerView["answered"][number]>();
   return json<TickerView>({
-    community: { id, title: c.title, post_count: c.post_count ?? 0, followed },
+    community: { id, title: c.title, post_count: c.post_count ?? 0, followed, belled: rung },
     ticker,
     reference: ref,
     quote: q,

@@ -135,6 +135,11 @@ const GROUPS: Record<string, string[]> = {
     "Community is unreachable. Check your connection.",
     "The community server is not responding. Try again later.",
   ],
+  "window/right-rail/community/MoreViews.tsx AccountView, the messages held in a signal until shown": [
+    "Name saved.",
+    "Profile line saved.",
+    "E-mail alerts are off.",
+  ],
   // "Update" is also the verb of a button: a reply kind of a community post is a noun.
   "community-shared/post-thread.ts KIND_LABEL, the kind of a reply to a community post": ["Update|post"],
   "data/screener-catalog.ts DEFAULT_SCREEN_TITLE and data/oakscript-store.ts DEFAULT_SCRIPT_NAME, a new screen's and script's name, translated while it is unchanged": [

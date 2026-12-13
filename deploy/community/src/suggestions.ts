@@ -78,8 +78,8 @@ export async function list(env: Env, user: User | null, url: URL): Promise<Respo
 }
 
 /** POST /suggestions {title, body} */
-export function create(env: Env, user: User | null, request: Request, body: any): Promise<Response> {
-  return createPost(env, user, request, SUGGESTIONS, { title: body?.title, body: body?.body, type: "suggestion" });
+export function create(env: Env, user: User | null, request: Request, body: any, ctx?: ExecutionContext): Promise<Response> {
+  return createPost(env, user, request, SUGGESTIONS, { title: body?.title, body: body?.body, type: "suggestion" }, undefined, ctx);
 }
 
 /** GET /suggestions/:id — the post with its replies, and whether the viewer supports it. */

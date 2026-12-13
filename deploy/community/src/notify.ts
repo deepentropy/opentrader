@@ -2,7 +2,7 @@
  * Notifications (#208): a reply to your post or comment, a moderation
  * decision about your content or account, a new idea from a trader you
  * asked to hear from ('proposal': past answers to community proposals), a new
- * status of a suggestion you made or support. The app asks for the unread count now and then and lists them.
+ * status of a suggestion you made or support, a new post where you rang the bell (bells.ts). The app asks for the unread count now and then and lists them.
  */
 import { Env } from "./env";
 import { User } from "./auth";
@@ -49,8 +49,8 @@ export async function unread(env: Env, user: User | null): Promise<Response> {
 export async function list(env: Env, user: User | null): Promise<Response> {
   const u = requireUser(user);
   const { results } = await env.DB.prepare(
-    `SELECT n.id, n.kind, n.post_id, n.comment_id, n.actor, n.text, n.created_at, n.read_at, p.title AS post_title
-       FROM notifications n LEFT JOIN posts p ON p.id = n.post_id
+    `SELECT n.id, n.kind, n.post_id, n.comment_id, n.actor, n.text, n.created_at, n.read_at, p.title AS post_title, c.title AS community_title
+       FROM notifications n LEFT JOIN posts p ON p.id = n.post_id LEFT JOIN communities c ON c.id = p.community_id
       WHERE n.user_id = ? ORDER BY n.created_at DESC, n.rowid DESC LIMIT 50`,
   )
     .bind(u.id)

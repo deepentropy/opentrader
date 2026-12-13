@@ -84,6 +84,7 @@
   font-size: 12px;
 }
 .cm-info-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cm-info-actions { display: flex; align-items: center; gap: 4px; }
 .cm-info-title { font-size: 16px; font-weight: 600; color: var(--ot-strong); }
 
 /* Post rows. */

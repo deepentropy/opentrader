@@ -25,6 +25,7 @@ import * as suggestions from "./suggestions";
 import * as botApi from "./bot-api";
 import * as backtests from "./backtests";
 import * as sync from "./sync";
+import * as bells from "./bells";
 
 export { PostRoom } from "./live";
 import { HttpError, json } from "./util";
@@ -121,6 +122,7 @@ const ROUTES: [string, RegExp, Handler][] = [
   ["POST", /^\/mod\/community-ban$/, ({ env, user, body }) => members.communityBan(env, user, body)],
   ["PATCH", /^\/me$/, ({ env, user, body }) => api.rename(env, user, body)],
   ["DELETE", /^\/me$/, ({ env, user }) => api.deleteAccount(env, user)],
+  ["PUT", /^\/me\/mail-alerts$/, ({ env, user, body }) => bells.setMailAlerts(env, user, body)],
   ["PUT", /^\/me\/tickers$/, ({ env, user, body }) => api.setTickers(env, user, body)],
   ["GET", /^\/me\/snapshots$/, ({ env, user }) => snapshots.listSnapshots(env, user)],
   ["POST", /^\/me\/snapshots$/, ({ env, user, body }) => snapshots.addSnapshot(env, user, body)],
@@ -140,7 +142,7 @@ const ROUTES: [string, RegExp, Handler][] = [
   ["DELETE", /^\/users\/([^/]+)\/watch$/, ({ env, user, params }) => views.watch(env, user, params[0], false)],
 
   ["GET", /^\/suggestions$/, ({ env, user, url }) => suggestions.list(env, user, url)],
-  ["POST", /^\/suggestions$/, ({ env, user, request, body }) => suggestions.create(env, user, request, body)],
+  ["POST", /^\/suggestions$/, ({ env, user, request, body, ctx }) => suggestions.create(env, user, request, body, ctx)],
   ["GET", /^\/suggestions\/([a-z0-9]+)$/, ({ env, user, params }) => suggestions.get(env, user, params[0])],
   ["POST", /^\/suggestions\/([a-z0-9]+)\/support$/, ({ env, user, request, params, body, ctx }) => suggestions.support(env, user, request, params[0], body, ctx)],
   ["POST", /^\/mod\/suggestions\/import$/, ({ env, user, body }) => suggestions.importIssue(env, user, body)],
@@ -153,8 +155,10 @@ const ROUTES: [string, RegExp, Handler][] = [
   ["GET", /^\/communities\/([^/]+)\/bans$/, ({ env, user, params }) => members.bans(env, user, params[0])],
   ["POST", /^\/communities\/([^/]+)\/follow$/, ({ env, user, params }) => api.follow(env, user, params[0], true)],
   ["DELETE", /^\/communities\/([^/]+)\/follow$/, ({ env, user, params }) => api.follow(env, user, params[0], false)],
+  ["POST", /^\/communities\/([^/]+)\/bell$/, ({ env, user, params }) => bells.bell(env, user, params[0], true)],
+  ["DELETE", /^\/communities\/([^/]+)\/bell$/, ({ env, user, params }) => bells.bell(env, user, params[0], false)],
   ["GET", /^\/communities\/([^/]+)\/posts$/, ({ env, user, params, url }) => api.communityPosts(env, user, params[0], url)],
-  ["POST", /^\/communities\/([^/]+)\/posts$/, ({ env, user, request, params, body }) => api.createPost(env, user, request, params[0], body)],
+  ["POST", /^\/communities\/([^/]+)\/posts$/, ({ env, user, request, params, body, ctx }) => api.createPost(env, user, request, params[0], body, undefined, ctx)],
   ["GET", /^\/feed$/, ({ env, user, url }) => api.feed(env, user, url)],
 
   ["GET", /^\/images\/([a-z0-9]+)$/, ({ env, params }) => serveImage(env, params[0])],

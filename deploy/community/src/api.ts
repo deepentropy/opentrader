@@ -20,6 +20,7 @@ import { notBannedIn } from "./members";
 import { notify, notifyStatement } from "./notify";
 import { emptyRecord, openingState, parseIdea, quotes, recordsOf, reference, rewardRisk, rMultiple, round2 } from "./ideas";
 import { takeSnapshot } from "./snapshots";
+import { belled, bellNotices, mailAdmins, mailAlertsOf } from "./bells";
 import { cancelForDeletedAccount } from "./billing";
 import { deleteAll as deleteAllSynced } from "./sync";
 import { ANNOUNCEMENTS, BACKTESTS, GITHUB_REPO, HttpError, LIMITS, NAME_RE, SUGGESTIONS, hotRank, json, newId, now, parseCommunityId, senderHash, sha256Hex, str } from "./util";
@@ -65,7 +66,7 @@ function text(v: unknown, field: string, min: number, max: number): string {
 /** Where posts go: a US stock or ETF ticker, or General. */
 export const GENERAL = "c:general";
 
-function communityOut(row: Row, followed: boolean, mod: boolean): Community {
+function communityOut(row: Row, followed: boolean, mod: boolean, rung = false): Community {
   return {
     id: row.id,
     kind: row.kind,
@@ -74,6 +75,7 @@ function communityOut(row: Row, followed: boolean, mod: boolean): Community {
     post_count: row.post_count,
     min_account_days: row.min_account_days,
     followed,
+    belled: rung,
     is_mod: mod,
   };
 }
@@ -126,7 +128,8 @@ export async function ensureCommunity(env: Env, id: string): Promise<Row> {
 export async function getCommunity(env: Env, user: User | null, id: string): Promise<Response> {
   const row = await findCommunity(env, id);
   const followed = !!user && !row.virtual && !!(await env.DB.prepare("SELECT 1 FROM follows WHERE user_id = ? AND community_id = ?").bind(user.id, row.id).first());
-  return json({ community: communityOut(row, followed, await isMod(env, user, row.id)) });
+  const rung = !row.virtual && (await belled(env, user, row.id));
+  return json({ community: communityOut(row, followed, await isMod(env, user, row.id), rung) });
 }
 
 /** POST / DELETE /communities/:id/follow — "my tickers". */
@@ -348,7 +351,7 @@ export function projectVoice(env: Env, u: User): boolean {
 
 /** POST /communities/:id/posts {type, title, body, idea?, linked_id?, origin?, snapshot_id? | chart+image}; a backtest
  *  comes from the posting API only, with its summary checked (backtests.ts). */
-export async function createPost(env: Env, user: User | null, request: Request, id: string, body: any, backtest?: string): Promise<Response> {
+export async function createPost(env: Env, user: User | null, request: Request, id: string, body: any, backtest?: string, ctx?: ExecutionContext): Promise<Response> {
   const u = writer(user);
   // Apps from before post types send none: an analysis; their theme communities are General now.
   const type = (str(body?.type) || "analysis") as PostType;
@@ -413,14 +416,21 @@ export async function createPost(env: Env, user: User | null, request: Request, 
   const watchers = type === "idea"
     ? (await env.DB.prepare("SELECT user_id FROM watches WHERE author_id = ?").bind(u.id).all<{ user_id: string }>()).results
     : [];
+  // The bell of the community: once per member, a watcher of the author already hears of the idea.
+  const watching = new Set(watchers.map((w) => w.user_id));
+  const rung = (await bellNotices(env, community.id, { id: postId, authorId: u.id, author: u.name, title })).filter((b) => !watching.has(b.userId));
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO posts (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`).bind(...keys.map((k) => cols[k])),
     env.DB.prepare("UPDATE communities SET post_count = post_count + 1 WHERE id = ?").bind(community.id),
     ...(suggestion ? [env.DB.prepare("INSERT INTO ratings (user_id, target_type, target_id, reason, created_at) VALUES (?, 'post', ?, 'support', ?)").bind(u.id, postId, at)] : []),
     // "Notify me of new ideas".
     ...watchers.map((w) => notifyStatement(env, w.user_id, { kind: "idea", postId, actor: u.name, text: title })!),
+    ...rung.map((b) => b.statement),
   ]);
   await flagSameText(env, contentHash);
+  const mail = mailAdmins(env, u, { kind: "post", postId, title, community: community.title, body: content });
+  if (ctx) ctx.waitUntil(mail);
+  else await mail;
   return getPost(env, user, postId, 201);
 }
 
@@ -613,8 +623,10 @@ export async function createComment(env: Env, user: User | null, request: Reques
   const to = parentId ? parentAuthor : post.author_id;
   if (to && to !== u.id) await notify(env, to, { kind: "reply", postId, commentId: id, actor: u.name, text: content.slice(0, 200) });
   const live = broadcast(env, postId, { type: "comment", comment: commentOut(row!, null, false, post.author_id, record) });
-  if (ctx) ctx.waitUntil(live);
-  else await live;
+  const community = await env.DB.prepare("SELECT title FROM communities WHERE id = ?").bind(post.community_id).first<{ title: string }>();
+  const mail = mailAdmins(env, u, { kind: "reply", postId, title: post.title, community: community?.title ?? "", body: content });
+  if (ctx) ctx.waitUntil(Promise.all([live, mail]));
+  else await Promise.all([live, mail]);
   return json({ comment: commentOut(row!, u, false, post.author_id, record) }, 201);
 }
 
@@ -879,6 +891,7 @@ export async function me(env: Env, user: User | null): Promise<Response> {
     user: { id: u.id, name: u.name, role: u.role, created_at: u.created_at, banned_until: u.banned_until, ban_reason: u.ban_reason, post_checked: !!u.post_checked, bio },
     moderates: u.role === "admin" ? "all" : await moderated(env, u),
     follows,
+    ...(u.role === "admin" ? { mail_alerts: await mailAlertsOf(env, u) } : {}),
   });
 }
 

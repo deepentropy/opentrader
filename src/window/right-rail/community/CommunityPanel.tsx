@@ -238,6 +238,19 @@ export function CommunityPanel(props: Props) {
     }
   };
 
+  /** The bell: a notification for each new post in this community. */
+  const toggleBell = async () => {
+    const c = info();
+    if (!c) return;
+    if (!me()) return needSignIn();
+    try {
+      await api.bell(c.id, !c.belled);
+      setInfo({ ...c, belled: !c.belled });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
   /** The member's tickers become the active watchlist's. */
   const syncTickers = async () => {
     setError(null);
@@ -408,11 +421,21 @@ export function CommunityPanel(props: Props) {
           <div class="cm-info">
             <div class="cm-info-row">
               <div class="cm-info-title">{label(info()!.id)}</div>
-              <Show when={info()!.kind === "ticker"}>
-                <button type="button" class={"cm-btn is-small" + (info()!.followed ? "" : " is-primary")} onClick={toggleFollow}>
-                  {info()!.followed ? "In my tickers" : "Add to my tickers"}
-                </button>
-              </Show>
+              <div class="cm-info-actions">
+                <IconButton
+                  aria-pressed={info()!.belled}
+                  aria-label={info()!.belled ? "Stop notifying me of new posts" : "Notify me of new posts"}
+                  title={info()!.belled ? "Stop notifying me of new posts" : "Notify me of new posts"}
+                  onClick={() => void toggleBell()}
+                >
+                  <Icon name={info()!.belled ? "community-bell-on" : "community-bell"} size={18} />
+                </IconButton>
+                <Show when={info()!.kind === "ticker"}>
+                  <button type="button" class={"cm-btn is-small" + (info()!.followed ? "" : " is-primary")} onClick={toggleFollow}>
+                    {info()!.followed ? "In my tickers" : "Add to my tickers"}
+                  </button>
+                </Show>
+              </div>
             </div>
             <Show when={info()!.description}><div class="cm-muted">{info()!.description}</div></Show>
             <div class="cm-muted">

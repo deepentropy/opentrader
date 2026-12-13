@@ -6,7 +6,7 @@
  *     administrators appoint or remove moderators;
  *   - AccountView: the user name, the profile line, sign-out, account deletion.
  */
-import { For, Show, createResource, createSignal, onMount } from "solid-js";
+import { For, Show, createEffect, createResource, createSignal, on, onMount } from "solid-js";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { api, type Community, type LogEntry, type Notice } from "../../../data/community/api";
@@ -188,6 +188,32 @@ export function AccountView(props: { onBack: () => void }) {
       setErr(errorText(e));
     }
   };
+  // Administrators: an e-mail for each member's post and reply.
+  const [mailTo, setMailTo] = createSignal(me()?.mail_alerts ?? "");
+  // The page can open before the account is read (the website's /account): the fields take it when it comes.
+  createEffect(on(() => me()?.user.id, () => {
+    setName(me()?.user.name ?? "");
+    setBio(me()?.user.bio ?? "");
+    setMailTo(me()?.mail_alerts ?? "");
+  }, { defer: true }));
+  const [mailBusy, setMailBusy] = createSignal(false);
+  const [mailMsg, setMailMsg] = createSignal<string | null>(null);
+  const [mailErr, setMailErr] = createSignal<string | null>(null);
+  const saveMailAlerts = async (address: string | null) => {
+    setMailErr(null);
+    setMailMsg(null);
+    setMailBusy(true);
+    try {
+      await api.setMailAlerts(address);
+      await refreshMe();
+      setMailTo(address ?? "");
+      setMailMsg(address ? translateWith("E-mail alerts are on. A first e-mail was sent to {0}.", address) : "E-mail alerts are off.");
+    } catch (e) {
+      setMailErr(errorText(e));
+    } finally {
+      setMailBusy(false);
+    }
+  };
   const remove = () =>
     showConfirm({
       title: "Delete account",
@@ -226,6 +252,31 @@ export function AccountView(props: { onBack: () => void }) {
             <button type="button" class="cm-btn is-primary" disabled={name().trim() === me()!.user.name} onClick={save}>Save name</button>
           </div>
           <div class="cm-muted cm-hint">Member since <Age at={me()!.user.created_at} />.</div>
+          <Show when={me()!.user.role === "admin"}>
+            <label class="cm-label">E-mail alerts</label>
+            <input
+              class="cm-input"
+              type="email"
+              maxLength={200}
+              placeholder="Your e-mail address"
+              value={mailTo()}
+              onInput={(e) => setMailTo(e.currentTarget.value)}
+              onKeyDown={(e) => e.key === "Enter" && mailTo().trim() && void saveMailAlerts(mailTo().trim())}
+            />
+            <div class="cm-muted cm-hint">
+              An e-mail for each post and reply a member writes, with a link to it. Not for your own, nor for the bot's and the project's accounts.
+            </div>
+            <div class="cm-form-actions">
+              <button type="button" class="cm-btn" disabled={mailBusy() || !mailTo().trim() || mailTo().trim().toLowerCase() === (me()!.mail_alerts ?? "")} onClick={() => void saveMailAlerts(mailTo().trim())}>
+                {me()!.mail_alerts ? "Change address" : "Turn on"}
+              </button>
+              <Show when={me()!.mail_alerts}>
+                <button type="button" class="cm-btn" disabled={mailBusy()} onClick={() => void saveMailAlerts(null)}>Turn off</button>
+              </Show>
+            </div>
+            <ErrorBanner text={mailErr()} />
+            <Show when={mailMsg()}><div class="cm-muted">{mailMsg()}</div></Show>
+          </Show>
           <div class="cm-form-actions is-spread">
             <button type="button" class="cm-btn" onClick={() => { void signOut(); props.onBack(); }}>Sign out</button>
             <button type="button" class="cm-btn is-danger" onClick={remove}>Delete account</button>

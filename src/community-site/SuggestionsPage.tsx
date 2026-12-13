@@ -7,7 +7,8 @@
  * its status, its GitHub issue and the administrators' tools.
  */
 import { For, Show, createEffect, createResource, createSignal, on, onCleanup } from "solid-js";
-import { api, type Post, type SuggestionFilter, type SuggestionsView } from "../data/community/api";
+import { SUGGESTIONS, api, type Post, type SuggestionFilter, type SuggestionsView } from "../data/community/api";
+import { BellButton } from "./Bell";
 import { withPostingCheck } from "../data/community/posting-check";
 import { me, ready } from "../data/community/session";
 import { ErrorBanner, PostingCheckPrompt, errorText } from "../community-shared/parts";
@@ -196,7 +197,10 @@ export function SuggestionsPage() {
             <div class="cs-label">Make OpenTrader better</div>
             <h2>Suggestions</h2>
           </div>
-          <a class="cs-btn is-primary" href="/suggestions/new" onClick={go("/suggestions/new")}>Suggest a feature</a>
+          <div class="cs-row">
+            <BellButton community={SUGGESTIONS} onError={setError} />
+            <a class="cs-btn is-primary" href="/suggestions/new" onClick={go("/suggestions/new")}>Suggest a feature</a>
+          </div>
         </div>
         <div class="cs-sg-tools">
           <input class="cs-input" type="search" placeholder="Search suggestions" aria-label="Search suggestions" value={q()} onInput={(e) => onSearch(e.currentTarget.value)} />

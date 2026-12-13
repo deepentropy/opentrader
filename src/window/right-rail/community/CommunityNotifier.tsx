@@ -31,6 +31,10 @@ export function noticeTitle(n: Notice): string {
       return n.actor ? translateWith("New idea from {0}", n.actor) : "New idea from a trader you follow";
     case "status":
       return "Suggestion update";
+    case "post":
+      return n.community_title
+        ? translateWith("{0} posted in {1}", n.actor ?? translate("Someone"), n.community_title)
+        : translateWith("New post from {0}", n.actor ?? translate("Someone"));
   }
 }
 
