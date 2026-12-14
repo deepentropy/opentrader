@@ -75,6 +75,10 @@ keyring = { version = "3", features = ["windows-native"] }
 keyring = { version = "3", features = ["apple-native"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3", features = ["async-secret-service", "tokio", "crypto-rust"] }
+# OpenSSL built into the binary (HTTPS and the market stream go through native-tls): a binary linked to the build
+# machine's libssl.so.3 did not start on distributions that moved to OpenSSL 4 (Fedora 45). The system's
+# certificates are still found (openssl-probe in native-tls).
+openssl = { version = "0.10", features = ["vendored"] }
 
 [dev-dependencies]
 # The updater's HTTP client in tests (app_update.rs): its crypto provider, which the updater installs itself.
