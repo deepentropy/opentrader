@@ -121,6 +121,7 @@
       });
       document.querySelectorAll("[data-version]").forEach(function (e) { e.textContent = rel.tag_name; });
       document.querySelectorAll("[data-released]").forEach(function (e) { e.textContent = date(rel.published_at); });
+      document.querySelectorAll("[data-release]").forEach(function (e) { e.classList.add("is-set"); });
       document.querySelectorAll("[data-file]").forEach(function (e) {
         var a = assets[e.getAttribute("data-file")];
         if (!a) return;

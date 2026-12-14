@@ -98,6 +98,8 @@ p { margin: 0; }
 .top nav a.btn:not(.btn-main) { color: var(--ink); }
 .top nav a.btn:not(.btn-main):hover { color: var(--paper); }
 .btn small { font: 400 12px var(--mono); opacity: 0.75; }
+/* Version and sizes come from the release list after load: nothing shows until then */
+.btn small:empty { display: none; }
 
 /* Level line: a dashed price line that ends in a tag on the scale side */
 .level { display: flex; align-items: center; margin-bottom: 28px; }
@@ -196,6 +198,7 @@ p { margin: 0; }
 .file { flex-direction: column; align-items: flex-start; gap: 4px; min-width: 190px; }
 .os-help { margin-top: 16px; font-size: 15px; color: var(--ink-soft); max-width: 62ch; }
 .release { margin-top: 16px; font: 400 14px var(--mono); color: var(--ink-soft); }
+.release[data-release]:not(.is-set) { visibility: hidden; }
 .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 48px; }
 .notes h3 { font-size: 1.1rem; }
 .notes p { margin-top: 8px; font-size: 15.5px; color: var(--ink-soft); }
