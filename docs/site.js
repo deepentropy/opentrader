@@ -1,15 +1,14 @@
-// Header menus (Features, Docs): close a menu on a click outside it (opening the other one closes it), on a choice,
-// or with Escape.
+// Menus (Features, Docs, the Linux download): close a menu on a click outside it (opening another one closes it), on a
+// choice, or with Escape. Looked up on each event: the download menu is made by the script below.
 (function () {
-  var menus = Array.prototype.slice.call(document.querySelectorAll("details.menu"));
-  if (!menus.length) return;
+  function menus() { return Array.prototype.slice.call(document.querySelectorAll("details.menu")); }
   document.addEventListener("click", function (e) {
-    menus.forEach(function (menu) {
+    menus().forEach(function (menu) {
       if (menu.open && (!menu.contains(e.target) || e.target.closest(".menu-list a"))) menu.open = false;
     });
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") menus.forEach(function (menu) { menu.open = false; });
+    if (e.key === "Escape") menus().forEach(function (menu) { menu.open = false; });
   });
 })();
 
@@ -39,13 +38,45 @@
     return null;
   }
 
-  // Some browsers name the distribution (Firefox as packaged by Fedora or Ubuntu): its own package then installs
-  // through the system's package manager. Others only say Linux, and get the AppImage that runs everywhere.
+  var LINUX_PACKAGES = [
+    { file: "linux-appimage", name: "AppImage", note: "Any distribution" },
+    { file: "linux-rpm", name: ".rpm", note: "Fedora, openSUSE" },
+    { file: "linux-deb", name: ".deb", note: "Ubuntu, Debian, Mint" },
+  ];
+
+  // Some browsers name the distribution (Firefox as packaged by Fedora or Ubuntu): its own package comes first.
+  // Others only say Linux, and the AppImage that runs everywhere does.
   function linuxFile() {
     var ua = navigator.userAgent || "";
     if (/Fedora|Red Hat|CentOS|Rocky|AlmaLinux|SUSE|Mageia/i.test(ua)) return "linux-rpm";
     if (/Ubuntu|Debian|Mint|Pop!_OS|elementary/i.test(ua)) return "linux-deb";
     return "linux-appimage";
+  }
+
+  // Linux has three packages and the browser rarely says which one fits: the download button opens a menu of them.
+  // Their links go to the download page until the release is read.
+  function linuxMenu(button) {
+    var menu = document.createElement("details");
+    menu.className = "menu dl-menu";
+    var summary = document.createElement("summary");
+    summary.className = button.className;
+    summary.innerHTML = button.innerHTML;
+    var list = document.createElement("div");
+    list.className = "menu-list";
+    LINUX_PACKAGES.slice()
+      .sort(function (a, b) { return (b.file === MAIN.linux.file) - (a.file === MAIN.linux.file); })
+      .forEach(function (p) {
+        var a = document.createElement("a");
+        a.href = "download.html";
+        a.setAttribute("data-file", p.file);
+        a.innerHTML = "<b></b><span></span><small></small>";
+        a.querySelector("b").textContent = p.name;
+        a.querySelector("span").textContent = p.note;
+        list.appendChild(a);
+      });
+    menu.appendChild(summary);
+    menu.appendChild(list);
+    button.replaceWith(menu);
   }
 
   var os = detectOs();
@@ -59,6 +90,7 @@
     document.querySelectorAll("[data-download]").forEach(function (a) {
       var label = a.querySelector("[data-download-label]");
       if (label) label.textContent = MAIN[os].label;
+      if (os === "linux") linuxMenu(a);
     });
     var mine = document.querySelector('[data-os="' + os + '"]');
     if (mine) mine.classList.add("is-mine");
