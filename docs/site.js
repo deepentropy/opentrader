@@ -39,7 +39,22 @@
     return null;
   }
 
+  // Some browsers name the distribution (Firefox as packaged by Fedora or Ubuntu): its own package then installs
+  // through the system's package manager. Others only say Linux, and get the AppImage that runs everywhere.
+  function linuxFile() {
+    var ua = navigator.userAgent || "";
+    if (/Fedora|Red Hat|CentOS|Rocky|AlmaLinux|SUSE|Mageia/i.test(ua)) return "linux-rpm";
+    if (/Ubuntu|Debian|Mint|Pop!_OS|elementary/i.test(ua)) return "linux-deb";
+    return "linux-appimage";
+  }
+
   var os = detectOs();
+  if (os === "linux") {
+    MAIN.linux.file = linuxFile();
+    document.querySelectorAll('[data-os="linux"] [data-file]').forEach(function (a) {
+      a.classList.toggle("btn-main", a.getAttribute("data-file") === MAIN.linux.file);
+    });
+  }
   if (os) {
     document.querySelectorAll("[data-download]").forEach(function (a) {
       var label = a.querySelector("[data-download-label]");
