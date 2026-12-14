@@ -148,9 +148,16 @@ function webReturn(): { redirect: string; open: (url: string) => Promise<string>
   };
 }
 
-/** Signs in with `provider`. Rejects with "cancelled" when the user gave up. */
+let attempt = 0;
+
+/** Signs in with `provider`. Rejects with "cancelled" when the user gave up, or started again: a click while a
+ *  sign-in waits for the browser (its tab was closed, or lost) ends that one and opens the browser again. */
 export async function signIn(provider: string): Promise<void> {
-  if (signingIn()) return;
+  const mine = ++attempt;
+  const stale = () => {
+    if (attempt !== mine) throw new Error("cancelled");
+  };
+  if (signingIn()) await cancelPending();
   setSigningIn(true);
   try {
     const state = randomString();
@@ -164,9 +171,13 @@ export async function signIn(provider: string): Promise<void> {
       query = await w.open(start(w.redirect));
     } else {
       const d = await desktopReturn();
+      stale();
       await openUrl(start(d.redirect));
+      // A newer sign-in may have opened its own loopback address meanwhile: this one must not wait on it.
+      stale();
       query = await d.query();
     }
+    stale();
     const params = new URLSearchParams(query);
     if (params.get("state") !== state) throw new Error("The sign-in answer doesn't match. Try again.");
     const code = params.get("code");
@@ -175,13 +186,19 @@ export async function signIn(provider: string): Promise<void> {
     await saveToken(token);
     await refreshMe();
   } finally {
-    setSigningIn(false);
+    if (attempt === mine) setSigningIn(false);
   }
 }
 
-export function cancelSignIn(): void {
+async function cancelPending(): Promise<void> {
   if (WEB) cancelWeb?.();
-  else void commands.communityAuthCancel();
+  else await commands.communityAuthCancel();
+}
+
+export function cancelSignIn(): void {
+  attempt++;
+  setSigningIn(false);
+  void cancelPending();
 }
 
 export async function signOut(): Promise<void> {
