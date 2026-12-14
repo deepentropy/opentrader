@@ -30,9 +30,18 @@
   margin-bottom: auto;
   overflow-wrap: break-word;
 }
+/* As tall as the text's first line with its padding (4 + 21 + 4) so the cross sits on that line, also when the
+   text wraps; flex keeps the inline svg off the baseline. */
 .chart-event-hint-close {
-  display: block;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 29px;
   color: var(--color-white);
+  cursor: pointer;
+}
+.chart-event-hint-close > svg {
+  display: block;
 }
 
 /* Points asked on the chart for a script's time and price inputs (view/point-pick.tsx): the layer takes the clicks;
