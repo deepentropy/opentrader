@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What software stores show for the app once it is installed from the .deb or .rpm (bundle.linux in
+     tauri.conf.json). The release job fills the releases list from the GitHub releases: scripts/linux-metainfo.mjs. -->
+<component type="desktop-application">
+  <id>com.opentrader.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>OpenTrader</name>
+  <summary>Stock charts, screener and strategy testing</summary>
+  <developer id="markets.opentrader">
+    <name>OpenTrader contributors</name>
+  </developer>
+  <description>
+    <p>
+      OpenTrader is an open-source charting app. Charts, drawings, indicators, a stock screener, alerts and strategy
+      testing in one window. Install it and it works: no account, no API key.
+    </p>
+    <ul>
+      <li>Charts: candles, bars, lines, Heikin Ashi, Renko, Kagi and range bars, from 10 seconds to a month, several charts per layout</li>
+      <li>More than a thousand indicators, and 86 drawing tools</li>
+      <li>A screener of about 6,000 US stocks</li>
+      <li>A strategy tester with key stats, equity curve and the list of trades</li>
+      <li>Your own indicators and strategies in the built-in script editor</li>
+      <li>Alerts on prices, indicators and drawings, watchlists, bar replay and a trade journal</li>
+      <li>A built-in MCP server for coding agents</li>
+    </ul>
+    <p>Prices are delayed by 15 minutes for free. Live data is a paid plan.</p>
+  </description>
+  <launchable type="desktop-id">OpenTrader.desktop</launchable>
+  <icon type="stock">opentrader</icon>
+  <url type="homepage">https://opentrader.markets/</url>
+  <url type="bugtracker">https://github.com/deepentropy/opentrader/issues</url>
+  <url type="vcs-browser">https://github.com/deepentropy/opentrader</url>
+  <url type="contribute">https://github.com/deepentropy/opentrader</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://opentrader.markets/assets/screenshot.png</image>
+      <caption>A daily chart with a volume indicator and a watchlist</caption>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Office</category>
+    <category>Finance</category>
+  </categories>
+  <keywords>
+    <keyword>chart</keyword>
+    <keyword>stocks</keyword>
+    <keyword>trading</keyword>
+    <keyword>indicators</keyword>
+    <keyword>screener</keyword>
+    <keyword>backtesting</keyword>
+  </keywords>
+  <provides>
+    <binary>opentrader</binary>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <content_rating type="oars-1.1"/>
+  <releases>
+  </releases>
+</component>

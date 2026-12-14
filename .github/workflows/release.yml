@@ -176,6 +176,15 @@ jobs:
         working-directory: opentrader/src-tauri
         run: cargo test --lib export_bindings
 
+      # The .deb and .rpm carry the app's AppStream file: software stores show its release notes once the app is
+      # installed. The draft release of this tag is listed with the others.
+      - name: Release history for the Linux packages
+        if: matrix.platform == 'ubuntu-22.04' && env.TAG != ''
+        working-directory: opentrader
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/linux-metainfo.mjs "$TAG"
+
       # Builds the SolidJS frontend (beforeBuildCommand) then the Tauri bundles.
       # With a tag, tauri-action uploads the installers and latest.json to the
       # draft release. On a manual run releaseId is empty, so it only builds.

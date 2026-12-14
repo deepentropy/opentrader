@@ -40,6 +40,20 @@
     "copyright": "© 2026 OpenTrader contributors. MIT License.",
     "category": "Finance",
     "shortDescription": "Desktop charting app",
+    "longDescription": "OpenTrader is an open-source charting app: charts, drawings, more than a thousand indicators, a stock screener, alerts, bar replay and strategy testing in one window. Install it and it works: no account, no API key.",
+    "homepage": "https://opentrader.markets/",
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/metainfo/com.opentrader.app.metainfo.xml": "linux/com.opentrader.app.metainfo.xml"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/metainfo/com.opentrader.app.metainfo.xml": "linux/com.opentrader.app.metainfo.xml"
+        }
+      }
+    },
     "macOS": {
       "signingIdentity": "-"
     }
