@@ -637,9 +637,9 @@ export function PostPage(props: { id: string }) {
             </Show>
             <Show when={p().author && !p().author_bot && !p().suggestion && !p().backtest}>
               <section>
-                <h5>{p().author}'s last {Math.max(1, (authorIdeas() ?? []).length)} idea{(authorIdeas() ?? []).length === 1 ? "" : "s"}</h5>
+                <h5>{(authorIdeas() ?? []).length ? `${p().author}'s last ${authorIdeas()!.length === 1 ? "idea" : `${authorIdeas()!.length} ideas`}` : `${p().author}'s ideas`}</h5>
                 <div class="cs-note">Every idea counts, including the bad ones.</div>
-                <For each={authorIdeas() ?? []} fallback={<div class="cs-ruled-row cs-fog">No other idea yet.</div>}>
+                <For each={authorIdeas() ?? []} fallback={authorIdeas() && <div class="cs-ruled-row cs-fog">No other idea yet.</div>}>
                   {(a) => (
                     <a class="cs-ideas-row" href={postHref(a)} onClick={go(postHref(a))}>
                       <strong>{tickerName(a.community.id)}</strong>
@@ -652,7 +652,7 @@ export function PostPage(props: { id: string }) {
             </Show>
             <section>
               <h5>{p().suggestion ? "Other open suggestions" : `Also on ${ticker()}`}</h5>
-              <For each={related() ?? []} fallback={<div class="cs-ruled-row cs-fog">Nothing else yet.</div>}>
+              <For each={related() ?? []} fallback={related() && <div class="cs-ruled-row cs-fog">Nothing else yet.</div>}>
                 {(x) => (
                   <a class="cs-ruled-row cs-q" href={postHref(x)} onClick={go(postHref(x))}>
                     <div class="cs-label">

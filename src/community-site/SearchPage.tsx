@@ -63,7 +63,7 @@ export function SearchPage(props: { q: string }) {
     <button type="button" class="cs-facet" aria-pressed={fp.on} onClick={() => fp.onClick()}>
       <span class={"cs-box" + (fp.on ? " is-picked" : "")} />
       <span>{fp.label}</span>
-      <span class="cs-fog">{fp.n ?? 0}</span>
+      <span class="cs-fog">{view() ? (fp.n ?? 0) : ""}</span>
     </button>
   );
   return (
@@ -97,7 +97,7 @@ export function SearchPage(props: { q: string }) {
         </aside>
         <main id="cs-main" class="cs-center is-wide">
           <div class="cs-head is-strong is-sub">
-            <h4>{view()?.total ?? 0} post{view()?.total === 1 ? "" : "s"}</h4>
+            <h4>{view() ? `${view()!.total} post${view()!.total === 1 ? "" : "s"}` : "\u00a0"}</h4>
             <span class="cs-fog cs-small">Sorted by usefulness · answered questions first</span>
           </div>
           <Show when={data.error}><p class="cs-error">{errorText(data.error)}</p></Show>

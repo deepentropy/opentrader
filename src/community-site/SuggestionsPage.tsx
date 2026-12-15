@@ -168,7 +168,7 @@ export function SuggestionsPage() {
             {(f) => (
               <button type="button" class={"cs-filter" + (filter() === f.id ? " is-on" : "")} aria-pressed={filter() === f.id} onClick={() => setFilter(f.id)}>
                 <span>{f.label}</span>
-                <span>{view()?.counts[f.id] ?? 0}</span>
+                <span>{view() ? (view()!.counts[f.id] ?? 0) : ""}</span>
               </button>
             )}
           </For>
