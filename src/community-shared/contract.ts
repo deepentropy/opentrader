@@ -215,8 +215,11 @@ export type Comment = {
   by_op: boolean;
   kind: ReplyKind | null;
   body: string;
+  /** Thumbs up and down. */
   useful_count: number;
+  flag_count: number;
   my_useful: boolean;
+  my_down: boolean;
   created_at: number;
   edited_at: number | null;
   deleted: boolean;

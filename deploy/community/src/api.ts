@@ -476,7 +476,9 @@ function commentOut(r: Row, viewer: User | null, mod: boolean, postAuthor: strin
     kind: r.kind ?? null,
     body: shown ? r.body : "",
     useful_count: r.useful_count ?? 0,
+    flag_count: r.flag_count ?? 0,
     my_useful: !!r.my_useful,
+    my_down: !!r.my_down,
     created_at: r.created_at,
     edited_at: r.edited_at,
     deleted: !!r.deleted,
@@ -502,9 +504,9 @@ export async function getPost(env: Env, user: User | null, id: string, status = 
   const row = await postRow(env, id);
   const mod = await isMod(env, user, row.community_id);
   const { results } = await env.DB.prepare(
-    `SELECT c.*, u.name AS author_name, r.reason IS NOT NULL AS my_useful FROM comments c
+    `SELECT c.*, u.name AS author_name, r.reason = 'useful' AS my_useful, r.reason = 'down' AS my_down FROM comments c
        LEFT JOIN users u ON u.id = c.author_id
-       LEFT JOIN ratings r ON r.user_id = ? AND r.target_type = 'comment' AND r.target_id = c.id AND r.reason = 'useful'
+       LEFT JOIN ratings r ON r.user_id = ? AND r.target_type = 'comment' AND r.target_id = c.id AND r.reason IN ('useful', 'down')
       WHERE c.post_id = ? ORDER BY c.created_at LIMIT ?`,
   )
     .bind(user?.id ?? "", id, LIMITS.commentsPerPost)
@@ -617,7 +619,7 @@ export async function createComment(env: Env, user: User | null, request: Reques
     ),
     env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE id = ?").bind(postId),
   ]);
-  const row = await env.DB.prepare("SELECT c.*, ? AS author_name, 0 AS my_useful FROM comments c WHERE c.id = ?").bind(u.name, id).first<Row>();
+  const row = await env.DB.prepare("SELECT c.*, ? AS author_name, 0 AS my_useful, 0 AS my_down FROM comments c WHERE c.id = ?").bind(u.name, id).first<Row>();
   const record = (await recordsOf(env, [u.id])).get(u.id) ?? emptyRecord();
   // The person replied to hears of it; the post's readers see it come in.
   const to = parentId ? parentAuthor : post.author_id;
@@ -684,7 +686,8 @@ export async function ratePost(env: Env, user: User | null, id: string, body: an
   return json({ useful_count: counts!.useful_count, flag_count: counts!.flag_count, ...(await postRatings(env, id, u)) });
 }
 
-/** POST /comments/:id/useful {on} */
+/** POST /comments/:id/useful {on, reason?: "up" | "down"} — a thumb up (the app's older "useful", the default) or
+ *  down on a reply, on or off; the other one goes. */
 export async function rateComment(env: Env, user: User | null, id: string, body: any): Promise<Response> {
   const u = writer(user);
   const row = await commentRow(env, id);
@@ -692,14 +695,20 @@ export async function rateComment(env: Env, user: User | null, id: string, body:
   if (row.author_id === u.id) throw new HttpError(403, "Readers rate a reply, not its author.");
   await notBannedIn(env, u, row.community_id);
   const on = body?.on !== false;
-  await env.DB.batch([
-    on
-      ? env.DB.prepare("INSERT OR IGNORE INTO ratings (user_id, target_type, target_id, reason, created_at) VALUES (?, 'comment', ?, 'useful', ?)").bind(u.id, id, now())
-      : env.DB.prepare("DELETE FROM ratings WHERE user_id = ? AND target_type = 'comment' AND target_id = ?").bind(u.id, id),
-    env.DB.prepare("UPDATE comments SET useful_count = (SELECT COUNT(*) FROM ratings WHERE target_type = 'comment' AND target_id = ?1) WHERE id = ?1").bind(id),
-  ]);
-  const r = await env.DB.prepare("SELECT useful_count FROM comments WHERE id = ?").bind(id).first<{ useful_count: number }>();
-  return json({ useful_count: r!.useful_count, my_useful: on });
+  const reason = body?.reason === "down" ? "down" : "useful";
+  const stmts: D1PreparedStatement[] = [env.DB.prepare("DELETE FROM ratings WHERE user_id = ? AND target_type = 'comment' AND target_id = ?").bind(u.id, id)];
+  if (on) stmts.push(env.DB.prepare("INSERT INTO ratings (user_id, target_type, target_id, reason, created_at) VALUES (?, 'comment', ?, ?, ?)").bind(u.id, id, reason, now()));
+  stmts.push(
+    env.DB.prepare(
+      `UPDATE comments SET
+         useful_count = (SELECT COUNT(*) FROM ratings WHERE target_type = 'comment' AND target_id = ?1 AND reason = 'useful'),
+         flag_count = (SELECT COUNT(*) FROM ratings WHERE target_type = 'comment' AND target_id = ?1 AND reason = 'down')
+       WHERE id = ?1`,
+    ).bind(id),
+  );
+  await env.DB.batch(stmts);
+  const r = await env.DB.prepare("SELECT useful_count, flag_count FROM comments WHERE id = ?").bind(id).first<{ useful_count: number; flag_count: number }>();
+  return json({ useful_count: r!.useful_count, flag_count: r!.flag_count, my_useful: on && reason === "useful", my_down: on && reason === "down" });
 }
 
 // ── Reports and moderation ──────────────────────────────────────────────

@@ -179,7 +179,8 @@ export const api = {
     request<{ comment: Comment }>("POST", `/posts/${enc(postId)}/comments`, { body, parent_id: parentId, kind, ...attachBody(attach) }),
   editComment: (id: string, body: string) => request<{ comment: Comment }>("PATCH", `/comments/${enc(id)}`, { body }),
   deleteComment: (id: string) => request<{ ok: true }>("DELETE", `/comments/${enc(id)}`),
-  useful: (id: string, on: boolean) => request<{ useful_count: number; my_useful: boolean }>("POST", `/comments/${enc(id)}/useful`, { on }),
+  useful: (id: string, on: boolean, reason: "up" | "down" = "up") =>
+    request<{ useful_count: number; flag_count: number; my_useful: boolean; my_down: boolean }>("POST", `/comments/${enc(id)}/useful`, { on, reason }),
 
   report: (type: "post" | "comment", id: string, reason: ReportReason, details: string) =>
     request<{ ok: true }>("POST", "/reports", { target_type: type, target_id: id, reason, details }),

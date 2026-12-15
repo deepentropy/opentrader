@@ -169,11 +169,12 @@ export function createPostThread(opts: {
     }
   };
 
-  const useful = async (c: Comment) => {
+  /** A thumb up (the default) or down on a reply, on or off (the other one goes). */
+  const useful = async (c: Comment, reason: "up" | "down" = "up") => {
     if (!me()) return opts.onNeedSignIn();
     try {
-      const r = await api.useful(c.id, !c.my_useful);
-      setComments("list", (x) => x.id === c.id, produce((x) => { x.useful_count = r.useful_count; x.my_useful = r.my_useful; }));
+      const r = await api.useful(c.id, !(reason === "down" ? c.my_down : c.my_useful), reason);
+      setComments("list", (x) => x.id === c.id, produce((x) => { x.useful_count = r.useful_count; x.flag_count = r.flag_count; x.my_useful = r.my_useful; x.my_down = r.my_down; }));
     } catch (e) {
       setError(errorText(e));
     }

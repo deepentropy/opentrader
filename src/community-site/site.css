@@ -686,6 +686,13 @@ a.cs-act:hover { color: var(--cs-chalk); }
 .cs-vote.is-up { background: var(--cs-up); color: var(--color-white); }
 .cs-vote.is-down { background: var(--cs-down); color: var(--color-white); }
 .cs-vote.is-up .cs-vote-btn:hover, .cs-vote.is-down .cs-vote-btn:hover { background: rgba(255, 255, 255, 0.14); }
+/* A reply's thumbs: the post's, smaller. */
+.cs-vote.is-small { height: 26px; border-radius: 13px; }
+.cs-vote.is-small .cs-vote-btn { width: 26px; height: 26px; border-radius: 13px; }
+.cs-vote.is-small .cs-vote-btn svg { width: 14px; height: 14px; }
+.cs-vote.is-small .cs-vote-n { min-width: 14px; font-size: 12px; }
+/* The reply a link points to (#comment-<id>), marked a moment. */
+.cs-reply.is-linked, .cs-answer.is-linked { border-radius: 8px; box-shadow: 0 0 0 2px var(--cs-signal); transition: box-shadow 0.6s; }
 .cs-bar-btn { gap: 6px; padding: 0 14px; border: 0; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cs-bar-btn:hover, .cs-bar-btn.is-on { background: var(--cs-slate-hover); }
 /* ── Backtests ───────────────────────────────────────────────────────── */

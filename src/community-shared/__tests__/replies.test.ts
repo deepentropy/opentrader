@@ -4,7 +4,7 @@ import { withReply, type ReplySource } from "../replies";
 
 const reply = (id: string, own = false): Comment => ({
   id, parent_id: null, author: "ann", author_record: null, by_op: false, kind: "data", body: `reply ${id}`,
-  useful_count: 0, my_useful: false, created_at: 1, edited_at: null, deleted: false, removed: false,
+  useful_count: 0, flag_count: 0, my_useful: false, my_down: false, created_at: 1, edited_at: null, deleted: false, removed: false,
   removed_reason: null, own, chart: null, image_url: null,
 });
 
