@@ -7,7 +7,7 @@
  *   beta_screen_action { screen, action, ... }    one action in it (below)
  *
  * Actions: script_lab run (a backtest kept), optimisation, repaint_check, symbol_list; desk window_added { window };
- * themes display { display }, group_opened { kind }, company_opened, chart_opened. One action counts once per
+ * themes display { display }, group_opened { kind }, company_opened, chart_opened, basket_opened { kind }. One action counts once per
  * `REPEAT_MS` (a live chart keeps its run again every minute).
  */
 import { track } from "./analytics";

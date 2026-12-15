@@ -1,7 +1,8 @@
 /*
  * The groups, on the left of the Themes screen: the tags under their category, or the week's price themes with the
  * strongest over 63 sessions first. Each with the number of companies it holds under the filters; a group that holds
- * none is left out. A category folds away its tags; a search shows every category open.
+ * none is left out. A category folds away its tags; a search shows every category open. A row's chart button opens
+ * the group's basket on the chart.
  */
 import { createEffect, createMemo, For, on, onMount, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
@@ -22,6 +23,8 @@ type Props = {
   collapsed: Set<string>;
   onPick: (id: string | undefined) => void;
   onFold: (id: string) => void;
+  /** Opens the group's companies on the chart as one index (see basketFormula). */
+  onOpenBasket: (group: ThemeGroup) => void;
 };
 
 export function GroupList(props: Props) {
@@ -61,6 +64,18 @@ export function GroupList(props: Props) {
         <Show when={row.group.kind === "price" && row.group.ret63 != null}>
           <span class={`themes-group-move ot-value ${moveClass(row.group.ret63)}`}>{changeText(row.group.ret63, 1)}</span>
         </Show>
+        <span
+          role="button"
+          class="themes-group-basket"
+          title="Open the basket on the chart"
+          aria-label="Open the basket on the chart"
+          onClick={(e) => {
+            e.stopPropagation();
+            props.onOpenBasket(row.group);
+          }}
+        >
+          <Icon name="desk-open-chart" size={16} />
+        </span>
         <span class="themes-group-count ot-value">{numberText(count(row.group.id))}</span>
       </button>
     );

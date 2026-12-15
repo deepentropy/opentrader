@@ -245,6 +245,26 @@ body.themes-resizing {
   color: var(--color-text-secondary);
   text-align: end;
 }
+/* A group's basket on the chart: shown on the row under the mouse and the row picked. */
+.themes-group-basket {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  visibility: hidden;
+}
+.themes-group:hover .themes-group-basket,
+.themes-group.is-selected .themes-group-basket {
+  visibility: visible;
+}
+.themes-group-basket:hover {
+  background: var(--color-toolbar-button-background-hover);
+  color: var(--color-text-primary);
+}
 .themes-group--all {
   flex: none;
   padding-inline-start: 12px;

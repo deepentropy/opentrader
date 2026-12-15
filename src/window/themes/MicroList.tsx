@@ -3,6 +3,7 @@
  * tag, or those a price theme gathers).
  */
 import { For, Match, Show, Switch } from "solid-js";
+import { Icon } from "../../components/Icon";
 import type { ThemeGroup, Themes } from "../../data/themes";
 import { numberText } from "../../i18n/format";
 import { changeText, corrText, moveClass } from "./themes-format";
@@ -14,6 +15,8 @@ type Props = {
   /** The groups of the company whose ticker is typed. */
   marked: Set<string>;
   onPick: (id: string | undefined) => void;
+  /** Opens the group's companies on the chart as one index (see basketFormula). */
+  onOpenBasket: (group: ThemeGroup) => void;
 };
 
 export function MicroList(props: Props) {
@@ -77,6 +80,18 @@ export function MicroList(props: Props) {
                     >
                       <span class="themes-group-name" data-no-translate title={m.definition || m.name}>
                         {m.name}
+                      </span>
+                      <span
+                        role="button"
+                        class="themes-group-basket"
+                        title="Open the basket on the chart"
+                        aria-label="Open the basket on the chart"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          props.onOpenBasket(m);
+                        }}
+                      >
+                        <Icon name="desk-open-chart" size={16} />
                       </span>
                       <span class="themes-group-count ot-value">{numberText(count(m.id))}</span>
                     </button>

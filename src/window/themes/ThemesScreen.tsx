@@ -15,7 +15,7 @@ import { LoadingWheel } from "../../components/LoadingWheel";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Icon } from "../../components/Icon";
 import { toFullSymbol } from "../../data/datafeed";
-import { groupCounts, groupsOf, loadThemes, members, searchThemes, sortedBy, type StockFilter, type ThemeGroup, type Themes, type ThemeStock } from "../../data/themes";
+import { basketFormula, groupCounts, groupsOf, loadThemes, members, searchThemes, sortedBy, type StockFilter, type ThemeGroup, type Themes, type ThemeStock } from "../../data/themes";
 import { translateWith } from "../../i18n/translator";
 import { DEFAULT_WIDTHS, MIN_WIDTHS, setThemesPrefs, themesPrefs, type PaneWidths, type SortKey } from "./themes-prefs";
 import { inlineSign } from "../../components/reading-direction";
@@ -214,6 +214,13 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
       () => props.host.onOpenChart(ticker),
     );
   };
+  /** A group's basket on the chart, made of the companies its list shows (the filters apply). */
+  const openBasket = (g: ThemeGroup) => {
+    const formula = basketFormula(props.themes, g, filter());
+    if (!formula) return;
+    trackScreenAction("themes", "basket_opened", { kind: g.kind });
+    void toFullSymbol(formula).then(props.host.onOpenChart, () => {});
+  };
   const typed = (text: string): number | null => {
     const n = parseFloat(text.replace(",", "."));
     return Number.isFinite(n) ? n : null;
@@ -326,6 +333,7 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
           collapsed={collapsed()}
           onPick={pickGroup}
           onFold={fold}
+          onOpenBasket={openBasket}
         />
         <Resizer pane="groups" />
         <Show
@@ -344,7 +352,7 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
             />
           }
         >
-          <MicroList themes={props.themes} group={group()} counts={counts()} marked={marked()} onPick={pickGroup} />
+          <MicroList themes={props.themes} group={group()} counts={counts()} marked={marked()} onPick={pickGroup} onOpenBasket={openBasket} />
           <Resizer pane="micros" />
           <CompanyTable
             themes={props.themes}

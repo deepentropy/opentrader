@@ -8,6 +8,7 @@
  * micro-tags there. "Purity" is the company's weight in the group looked at.
  */
 import { commands, type ThemeCompany, type ThemesIndex } from "../bindings";
+import { NEEDS_QUOTES } from "./spread-symbol";
 
 /** An id and a share of the business (0..1). Lists of them are largest first. */
 export type Share = readonly [id: string, share: number];
@@ -197,6 +198,28 @@ export function groupCounts(themes: Themes, filter: StockFilter): Map<string, nu
     if (s.priceTheme) count(s.priceTheme);
   }
   return counts;
+}
+
+/** Most companies a basket holds: each is a leg the chart loads and streams. */
+export const BASKET_SIZE = 20;
+
+/**
+ * The basket of `group` as a formula symbol: an equal-weight index of its purest companies under the filter (the most
+ * traded first among equals), each divided by its close of the themes' day, so the index is 100 that day. Null when
+ * none of them has a close.
+ */
+export function basketFormula(themes: Themes, group: ThemeGroup, filter: StockFilter): string | null {
+  const legs = members(themes, group, filter)
+    .flatMap(({ stock, purity }) => {
+      // Six digits are plenty for a divisor; one that would print with an exponent is left out with its company.
+      const close = stock.price !== null && stock.price > 0 ? String(Number(stock.price.toPrecision(6))) : "";
+      return close && !close.includes("e") ? [{ stock, purity, close }] : [];
+    })
+    .sort((a, b) => b.purity - a.purity || (b.stock.adv ?? -1) - (a.stock.adv ?? -1) || a.stock.ticker.localeCompare(b.stock.ticker))
+    .slice(0, BASKET_SIZE);
+  if (!legs.length) return null;
+  const terms = legs.map(({ stock, close }) => `${NEEDS_QUOTES.test(stock.ticker) ? `'${stock.ticker}'` : stock.ticker}/${close}`);
+  return `(${terms.join("+")})*100/${legs.length}`;
 }
 
 export type ThemeSearch = {

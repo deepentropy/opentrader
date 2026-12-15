@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ThemeCompany, ThemesIndex } from "../../bindings";
 import indexFile from "./fixtures/themes-index.json";
+import { evaluateSpread, parseSpread, spreadLegs } from "../spread-symbol";
 import ionqFile from "./fixtures/themes-ionq.json";
 
 const getThemesIndex = vi.fn();
 const getThemeCompany = vi.fn();
 vi.mock("../../bindings", () => ({ commands: { getThemesIndex: () => getThemesIndex(), getThemeCompany: (t: string) => getThemeCompany(t) } }));
 
-import { buildThemes, groupCounts, groupsOf, loadThemeDetail, loadThemes, members, purity, readDetail, relation, searchThemes, shares, sortedBy } from "../themes";
+import { BASKET_SIZE, basketFormula, buildThemes, groupCounts, groupsOf, loadThemeDetail, loadThemes, members, purity, readDetail, relation, searchThemes, shares, sortedBy } from "../themes";
 
 // A cut of the built index: the quantum price theme and a few large companies of other categories.
 const themes = buildThemes(indexFile as unknown as ThemesIndex);
@@ -105,6 +106,31 @@ describe("the companies of a group", () => {
     for (const id of [QUANTUM_MICRO, QUANTUM_TAG, "c1", QUANTUM_THEME]) {
       expect(counts.get(id)).toBe(members(themes, group(id), filter).length);
     }
+  });
+});
+
+describe("a group's basket", () => {
+  it("is an equal-weight index of its purest companies, 100 at the themes' closes", () => {
+    const filter = { minPurity: 0 };
+    const formula = basketFormula(themes, group("c1"), filter)!;
+    const legs = spreadLegs(formula);
+    const priced = members(themes, group("c1"), filter).filter((m) => m.stock.price);
+    expect(legs.length).toBe(Math.min(BASKET_SIZE, priced.length));
+    // The purest first.
+    const top = Math.max(...priced.map((m) => m.purity));
+    expect(purity(stock(legs[0]), group("c1"))).toBe(top);
+    const value = evaluateSpread(parseSpread(formula)!, (leg) => themes.byTicker.get(leg)?.price ?? undefined);
+    expect(value).toBeCloseTo(100, 3);
+    // Every leg doubled: the index doubles.
+    expect(evaluateSpread(parseSpread(formula)!, (leg) => 2 * themes.byTicker.get(leg)!.price!)).toBeCloseTo(200, 3);
+  });
+
+  it("follows the filters, and is none without a company", () => {
+    const pure = spreadLegs(basketFormula(themes, group(QUANTUM_MICRO), { minPurity: 0.95 }) ?? "");
+    const kept = members(themes, group(QUANTUM_MICRO), { minPurity: 0.95 }).flatMap((m) => (m.stock.price ? [m.stock.ticker] : []));
+    expect(pure.length).toBeGreaterThan(0);
+    expect([...pure].sort()).toEqual(kept.sort());
+    expect(basketFormula(themes, group(QUANTUM_MICRO), { minPurity: 2 })).toBeNull();
   });
 });
 
