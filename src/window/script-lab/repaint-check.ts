@@ -19,6 +19,7 @@ import { compileOn, getStrategyEntry, runStrategyOnce } from "../chart/indicator
 import { scriptIdOfStudy } from "../chart/indicators/script-studies";
 import { LabPool } from "./lab-pool";
 import { BatchSymbols, errorDetail } from "./lab-batch";
+import { trackScreenAction } from "../../data/screen-telemetry";
 
 /** How many of the newest bars a check may calculate again. */
 export const CHECK_COUNTS = [20, 100, 500] as const;
@@ -191,6 +192,7 @@ function outputTitles(script: LabScript): (key: string) => string {
 /** Check script `script` of the Lab chart on the `count` newest of its bars (`setup`). */
 export async function runRepaintCheck(script: LabScript, setup: LabRunSetup, count: number): Promise<void> {
   stopRepaintCheck();
+  trackScreenAction("script_lab", "repaint_check");
   const id = `repaint-${Date.now().toString(36)}`;
   const bars = setup.bars;
   const n = bars.length;

@@ -17,6 +17,7 @@ import { scriptIdOfStudy } from "../chart/indicators/script-studies";
 import { splitMetrics, type SampleSplit } from "./sample-split";
 import { LabPool } from "./lab-pool";
 import { BatchSymbols, errorDetail } from "./lab-batch";
+import { trackScreenAction } from "../../data/screen-telemetry";
 
 /** Runs an optimisation may have. */
 export const MAX_COMBINATIONS = 1000;
@@ -164,6 +165,7 @@ export function strategyRanges(strategy: LabStrategy): ParamRange[] {
 /** Optimise strategy `strategy` of the Lab chart (`setup`) over the varied `ranges`, ranked on `metric`. */
 export async function runOptimisation(strategy: LabStrategy, setup: LabRunSetup, ranges: ParamRange[], metric: OptimisationMetric): Promise<void> {
   stopOptimisation();
+  trackScreenAction("script_lab", "optimisation");
   const id = `optimisation-${Date.now().toString(36)}`;
   if (combinationCount(ranges) > MAX_COMBINATIONS) return;
   const combos = combinations(ranges);

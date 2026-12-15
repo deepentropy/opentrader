@@ -17,6 +17,7 @@ import { recordRun } from "../../../data/lab-runs";
 import * as scripts from "../../../data/oakscript-store";
 import { STRATEGY_UPDATED_EVENT, getStrategyEntry, isStrategyId, strategyKeyOf } from "../indicators/strategy-entries";
 import { scriptIdOfStudy } from "../indicators/script-studies";
+import { trackScreenAction } from "../../../data/screen-telemetry";
 
 export function createLabProbe(cx: ChartCx): void {
   const { props } = cx;
@@ -100,6 +101,7 @@ export function createLabProbe(cx: ChartCx): void {
     const script = scriptId ? scripts.loadScript(scriptId) : null;
     const from = report.range.from / 1000;
     const to = report.range.to / 1000;
+    trackScreenAction("script_lab", "run");
     recordRun(
       {
         studyId,

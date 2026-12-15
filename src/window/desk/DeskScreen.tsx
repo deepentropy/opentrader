@@ -31,6 +31,7 @@ import { TapeWindow } from "./TapeWindow";
 import { DeskChartWindow } from "./DeskChartWindow";
 import { ListWindow } from "./ListWindow";
 import "../../styles/desk.css";
+import { trackScreenAction } from "../../data/screen-telemetry";
 
 export type DeskScreenProps = ScreenHost & {
   tabId: string;
@@ -188,6 +189,7 @@ export default function DeskScreen(props: DeskScreenProps) {
     const next = added(props.state, kind, room().w, like, symbol);
     props.onChange(next);
     setActive(next.windows[next.windows.length - 1].id);
+    trackScreenAction("desk", "window_added", { window: kind });
   };
 
   /** The desk's extent: the windows' reach, so the desk scrolls to a window placed beyond the view. */

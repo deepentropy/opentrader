@@ -48,6 +48,7 @@ import { setSelectedDrawingId } from "../drawings/drawing-selection";
 import { embedConfig } from "../../embed/config";
 import { embedSeedTab } from "../../embed/seed";
 import { chartLinkUrl } from "../../data/chart-link";
+import { trackScreenShown, trackTabCreated } from "../../data/screen-telemetry";
 
 export function createAppTabs(windowLabel: string) {
   // An embedded chart (#338) opens on the chart its settings describe.
@@ -57,6 +58,12 @@ export function createAppTabs(windowLabel: string) {
   const [activeTabId, setActiveTabId] = createSignal<string>(initial.activeId);
   const activeTab = () => tabs().find((t) => t.id === activeTabId()) ?? tabs()[0];
   createEffect(() => saveTabs(windowLabel, tabs(), activeTabId()));
+  // Usage statistics of the tabs in beta: which are looked at.
+  createEffect(() => {
+    const tab = activeTab();
+    if (tab?.lab) trackScreenShown("script_lab");
+    else if (tab?.screen) trackScreenShown(tab.screen.kind);
+  });
   // Tabs whose chart grid is mounted. A tab mounts the first time it is shown
   // and then stays mounted while hidden (every tab page stays alive and a
   // background tab loads on its first display), so a later switch only
@@ -233,6 +240,7 @@ export function createAppTabs(windowLabel: string) {
       ...makeTab({ layout: "s", symbol: from.symbol, interval: from.interval, session: from.session, indicators: [] }),
       lab: {},
     };
+    trackTabCreated("script_lab");
     const arr = tabs().slice();
     arr.splice(insertPosition(arr, false, arr.findIndex((x) => x.id === activeTabId()) + 1), 0, t);
     setTabs(arr);
@@ -241,6 +249,7 @@ export function createAppTabs(windowLabel: string) {
   /** A Scalping Desk or Themes tab (the "+" menu): a screen tab of `kind`, after the active tab, shown. */
   function newScreenTab(kind: ScreenKind) {
     const t: TabChart = { ...makeTab({ isChart: false }), screen: newScreen(kind) };
+    trackTabCreated(kind);
     const arr = tabs().slice();
     arr.splice(insertPosition(arr, false, arr.findIndex((x) => x.id === activeTabId()) + 1), 0, t);
     setTabs(arr);

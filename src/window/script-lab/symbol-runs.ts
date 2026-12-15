@@ -19,6 +19,7 @@ import type { OtherSymbolData } from "../../backtester/oakscript";
 import { splitMetrics, type SampleSplit } from "./sample-split";
 import { LabPool } from "./lab-pool";
 import { BatchSymbols, errorDetail, rangeBars } from "./lab-batch";
+import { trackScreenAction } from "../../data/screen-telemetry";
 
 /** Symbols of one list run at most (an intraday interval reads several pages of bars per symbol). */
 export const MAX_SYMBOLS = 100;
@@ -95,6 +96,7 @@ function patchRow(id: string, symbol: string, patch: Partial<SymbolRow>): void {
 /** Run strategy `studyId` (inputs `inputs`, as on the chart) over `symbols` on the Lab chart's setup. */
 export async function runSymbolList(studyId: string, name: string, inputs: Record<string, unknown>, setup: LabRunSetup, symbols: string[]): Promise<void> {
   stopSymbolRuns();
+  trackScreenAction("script_lab", "symbol_list");
   const id = `symbols-${Date.now().toString(36)}`;
   setBatch({
     id,

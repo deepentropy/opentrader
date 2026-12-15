@@ -28,6 +28,7 @@ import { MicroList } from "./MicroList";
 import { CompanyTable, type CompanyRow } from "./CompanyTable";
 import { CompanyDetail } from "./CompanyDetail";
 import "../../styles/themes.css";
+import { trackScreenAction } from "../../data/screen-telemetry";
 
 export type ThemesScreenProps = ScreenHost & { tabId: string; state: ThemesState; onChange: (next: ThemesState) => void };
 
@@ -127,7 +128,12 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
   );
   const rows = createMemo(() => sortedBy(listed(), sortValue(themesPrefs().sort.key, quoteOf), themesPrefs().sort.dir));
 
-  const change = (patch: Partial<ThemesState>) => props.host.onChange({ ...state(), ...patch });
+  const change = (patch: Partial<ThemesState>) => {
+    if (patch.ticker) trackScreenAction("themes", "company_opened");
+    const g = patch.group ? props.themes.groups.get(patch.group) : undefined;
+    if (g) trackScreenAction("themes", "group_opened", { kind: g.kind });
+    props.host.onChange({ ...state(), ...patch });
+  };
   const collapsed = createMemo(() => new Set(state().collapsed ?? []));
   const fold = (id: string) => {
     const next = new Set(collapsed());
@@ -202,6 +208,7 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
     );
   };
   const openChart = (ticker: string) => {
+    trackScreenAction("themes", "chart_opened");
     void toFullSymbol(ticker).then(
       (symbol) => props.host.onOpenChart(symbol),
       () => props.host.onOpenChart(ticker),
@@ -233,7 +240,10 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
             { id: "heatmap", label: "Heatmap" },
           ]}
           value={heatmap() ? "heatmap" : "list"}
-          onChange={(id) => change({ display: id === "heatmap" ? "heatmap" : undefined })}
+          onChange={(id) => {
+            trackScreenAction("themes", "display", { display: id });
+            change({ display: id === "heatmap" ? "heatmap" : undefined });
+          }}
         />
         <label class="themes-search">
           <Icon name="scr-search" size={18} />
