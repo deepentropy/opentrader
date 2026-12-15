@@ -12,14 +12,31 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { COMMUNITY_URL, api, imageUrl, type Comment, type Post, type Reason, type SharedChart } from "../../../data/community/api";
 import { chartBridge } from "../../../data/community/chart-share";
 import { shortIntervalLabel } from "../../chart/interval-favorites";
-import { Age, Author, AuthorRecord, BanForm, BotBadge, ErrorBanner, ExternalLink, IdeaLevels, MarkdownBody, PostState, ReasonForm, ReportForm, Thumb, TypeBadges, errorText, growToText } from "../../../community-shared/parts";
+import { Age, Author, AuthorRecord, BanForm, BotBadge, ErrorBanner, ExternalLink, IdeaLevels, MarkdownBody, PostState, ReasonForm, ReportForm, Thumb, TypeBadges, copyCodeTool, errorText, growToText, type CodeTool } from "../../../community-shared/parts";
+import { openPostScript, scriptTitle } from "../../../data/community/post-scripts";
 import { KINDS, KIND_LABEL, createPostThread, type FormKind } from "../../../community-shared/post-thread";
-import { translatePlural, translateWith } from "../../../i18n/translator";
+import { translate, translatePlural, translateWith } from "../../../i18n/translator";
 
 const THUMBS: Reason[] = ["up", "down"];
 
 /** Deeper replies are drawn at this depth (the panel is narrow). */
 const MAX_INDENT = 6;
+
+/** A code block of the post: an indicator or strategy opens in the script editor, tied to the post; any code is
+ *  copied. */
+function postCodeTools(p: Post, code: string, index: number): CodeTool[] {
+  const tools = [copyCodeTool(code)];
+  if (scriptTitle(code) !== null && !p.deleted && !p.removed) {
+    tools.unshift({
+      label: translate("Open in editor"),
+      title: p.own
+        ? translate("Opens your script in the script editor, where its menu updates this post with your new code")
+        : translate("Opens a copy in the script editor: when the author updates the code here, the editor offers it"),
+      run: () => openPostScript(p, index),
+    });
+  }
+  return tools;
+}
 
 type Props = {
   postId: string;
@@ -183,7 +200,7 @@ export function PostView(props: Props) {
               <AppealForm type="comment" id={c().id} onDone={() => setOpen(null)} />
             </Show>
           </Show>
-          <Show when={c().deleted} fallback={<Show when={c().body}><MarkdownBody text={c().body} /></Show>}>
+          <Show when={c().deleted} fallback={<Show when={c().body}><MarkdownBody text={c().body} codeTools={(code) => [copyCodeTool(code)]} /></Show>}>
             <div class="cm-muted cm-gone">[deleted]</div>
           </Show>
           <Show when={c().image_url}>
@@ -271,7 +288,7 @@ export function PostView(props: Props) {
                   <Show when={p().deleted}><div class="cm-muted cm-gone">This post was deleted by its author.</div></Show>
                   <Show when={p().idea}><IdeaLevels idea={p().idea!} /></Show>
                   <Show when={!p().idea}><div class="cm-meta"><PostState post={p()} /></div></Show>
-                  <Show when={p().body}><MarkdownBody text={p().body} class="cm-post-body" /></Show>
+                  <Show when={p().body}><MarkdownBody text={p().body} class="cm-post-body" codeTools={(code, i) => postCodeTools(p(), code, i)} /></Show>
                   <Show when={p().backtest}>
                     <div class="cm-muted cm-origin"><ExternalLink href={`${COMMUNITY_URL}/p/${p().id}`}>Every stock, trade and chart on the website</ExternalLink></div>
                   </Show>

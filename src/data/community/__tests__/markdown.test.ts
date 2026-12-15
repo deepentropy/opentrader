@@ -28,7 +28,7 @@ describe("community markdown", () => {
       "<h3>Title</h3><p>line one<br>line two</p><ul><li>a</li><li>b</li></ul><ol><li>x</li><li>y</li></ol>",
     );
     expect(renderMarkdown("> quoted\n> more\n\n---\n\n```\n<b>code</b>\n```")).toBe(
-      "<blockquote><p>quoted<br>more</p></blockquote><hr><pre><code>&lt;b&gt;code&lt;/b&gt;</code></pre>",
+      "<blockquote><p>quoted<br>more</p></blockquote><hr><pre data-block=\"0\"><code>&lt;b&gt;code&lt;/b&gt;</code></pre>",
     );
   });
 

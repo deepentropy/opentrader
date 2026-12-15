@@ -24,6 +24,24 @@ export type OakScript = {
    *  (OakCompiledMeta shape) — lets a chart build the indicator entry
    *  synchronously at startup, before the worker has compiled anything. */
   meta?: import("../window/oakscript/engine-types").OakCompiledMeta;
+  /** The Community post the script's code is in (data/community/post-scripts.ts). */
+  post?: ScriptPost;
+};
+
+/** A script tied to a code block of a Community post: shared from it by its author (`own`), or opened from it by a
+ *  reader, told when the post's code changes. */
+export type ScriptPost = {
+  id: string;
+  /** The script's author shared it there: the post can be updated with the script's code. */
+  own: boolean;
+  /** The code block of the post's text (codeBlocks order). */
+  block: number;
+  /** The block's code as last taken from the post or put in it. */
+  code: string;
+  /** The post's version then (its edit time, else its time; epoch seconds). */
+  version: number;
+  /** A newer version the reader chose not to take (epoch seconds). */
+  skipped?: number;
 };
 
 export type OakScriptMeta = { id: string; name: string };
@@ -228,6 +246,22 @@ export function saveSource(id: string, source: string): void {
   saveScript(script);
 }
 
+/** Ties script `id` to a post (or unties it: null). */
+export function setScriptPost(id: string, post: ScriptPost | null): void {
+  const script = loadScript(id);
+  if (!script || isPluginScriptId(id)) return;
+  if (post) script.post = post;
+  else delete script.post;
+  saveScript(script);
+}
+
+/** The stored scripts tied to post `postId`. */
+export function scriptsOfPost(postId: string): OakScript[] {
+  return readIndex()
+    .map((m) => loadScript(m.id))
+    .filter((s): s is OakScript => !!s && s.post?.id === postId);
+}
+
 export function renameScript(id: string, name: string): void {
   const script = loadScript(id);
   const trimmed = name.trim();
@@ -250,6 +284,8 @@ export function duplicateScript(id: string, name?: string): OakScript | null {
     createdAt: now,
     updatedAt: now,
   };
+  // The copy is the user's own: not tied to the post the script came from.
+  delete copy.post;
   saveScript(copy);
   return copy;
 }

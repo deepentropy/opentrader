@@ -47,8 +47,8 @@ type Props = {
   profile?: OakProfile | null;
   /** Bumped to show the slowest line of the next profile (profiler mode turned on). */
   revealSlowest?: number;
-  /** The editor's commands the panel calls (its More menu). */
-  onReady?: (api: { commandPalette: () => void }) => void;
+  /** The editor's commands the panel calls (its More menu; `flush` writes the pending autosave now). */
+  onReady?: (api: { commandPalette: () => void; flush: () => void }) => void;
   /** Under the chart: the editor's "New window" (Alt+Shift+W) and "New tab" (Alt+Shift+T) commands (#325), in its
    *  context menu and command palette as the reference's. */
   onOpenEditor?: (where: "window" | "tab") => void;
@@ -108,6 +108,7 @@ export default function OakScriptEditor(props: Props) {
         editor?.focus();
         editor?.trigger("menu", "editor.action.quickCommand", null);
       },
+      flush: flushSave,
     });
 
     editor.onDidChangeModelContent(() => {

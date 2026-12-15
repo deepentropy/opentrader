@@ -24,6 +24,8 @@ export type ShareSeed = {
   /** Trades from the trade journal: their table in percent, and with the amounts ("Include amounts"). Added above
    *  the member's text and labelled self-reported. */
   journal?: { table: string; withAmounts: string };
+  /** The stored script whose code the post holds (the editor's Share): tied to the post once posted. */
+  script?: string;
 };
 
 const [shareRequest, setShareRequest] = createSignal<ShareSeed | null>(null);
@@ -38,6 +40,23 @@ export function takeShare(): ShareSeed | null {
   const s = shareRequest();
   setShareRequest(null);
   return s;
+}
+
+/** The editor's "Update post on Community": post `postId` opens in the panel's editor with script `scriptId`'s
+ *  code in it, to review and save. */
+export type PostUpdateRequest = { at: number; postId: string; scriptId: string };
+const [postUpdateRequest, setPostUpdateRequest] = createSignal<PostUpdateRequest | null>(null);
+export { postUpdateRequest };
+
+export function requestPostUpdate(postId: string, scriptId: string): void {
+  setPostUpdateRequest({ at: Date.now(), postId, scriptId });
+}
+
+/** The waiting update, once (the panel takes it). */
+export function takePostUpdate(): PostUpdateRequest | null {
+  const r = postUpdateRequest();
+  setPostUpdateRequest(null);
+  return r;
 }
 
 const money = (v: number, currency: string) =>

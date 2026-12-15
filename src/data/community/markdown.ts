@@ -52,10 +52,12 @@ function startsBlock(line: string, next: string | undefined): boolean {
   return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || ITEM.test(line) || (line.includes("|") && next !== undefined && TABLE_SEP.test(next));
 }
 
-export function renderMarkdown(src: string): string {
+/** `quoted`: inside a quote, whose code blocks are not numbered (codeBlocks does not see them). */
+export function renderMarkdown(src: string, quoted = false): string {
   const lines = src.replace(/\r\n?/g, "\n").split("\n");
   const out: string[] = [];
   let i = 0;
+  let block = 0;
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) {
@@ -66,7 +68,7 @@ export function renderMarkdown(src: string): string {
       const code: string[] = [];
       for (i++; i < lines.length && !FENCE.test(lines[i]); i++) code.push(lines[i]);
       i++;
-      out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
+      out.push(`<pre${quoted ? "" : ` data-block="${block++}"`}><code>${esc(code.join("\n"))}</code></pre>`);
       continue;
     }
     const h = HEADING.exec(line);
@@ -84,7 +86,7 @@ export function renderMarkdown(src: string): string {
     if (QUOTE.test(line)) {
       const inner: string[] = [];
       for (; i < lines.length && QUOTE.test(lines[i]); i++) inner.push(lines[i].replace(QUOTE, ""));
-      out.push(`<blockquote>${renderMarkdown(inner.join("\n"))}</blockquote>`);
+      out.push(`<blockquote>${renderMarkdown(inner.join("\n"), true)}</blockquote>`);
       continue;
     }
     if (ITEM.test(line)) {
@@ -127,6 +129,34 @@ export function renderMarkdown(src: string): string {
     out.push(`<p>${para.map(renderInline).join("<br>")}</p>`);
   }
   return out.join("");
+}
+
+/** A code block of a text: its code and its lines (the opening fence, the closing one or the text's end). */
+type CodeBlock = { code: string; from: number; to: number };
+
+function codeBlocksOf(lines: string[]): CodeBlock[] {
+  const blocks: CodeBlock[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!FENCE.test(lines[i])) continue;
+    const from = i;
+    for (i++; i < lines.length && !FENCE.test(lines[i]); i++);
+    blocks.push({ code: lines.slice(from + 1, i).join("\n"), from, to: Math.min(i, lines.length - 1) });
+  }
+  return blocks;
+}
+
+/** The code of each code block of a text, in the order renderMarkdown numbers them (`data-block`). */
+export function codeBlocks(src: string): string[] {
+  return codeBlocksOf(src.replace(/\r\n?/g, "\n").split("\n")).map((b) => b.code);
+}
+
+/** The text with code block `index` holding `code` instead (its fences kept); the text as it was without that block. */
+export function replaceCodeBlock(src: string, index: number, code: string): string {
+  const lines = src.replace(/\r\n?/g, "\n").split("\n");
+  const b = codeBlocksOf(lines)[index];
+  if (!b) return src;
+  const closed = b.to > b.from && FENCE.test(lines[b.to]);
+  return [...lines.slice(0, b.from + 1), ...code.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n"), closed ? lines[b.to] : "```", ...lines.slice(b.to + 1)].join("\n");
 }
 
 /** The text without its Markdown marks, on one line (previews in the list). */

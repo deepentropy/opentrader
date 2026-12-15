@@ -15,7 +15,7 @@ import { CommunityError, api, imageUrl, type Comment, type Idea, type Post, type
 import { withPostingCheck } from "../data/community/posting-check";
 import { me } from "../data/community/session";
 import { showConfirm } from "../components/Dialogs";
-import { BanForm, ErrorBanner, MarkdownBody, PostingCheckPrompt, ReasonForm, ReportForm, Thumb, errorText, growToText } from "../community-shared/parts";
+import { BanForm, ErrorBanner, MarkdownBody, PostingCheckPrompt, ReasonForm, ReportForm, Thumb, copyCodeTool, errorText, growToText } from "../community-shared/parts";
 import { KINDS, KIND_LABEL, createPostThread, type FormKind } from "../community-shared/post-thread";
 import { SnapshotPicker } from "./SnapshotPicker";
 import { BacktestBody } from "./Backtest";
@@ -240,7 +240,7 @@ export function PostPage(props: { id: string }) {
     return (
       <>
         <Show when={c().removed}><Removed type="comment" id={c().id} reason={c().removed_reason} own={c().own} /></Show>
-        <Show when={c().deleted} fallback={<Show when={c().body}><MarkdownBody text={c().body} class="cs-reply-text" /></Show>}>
+        <Show when={c().deleted} fallback={<Show when={c().body}><MarkdownBody text={c().body} class="cs-reply-text" codeTools={(code) => [copyCodeTool(code)]} /></Show>}>
           <p class="cs-fog">[deleted]</p>
         </Show>
         <Show when={c().image_url}>
@@ -486,7 +486,7 @@ export function PostPage(props: { id: string }) {
               </figure>
             </Show>
 
-            <Show when={p().backtest} fallback={<Show when={p().body}><MarkdownBody text={p().body} class="cs-post-body" /></Show>}>
+            <Show when={p().backtest} fallback={<Show when={p().body}><MarkdownBody text={p().body} class="cs-post-body" codeTools={(code) => [copyCodeTool(code)]} /></Show>}>
               <BacktestBody post={p()} />
             </Show>
             <Show when={p().source_url}><p class="cs-note">Imported test content · <a href={p().source_url!}>source</a></p></Show>

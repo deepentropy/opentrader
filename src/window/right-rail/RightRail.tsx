@@ -21,7 +21,7 @@ import { ScriptLogsPanel } from "../oakscript/logs/ScriptLogsPanel";
 import { SCRIPT_LOGS_PANEL } from "../oakscript/logs/script-logs";
 import { CommunityPanel } from "./community/CommunityPanel";
 import { CommunityNotifier } from "./community/CommunityNotifier";
-import { shareRequest } from "../../data/community/share";
+import { postUpdateRequest, shareRequest } from "../../data/community/share";
 import { COMMUNITY_ENABLED } from "../../data/community/api";
 import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
@@ -84,6 +84,8 @@ function loadDetailHeight(): number {
 export function RightRail(props: Props) {
   // "Share to Community" anywhere in the app opens the panel.
   createEffect(on(shareRequest, (s) => { if (s && props.activeTab !== "community") props.setActiveTab("community"); }));
+  // So does the editor's "Update post on Community".
+  createEffect(on(postUpdateRequest, (r) => { if (r && props.activeTab !== "community") props.setActiveTab("community"); }));
   // Resizable detail panel: the watchlist flexes to fill, the detail holds a
   // persisted fixed height, and the divider between them drags to adjust it.
   // The details render as an accordion — collapsing leaves a 48px header.

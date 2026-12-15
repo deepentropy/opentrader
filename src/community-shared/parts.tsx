@@ -3,16 +3,16 @@
  * the post's type and an idea's levels and state, the rendered text, the
  * report, reason and ban forms, the sign-in box.
  */
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createRenderEffect, createSignal, untrack } from "solid-js";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Icon } from "../components/Icon";
-import { renderMarkdown } from "../data/community/markdown";
+import { codeBlocks, renderMarkdown } from "../data/community/markdown";
 import { chartBridge } from "../data/community/chart-share";
 import { cancelCheck, checkError, openCheck, pending as checkPending, waiting as checkWaiting } from "../data/community/posting-check";
 import { api, CommunityError, type Idea, type Post, type ReportReason } from "../data/community/api";
 import { TYPE_LABEL, age, dateTime, day, ideaState, postState, price, recordLine } from "../data/community/format";
 import { signIn, cancelSignIn, signingIn, PROVIDER_LABELS } from "../data/community/session";
-import { translateWith } from "../i18n/translator";
+import { translate, translateWith } from "../i18n/translator";
 
 export const RULES_URL = "https://opentrader.markets/community-rules.html";
 export const TERMS_URL = "https://opentrader.markets/terms.html";
@@ -78,8 +78,61 @@ export function keepGrownToText(el: HTMLTextAreaElement): void {
   }).observe(el);
 }
 
-export function MarkdownBody(props: { text: string; class?: string }) {
-  return <div class={"cm-markdown " + (props.class ?? "")} innerHTML={renderMarkdown(props.text)} onClick={onLinkClick} />;
+/** A button over a code block of a rendered text (its label already in the page's language). */
+export type CodeTool = { label: string; title?: string; run: (button: HTMLButtonElement) => void };
+
+/** Copies the block's code; the button reads "Copied" a moment. Refused (no clipboard access): the code is selected,
+ *  for Ctrl+C. */
+export function copyCodeTool(code: string): CodeTool {
+  return {
+    label: translate("Copy"),
+    title: translate("Copy the code"),
+    run: (b) => {
+      const selectCode = () => {
+        const pre = b.parentElement?.nextElementSibling;
+        if (pre) window.getSelection()?.selectAllChildren(pre);
+      };
+      if (!navigator.clipboard) return selectCode();
+      navigator.clipboard.writeText(code).then(() => {
+        b.textContent = translate("Copied");
+        setTimeout(() => (b.textContent = translate("Copy")), 1500);
+      }, selectCode);
+    },
+  };
+}
+
+/** The rendered text; `codeTools` gives the buttons over each code block (its code, its place in the text). */
+export function MarkdownBody(props: { text: string; class?: string; codeTools?: (code: string, index: number) => CodeTool[] }) {
+  const el = (<div class={"cm-markdown " + (props.class ?? "")} onClick={onLinkClick} />) as HTMLDivElement;
+  // A render effect, as the innerHTML it replaces: the text is in place when the element is.
+  createRenderEffect(() => {
+    const text = props.text;
+    const tools = props.codeTools;
+    el.innerHTML = renderMarkdown(text);
+    if (!tools) return;
+    const codes = codeBlocks(text);
+    for (const pre of el.querySelectorAll<HTMLElement>("pre[data-block]")) {
+      const index = Number(pre.dataset.block);
+      const list = codes[index] === undefined ? [] : untrack(() => tools(codes[index], index));
+      if (!list.length) continue;
+      const bar = document.createElement("div");
+      bar.className = "cm-code-bar";
+      for (const t of list) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cm-code-btn";
+        b.textContent = t.label;
+        if (t.title) b.title = t.title;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          t.run(b);
+        });
+        bar.append(b);
+      }
+      pre.before(bar);
+    }
+  });
+  return el;
 }
 
 export function ExternalLink(props: { href: string; children: any }) {

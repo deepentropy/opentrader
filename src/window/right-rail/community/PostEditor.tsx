@@ -22,9 +22,11 @@ const BODY_MAX = 20_000;
 /** A post whose chart its author may change: an idea keeps its own, like its levels; a backtest's come with it. */
 const chartEditable = (p: Post) => p.type !== "idea" && p.type !== "backtest" && p.type !== "suggestion";
 
-export function PostEditor(props: { post: Post; onDone: (saved: Post | null) => void }) {
+/** `body`: the text to start from (the post's own by default); `script`: the name of the editor's script whose code
+ *  that text holds. */
+export function PostEditor(props: { post: Post; body?: string; script?: string; onDone: (saved: Post | null) => void }) {
   const p = props.post;
-  const [body, setBody] = createSignal(p.body);
+  const [body, setBody] = createSignal(props.body ?? p.body);
   const [mode, setMode] = createSignal<"write" | "preview">("write");
   const [chart, setChart] = createSignal<"keep" | "remove" | "replace">("keep");
   const [captured, setCaptured] = createSignal<ChartCapture | null>(null);
@@ -97,6 +99,9 @@ export function PostEditor(props: { post: Post; onDone: (saved: Post | null) => 
       <div class="cm-scroll cm-composer">
         <h2 class="cm-post-heading" data-no-translate>{p.title}</h2>
         <div class="cm-muted cm-hint">{p.type === "idea" ? "The title, the levels and the chart stay as posted." : "The title stays as posted."}</div>
+        <Show when={props.script}>
+          {(name) => <div class="cm-edit-from" role="status">{translateWith("The code of \"{0}\" from your script editor is in the post. Review it, then save.", name())}</div>}
+        </Show>
         <div class="cm-edit-tabs">
           <SegmentedControl items={[{ id: "write" as const, label: "Write" }, { id: "preview" as const, label: "Preview" }]} value={mode()} onChange={setMode} ariaLabel="Editor" />
           <span class={"cm-muted cm-hint" + (tooLong() ? " is-over" : "")} data-no-translate>{numberText(body().length)} / {numberText(BODY_MAX)}</span>

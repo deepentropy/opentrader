@@ -27,6 +27,8 @@ type Props = {
   onCopy: () => void;
   /** A new Community post with the script (Technical Analysis). */
   onShare?: () => void;
+  /** The Community post the script was shared in takes its new code (the script's own post only). */
+  onUpdatePost?: () => void;
   onRename: () => void;
   onCreateNew: () => void;
   onBuiltin: () => void;
@@ -75,6 +77,7 @@ export function OakScriptMenu(props: Props) {
         {item("Make a copy…", props.onCopy)}
         {item("Rename…", props.onRename, { disabled: props.readOnly })}
         <Show when={props.onShare}>{item("Share to Community…", props.onShare!)}</Show>
+        <Show when={props.onUpdatePost}>{item("Update post on Community…", props.onUpdatePost!)}</Show>
         <div class="ot-popover__divider" />
         {item("Create new indicator", props.onCreateNew)}
         {item("Built-in…", props.onBuiltin)}
