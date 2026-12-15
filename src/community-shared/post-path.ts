@@ -42,6 +42,13 @@ export function postPath(p: { id: string; title: string; community: string }): s
   return `${communityPrefix(p.community)}/comments/${encodeURIComponent(p.id)}${slug ? `/${slug}` : ""}`;
 }
 
+/** A post's address (postPath); /p/<id> when its title or community isn't at hand: the server and the post page
+ *  then move to its own. */
+export function postHref(p: { id: string; title?: string | null; community?: string | { id: string } }): string {
+  const community = typeof p.community === "string" ? p.community : p.community?.id;
+  return p.title != null && community ? postPath({ id: p.id, title: p.title, community }) : `/p/${encodeURIComponent(p.id)}`;
+}
+
 /** The post id of a post address (/t/X/comments/<id>[/<words>], /c/x/comments/…, /comments/<id>[/<words>],
  *  /p/<id>), from its parts; null for other addresses. */
 export function postIdOf(parts: string[]): string | null {

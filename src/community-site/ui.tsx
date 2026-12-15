@@ -8,9 +8,10 @@ import { ANNOUNCEMENTS, BACKTESTS, GENERAL, SUGGESTIONS, imageUrl, type Post, ty
 import { STATUS_LABEL, TYPE_LABEL } from "../data/community/format";
 import { longIntervalLabel, shortIntervalLabel } from "../window/chart/interval-favorites";
 import { go } from "./router";
-import { postPath } from "../community-shared/post-path";
+import { postHref } from "../community-shared/post-path";
 
 export * from "../data/community/format";
+export { postHref };
 
 export function TypeTag(props: { type: PostType }) {
   return <span class={`cs-type is-${props.type}`}>{TYPE_LABEL[props.type]}</span>;
@@ -40,13 +41,6 @@ export function tickerName(communityId: string): string {
   if (communityId === BACKTESTS) return "Backtests";
   if (communityId === ANNOUNCEMENTS) return "Announcements";
   return communityId === GENERAL ? "General" : communityId.replace(/^t:/, "").replace(/^\$/, "");
-}
-
-/** A post's address (postPath); /p/<id> when its title or community isn't at hand: the server and the post page
- *  then move to its own. */
-export function postHref(p: { id: string; title?: string | null; community?: string | { id: string } }): string {
-  const community = typeof p.community === "string" ? p.community : p.community?.id;
-  return p.title != null && community ? postPath({ id: p.id, title: p.title, community }) : postHref(p);
 }
 
 export function communityHref(communityId: string): string {
