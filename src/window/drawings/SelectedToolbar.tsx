@@ -21,6 +21,7 @@ import { type Drawing, type LineStyle } from "lightweight-charts-drawing/core/ty
 import { factoryStyleFor } from "lightweight-charts-drawing/core/specs";
 import { clearKindDefault, saveKindDefault, type DrawingTemplate } from "./templates";
 import { Icon } from "../../components/Icon";
+import { iconNode } from "../chart/inline-icon";
 import { startEdge } from "../../components/reading-direction";
 import { ColorPopover, FontSizePopover, HIGHLIGHTER_WIDTHS, StylePopover, TemplatesMenu, WidthPopover } from "./DrawingStylePopovers";
 import { groupValue, sameColor, toolbarGroups, visibleColors, type ColorButton, type Group } from "./toolbar-groups";
@@ -387,18 +388,9 @@ export function SelectedToolbar(props: Props) {
           aria-label="Drag toolbar"
           onPointerDown={onGripDown}
         >
-          {/* 6-dot grip — the same SVG (viewBox 0 0 8 12) the
-           *  favorites toolbar uses, rendered at its native 8×12 so the dots
-           *  stay round + correctly spaced (rendering it via Icon squished the
-           *  8×12 art into a square). */}
-          <svg viewBox="0 0 8 12" width="8" height="12" fill="currentColor" aria-hidden="true">
-            <rect width="2" height="2" rx="1" />
-            <rect width="2" height="2" rx="1" y="5" />
-            <rect width="2" height="2" rx="1" y="10" />
-            <rect width="2" height="2" rx="1" x="6" />
-            <rect width="2" height="2" rx="1" x="6" y="5" />
-            <rect width="2" height="2" rx="1" x="6" y="10" />
-          </svg>
+          {/* 6-dot grip — the same icon the favorites toolbar uses, at its own
+           *  8×12 so the dots stay round + correctly spaced. */}
+          {iconNode("glyph-grip-8x12", { "aria-hidden": "true" })}
         </span>
 
         {/* Templates FIRST — widget order (templates, color,
@@ -742,7 +734,7 @@ function MoreMenu(props: {
   const nodes = (): CtxNode[] => {
     const out: CtxNode[] = [
       {
-        kind: "item", id: "visual-order", label: "Visual order", icon: CtxIcons.order,
+        kind: "item", id: "visual-order", label: "Visual order", icon: CtxIcons.visualOrder,
         submenu: MORE_ORDER_ROWS.map(([dir, label]): CtxNode => ({ kind: "item", id: `order-${dir}`, label, onSelect: () => props.onReorder(dir) })),
       },
       {

@@ -3,6 +3,7 @@
  * as a lollipop on the last bar, and its card.
  */
 import { Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
+import { iconNode } from "../inline-icon";
 import { NEWS_MAX_AGE_MS, NEWS_UPDATE_MS, formatAgo, formatNewsDate } from "../news-lollipop";
 import { getLatestNews, isSecondResolution, type NewsItem } from "../../../data/datafeed";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -110,10 +111,7 @@ export function createNews(cx: ChartCx): NewsApi {
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div class="ot-news-card-title">
-              <svg class="ot-news-card-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-                <path fill="currentColor" d="M24.5 14A10.5 10.5 0 1 0 14 24.5V26a12 12 0 1 1 0-24 12 12 0 0 1 0 24v-1.5c5.8 0 10.5-4.7 10.5-10.5" />
-                <path fill="currentColor" d="m17.03 7.5 1.02.9-4.02 4.93h5.29l-8.35 7.17-1.02-.9 4.02-4.93H8.68z" />
-              </svg>
+              {iconNode("glyph-news-28", { class: "ot-news-card-icon", "aria-hidden": "true" })}
               <span class="ot-news-card-heading">Latest updates</span>
             </div>
             <div class="ot-news-card-main">

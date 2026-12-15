@@ -10,6 +10,7 @@ import { translateWith } from "../../i18n/translator";
  */
 import { createSignal, For, Show } from "solid-js";
 import type { DrawingStyle, LineStyle } from "lightweight-charts-drawing/core/types";
+import { iconNode } from "../chart/inline-icon";
 import { ColorPanel } from "./ColorPanel";
 import { deleteTemplate, loadTemplates, saveTemplate, type DrawingTemplate } from "./templates";
 import { showConfirm, showRename } from "../../components/Dialogs";
@@ -190,10 +191,10 @@ export function TemplatesMenu(props: {
               <Show
                 when={toolbar()}
                 fallback={
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 4h3v1h-1.04l-.88 9.64a1.5 1.5 0 0 1-1.5 1.36H6.42a1.5 1.5 0 0 1-1.5-1.36L4.05 5H3V4h3v-.5C6 2.67 6.67 2 7.5 2h3c.83 0 1.5.67 1.5 1.5V4ZM7.5 3a.5.5 0 0 0-.5.5V4h4v-.5a.5.5 0 0 0-.5-.5h-3ZM5.05 5l.87 9.55a.5.5 0 0 0 .5.45h5.17a.5.5 0 0 0 .5-.45L12.94 5h-7.9Z" /></svg>
+                  iconNode("glyph-trash-18", { "aria-hidden": "true" })
                 }
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9.707 9l4.647-4.646-.707-.708L9 8.293 4.354 3.646l-.708.708L8.293 9l-4.647 4.646.708.708L9 9.707l4.646 4.647.708-.707L9.707 9z" /></svg>
+                {iconNode("glyph-x-18", { "aria-hidden": "true" })}
               </Show>
             </span>
           </button>

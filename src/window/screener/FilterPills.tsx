@@ -26,6 +26,14 @@ import { CategoryMenu } from "./CategoryMenu";
 import { FilterEditor } from "./FilterEditor";
 import { PopItem, Popover } from "./Popover";
 import { translatePlural } from "../../i18n/translator";
+import usFlag from "flag-icons/flags/1x1/us.svg?url";
+
+/** Flag of the one market served, an 18 px disc (open-source "flag-icons" set, MIT; see data/country-flags). */
+const MarketFlag = () => (
+  <span aria-hidden="true" style={{ display: "inline-flex", width: "18px", height: "18px", "border-radius": "50%", overflow: "hidden" }}>
+    <img src={usFlag} width="18" height="18" alt="" draggable={false} />
+  </span>
+);
 
 type Props = {
   has: (field: string) => boolean;
@@ -225,7 +233,7 @@ export function FilterPills(props: Props) {
           aria-expanded={openId() === "market"}
           onClick={() => toggle("market")}
         >
-          <span class="scr-pill-flag"><Icon name="scr-flag-us" size={18} /></span>
+          <span class="scr-pill-flag"><MarketFlag /></span>
           <span class="scr-pill-text">US</span>
           <Show when={primary()}>
             <span class="scr-pill-icon"><Icon name="scr-market-primary" size={18} /></span>
@@ -282,7 +290,7 @@ export function FilterPills(props: Props) {
       <Show when={openId() === "market"}>
         <Popover anchor={marketEl} onClose={close} width={240} class="scr-market-pop">
           <div class="scr-editor-header"><div class="scr-editor-title">Market</div></div>
-          <PopItem title="USA" selected right={<Icon name="scr-flag-us" size={18} />} />
+          <PopItem title="USA" selected right={<MarketFlag />} />
           <div class="scr-item-sep" />
           <div
             class="scr-item scr-market-primary"

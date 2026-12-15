@@ -11,33 +11,21 @@ import { broker } from "../../data/trading/broker";
 import { tradingUi } from "../../data/trading/trading-ui";
 import { ChevronIcon } from "./icons";
 import { Popup } from "./TicketMenus";
+import { IconSvg } from "../../components/Icon";
 
 const DotsIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-    <circle cx="4" cy="9" r="1.5" />
-    <circle cx="9" cy="9" r="1.5" />
-    <circle cx="14" cy="9" r="1.5" />
-  </svg>
+  <IconSvg name="ui-dots-three-18" />
 );
 const SettingsIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-    <path d="M14 6.5l6.5 3.75v7.5L14 21.5l-6.5-3.75v-7.5z" stroke-linejoin="round" />
-    <circle cx="14" cy="14" r="2.5" />
-  </svg>
+  <IconSvg name="ui-settings-28" />
 );
 
 /** Undock: a window leaving the panel; dock: the panel at the right. */
 const UndockIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-    <rect x="6.5" y="9.5" width="12" height="12" rx="1.5" />
-    <path d="M13 7.5h7.5v7.5M20.5 7.5 14 14" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
+  <IconSvg name="ui-arrow-square-out-28" />
 );
 const DockIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-    <rect x="6.5" y="7.5" width="15" height="13" rx="1.5" />
-    <path d="M16.5 7.5v13" />
-  </svg>
+  <IconSvg name="ui-sidebar-right-28" />
 );
 
 /** ⋯ (tooltip "Settings"): Undock order ticket / Dock to right, Trading settings… (the chart Settings dialog on

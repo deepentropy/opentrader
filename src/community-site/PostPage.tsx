@@ -24,15 +24,14 @@ import { go, navigate, route } from "./router";
 import {
   Avatar, DirTag, FOG, OriginTag, Pills, STATUS_LABEL, StatusTag, TYPE_LABEL, UserLink, age, communityHref, date, dateTime, day, fmtPct, fmtR, ideaState, outcome, postHref, price, rColor, recordLine, recordLong, signInPath, tfLong, tfShort, tickerName,
 } from "./ui";
+import { IconSvg } from "../components/Icon";
 
 const APP_URL = "https://opentrader.markets/download.html";
 
 /** A speech bubble: the post's replies. */
 function CommentIcon() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z" />
-    </svg>
+    <IconSvg name="ui-chat-circle-17" />
   );
 }
 
@@ -529,7 +528,7 @@ export function PostPage(props: { id: string }) {
                     </span>
                     <a href={`opentrader://post/${p().id}`} onClick={openInApp} title="Opens the post and its chart in the OpenTrader app">
                       Open in OpenTrader
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+                      <IconSvg name="ui-arrow-up-right-13" />
                     </a>
                   </div>
                   <Show when={noApp()}>

@@ -106,7 +106,7 @@ export function createLayers(cx: OverlayCx): LayersApi {
                   <g transform={`translate(${Math.round(v.at.x)} ${Math.round(v.at.y + v.f.top + ALERT_MARK_GAP)})`}>
                     <circle r="6" fill={d.style.color} />
                     <path d="M-6.5 -5.5 -4 -8M6.5 -5.5 4 -8" stroke={d.style.color} stroke-width="1.5" stroke-linecap="round" fill="none" />
-                    <path d="M0 -3V0.5H2.5" stroke="var(--color-bg-primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                    <path d="M0 -3V0.5H2.5" stroke="var(--ot-surface-raised)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
                   </g>
                 </g>
               )}

@@ -57,9 +57,9 @@
   height: 24px;
   margin: 0 4px;
   border-radius: 4px;
-  background-color: var(--color-container-fill-quinary-inverse);
-  box-shadow: 0 2px 4px var(--color-shadow-primary-neutral-extra-heavy);
-  color: var(--color-button-content-quiet-primary-neutral-bold-default);
+  background-color: var(--ot-surface-field);
+  box-shadow: 0 2px 4px var(--ot-shade);
+  color: var(--ot-text);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -75,8 +75,8 @@
 
 /* Maximized: the button is inverted while the chart is full-screen. */
 .ot-control-bar__btn--activated {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-secondary-inverse);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-strong);
 }
 
 /* Both scroll buttons share one chevron; the left one is rotated. */
@@ -86,16 +86,16 @@
 
 @media (any-hover: hover) {
   .ot-control-bar__btn:hover {
-    background-color: var(--color-container-fill-primary-neutral-extra-light);
+    background-color: var(--ot-surface-hover);
   }
   .ot-control-bar__btn--activated:hover {
-    background-color: var(--color-container-fill-primary-neutral-bold);
-    color: var(--color-content-secondary-inverse);
+    background-color: var(--ot-surface-contrast-soft);
+    color: var(--ot-text-on-strong);
   }
 }
 
 .ot-control-bar__btn:active {
-  background-color: var(--color-container-fill-primary-neutral-light);
+  background-color: var(--ot-surface-press);
   transition: none;
 }
 
@@ -126,7 +126,7 @@
 }
 .ot-price-currency-box {
   pointer-events: auto;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 4px;
 }
 .ot-price-currency-row {
@@ -138,7 +138,7 @@
   align-items: center;
   gap: 3px;
   border-radius: 3px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   line-height: 12px;
   cursor: default;
   user-select: none;
@@ -159,19 +159,19 @@
   height: 22px;
   box-sizing: border-box;
   padding: 1px 0;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 4px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: inherit;
   font-size: 14px;
   line-height: 18px;
   cursor: default;
 }
-.ot-price-mode:hover { background-color: var(--color-bg-primary-hover); }
-.ot-price-mode:active { background-color: var(--color-container-fill-primary-neutral-light); }
-.ot-price-mode.is-on { background-color: var(--color-container-fill-primary-neutral-extra-bold); border-color: var(--ot-strong); color: var(--ot-text-inverse); }
-.ot-price-mode.is-on:hover { background-color: var(--color-container-fill-primary-neutral-bold); border-color: var(--color-text-primary); }
+.ot-price-mode:hover { background-color: var(--ot-surface-hover); }
+.ot-price-mode:active { background-color: var(--ot-surface-press); }
+.ot-price-mode.is-on { background-color: var(--ot-surface-contrast); border-color: var(--ot-strong); color: var(--ot-text-inverse); }
+.ot-price-mode.is-on:hover { background-color: var(--ot-surface-contrast-soft); border-color: var(--ot-text); }
 .ot-price-plus {
   position: absolute;
   z-index: 5;
@@ -179,7 +179,7 @@
   padding: 0;
   border: 0;
   border-radius: 2px 0 0 2px;
-  color: var(--color-white);
+  color: var(--ot-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -214,16 +214,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 4px;
-  background-color: var(--color-bg-secondary);
-  color: var(--color-text-primary);
+  background-color: var(--ot-surface-base);
+  color: var(--ot-text);
   cursor: default;
 }
-.ot-pane-btn:hover { background-color: var(--color-bg-primary-hover); }
-.ot-pane-btn:active { background-color: var(--color-container-fill-primary-neutral-light); border-width: 0; }
-.ot-pane-btn.is-active { background-color: var(--color-container-fill-primary-neutral-extra-bold); color: var(--ot-text-inverse); border-width: 0; }
-.ot-pane-btn.is-active:hover { background-color: var(--color-container-fill-primary-neutral-bold); }
+.ot-pane-btn:hover { background-color: var(--ot-surface-hover); }
+.ot-pane-btn:active { background-color: var(--ot-surface-press); border-width: 0; }
+.ot-pane-btn.is-active { background-color: var(--ot-surface-contrast); color: var(--ot-text-inverse); border-width: 0; }
+.ot-pane-btn.is-active:hover { background-color: var(--ot-surface-contrast-soft); }
 .ot-pane-btn svg { display: block; }
 .ot-pane-menu-icon { display: inline-flex; }
 .ot-pane-menu-icon svg { width: 18px; height: 18px; }

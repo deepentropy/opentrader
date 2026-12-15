@@ -16,9 +16,9 @@
   display: flex;
   flex-direction: column;
   border-radius: 6px;
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
   box-shadow: 0 2px 4px var(--ot-shadow-40);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: var(--font-family-base);
 }
 .sid-header {
@@ -26,7 +26,7 @@
   align-items: center;
   height: 68px;
   padding: 0 20px;
-  border-bottom: 1px solid var(--color-divider-line-primary);
+  border-bottom: 1px solid var(--ot-line);
   flex: none;
 }
 .sid-title { flex: 1; font-size: 20px; font-weight: 600; line-height: 28px; }
@@ -41,7 +41,7 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.sid-close:hover { background: var(--color-bg-primary-hover); }
+.sid-close:hover { background: var(--ot-surface-hover); }
 .sid-body { padding: 14px 20px 20px; overflow-y: scroll; }
 .sid-row { display: flex; gap: 17px; margin-top: 16px; }
 .sid-group.is-first .sid-row:first-child { margin-top: 0; }
@@ -52,7 +52,7 @@
 .sid-flag { width: 18px; height: 18px; border-radius: 50%; margin-inline-end: 4px; flex: none; }
 .sid-link { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 .sid-link:hover > span { text-decoration: underline; }
-.sid-link-icon { margin-inline-start: 2px; color: var(--color-text-secondary); flex: none; }
+.sid-link-icon { margin-inline-start: 2px; color: var(--ot-text-muted); flex: none; }
 .sid-copy {
   all: unset;
   width: 22px;
@@ -61,12 +61,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   border-radius: 4px;
   cursor: pointer;
 }
-.sid-copy:hover { color: var(--color-text-primary); background: var(--color-bg-primary-hover); }
-.sid-sep { height: 1px; margin: 12px 0 16px; background: var(--color-divider); }
+.sid-copy:hover { color: var(--ot-text); background: var(--ot-surface-hover); }
+.sid-sep { height: 1px; margin: 12px 0 16px; background: var(--ot-line-rule); }
 .sid-sep--widget { margin: 16px 0 16px; }
 .sid-session-header { display: flex; align-items: center; justify-content: space-between; }
 .sid-session-header .sid-label { margin-bottom: 0; }
@@ -78,7 +78,7 @@
   height: 18px;
   font-size: 14px;
   line-height: 18px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   position: relative;
   isolation: isolate;
   border-radius: 4px;
@@ -92,8 +92,8 @@
   border-radius: 4px;
   z-index: -1;
 }
-.sid-all:hover { color: var(--color-accent-content); }
-.sid-all:hover::before, .sid-all:active::before { background-color: var(--color-bg-primary-hover); }
+.sid-all:hover { color: var(--ot-text-strong); }
+.sid-all:hover::before, .sid-all:active::before { background-color: var(--ot-surface-hover); }
 .sid-all svg.is-open { transform: rotate(180deg); }
 /* The session bar is the legend status popup's (legend-status-popup.css). */
 .sid-session-widget { margin-top: 10px; line-height: normal; }

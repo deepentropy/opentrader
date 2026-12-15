@@ -19,9 +19,9 @@
   min-width: 380px;
   max-width: min(550px, 92vw);
   max-height: 92vh;
-  background-color: var(--color-bg-primary);
+  background-color: var(--ot-surface-raised);
   border-radius: 6px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   box-shadow: 0 6px 32px var(--ot-shadow-60);
   display: flex;
   flex-direction: column;
@@ -62,11 +62,11 @@
   border: 0;
   border-radius: 2px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: default;
 }
 .drawing-settings-edit:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Rename field: replaces the title and the close button; 34 px, 1 px
@@ -77,10 +77,10 @@
   height: 34px;
   box-sizing: border-box;
   padding: 0 5px;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: inherit;
   font-size: 20px;
   font-weight: 600;
@@ -88,7 +88,7 @@
   outline: none;
 }
 .drawing-settings-rename:focus {
-  border-color: var(--color-brand);
+  border-color: var(--ot-accent);
 }
 
 .drawing-settings-title-text {
@@ -112,7 +112,7 @@
 }
 
 .drawing-settings-close:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Tabs (underline style) */
@@ -133,13 +133,13 @@
   inset-inline: 20px;
   bottom: 0;
   height: 4px;
-  background-color: var(--color-container-fill-primary-neutral-normal);
+  background-color: var(--ot-surface-mark);
 }
 
 .drawing-settings-tab {
   background: transparent;
   border: 0;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 16px;
   font-weight: 600;
   font-family: inherit;
@@ -150,7 +150,7 @@
 }
 
 .drawing-settings-tab.selected {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 .drawing-settings-tab.selected::after {
@@ -215,7 +215,7 @@
   font-size: 11px;
   font-weight: 400;
   text-transform: uppercase;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   margin: 0;
 }
 .drawing-settings-group-sep {
@@ -237,7 +237,7 @@
 .drawing-settings-row-label {
   flex: 0 0 95px;
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   /* Keep multi-word labels (e.g. "Font size") on a single line. */
   white-space: nowrap;
 }
@@ -284,8 +284,8 @@
   align-items: center;
   justify-content: center;
   background-color: transparent;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-hover);
+  color: var(--ot-text);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
   cursor: pointer;
   flex-shrink: 0;
@@ -297,9 +297,9 @@
   font-style: italic;
 }
 .drawing-settings-text-toggle.active {
-  background-color: var(--color-cold-gray-450);
-  border-color: var(--color-border-primary-neutral-semi-bold);
-  color: var(--color-white);
+  background-color: var(--ot-gray-450);
+  border-color: var(--ot-line-mid);
+  color: var(--ot-white);
 }
 
 /* Multi-line text box for the text family. */
@@ -313,7 +313,7 @@
   box-sizing: border-box;
   background-color: transparent;
   color: inherit;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 8px;
   padding: 4px 7px;
   font-family: inherit;
@@ -326,7 +326,7 @@
 }
 .drawing-settings-textarea:focus {
   outline: none;
-  border-color: var(--color-cold-gray-300);
+  border-color: var(--ot-gray-300);
 }
 
 /* Plain text input (small input: 100 x 34, 1 px #575757, radius 6,
@@ -338,7 +338,7 @@
   box-sizing: border-box;
   background-color: transparent;
   color: inherit;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
   padding-block: 0;
   padding-inline: 5px 2px;
@@ -348,7 +348,7 @@
 
 .drawing-settings-input:focus {
   outline: none;
-  border-color: var(--color-cold-gray-300);
+  border-color: var(--ot-gray-300);
 }
 
 /* Color + thickness picker */
@@ -367,7 +367,7 @@
   height: 34px;
   box-sizing: border-box;
   border-radius: 6px;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   background: transparent;
   display: inline-flex;
   align-items: center;
@@ -385,11 +385,11 @@
   background:
     linear-gradient(var(--swatch-color, transparent), var(--swatch-color, transparent)),
     url("data:image/svg+xml,%3Csvg width='8' height='8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%232A2E39' fill-opacity='0.4' d='M0 0h4v4H0zM4 4h4v4H4z'/%3E%3C/svg%3E") 0 0 / 12px 12px,
-    var(--color-body-bg);
+    var(--ot-surface-page);
 }
 /* Mixed-colour placeholder: red / teal split along the diagonal. */
 .drawing-settings-color-swatch-fill.is-mixed {
-  background: linear-gradient(to top right, var(--color-ripe-red-400) 50%, var(--color-minty-green-400) 50%);
+  background: linear-gradient(to top right, var(--ot-red-400) 50%, var(--ot-teal-400) 50%);
 }
 
 .drawing-settings-color-swatch input[type="color"] {
@@ -409,7 +409,7 @@
   justify-content: center;
   width: 36px;
   height: 28px;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 4px;
 }
 
@@ -417,9 +417,9 @@
 .drawing-settings-style-select,
 .drawing-settings-select {
   appearance: none;
-  background-color: var(--color-bg-primary);
+  background-color: var(--ot-surface-raised);
   color: inherit;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
   padding: 0 8px;
   height: 34px;
@@ -435,7 +435,7 @@
   text-overflow: ellipsis;
   /* Chevron: 18 px, #8c8c8c, 4 px from the right edge; text 8 px in. */
   padding: 0 26px 0 8px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' width='18' height='18'%3E%3Cpath fill='%238c8c8c' d='M3.92 7.83 9 12.29l5.08-4.46-1-1.13L9 10.29l-4.09-3.6-.99 1.14Z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' width='18' height='18'%3E%3Cg fill='%238c8c8c' transform='translate(1.396 1.417) scale(0.059)'%3E%3Cpath d='M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 4px center;
   background-size: 18px 18px;
@@ -474,8 +474,8 @@
 }
 
 .drawing-settings-checkbox-box.checked {
-  background-color: var(--color-cold-gray-100);
-  color: var(--color-cold-gray-900);
+  background-color: var(--ot-gray-100);
+  color: var(--ot-gray-900);
 }
 
 .drawing-settings-checkbox-box input {
@@ -499,7 +499,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-top: 1px solid var(--color-divider);
+  border-top: 1px solid var(--ot-line-rule);
   box-sizing: border-box;
   height: 67px;
   flex-shrink: 0;
@@ -525,15 +525,15 @@
   padding-block: 0;
   padding-inline: 8px 4px;
   background: transparent;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   cursor: default;
 }
 .drawing-settings-template-btn:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 /* The reused TemplatesMenu popover opens DOWNWARD by default; flip it up so it
    doesn't spill below the modal's bottom edge. */
@@ -561,17 +561,17 @@
 }
 
 .drawing-settings-btn.secondary:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 .drawing-settings-btn.primary {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-contrast);
   border-color: var(--ot-strong);
   color: var(--ot-text-inverse);
 }
 
 .drawing-settings-btn.primary:hover {
-  background-color: var(--color-button-fill_border-quiet-primary-neutral-bold-hover);
+  background-color: var(--ot-surface-contrast-max);
 }
 
 /* ── Visibility tab — per-interval matrix (dialog widens to 453px, 50px row
@@ -604,8 +604,8 @@
   margin-inline-start: 8px;
 }
 .drawing-settings-input:disabled {
-  background-color: var(--color-bg-primary-hover);
-  color: var(--color-text-disabled);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text-off);
 }
 
 /* Range slider (Visibility): see RangeSlider. */
@@ -626,7 +626,7 @@
   flex: 1 0 auto;
   height: 10px;
   border-radius: 5px;
-  background-color: var(--color-container-fill-primary-neutral-light);
+  background-color: var(--ot-surface-press);
   touch-action: none;
 }
 .ot-range-middle-wrap {
@@ -638,7 +638,7 @@
   position: absolute;
   top: 0;
   height: 100%;
-  background-color: var(--color-container-fill-primary-neutral-bold);
+  background-color: var(--ot-surface-contrast-soft);
   transition: left 0.1s, width 0.1s;
 }
 .ot-range-pointer-wrap {
@@ -654,8 +654,8 @@
   height: 12px;
   box-sizing: border-box;
   border-radius: 50%;
-  background-color: var(--color-body-bg);
-  border: 2px solid var(--color-border-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-page);
+  border: 2px solid var(--ot-line-strong);
   box-shadow: var(--ot-shadow-50) 0 1px 2px;
   transition: left 0.1s;
 }
@@ -677,13 +677,13 @@
   padding-block: 0;
   padding-inline: 4px 7px;
   background: transparent;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
   cursor: pointer;
   box-sizing: border-box;
 }
 .dlg-color-thickness-btn:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 .dlg-ct-swatch {
   width: 24px;
@@ -694,7 +694,7 @@
   background:
     linear-gradient(var(--swatch-color, transparent), var(--swatch-color, transparent)),
     url("data:image/svg+xml,%3Csvg width='8' height='8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%232A2E39' fill-opacity='0.4' d='M0 0h4v4H0zM4 4h4v4H4z'/%3E%3C/svg%3E") 0 0 / 12px 12px,
-    var(--color-body-bg);
+    var(--ot-surface-page);
 }
 .dlg-ct-line {
   flex: 0 0 30px;
@@ -730,9 +730,9 @@
   width: 180px;
   height: 34px;
   padding: 0 8px;
-  background: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-hover);
+  background: var(--ot-surface-raised);
+  color: var(--ot-text);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
   font-size: 14px;
   cursor: pointer;
@@ -748,8 +748,8 @@
      dialog body can't clip it. */
   position: fixed;
   z-index: 260;
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-divider);
+  background: var(--ot-surface-raised);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
   box-shadow: 0 4px 8px var(--ot-shadow-50);
   padding: 4px 8px;
@@ -767,13 +767,13 @@
   height: 34px;
   padding: 0;
   background: transparent;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-hover);
+  color: var(--ot-text);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
   cursor: pointer;
 }
 .drawing-settings-end-btn.open {
-  border-color: var(--color-ot-blue-500);
+  border-color: var(--ot-blue-500);
 }
 /* The right end's icon is the left one flipped. */
 .drawing-settings-end-btn svg.is-mirrored,
@@ -792,21 +792,21 @@
   padding-block: 0;
   padding-inline: 8px 12px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   border: 0;
   font-size: 14px;
   cursor: pointer;
 }
 .drawing-settings-end-option:hover,
 .drawing-settings-end-option.selected {
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
 }
 /* The end selects follow the colour / thickness button directly. */
 .drawing-settings-row-inputs:has(.drawing-settings-end-btn) .drawing-settings-color-thickness {
   flex: 0 0 auto;
 }
 .drawing-settings-unit {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 13px;
 }
 
@@ -826,8 +826,8 @@
   max-width: 340px;
   margin-top: 8px;
   box-sizing: border-box;
-  background: var(--color-bg-primary-hover);
-  border: 1px dashed var(--color-border-primary-neutral-semi-bold);
+  background: var(--ot-surface-hover);
+  border: 1px dashed var(--ot-line-mid);
   border-radius: 4px;
   cursor: pointer;
   overflow: hidden;
@@ -839,12 +839,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
   font-size: 14px;
   line-height: 21px;
 }
 .image-dropzone-headline {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 16px;
   line-height: 24px;
   padding: 8px;
@@ -852,11 +852,11 @@
   text-align: center;
 }
 .image-dropzone:hover .image-dropzone-headline {
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 .image-dropzone-headline.error,
 .image-dropzone:hover .image-dropzone-headline.error {
-  color: var(--color-ripe-red-500);
+  color: var(--ot-red-500);
 }
 .image-dropzone-img {
   position: absolute;
@@ -876,7 +876,7 @@
 .image-dropzone-backdrop p {
   margin: 0;
   font-size: 16px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .image-dialog-transparency {
   display: flex;
@@ -897,7 +897,7 @@
 }
 .image-dialog-footer {
   justify-content: flex-end;
-  border-top: 1px solid var(--color-divider-hover);
+  border-top: 1px solid var(--ot-line-faint);
 }
 
 /* Transparency control (Opacity slider without input, ot-blue-500):
@@ -910,7 +910,7 @@
   border-radius: 5px;
   cursor: pointer;
   touch-action: none;
-  background-color: var(--color-body-bg);
+  background-color: var(--ot-surface-page);
   background-image:
     linear-gradient(45deg, #333 25%, transparent 25%, transparent 75%, #333 75%),
     linear-gradient(45deg, #333 25%, transparent 25%, transparent 75%, #333 75%);
@@ -920,9 +920,9 @@
 .ot-transparency-gradient {
   position: absolute;
   inset: 0;
-  border: 1px solid var(--color-brand);
+  border: 1px solid var(--ot-accent);
   border-radius: 5px;
-  background: linear-gradient(90deg, rgba(41, 98, 255, 0), var(--color-brand));
+  background: linear-gradient(90deg, rgba(41, 98, 255, 0), var(--ot-accent));
 }
 .ot-transparency-thumb {
   position: absolute;
@@ -931,8 +931,8 @@
   height: 12px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid var(--color-border-primary-neutral-extra-bold);
-  background: var(--color-body-bg);
+  border: 2px solid var(--ot-line-strong);
+  background: var(--ot-surface-page);
   pointer-events: none;
 }
 
@@ -942,8 +942,8 @@
   min-width: 34px;
   max-width: 120px;
   padding: 2px;
-  background: var(--color-bg-primary-hover);
-  border: 1px solid var(--color-divider);
+  background: var(--ot-surface-hover);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
   cursor: pointer;
   display: inline-flex;
@@ -967,7 +967,7 @@
   width: 18px;
   height: 18px;
   margin-inline-start: 8px;
-  color: var(--color-text-disabled);
+  color: var(--ot-text-off);
   cursor: default;
 }
 
@@ -975,14 +975,14 @@
 .drawing-settings-chevron {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 /* Checkable style row that is off: its colour / line button is disabled
  * (#2e2e2e background, colour at 50 %, cannot open) and its transparency
  * slider at 50 % opacity. */
 .drawing-settings-row:has(> .drawing-settings-checkbox-row .drawing-settings-checkbox-box:not(.checked)) > .drawing-settings-row-inputs :is(.drawing-settings-color-swatch, .dlg-color-thickness-btn) {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
   pointer-events: none;
 }
 .drawing-settings-row:has(> .drawing-settings-checkbox-row .drawing-settings-checkbox-box:not(.checked)) > .drawing-settings-row-inputs :is(.drawing-settings-color-swatch-fill, .dlg-color-thickness-btn > *) {

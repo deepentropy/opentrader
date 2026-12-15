@@ -10,7 +10,7 @@
 import { onMount, For, Show, createSignal } from "solid-js";
 import { createPopover } from "../../components/popover";
 import { menuLeftAt } from "../../components/reading-direction";
-import { Icon, type IconName } from "../../components/Icon";
+import { Icon, type IconName, IconSvg } from "../../components/Icon";
 import { LINK_PALETTE, type LinkChannel, type LinkColor, type TabLinkingState } from "./tab-linking";
 import { translateAs } from "../../i18n/translator";
 
@@ -213,9 +213,7 @@ function LinkingSection(props: {
                 >
                   <Show when={isActive()}>
                     <span class="linking-color-button-icon" aria-hidden="true">
-                      <svg viewBox="0 0 18 18" width="14" height="14">
-                        <path d="M14.5 5.6 7 13l-3.4-3.4 1.1-1.1L7 10.8l6.4-6.3 1.1 1.1z" fill="currentColor" />
-                      </svg>
+                      <IconSvg name="ui-check-14" />
                     </span>
                   </Show>
                 </button>

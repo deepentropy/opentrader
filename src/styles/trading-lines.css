@@ -89,11 +89,11 @@
 .ot-trd-chip__part.is-text,
 .ot-trd-chip__part.is-close { border-left: 1px solid var(--c); }
 /* P&L text: its own colour, the line keeps its side's (reference app, both themes). */
-.ot-trd-chip__part.is-profit { color: var(--color-minty-green-500); }
-.ot-trd-chip__part.is-loss { color: var(--color-ripe-red-500); }
+.ot-trd-chip__part.is-profit { color: var(--ot-teal-500); }
+.ot-trd-chip__part.is-loss { color: var(--ot-red-500); }
 .ot-trd-chip__part.is-filled {
   background: var(--c);
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 .ot-trd-chip__part.is-close {
   padding: 0 7px;
@@ -117,7 +117,7 @@
   padding: 0 6px;
   border-color: var(--c);
   background: var(--c);
-  color: var(--color-white);
+  color: var(--ot-white);
   font-weight: 600;
   cursor: pointer;
 }
@@ -144,7 +144,7 @@ button.ot-trd-chip__part { cursor: pointer; }
 .ot-trd-axis.is-dotted { border-style: dotted; }
 .ot-trd-axis.is-filled {
   background: var(--c);
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 
 /* Execution arrow (tip at the bar) and its "1 @ 651.42" label. */
@@ -188,8 +188,8 @@ button.ot-trd-chip__part { cursor: pointer; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-brand);
-  color: var(--color-white);
+  background: var(--ot-accent);
+  color: var(--ot-white);
   font-weight: 600;
 }
 .ot-trd-confirm__text { display: flex; flex-direction: column; }
@@ -226,9 +226,9 @@ button.ot-trd-chip__part { cursor: pointer; }
   color: var(--t);
   cursor: pointer;
 }
-.ot-trd-buysell__btn.is-sell { --c: var(--color-ripe-red-500); --c-hover: var(--color-ripe-red-600); --c-active: var(--color-ripe-red-700); --t: var(--color-ripe-red-50); }
-.ot-trd-buysell__btn.is-buy { --c: var(--color-brand); --c-hover: var(--color-brand-hover); --c-active: var(--color-brand-active); --t: var(--color-ot-blue-50); }
-html.theme-light .ot-trd-buysell__btn { --t: var(--color-white); }
+.ot-trd-buysell__btn.is-sell { --c: var(--ot-red-500); --c-hover: var(--ot-red-600); --c-active: var(--ot-red-700); --t: var(--ot-red-50); }
+.ot-trd-buysell__btn.is-buy { --c: var(--ot-accent); --c-hover: var(--ot-accent-hover); --c-active: var(--ot-accent-press); --t: var(--ot-blue-50); }
+html.theme-light .ot-trd-buysell__btn { --t: var(--ot-white); }
 @media (any-hover: hover) {
   .ot-trd-buysell__btn:hover { background: var(--c-hover); border-color: var(--c-hover); }
 }
@@ -262,32 +262,32 @@ html.theme-light .ot-trd-buysell__btn { --t: var(--color-white); }
   text-align: center;
   font-size: 10px;
   line-height: 10px;
-  color: var(--color-cold-gray-200);
+  color: var(--ot-gray-200);
   font-feature-settings: "tnum", "lnum";
 }
-html.theme-light .ot-trd-buysell__spread { color: var(--color-cold-gray-900); }
+html.theme-light .ot-trd-buysell__spread { color: var(--ot-gray-900); }
 .ot-trd-buysell__qty {
   align-self: stretch;
   height: 22px;
   box-sizing: border-box;
   padding: 0 7px;
-  border: 1px solid var(--color-cold-gray-800);
+  border: 1px solid var(--ot-gray-800);
   border-radius: 6px;
   background: color-mix(in srgb, var(--ot-chart-bg) 80%, transparent);
-  color: var(--color-cold-gray-200);
+  color: var(--ot-gray-200);
   font: 400 14px/18px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
   font-feature-settings: "tnum", "lnum";
   cursor: default;
 }
 @media (any-hover: hover) {
-  .ot-trd-buysell__qty:not(.is-active):hover { background: var(--color-cold-gray-800); }
+  .ot-trd-buysell__qty:not(.is-active):hover { background: var(--ot-gray-800); }
 }
-.ot-trd-buysell__qty.is-active { border-color: var(--color-cold-gray-750); background: var(--color-cold-gray-750); }
-html.theme-light .ot-trd-buysell__qty { border-color: var(--color-cold-gray-100); color: var(--color-cold-gray-900); }
+.ot-trd-buysell__qty.is-active { border-color: var(--ot-gray-750); background: var(--ot-gray-750); }
+html.theme-light .ot-trd-buysell__qty { border-color: var(--ot-gray-100); color: var(--ot-gray-900); }
 @media (any-hover: hover) {
-  html.theme-light .ot-trd-buysell__qty:not(.is-active):hover { background: var(--color-cold-gray-100); }
+  html.theme-light .ot-trd-buysell__qty:not(.is-active):hover { background: var(--ot-gray-100); }
 }
-html.theme-light .ot-trd-buysell__qty.is-active { border-color: var(--color-cold-gray-150); background: var(--color-cold-gray-150); }
+html.theme-light .ot-trd-buysell__qty.is-active { border-color: var(--ot-gray-150); background: var(--ot-gray-150); }
 .ot-trd-buysell__presets {
   position: relative;
   display: inline-flex;
@@ -297,13 +297,13 @@ html.theme-light .ot-trd-buysell__qty.is-active { border-color: var(--color-cold
   height: 34px;
   box-sizing: border-box;
   padding: 0;
-  border: 1px solid var(--color-cold-gray-750);
+  border: 1px solid var(--ot-gray-750);
   border-radius: 6px;
   background: color-mix(in srgb, var(--ot-chart-bg) 50%, transparent);
-  color: var(--color-cold-gray-200);
+  color: var(--ot-gray-200);
   cursor: pointer;
 }
-html.theme-light .ot-trd-buysell__presets { border-color: var(--color-cold-gray-200); color: var(--color-cold-gray-900); }
+html.theme-light .ot-trd-buysell__presets { border-color: var(--ot-gray-200); color: var(--ot-gray-900); }
 @media (any-hover: hover) {
   .ot-trd-buysell__presets:hover { box-shadow: inset 0 0 0 40px var(--ot-tint-white-10); }
   html.theme-light .ot-trd-buysell__presets:hover { box-shadow: inset 0 0 0 40px #1317220f; }

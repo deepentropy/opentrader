@@ -12,9 +12,9 @@
   padding-inline: 20px 16px;
   overflow: hidden auto;
   border-radius: 10px;
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
   box-shadow: 0 2px 4px 0 var(--ot-shadow-40);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: var(--font-family-base);
   font-size: 14px;
 }
@@ -53,7 +53,7 @@
   line-height: 22px;
 }
 .ot-event-card-group-title {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 11px;
   line-height: 16px;
   text-transform: uppercase;
@@ -78,12 +78,12 @@
   border-radius: 9px;
 }
 .ot-event-card-session.is-bmo {
-  background-color: var(--color-overlay-warning-1-light);
-  color: var(--color-content-primary-warning-extra-bold);
+  background-color: var(--ot-veil-warn);
+  color: var(--ot-warn-text-strong);
 }
-.ot-event-card-session.is-bmo:hover { background-color: var(--color-overlay-warning-1-normal); }
+.ot-event-card-session.is-bmo:hover { background-color: var(--ot-veil-warn-strong); }
 .ot-event-card-session.is-amc {
-  background-color: var(--color-overlay-accent-1-light);
-  color: var(--color-content-primary-accent-extra-bold);
+  background-color: var(--ot-veil-accent);
+  color: var(--ot-accent-text-deep);
 }
-.ot-event-card-session.is-amc:hover { background-color: var(--color-overlay-accent-1-normal); }
+.ot-event-card-session.is-amc:hover { background-color: var(--ot-veil-accent-strong); }

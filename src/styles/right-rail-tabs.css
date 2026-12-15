@@ -19,7 +19,7 @@
 /* An open panel is parted from the strip by a 1 px seam of the window background, like the reference app. Drawn
  * inside the strip so the panel and buttons keep their sizes; physical left: the panel stays left of the strip. */
 .right-rail-container.has-panel .right-rail-tabs {
-  box-shadow: inset 1px 0 0 var(--color-widget-border);
+  box-shadow: inset 1px 0 0 var(--ot-line-faint);
 }
 
 .right-rail-tabs-group {
@@ -49,7 +49,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background-color: var(--color-container-fill-secondary-neutral);
+  background-color: var(--ot-surface-mid);
 }
 .right-rail-tabs-group > * + * {
   margin-top: 2px;
@@ -69,9 +69,9 @@
   width: 38px;
   height: 38px;
   margin: 3px;
-  border: 1px dashed var(--color-text-secondary);
+  border: 1px dashed var(--ot-text-muted);
   border-radius: 8px;
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
 }
 .right-rail-tabs-group > * + .right-rail-drop-slot {
   margin-top: 5px;
@@ -85,9 +85,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
   box-shadow: 0 2px 8px var(--ot-shadow-40);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   /* See-through: the drop slot under the pointer shows. */
   opacity: 0.55;
   pointer-events: none;

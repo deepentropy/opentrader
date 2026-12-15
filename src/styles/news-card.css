@@ -1,7 +1,7 @@
 /*
  * Latest news card — lollipop tooltip (dark theme): popup card, title row
  * and headline card. Border colour = the lollipop foreground (#AB47BC,
- * grapes-purple-400).
+ * purple-400).
  */
 .ot-news-card {
   position: fixed;
@@ -10,11 +10,11 @@
   width: 300px;
   padding: 12px 12px 16px;
   overflow-y: auto;
-  border-inline-start: 4px solid var(--color-grapes-purple-400);
+  border-inline-start: 4px solid var(--ot-purple-400);
   border-radius: 4px;
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
   box-shadow: 0 2px 4px 0 var(--ot-shadow-40);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: var(--font-family-base);
   font-size: 14px;
 }
@@ -29,7 +29,7 @@
 .ot-news-card-icon {
   display: flex;
   flex: none;
-  color: var(--color-grapes-purple-400);
+  color: var(--ot-purple-400);
 }
 .ot-news-card-heading {
   font-size: 18px;
@@ -52,7 +52,7 @@
   border: none;
   border-radius: 8px;
   background-color: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: inherit;
   font-size: 12px;
   font-weight: 400;
@@ -60,13 +60,13 @@
   text-align: start;
   cursor: default;
 }
-.ot-news-item:hover { background-color: var(--color-bg-primary-hover); }
-.ot-news-item:active { background-color: var(--color-container-fill-primary-neutral-light); }
+.ot-news-item:hover { background-color: var(--ot-surface-hover); }
+.ot-news-item:active { background-color: var(--ot-surface-press); }
 .ot-news-item-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;

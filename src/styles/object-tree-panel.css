@@ -10,7 +10,7 @@
   gap: 2px;
   height: 40px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--color-divider-line-primary);
+  border-bottom: 1px solid var(--ot-line);
   box-sizing: border-box;
 }
 
@@ -19,7 +19,7 @@
   margin-inline-start: 6px;
   margin-inline-end: 2px;
   font-size: 11px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   white-space: nowrap;
 }
 
@@ -31,7 +31,7 @@
 /* Manage-mode per-row checkbox (leads the row, before the kind icon). */
 .object-tree-row-check {
   flex-shrink: 0;
-  accent-color: var(--color-toolbar-button-text-active);
+  accent-color: var(--ot-accent);
   cursor: pointer;
 }
 
@@ -44,8 +44,8 @@
   padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-content-primary-neutral);
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  color: var(--ot-text-muted);
+  background-color: var(--ot-surface-press);
 }
 
 .object-tree-group-label {
@@ -58,7 +58,7 @@
 .object-tree-group-ungroup {
   border: none;
   background: transparent;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 11px;
   cursor: pointer;
   border-radius: 4px;
@@ -69,8 +69,8 @@
   opacity: 1;
 }
 .object-tree-group-ungroup:hover {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
-  color: var(--color-toolbar-button-text);
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text);
 }
 
 /* Grouped rows indent under their header. */
@@ -85,7 +85,7 @@
 
 .data-window-section {
   padding: 4px 0;
-  border-bottom: 1px solid var(--color-divider-line-primary);
+  border-bottom: 1px solid var(--ot-line);
 }
 .data-window-section:last-child {
   border-bottom: none;
@@ -96,16 +96,16 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px 4px;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 .data-window-symbol {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 .data-window-sub {
   font-size: 11px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 
 .data-window-row {
@@ -118,19 +118,19 @@
   font-size: 12px;
 }
 .data-window-label {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   white-space: nowrap;
 }
 .data-window-value {
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .data-window-value.up {
-  color: var(--color-growing);
+  color: var(--ot-up);
 }
 .data-window-value.down {
-  color: var(--color-falling);
+  color: var(--ot-down);
 }
 
 .object-tree-row {
@@ -141,13 +141,13 @@
   padding: 0 10px;
   border-bottom: 1px solid transparent;
   cursor: default;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   background: transparent;
   border-inline-start: 2px solid transparent;
 }
 
 .object-tree-row:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Drag-to-reorder: only drawing rows are draggable (grab cursor); the chart-
@@ -161,16 +161,16 @@
 }
 
 .object-tree-row.drag-over-above {
-  box-shadow: inset 0 2px 0 0 var(--color-toolbar-button-text-active);
+  box-shadow: inset 0 2px 0 0 var(--ot-accent);
 }
 
 .object-tree-row.drag-over-below {
-  box-shadow: inset 0 -2px 0 0 var(--color-toolbar-button-text-active);
+  box-shadow: inset 0 -2px 0 0 var(--ot-accent);
 }
 
 .object-tree-row.selected {
-  background-color: var(--color-toolbar-button-background-hover);
-  border-inline-start-color: var(--color-toolbar-button-text-active);
+  background-color: var(--ot-surface-hover);
+  border-inline-start-color: var(--ot-accent);
 }
 
 /* Chart-source row sits at the top of the tree and reads as the heading for
@@ -178,7 +178,7 @@
 .object-tree-row.primary {
   cursor: default;
   font-weight: 600;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 
 .object-tree-row.hidden-state .object-tree-row-label,
@@ -210,10 +210,10 @@
   margin: 0 8px;
   padding: 0 8px;
   box-sizing: border-box;
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-brand);
+  background: var(--ot-surface-raised);
+  border: 1px solid var(--ot-accent);
   border-radius: 6px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   outline: none;
@@ -249,20 +249,20 @@
   background: transparent;
   border: none;
   outline: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 12px;
   cursor: pointer;
   border-radius: 4px;
 }
 
 .object-tree-row-action:hover {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
-  color: var(--color-toolbar-button-text);
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text);
 }
 
 /* Line between the blocks of two chart panes. */
 .object-tree-separator {
   height: 1px;
   margin: 6px 0;
-  background-color: var(--color-divider-line-primary);
+  background-color: var(--ot-line);
 }

@@ -102,6 +102,7 @@ import {
 } from "./alert-dialog-state";
 import { PRESET_SEGMENTS, PRESET_TITLES, localTimeZone, schedulePreset, scheduleTitle, segmentText, type SchedulePreset } from "../../data/alert-schedule";
 import { tickerOf } from "../../data/symbol-name";
+import { IconSvg } from "../../components/Icon";
 
 type Props = {
   /** When set, edit this existing rule instead of creating one. */
@@ -154,27 +155,27 @@ function toLocalInput(ms: number): string {
 
 type MenuOption = { value: string; label: string; desc?: string; right?: string; disabled?: boolean; icon?: string; /** A play button at the end of the row (sound preview). */ play?: () => void; /** A line above the row (a new group). */ sep?: boolean };
 
-/** Condition icons: stroked 18 x 18 paths. A level is a horizontal line, a
+/** Condition icons (18 x 18, by name). A level is a horizontal line, a
  *  channel two of them; the arrow or the dot is the price. */
 const OPERATOR_ICONS: Record<AlertOperator, string> = {
-  crossing: "M3 13.5 15 4.5M11.5 4.5H15V8M3 4.5l12 9",
-  crossing_up: "M2.5 11.5h13M5 15.5l8-11M9.5 4.5H13V8",
-  crossing_down: "M2.5 6.5h13M5 2.5l8 11M9.5 13.5H13V10",
-  greater: "M2.5 13.5h13M9 10.5v-7M6 6.5l3-3 3 3",
-  less: "M2.5 4.5h13M9 7.5v7M6 11.5l3 3 3-3",
-  moving_up: "M2.5 13.5l4.5-4.5 3 3 5-6.5M11.5 5.5H15V9",
-  moving_down: "M2.5 4.5 7 9l3-3 5 6.5M11.5 12.5H15V9",
-  moving_up_pct: "M2.5 13.5l4.5-4.5 3 3 5-6.5M11.5 5.5H15V9",
-  moving_down_pct: "M2.5 4.5 7 9l3-3 5 6.5M11.5 12.5H15V9",
-  entering: "M2.5 5h13M2.5 12.5h13M9 16.5V8.5M6.5 11 9 8.5l2.5 2.5",
-  exiting: "M2.5 5h13M2.5 12.5h13M9 8.5v8M6.5 14 9 16.5l2.5-2.5",
-  inside: "M2.5 4.5h13M2.5 13.5h13M9 7.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z",
-  outside: "M2.5 7h13M2.5 15.5h13M9 2.1a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z",
-  hits_level: "M2.5 4h4M11.5 4h4M2.5 9h13M2.5 14h4M11.5 14h4M9 2.5v13",
+  crossing: "ui-alert-crossing-18",
+  crossing_up: "ui-alert-crossing-up-18",
+  crossing_down: "ui-alert-crossing-down-18",
+  greater: "ui-alert-greater-18",
+  less: "ui-alert-less-18",
+  moving_up: "ui-alert-moving-up-18",
+  moving_down: "ui-alert-moving-down-18",
+  moving_up_pct: "ui-alert-moving-up-18",
+  moving_down_pct: "ui-alert-moving-down-18",
+  entering: "ui-alert-entering-18",
+  exiting: "ui-alert-exiting-18",
+  inside: "ui-alert-inside-18",
+  outside: "ui-alert-outside-18",
+  hits_level: "ui-alert-hits-level-18",
   // A study's own conditions are listed by title, without an icon.
   alert_condition: "",
-  // A script's alert() calls: a function sign ("f" with an "x").
-  alert_function: "M10.5 3.2c-.4-.5-1-.7-1.6-.6-.8.1-1.4.8-1.4 1.6v9.6c0 .8-.6 1.5-1.4 1.6-.6.1-1.2-.1-1.6-.6M4.5 7.5h5M11 10.5l4 4M15 10.5l-4 4",
+  // A script's alert() calls: a function sign.
+  alert_function: "ui-alert-function-18",
   strategy_orders: "",
   strategy_orders_and_alerts: "",
   strategy_alerts: "",
@@ -194,10 +195,8 @@ function AdMenu(props: { variant: "box" | "inline"; value: string; options: Menu
   const current = () => props.options.find((o) => o.value === props.value);
   const locked = () => !!props.lockSingle && props.options.length <= 1;
   const cut = () => (props.more !== undefined && !all() && props.options.findIndex((o) => o.value === props.value) < props.more ? props.more : props.options.length);
-  const menuIcon = (d: string) => (
-    <svg class="ad-option-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d={d} />
-    </svg>
+  const menuIcon = (name: string) => (
+    <IconSvg name={name} class="ad-option-icon" />
   );
   const row = (o: MenuOption) => (
     <>
@@ -219,10 +218,7 @@ function AdMenu(props: { variant: "box" | "inline"; value: string; options: Menu
       <Show when={o.right}><span class="ad-option-right">{o.right}</span></Show>
       <Show when={o.play}>
         <span class="ad-option-play" role="button" title="Play" onClick={(e) => { e.stopPropagation(); o.play!(); }}>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-            <circle cx="9" cy="9" r="6.9" fill="none" stroke="currentColor" stroke-width="1.2" />
-            <path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M7.4 6.2v5.6L12 9 7.4 6.2Z" />
-          </svg>
+          <IconSvg name="ui-play-circle-18" />
         </span>
       </Show>
     </button>
@@ -240,9 +236,7 @@ function AdMenu(props: { variant: "box" | "inline"; value: string; options: Menu
       >
         <Show when={current()?.icon}>{menuIcon(current()!.icon!)}</Show>
         <span class="ad-menu-value">{current()?.label ?? props.placeholder ?? ""}</span>
-        <svg class="ad-chevron" classList={{ "is-open": open() }} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="1.2" d="m4.5 7 4.5 4 4.5-4" />
-        </svg>
+        <IconSvg name="ui-caret-down-18-s" class={open() ? "ad-chevron is-open" : "ad-chevron"} />
       </button>
       <Show when={open()}>
         <div class="ad-menu-list" role="listbox">
@@ -251,9 +245,7 @@ function AdMenu(props: { variant: "box" | "inline"; value: string; options: Menu
           <Show when={cut() < props.options.length}>
             <button type="button" class="ad-option ad-option-more" onClick={() => setAll(true)}>
               <span class="ad-option-label">Show more</span>
-              <svg class="ad-chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                <path fill="none" stroke="currentColor" stroke-width="1.2" d="m4.5 7 4.5 4 4.5-4" />
-              </svg>
+              <IconSvg name="ui-caret-down-18-s" class="ad-chevron" />
             </button>
           </Show>
         </div>
@@ -313,9 +305,7 @@ function AdIntervalMenu(props: { value: string; origin: string; chart?: string; 
       <button type="button" class="ad-menu-btn" ref={btn} data-name="resolution-dropdown" aria-label="Interval" aria-expanded={open()} onClick={toggle}>
         <span class="ad-menu-value">{same() ? "Same as chart" : alertIntervalText(props.value, true)}</span>
         <Show when={same() && props.chart}><span class="ad-iv-hint">{longIntervalLabel(props.chart!)}</span></Show>
-        <svg class="ad-chevron" classList={{ "is-open": open() }} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="1.2" d="m4.5 7 4.5 4 4.5-4" />
-        </svg>
+        <IconSvg name="ui-caret-down-18-s" class={open() ? "ad-chevron is-open" : "ad-chevron"} />
       </button>
       <Show when={open()}>
         <div class="ad-iv-menu" role="listbox" style={{ "max-height": `${maxHeight()}px` }} ref={list}>
@@ -332,9 +322,7 @@ function AdIntervalMenu(props: { value: string; origin: string; chart?: string; 
               <>
                 <button type="button" class="ad-ph-title" role="group" aria-expanded={!!unfolded()[g.id]} onClick={() => setUnfolded({ ...unfolded(), [g.id]: !unfolded()[g.id] })}>
                   <span class="ad-ph-title-text">{g.title}</span>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                    <path fill="currentColor" d={unfolded()[g.id] ? "m4.67 10.62.66.76L9 8.16l3.67 3.22.66-.76L9 6.84l-4.33 3.78Z" : "m4.67 7.38.66-.76L9 9.84l3.67-3.22.66.76L9 11.16 4.67 7.38Z"} />
-                  </svg>
+                  <IconSvg name={unfolded()[g.id] ? "ui-caret-up-18-xs" : "ui-caret-down-18-xs"} />
                 </button>
                 <Show when={unfolded()[g.id]}>
                   <For each={g.items}>
@@ -385,9 +373,7 @@ function AdPlaceholders(props: { groups: PlaceholderGroup[]; onPick: (value: str
                 <Show when={i() > 0}><div class="ad-ph-divider" role="separator" /></Show>
                 <button type="button" class="ad-ph-title" role="group" aria-expanded={!!expanded()[g.id]} onClick={() => toggle(g.id)}>
                   <span class="ad-ph-title-text">{g.title}</span>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                    <path fill="currentColor" d={expanded()[g.id] ? "m4.67 10.62.66.76L9 8.16l3.67 3.22.66-.76L9 6.84l-4.33 3.78Z" : "m4.67 7.38.66-.76L9 9.84l3.67-3.22.66.76L9 11.16 4.67 7.38Z"} />
-                  </svg>
+                  <IconSvg name={expanded()[g.id] ? "ui-caret-up-18-xs" : "ui-caret-down-18-xs"} />
                 </button>
                 <Show when={expanded()[g.id]}>
                   <For each={g.items}>
@@ -903,8 +889,8 @@ export function AlertDialog(props: Props) {
       <span class="ad-number">
         <input class="ad-input" type="text" inputmode="decimal" aria-label={label} value={field.value} onFocus={field.onFocus} onBlur={field.onBlur} onInput={(e) => set(e.currentTarget.value)} placeholder="0.00" />
         <span class="ad-steppers">
-          <button type="button" tabIndex={-1} aria-label="Increase" onClick={() => set(stepped(get(), 1))}>{arrow("m5 11 4-4 4 4")}</button>
-          <button type="button" tabIndex={-1} aria-label="Decrease" onClick={() => set(stepped(get(), -1))}>{arrow("m5 7 4 4 4-4")}</button>
+          <button type="button" tabIndex={-1} aria-label="Increase" onClick={() => set(stepped(get(), 1))}>{arrow("ui-caret-up-18-c")}</button>
+          <button type="button" tabIndex={-1} aria-label="Decrease" onClick={() => set(stepped(get(), -1))}>{arrow("ui-caret-down-18-c")}</button>
         </span>
       </span>
     );
@@ -958,34 +944,22 @@ export function AlertDialog(props: Props) {
   };
   /** Hint of "Add condition" after a strategy or a script's alert() calls (reference text). */
   const MULTI_CONDITION_STRATEGY_HINT = "Multi-condition alerts don't support strategies and scripts with alert() function";
-  // Own drawings: a bin, a plus, a question mark in a circle (one node per use).
+  // A bin, a plus, a question mark in a circle (one node per use).
   const trashIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <path fill="none" stroke="currentColor" d="M3.5 5.5h11M7.5 5.5v-2h3v2M5 5.5l.7 9.5h6.6l.7-9.5M7.5 8v4.5M10.5 8v4.5" />
-    </svg>
+    <IconSvg name="ui-trash-18" />
   );
   const plusIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <path fill="none" stroke="currentColor" d="M9 4v10M4 9h10" />
-    </svg>
+    <IconSvg name="ui-plus-18" />
   );
   const hintIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" />
-      <path fill="none" stroke="currentColor" d="M7.2 7.3a1.8 1.8 0 1 1 2.5 1.6c-.5.2-.7.6-.7 1.1v.5" />
-      <circle cx="9" cy="12.6" r=".7" fill="currentColor" />
-    </svg>
+    <IconSvg name="ui-question-18" />
   );
   const closeIcon = (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <path stroke="currentColor" stroke-width="1.2" fill="none" d="m1.5 1.5 15 15m0-15-15 15" />
-    </svg>
+    <IconSvg name="ui-x-18-16" />
   );
   /** `along`: the arrow points back or forward along the reading direction (turned around right to left). */
-  const arrow = (d: string, along = false) => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" class={along ? "ot-flip-rtl" : undefined}>
-      <path stroke="currentColor" stroke-width="1.2" fill="none" d={d} />
-    </svg>
+  const arrow = (name: string, along = false) => (
+    <IconSvg name={name} class={along ? "ot-flip-rtl" : undefined} />
   );
   /** The condition editor: source, condition, what it is compared with, bounds, level and interval. */
   const conditionEditor = () => (
@@ -1156,7 +1130,7 @@ export function AlertDialog(props: Props) {
   const subHeader = (title: string) => (
     <header class="ad-header" data-dialog-title>
       <button type="button" class="ad-icon-btn" data-name="back" aria-label="Back" onClick={() => setView("main")}>
-        {arrow("M11 3.5 5.5 9l5.5 5.5", true)}
+        {arrow("ui-caret-left-18", true)}
       </button>
       <span class="ad-title">{title}</span>
       <span class="ad-spacer" />
@@ -1197,7 +1171,7 @@ export function AlertDialog(props: Props) {
                     {tickerOf(symbol())}
                     {condition().right.kind === "drawing" ? `, ${alertIntervalText(ruleResolution(), true)}` : ""}
                   </span>
-                  {arrow("m4.5 7 4.5 4 4.5-4")}
+                  {arrow("ui-caret-down-18-s")}
                 </button>
               </Show>
               <span class="ad-spacer" />
@@ -1272,14 +1246,14 @@ export function AlertDialog(props: Props) {
                 <span class="ad-label">Message</span>
                 <button type="button" class="ad-link" data-name="alert-message-button" onClick={openMessage}>
                   <span class="ad-link-text">{isCallsOnly() ? msg.values().name || preview() : <>{msg.values().name ? <span data-no-translate>{`${msg.values().name}: `}</span> : ""}{msg.values().message || preview()}</>}</span>
-                  {arrow("m7 4.5 4 4.5-4 4.5", true)}
+                  {arrow("ui-caret-right-18-s", true)}
                 </button>
               </div>
               <div class="ad-row ad-row--text">
                 <span class="ad-label">Notifications</span>
                 <button type="button" class="ad-link" data-name="alert-notifications-button" onClick={openNotifications}>
                   <span class="ad-link-text" data-no-translate>{notificationsText()}</span>
-                  {arrow("m7 4.5 4 4.5-4 4.5", true)}
+                  {arrow("ui-caret-right-18-s", true)}
                 </button>
               </div>
             </div>
@@ -1319,7 +1293,7 @@ export function AlertDialog(props: Props) {
             <header class="ad-header" data-dialog-title>
               {/* Back keeps an edited condition, drops a new one. */}
               <button type="button" class="ad-icon-btn" data-name="back" aria-label="Back" onClick={() => (draft()?.saved ? applyDraft() : abortDraft())}>
-                {arrow("M11 3.5 5.5 9l5.5 5.5", true)}
+                {arrow("ui-caret-left-18", true)}
               </button>
               <span class="ad-title">{draft()?.saved ? "Edit condition" : "Add condition"}</span>
               <span class="ad-spacer" />
@@ -1358,9 +1332,7 @@ export function AlertDialog(props: Props) {
                   <AdPlaceholders groups={placeholderMenu()} onPick={(v) => msg.edit({ message: appendPlaceholder(msg.draft().message, v) })} />
                   <Show when={msg.draft().message !== preview()}>
                     <button type="button" class="ad-small-btn is-icon" data-name="alert-message-reset-button" title="Reset to default" aria-label="Reset to default" onClick={() => msg.edit({ message: preview() })}>
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                        <path fill="currentColor" d="M10 6.13V8L6 5.5 10 3v2.1A5 5 0 1 1 4 10a.5.5 0 0 1 1 0 4 4 0 1 0 5-3.87Z" />
-                      </svg>
+                      <IconSvg name="ui-reset-18" />
                     </button>
                   </Show>
                 </div>
@@ -1439,7 +1411,7 @@ export function AlertDialog(props: Props) {
                       <div class="ad-sched-pop" role="dialog" aria-label="Custom schedule" data-name="custom-schedule-popover">
                         <div class="ad-sched-pop-head">
                           <button type="button" class="ad-icon-btn" aria-label="Back" onClick={() => notify.setCustomSchedule(null)}>
-                            {arrow("M11 3.5 5.5 9l5.5 5.5", true)}
+                            {arrow("ui-caret-left-18", true)}
                           </button>
                           <span class="ad-sched-pop-title">Custom schedule</span>
                         </div>

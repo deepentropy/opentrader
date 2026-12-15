@@ -34,7 +34,7 @@ export function createDemonstration(cx: OverlayCx): DemonstrationApi {
   // pointer on the pane it is over (screen px), or null.
   const [demoCursor, setDemoCursor] = createSignal<Pt | null>(null);
   // "Hold Alt for temporary drawing" (demonstration cursor, Alt-only mouse
-  // down): a presentation highlighter — a brush stroke, 36 px, ripe-red-500
+  // down): a presentation highlighter — a brush stroke, 36 px, red-500
   // at 25 %, opaque while drawn, then fading linearly over 4000 ms after
   // release and removed. Data points, so it follows pan / zoom. Not a
   // drawing: never saved, no undo.
@@ -145,7 +145,7 @@ export function createDemonstration(cx: OverlayCx): DemonstrationApi {
   }
 
   /** Demonstration cursor: circle of radius LineWidth / 2 = 18 at
-   *  the pointer, filled ripe-red-500 at 25 %, 1 px border at 3 %. */
+   *  the pointer, filled red-500 at 25 %, 1 px border at 3 %. */
   function demoCursorElement(): import("solid-js").JSX.Element {
     const p = demoCursor();
     if (!p) return null;

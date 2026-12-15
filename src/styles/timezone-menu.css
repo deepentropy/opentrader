@@ -13,9 +13,9 @@
  *   .tz-menu-sub         (height:0 spacer)
  *
  * Tokens used (all already in tokens.css):
- *   --color-popup-background, --color-popup-element-text,
- *   --color-popup-element-background-hover, --color-shadow-primary-neutral-extra-heavy,
- *   --color-scroll-bg, --color-ot-blue-500
+ *   --ot-surface-raised, --ot-text,
+ *   --ot-surface-hover, --ot-shade,
+ *   --ot-surface-scroll-thumb, --ot-blue-500
  */
 
 /* Shell (bg / radius / shadow / padding) comes from the shared
@@ -63,13 +63,13 @@
   white-space: nowrap;
   height: 32px;
   cursor: default;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
   outline: none;
   position: relative;
 }
 
 .tz-menu-item:hover {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Focus ring — 2 px ot-blue-500 border with 6 px radius via ::after,
@@ -78,7 +78,7 @@
 .tz-menu-item::after {
   border-style: solid;
   border-width: 2px;
-  border-color: var(--color-ot-blue-500);
+  border-color: var(--ot-blue-500);
   border-radius: 6px;
   box-sizing: border-box;
   content: '';
@@ -105,7 +105,7 @@
   justify-content: center;
   padding-inline-start: 8px;
   width: 28px;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
 }
 
 .tz-menu-icon svg {
@@ -161,7 +161,7 @@
 
 /* Title: rgb(128,128,128), 11px, padding 0 12px, margin 6px 0. */
 .session-menu-title {
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
   font-size: 11px;
   line-height: 16px;
   padding: 0 12px;
@@ -178,7 +178,7 @@
   padding: 0 12px;
   border: 0;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: inherit;
   font-size: 14px;
   text-align: start;
@@ -187,10 +187,10 @@
 }
 
 .session-menu-item:hover {
-  background-color: var(--color-bg-primary-hover);
-  color: var(--color-cold-gray-250);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-gray-250);
 }
 
 .session-menu-item.is-active {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }

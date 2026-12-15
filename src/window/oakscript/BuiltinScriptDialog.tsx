@@ -9,6 +9,7 @@
 import { For, createMemo, createSignal, onMount } from "solid-js";
 import { builtinScriptRows } from "./builtin-sources";
 import { Dialog } from "../../components/Dialog";
+import { IconSvg } from "../../components/Icon";
 
 type Props = {
   onPick: (typeId: string) => void;
@@ -17,9 +18,7 @@ type Props = {
 
 // Indicator script glyph (own drawing): a rising, falling line.
 const ICON_INDICATOR = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="none" stroke="currentColor" d="m1.5 11.5 4-4 4 4 4-5 3 3" />
-  </svg>
+  <IconSvg name="ui-script-indicator-18" />
 );
 
 export function BuiltinScriptDialog(props: Props) {
@@ -34,9 +33,7 @@ export function BuiltinScriptDialog(props: Props) {
   return (
     <Dialog look="prompt" titleClass="oak-builtin-dlg__title" layerClass="ot-dlg-layer" backdrop="block" class="oak-builtin-dlg" title="Open built-in script" onClose={props.onClose}>
       <label class="oak-builtin-dlg__search">
-        <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-          <path fill="none" stroke="currentColor" d="M12.4 12.4 16 16M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z" />
-        </svg>
+        <IconSvg name="ui-search-18" />
         <input
           ref={input}
           type="text"

@@ -34,6 +34,7 @@ import { IconButton } from "../../components/IconButton";
 import { alertStore, runsHere, type AlertRule, type Operand } from "../../data/alert-store";
 import { deviceName } from "../../data/cloud-sync/device";
 import { watchlistStore, clearFiredForList } from "../../data/watchlist-store";
+import { iconNode } from "../chart/inline-icon";
 import { AddAlertDialog } from "./AddAlertDialog";
 import { defaultAlertMessage, ruleConditions } from "../../data/alert-condition";
 import { intervalLabel } from "../../data/datafeed";
@@ -266,7 +267,7 @@ export const RowLogo = (props: { symbol: string }) => (
 /** Logo of a watchlist alert's row. */
 const ListLogo = () => (
   <span class="ot-ticker-logo ot-ticker-logo--sm alerts-panel-logo" aria-hidden="true">
-    <svg viewBox="0 0 18 18" width="12" height="12"><path fill="none" stroke="currentColor" stroke-linecap="round" d="M4 5.5h10M4 9h10M4 12.5h10" /></svg>
+    {iconNode("glyph-list-12")}
   </span>
 );
 
@@ -465,9 +466,7 @@ export function AlertRulesList(props: {
                     class="alerts-panel-attr alerts-panel-warn"
                     title={gone() === "script" ? "Source script was deleted — this alert can't trigger" : "Source drawing was deleted — this alert can't trigger"}
                   >
-                    <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
-                      <path fill="currentColor" fill-rule="evenodd" d="M9 1.5 17 16H1L9 1.5Zm-.75 5.5h1.5v5h-1.5V7Zm.75 8.1a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z" />
-                    </svg>
+                    {iconNode("glyph-warning-fill-14", { "aria-hidden": "true" })}
                   </span>
                   )}
                 </Show>

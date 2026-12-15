@@ -3,8 +3,8 @@
  * semibold; sections 72 px, 18/28 titles, the open one filled, radius 6; rows
  * 34 px apart by 24, labels 16/24; key caps 34 px high, outlined, radius 6. */
 .kbs-panel {
-  --kbs-text: var(--color-cold-gray-300);
-  --kbs-muted: var(--color-cold-gray-450);
+  --kbs-text: var(--ot-gray-300);
+  --kbs-muted: var(--ot-gray-450);
   --kbs-field-border: #303030;
   --kbs-key-border: #464646;
   --kbs-open-fill: #131313;
@@ -15,17 +15,17 @@
   display: flex;
   min-width: min(100%, 350px);
   max-width: 100%;
-  background-color: var(--color-body-bg);
+  background-color: var(--ot-surface-page);
   color: var(--kbs-text);
   box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.4), 0 0 2px 0 rgba(0, 0, 0, 0.4);
   font-size: 14px;
 }
 html.theme-light .kbs-panel {
-  --kbs-text: var(--color-cold-gray-800);
-  --kbs-muted: var(--color-cold-gray-550);
-  --kbs-field-border: var(--color-cold-gray-200);
-  --kbs-key-border: var(--color-cold-gray-250);
-  --kbs-open-fill: var(--color-cold-gray-50);
+  --kbs-text: var(--ot-gray-800);
+  --kbs-muted: var(--ot-gray-550);
+  --kbs-field-border: var(--ot-gray-200);
+  --kbs-key-border: var(--ot-gray-250);
+  --kbs-open-fill: var(--ot-gray-50);
   box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.12), 0 0 2px 0 rgba(0, 0, 0, 0.12);
 }
 
@@ -42,16 +42,16 @@ html.theme-light .kbs-panel {
   height: 76px;
   margin-inline-start: 12px;
   border-radius: 3px;
-  background-color: var(--color-cold-gray-750);
+  background-color: var(--ot-gray-750);
 }
 .kbs-grip:hover .kbs-grip-bar {
-  background-color: var(--color-cold-gray-600);
+  background-color: var(--ot-gray-600);
 }
 html.theme-light .kbs-grip-bar {
-  background-color: var(--color-cold-gray-200);
+  background-color: var(--ot-gray-200);
 }
 html.theme-light .kbs-grip:hover .kbs-grip-bar {
-  background-color: var(--color-cold-gray-300);
+  background-color: var(--ot-gray-300);
 }
 
 .kbs-close {
@@ -70,7 +70,7 @@ html.theme-light .kbs-grip:hover .kbs-grip-bar {
   cursor: pointer;
 }
 .kbs-close:hover {
-  color: var(--color-content-primary-neutral-bold, var(--kbs-text));
+  color: var(--ot-text, var(--kbs-text));
 }
 
 .kbs-scroll {
@@ -112,7 +112,7 @@ html.theme-light .kbs-grip:hover .kbs-grip-bar {
   color: var(--kbs-text);
 }
 .kbs-search:focus-within {
-  border-color: var(--color-ot-blue-500);
+  border-color: var(--ot-blue-500);
 }
 .kbs-search input {
   flex: 1;
@@ -252,8 +252,8 @@ html.theme-light .kbs-grip:hover .kbs-grip-bar {
   z-index: 1100;
   padding: 11px 8px;
   border-radius: 8px;
-  background-color: var(--color-cold-gray-750);
-  color: var(--color-white);
+  background-color: var(--ot-gray-750);
+  color: var(--ot-white);
   font-size: 14px;
   line-height: 18px;
   pointer-events: none;

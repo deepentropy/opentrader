@@ -10,8 +10,8 @@
   line-height: 18px;
   font-weight: 400;
   text-transform: none;
-  color: var(--color-text-secondary);
-  background: var(--color-bg-secondary);
+  color: var(--ot-text-muted);
+  background: var(--ot-surface-base);
   white-space: nowrap;
   vertical-align: middle;
 }

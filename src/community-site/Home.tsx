@@ -16,6 +16,7 @@ import { BacktestStrip, BacktestTags } from "./Backtest";
 import {
   DirTag, OriginTag, Pills, STATUS_LABEL, Snapshot, TYPE_PLURAL, TYPES, TickerTag, TypeTag, UserLink, age, communityHref, dateTime, daysLeft, fmtR, postHref, postState, recordLine, signInPath, tickerName,
 } from "./ui";
+import { IconSvg } from "../components/Icon";
 
 const SORT_KEY = "ot:community:home-sort";
 const SORTS: { id: Sort; label: string }[] = [
@@ -48,7 +49,7 @@ export function FeedItem(props: { post: Post }) {
         </Show>
         <div class="cs-item-foot">
           <a class="cs-replies" href={postHref(p())} onClick={go(postHref(p()))}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+            <IconSvg name="ui-chat-15" />
             {p().comment_count} {p().comment_count === 1 ? "reply" : "replies"}
           </a>
           <Show when={state()}><span class="cs-state" style={{ color: state()!.color }}>{state()!.text}</span></Show>

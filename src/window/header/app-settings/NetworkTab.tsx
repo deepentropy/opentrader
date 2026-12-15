@@ -6,6 +6,7 @@ import { SelectControl, CheckField } from "../../../components/form";
 import type { ProxyProtocol, ProxySettings } from "../../../bindings";
 import { loadProxySettings, saveProxySettings } from "./io";
 import { Section } from "./parts";
+import { IconSvg } from "../../../components/Icon";
 
 /** Waits this long after the last change before applying the proxy (typing a server name). */
 const PROXY_APPLY_DELAY_MS = 500;
@@ -76,11 +77,7 @@ export function NetworkTab() {
         <span class="app-settings-password">
           <input class="app-settings-input" type={shown() ? "text" : "password"} autocomplete="off" disabled={off()} value={proxy().password} onInput={(e) => change({ password: e.currentTarget.value })} />
           <button type="button" class="app-settings-eye" aria-label={shown() ? "Hide password" : "Show password"} disabled={off()} onClick={(e) => { e.preventDefault(); setShown(!shown()); }}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              <Show when={shown()}><path d="M4 20 20 4" /></Show>
-            </svg>
+            <IconSvg name={shown() ? "ui-eye-slash-22" : "ui-eye-22"} />
           </button>
         </span>
         <Show when={notStored()}>

@@ -12,7 +12,7 @@
   border-radius: 6px;
   box-shadow: var(--ot-popover-shadow);
   padding: 6px 0;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
   font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
   -webkit-app-region: no-drag;
 }
@@ -29,11 +29,11 @@
 }
 
 /* Hairline separator between sections inside a popover (1 px line in
- * --color-toolbar-divider-background with 4 px side margin). */
+ * --ot-line-rule with 4 px side margin). */
 .ot-popover__divider {
   height: 1px;
   margin: 4px 8px;
-  background-color: var(--color-toolbar-divider-background);
+  background-color: var(--ot-line-rule);
 }
 
 /* Section header — small, muted, all-caps. */
@@ -43,6 +43,6 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-popup-element-secondary-text);
+  color: var(--ot-text-gray);
   pointer-events: none;
 }

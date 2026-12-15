@@ -61,10 +61,10 @@ function themeColors() {
   const v = (name: string, dark: string) => (light ? css.getPropertyValue(name).trim() || dark : dark);
   return {
     bg: v("--ot-chart-bg", "#0F0F0F"),
-    text: v("--color-content-primary-neutral-semi-bold", "#B8B8B8"),
+    text: v("--ot-text-soft", "#B8B8B8"),
     grid: light ? v("--ot-chart-grid", "rgba(219, 219, 219, 0.2)") : "rgba(219, 219, 219, 0.2)",
-    crosshair: v("--color-container-fill-primary-neutral-normal", "#4A4A4A"),
-    zero: v("--color-bg-primary-hover", "#2E2E2E"),
+    crosshair: v("--ot-surface-mark", "#4A4A4A"),
+    zero: v("--ot-surface-hover", "#2E2E2E"),
     markerBorder: light ? v("--ot-chart-bg", "#000000") : "#000000",
   };
 }

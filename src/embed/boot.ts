@@ -83,12 +83,12 @@ export function embedSeedItems(c: EmbedConfig): Record<string, string> {
 
 /** The app's colour properties each page colour stands for. */
 const COLOR_VARS: Record<keyof EmbedColors, string[]> = {
-  background: ["--ot-chart-bg", "--color-bg-primary", "--color-pane-bg", "--color-body-bg", "--color-header-bg", "--color-container-fill-secondary-neutral-thin"],
-  text: ["--ot-chart-text", "--color-text-primary", "--color-main-text", "--color-toolbar-button-text"],
-  accent: ["--color-brand", "--color-link"],
-  up: ["--ot-chart-up", "--color-success"],
-  down: ["--ot-chart-down", "--color-danger"],
-  border: ["--color-divider", "--color-widget-border", "--ot-chart-grid"],
+  background: ["--ot-chart-bg", "--ot-surface-raised", "--ot-surface-base", "--ot-surface-page", "--ot-surface-page", "--ot-surface-soft"],
+  text: ["--ot-chart-text", "--ot-text", "--ot-text", "--ot-text"],
+  accent: ["--ot-accent", "--ot-accent"],
+  up: ["--ot-chart-up", "--ot-good"],
+  down: ["--ot-chart-down", "--ot-bad"],
+  border: ["--ot-line-rule", "--ot-line-faint", "--ot-chart-grid"],
   font: ["--font-family-base"],
 };
 

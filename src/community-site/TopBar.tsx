@@ -10,6 +10,7 @@ import { unread } from "../data/community/notifications";
 import { go, navigate, route } from "./router";
 import { SEARCH_ICON, initials, signInPath } from "./ui";
 import icon from "../../docs/assets/site/icon-64.png";
+import { IconSvg } from "../components/Icon";
 
 export const RULES_URL = "https://opentrader.markets/community-rules.html";
 
@@ -90,7 +91,7 @@ export function TopBar() {
         </form>
       </Show>
       <a class="cs-btn is-primary" href={newPost()} onClick={go(newPost())}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
+        <IconSvg name="ui-plus-16-b" />
         New post
       </a>
       <Show

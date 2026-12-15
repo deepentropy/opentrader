@@ -8,7 +8,7 @@
 }
 
 .custom-interval-content {
-  border-top: 1px solid var(--color-bg-primary-hover);
+  border-top: 1px solid var(--ot-surface-hover);
   box-sizing: border-box;
   padding: 20px;
 }
@@ -40,12 +40,12 @@
 }
 .cp3-number.custom-interval-input.has-error,
 .cp3-number.custom-interval-input.has-error:focus-within {
-  border-color: var(--color-ripe-red-500);
+  border-color: var(--ot-red-500);
 }
 
 .custom-interval-error {
   margin-top: 4px;
-  color: var(--color-ripe-red-500);
+  color: var(--ot-red-500);
   font-size: 12px;
   line-height: 16px;
 }
@@ -61,9 +61,9 @@
 }
 @keyframes header-menu-row-signal {
   0% { background-color: transparent; }
-  30% { background-color: var(--color-bg-primary-hover); }
+  30% { background-color: var(--ot-surface-hover); }
   60% { background-color: transparent; }
-  to { background-color: var(--color-bg-primary-hover); }
+  to { background-color: var(--ot-surface-hover); }
 }
 
 /* A greyed custom row (a range) keeps its Remove button usable. */

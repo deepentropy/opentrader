@@ -34,7 +34,7 @@ function dataCursor(raw: string, size: number, hotX: number, hotY: number, fallb
 // Dot: small filled dot, hotspot at its centre.
 const DOT_CURSOR = dataCursor(dotSvg, 20, 10, 10, "crosshair");
 // Eraser: the glyph's working tip is the lower-left corner of the rubber.
-const ERASER_CURSOR = dataCursor(eraserSvg, 26, 5, 21, "auto");
+const ERASER_CURSOR = dataCursor(eraserSvg, 26, 8, 18, "auto");
 
 /** Resolve the CSS `cursor` value for the current interaction mode. While a
  *  drawing tool is armed the crosshair always wins regardless of cursor mode. */
@@ -57,7 +57,7 @@ export function cursorForMode(mode: CursorMode, armed: boolean): string {
 
 /** Demonstration cursor + "Hold Alt" highlighter — crosshair demonstration
  *  constants (LineWidth 36, CircleBorderWidth 1, AnimationDuration 4000;
- *  colour ripe-red-500 at 25 %, border at 3 %). */
+ *  colour red-500 at 25 %, border at 3 %). */
 export const HIGHLIGHTER_COLOR = "#f23645";
 export const HIGHLIGHTER_OPACITY = 0.25;
 export const HIGHLIGHTER_WIDTH = 36;

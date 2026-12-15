@@ -43,6 +43,7 @@ import { QtyCalculator, QtyPill } from "../../trading/QtyCalculator";
 import { moveOrder } from "../../trading/order-actions";
 import { canAddOrderBrackets, canMove } from "../../../data/trading/capabilities";
 import { Popover, PopDivider, PopItem } from "../../screener/Popover";
+import { iconBody, iconNode } from "../inline-icon";
 import { lastAtOrBefore } from "../time-search";
 import {
   defaultBracket,
@@ -106,20 +107,10 @@ type Geom = {
   axisW: number;
 };
 
-const ReverseIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-    <path fill="none" stroke="currentColor" stroke-width="1.4" d="M4.5 12V2.5M2 5l2.5-2.5L7 5M9.5 2v9.5M7 9l2.5 2.5L12 9" />
-  </svg>
-);
-const CloseIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-    <path fill="none" stroke="currentColor" stroke-width="1.3" d="m2 2 8 8m0-8-8 8" />
-  </svg>
-);
+const ReverseIcon = () => iconNode("glyph-arrows-down-up-14", { "aria-hidden": "true" });
+const CloseIcon = () => iconNode("glyph-x-sm-12", { "aria-hidden": "true" });
 const ArrowIcon = (props: { down: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" style={{ transform: props.down ? "rotate(180deg)" : undefined }}>
-    <path fill="none" stroke="currentColor" stroke-width="2" d="M6 13V2M1.5 6.5 6 2l4.5 4.5" />
-  </svg>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" style={{ transform: props.down ? "rotate(180deg)" : undefined }} innerHTML={iconBody("glyph-arrow-up-bold-12x14")} />
 );
 
 export function createTradingLines(cx: ChartCx): TradingLinesApi {

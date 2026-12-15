@@ -18,6 +18,7 @@ import { For, Show, createEffect, createSignal, onCleanup, onMount } from "solid
 import { tickerOf } from "../../data/symbol-name";
 import { stopAlertSound } from "../../data/alert-sounds";
 import { alertPile } from "../shell/toast-stack";
+import { IconSvg } from "../../components/Icon";
 
 export type AlertToastData = {
   /** One per fire. */
@@ -54,14 +55,7 @@ function AlertToast(props: {
   return (
     <div class="alert-toast" role="status">
       <div class="alert-toast-left" aria-hidden="true">
-        <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
-          <path
-            fill="currentColor"
-            fill-rule="evenodd"
-            d="M14 5a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-.75 5v6.5H18V15h-3.25v-5h-1.5Z"
-          />
-          <path stroke="currentColor" stroke-width="1.5" d="m2.6 9 5-5.4M25.4 9l-5-5.4" />
-        </svg>
+        <IconSvg name="ui-alarm-fill-28" />
       </div>
       <div class="alert-toast-body">
         <div class="alert-toast-top">
@@ -76,9 +70,7 @@ function AlertToast(props: {
             <div class="alert-toast-description">{props.toast.message}</div>
           </div>
           <button type="button" class="alert-toast-close" aria-label="Close" onClick={props.onClose}>
-            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-              <path stroke="currentColor" stroke-width="1.2" d="M1.5 1.5l9 9M10.5 1.5l-9 9" />
-            </svg>
+            <IconSvg name="ui-x-12" />
           </button>
         </div>
         <div class="alert-toast-foot">
@@ -179,9 +171,7 @@ export function AlertToasts(props: {
             <span class="alert-toasts-count">{shown().length}</span>
           </button>
           <button type="button" class="alert-toasts-btn is-icon" title="Close all" aria-label="Close all" onClick={() => close(props.toasts.map((t) => t.id))}>
-            <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-              <path stroke="currentColor" stroke-width="1.2" stroke-linecap="round" d="M5 5l8 8M13 5l-8 8" />
-            </svg>
+            <IconSvg name="ui-x-18-9" />
           </button>
         </div>
         <div

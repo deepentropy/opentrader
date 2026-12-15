@@ -45,8 +45,8 @@
   padding: 0;
   border: 0;
   outline: none;
-  background-color: color-mix(in srgb, var(--color-legacy-bg-scroll-buttons) 60%, transparent);
-  color: var(--color-scroll-buttons-arrow);
+  background-color: color-mix(in srgb, var(--ot-surface-scroll-button) 60%, transparent);
+  color: var(--ot-text-on-accent);
   overflow: hidden;
   transition:
     background-color 0.35s,

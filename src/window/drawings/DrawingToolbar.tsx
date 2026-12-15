@@ -33,6 +33,7 @@ import {
   setRailSelectedTool,
   toggleFavoriteTool,
 } from "./favorite-tools";
+import { iconBody, iconNode } from "../chart/inline-icon";
 import { FontIconPicker, type FontIconTab } from "./FontIconPicker";
 import { findOverlaySpec } from "lightweight-charts-drawing/core/specs";
 import { PLACE_AT_CURSOR_EVENT, type PlaceAtCursorDetail } from "./DrawingsOverlay";
@@ -292,9 +293,7 @@ export function DrawingToolbar(props: Props) {
               setOpen(next);
             }}
           >
-            <svg viewBox="0 0 10 16" width="4" height="7" aria-hidden="true">
-              <path d="M.6 1.4l1.4-1.4 8 8-8 8-1.4-1.4 6.389-6.532-6.389-6.668z" />
-            </svg>
+            {iconNode("glyph-caret-right-4x7", { "aria-hidden": "true" })}
           </button>
         </Tooltip>
         <Show when={open()}>
@@ -554,9 +553,7 @@ export function DrawingToolbar(props: Props) {
                           setOpenGroup(isOpen() ? null : group.id);
                         }}
                       >
-                        <svg viewBox="0 0 10 16" width="4" height="7" aria-hidden="true">
-                          <path d="M.6 1.4l1.4-1.4 8 8-8 8-1.4-1.4 6.389-6.532-6.389-6.668z" />
-                        </svg>
+                        {iconNode("glyph-caret-right-4x7", { "aria-hidden": "true" })}
                       </button>
                     </Tooltip>
                     <Show when={isOpen()}>
@@ -639,18 +636,8 @@ export function DrawingToolbar(props: Props) {
                                           toggleFavoriteTool(tool.id);
                                         }}
                                       >
-                                        {/* 5-point star, viewBox 0 0 18 18 — rendered
-                                         * at its native 18×18 (the
-                                         * preset-menu-favorite-button size). */}
-                                        <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                                          <path
-                                            fill={fav() ? "currentColor" : "none"}
-                                            stroke="currentColor"
-                                            stroke-width="1.2"
-                                            stroke-linejoin="round"
-                                            d="M9 2.2l1.96 3.97 4.38.64-3.17 3.09.75 4.36L9 12.16l-3.92 2.06.75-4.36L2.66 6.81l4.38-.64z"
-                                          />
-                                        </svg>
+                                        {/* Star at its own 18×18 (the preset-menu-favorite-button size): filled once a favorite. */}
+                                        <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" innerHTML={iconBody(fav() ? "glyph-star-fill-18" : "glyph-star-18")} />
                                       </button>
                                     </div>
                                   );
@@ -744,9 +731,7 @@ export function DrawingToolbar(props: Props) {
                   setMagnetMenuOpen(!magnetMenuOpen());
                 }}
               >
-                <svg viewBox="0 0 10 16" width="4" height="7" aria-hidden="true">
-                  <path d="M.6 1.4l1.4-1.4 8 8-8 8-1.4-1.4 6.389-6.532-6.389-6.668z" />
-                </svg>
+                {iconNode("glyph-caret-right-4x7", { "aria-hidden": "true" })}
               </button>
             </Tooltip>
             <Show when={magnetMenuOpen()}>
@@ -852,9 +837,7 @@ export function DrawingToolbar(props: Props) {
                   setSyncMenuOpen(!syncMenuOpen());
                 }}
               >
-                <svg viewBox="0 0 10 16" width="4" height="7" aria-hidden="true">
-                  <path d="M.6 1.4l1.4-1.4 8 8-8 8-1.4-1.4 6.389-6.532-6.389-6.668z" />
-                </svg>
+                {iconNode("glyph-caret-right-4x7", { "aria-hidden": "true" })}
               </button>
             </Tooltip>
             <Show when={syncMenuOpen()}>
@@ -921,9 +904,7 @@ export function DrawingToolbar(props: Props) {
                   setRemoveMenuOpen(!removeMenuOpen());
                 }}
               >
-                <svg viewBox="0 0 10 16" width="4" height="7" aria-hidden="true">
-                  <path d="M.6 1.4l1.4-1.4 8 8-8 8-1.4-1.4 6.389-6.532-6.389-6.668z" />
-                </svg>
+                {iconNode("glyph-caret-right-4x7", { "aria-hidden": "true" })}
               </button>
             </Tooltip>
             <Show when={removeMenuOpen()}>

@@ -12,7 +12,7 @@
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
 import type { LogEntry, LogLevel } from "oakscriptjs/script";
-import { Icon } from "../../../components/Icon";
+import { Icon, IconSvg } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { PanelHeader } from "../../../components/PanelHeader";
 import { Tooltip } from "../../../components/Tooltip";
@@ -183,9 +183,7 @@ export function ScriptLogsPanel(props: Props) {
               <Icon name="oak-logs-start-date" size={28} />
               <span class="oak-logs-tag__text" data-no-translate>{formatted(startText(f(), props.timeZone))}</span>
               <button type="button" class="oak-logs-tag__close" aria-label="Close" onClick={() => setFrom(null)}>
-                <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                  <path stroke="currentColor" d="M5 5l8 8M13 5l-8 8" />
-                </svg>
+                <IconSvg name="ui-x-18-9" />
               </button>
             </span>
           </div>
@@ -243,9 +241,7 @@ export function ScriptLogsPanel(props: Props) {
       <Show when={!atEnd()}>
         <Tooltip text="Scroll down" side="top">
           <button type="button" class="oak-logs-panel__down" aria-label="Scroll down" onClick={() => { setAtEnd(true); toEnd(); }}>
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M9 3v11M4 9.5 9 14.5l5-5" stroke="currentColor" stroke-width="1.3" />
-            </svg>
+            <IconSvg name="ui-arrow-down-18" />
           </button>
         </Tooltip>
       </Show>

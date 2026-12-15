@@ -9,6 +9,7 @@ import { Portal } from "solid-js/web";
 import { createPopover } from "../../components/popover";
 import { isRtl } from "../../components/reading-direction";
 import { TIMEZONES, type TimezoneEntry } from "../../data/timezones";
+import { IconSvg } from "../../components/Icon";
 
 type Props = {
   anchor: DOMRect;
@@ -18,9 +19,7 @@ type Props = {
 };
 
 const CheckIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28">
-    <path fill="currentColor" d="M22 9.06 11 20 6 14.7l1.09-1.02 3.94 4.16L20.94 8 22 9.06Z" />
-  </svg>
+  <IconSvg name="ui-check-28" />
 );
 
 export function TimezoneMenu(props: Props) {

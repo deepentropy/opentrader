@@ -25,7 +25,7 @@
  */
 import { For, Show, createSignal, onCleanup, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Icon } from "../../components/Icon";
+import { Icon, IconSvg } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { broker, brokerOf } from "../../data/trading/broker";
 import { pluginBroker } from "../../data/trading/plugin-broker";
@@ -129,9 +129,7 @@ function BackButton(p: { onClick: () => void }) {
   return (
     <Tooltip text="Back" side="bottom">
       <button type="button" class="trd-icon-btn trd-tk-back" aria-label="Back" onClick={() => p.onClick()}>
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="ot-flip-rtl">
-          <path d="M11 4 6 9l5 5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <IconSvg name="ui-caret-left-18-b" class="ot-flip-rtl" />
       </button>
     </Tooltip>
   );

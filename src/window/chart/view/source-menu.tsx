@@ -28,6 +28,7 @@ import { isStrategyId } from "../indicators/strategy-entries";
 import { typeIdOf } from "../indicators/study-id";
 import type { StudyScale } from "../indicators/indicator-options";
 import { scaleLetter } from "../scales/scale-layout";
+import { iconNode } from "../inline-icon";
 import { visibilityForMode, type IntervalsVisibilityMode } from "../interval-visibility-mode";
 import type { CtxNode } from "../ChartContextMenu";
 import type { StudyMoves, ZOrderOp } from "./sources";
@@ -56,14 +57,8 @@ export interface SourceMenuApi {
 
 type Item = Extract<CtxNode, { kind: "item" }>;
 
-/** "Pin to scale" icon (an axis with its scale marks and a pin). */
-const PIN_ICON = () => (
-  <svg viewBox="0 0 28 28" width="18" height="18" fill="none" stroke="currentColor">
-    <path d="M19.5 4v20M19.5 8h3M19.5 14h3M19.5 20h3" />
-    <path d="M6.5 14h9M12.5 11l3 3-3 3" />
-    <circle cx="6.5" cy="14" r="2" />
-  </svg>
-);
+/** "Pin to scale" icon. */
+const PIN_ICON = () => iconNode("glyph-menu-pin-scale-18");
 
 
 

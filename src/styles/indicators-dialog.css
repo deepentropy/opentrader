@@ -30,8 +30,8 @@
   max-width: 96vw;
   height: 638px;
   max-height: 92vh;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  background-color: var(--ot-surface-raised);
+  color: var(--ot-text);
   border-radius: 6px;
   box-shadow: 0 18px 50px var(--ot-shadow-60), 0 2px 8px var(--ot-shadow-40);
   display: flex;
@@ -55,7 +55,7 @@
 .indicators-title {
   font-size: 20px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -69,14 +69,14 @@
   justify-content: center;
   background: transparent;
   border: 0;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: pointer;
   border-radius: 8px;
   flex-shrink: 0;
 }
 
 .indicators-close:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* ── Search ───────────────────────────────────────────────────────────── */
@@ -88,13 +88,13 @@
   align-items: center;
   gap: 4px;
   padding: 0 11px;
-  border: 1px solid var(--color-border-primary-neutral-light);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 8px;
   box-sizing: border-box;
 }
 
 .indicators-search-wrap:focus-within {
-  border-color: var(--color-ot-blue-500);
+  border-color: var(--ot-blue-500);
 }
 
 .indicators-search-icon {
@@ -103,7 +103,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
   flex-shrink: 0;
 }
 
@@ -121,7 +121,7 @@
 }
 
 .indicators-search-input::placeholder {
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
 }
 
 /* ── Content: sidebar + list ──────────────────────────────────────────── */
@@ -154,7 +154,7 @@
   font-size: 11px;
   font-weight: 400;
   line-height: 16px;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
   padding-block: 7px;
   padding-inline: 12px 0;
   text-transform: uppercase;
@@ -172,7 +172,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: inherit;
   font-size: 14px;
   text-align: start;
@@ -180,21 +180,21 @@
 }
 
 .indicators-sidebar-item:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Active sidebar item: bg rgb(61,61,61). */
 .indicators-sidebar-item.is-active {
-  background-color: var(--color-container-fill-primary-neutral-light);
+  background-color: var(--ot-surface-press);
 }
 
 .indicators-sidebar-icon {
   flex-shrink: 0;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 
 .indicators-sidebar-item.is-active .indicators-sidebar-icon {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 .indicators-sidebar-label {
@@ -222,7 +222,7 @@
   font-size: 11px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
 }
 
 /* Under the type tabs the header has a smaller top gap (8px vs 16px). */
@@ -270,13 +270,13 @@
 .indicators-empty-title {
   font-size: 16px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 .indicators-empty-body {
   font-size: 13px;
   line-height: 18px;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
   max-width: 360px;
 }
 
@@ -286,15 +286,15 @@
   padding: 0 16px;
   border: 0;
   border-radius: 8px;
-  background-color: var(--color-ot-blue-500);
-  color: var(--color-white);
+  background-color: var(--ot-blue-500);
+  color: var(--ot-white);
   font-family: inherit;
   font-size: 14px;
   cursor: pointer;
 }
 
 .indicators-empty-action:hover {
-  background-color: var(--color-ot-blue-600);
+  background-color: var(--ot-blue-600);
 }
 
 .indicators-list {
@@ -305,16 +305,16 @@
 /* Row colours per theme (reference): hover is neutral grey, the keyboard
    selection blue; the star's hover inside a selected row is a deeper blue. */
 html.theme-dark {
-  --ot-ind-row-hover: var(--color-cold-gray-800, #2e2e2e);
-  --ot-ind-row-selected: var(--color-ot-blue-a900, #132042);
-  --ot-ind-row-selected-star-hover: var(--color-ot-blue-a700, #143a87);
-  --ot-ind-metric-dot: var(--color-cold-gray-600, #636363);
+  --ot-ind-row-hover: var(--ot-gray-800, #2e2e2e);
+  --ot-ind-row-selected: var(--ot-blue-alt-900, #132042);
+  --ot-ind-row-selected-star-hover: var(--ot-blue-alt-700, #143a87);
+  --ot-ind-metric-dot: var(--ot-gray-600, #636363);
 }
 html.theme-light {
-  --ot-ind-row-hover: var(--color-cold-gray-100, #f2f2f2);
-  --ot-ind-row-selected: var(--color-ot-blue-50, #e3effd);
-  --ot-ind-row-selected-star-hover: var(--color-ot-blue-200, #90bff9);
-  --ot-ind-metric-dot: var(--color-cold-gray-200, #dbdbdb);
+  --ot-ind-row-hover: var(--ot-gray-100, #f2f2f2);
+  --ot-ind-row-selected: var(--ot-blue-50, #e3effd);
+  --ot-ind-row-selected-star-hover: var(--ot-blue-200, #90bff9);
+  --ot-ind-metric-dot: var(--ot-gray-200, #dbdbdb);
 }
 
 /* Row: 32px, 8px radius. */
@@ -353,7 +353,7 @@ html.theme-light {
   letter-spacing: 0.4px;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 
 .indicators-list.has-filters .indicators-section-title {
@@ -368,7 +368,7 @@ html.theme-light {
 
 /* Letters matching the search. */
 .indicators-hit {
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 
 /* Registry-backed rows are clickable (each click adds the study). */
@@ -402,7 +402,7 @@ html.theme-light {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
 }
 
 .indicators-favorite.is-active {
@@ -410,12 +410,12 @@ html.theme-light {
 }
 
 .indicators-favorite:hover {
-  background-color: var(--color-container-fill-primary-neutral-normal);
+  background-color: var(--ot-surface-mark);
 }
 
 .indicators-name {
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -429,8 +429,8 @@ html.theme-light {
   align-items: center;
   padding: 0 5px;
   border-radius: 4px;
-  background-color: var(--color-container-fill-primary-neutral-light);
-  color: var(--color-text-primary);
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text);
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
@@ -443,14 +443,14 @@ html.theme-light {
 
 /* Author: plain text (no author pages here). */
 .indicators-author {
-  color: var(--color-main-text);
+  color: var(--ot-text);
   font-size: 14px;
 }
 
 /* Likes: rgb(219,219,219). */
 .indicators-boosts-cell {
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 /* ── Fundamentals tab ─────────────────────────────────────────────────── */
@@ -474,8 +474,8 @@ html.theme-light {
   padding: 0 11px;
   border: 0;
   border-radius: 14px;
-  background-color: var(--color-container-fill-primary-neutral-extra-light);
-  color: var(--color-content-primary-neutral-bold);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
   font-family: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -483,13 +483,13 @@ html.theme-light {
 }
 
 .indicators-subtab:hover:not(.selected) {
-  background-color: var(--color-container-fill-primary-neutral-light);
-  color: var(--color-content-secondary-neutral-bold);
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text-strong);
 }
 
 .indicators-subtab.selected {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-secondary-inverse);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-strong);
 }
 
 .indicators-fund-head {
@@ -497,7 +497,7 @@ html.theme-light {
   font-size: 11px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
 }
 
 .indicators-fund-list {
@@ -512,7 +512,7 @@ html.theme-light {
 /* Metric rows (reference 20/10/2026): 32 px, margin 0 15 0 10, padding
    0 16 0 4, radius 8; the 22 px star (shown on hover or when set), the name
    4 px after it. A child row: 5 px, its 5 px dot, 5 px, the name. Same row
-   colours as the indicator rows; child dot cold-gray-600 dark / cold-gray-200
+   colours as the indicator rows; child dot gray-600 dark / gray-200
    light. */
 .indicators-metric {
   display: flex;
@@ -523,7 +523,7 @@ html.theme-light {
   padding-block: 0;
   padding-inline: 4px 16px;
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   border-radius: 8px;
 }
 
@@ -535,7 +535,7 @@ html.theme-light {
 .indicators-metric:not(:hover) .indicators-favorite:not(.is-active) { visibility: hidden; }
 
 .indicators-metric.depth-1 {
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 .indicators-metric.depth-1 .indicators-favorite { margin-inline-end: 5px; }
 
@@ -573,13 +573,13 @@ html.theme-light {
   padding: 1px 8px;
   border: 0;
   border-radius: 4px;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-secondary);
+  background-color: var(--ot-surface-raised);
+  color: var(--ot-text-muted);
   font-family: inherit;
   font-size: 12px;
   cursor: default;
 }
-.indicators-metric-period:hover { color: var(--color-text-primary); }
+.indicators-metric-period:hover { color: var(--ot-text); }
 
 /* Strategy rows: the reference app's scriptType marker after the name (18 px,
    #dbdbdb, captured 30/09/2026; the gap to the title was not measured). */
@@ -589,7 +589,7 @@ html.theme-light {
   width: 18px;
   height: 18px;
   margin-inline-start: 4px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 /* Disabled sidebar item (Invite-only): greyed, not selectable. */

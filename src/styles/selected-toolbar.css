@@ -2,8 +2,8 @@
  * Floating action strip above the selected drawing
  * ([data-name="drawing-toolbar"]). Geometry + colours:
  *   shell  38px tall, 6px corner radius, 0 2px 4px rgba(0,0,0,0.4) shadow
- *   bg     var(--color-cold-gray-850, #1f1f1f)
- *   text   var(--color-cold-gray-200, #dbdbdb)
+ *   bg     var(--ot-gray-850, #1f1f1f)
+ *   text   var(--ot-gray-200, #dbdbdb)
  *   button 38×38 default; line-tool-width is 68×38 (icon + label).
  */
 .selected-toolbar {
@@ -11,9 +11,9 @@
   flex-direction: row;
   align-items: stretch;
   height: 38px;
-  background-color: var(--color-bg-primary);
+  background-color: var(--ot-surface-raised);
   border-radius: 6px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   box-shadow: 0 2px 4px var(--ot-shadow-40);
   user-select: none;
   font-family: var(--font-family-base);
@@ -44,7 +44,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-disabled);
+  color: var(--ot-text-off);
   cursor: grab;
   flex-shrink: 0;
   touch-action: none;
@@ -72,12 +72,12 @@
 }
 
 .selected-toolbar-btn:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
   color: var(--ot-strong);
 }
 
 .selected-toolbar-btn.active {
-  color: var(--color-toolbar-button-text-active);
+  color: var(--ot-accent);
 }
 
 /* Armed favourite on the favorites toolbar — match the left toolbar's selected
@@ -86,7 +86,7 @@
  * highlights must read identically. Scoped to `.favorites-toolbar-btn` and
  * placed after the blue `.active` rule so source order wins. */
 .favorites-toolbar-btn.active {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  background-color: var(--ot-surface-press);
   color: inherit;
 }
 
@@ -123,7 +123,7 @@
   width: 22px;
   height: 4px;
   border-radius: 1px;
-  background-color: var(--color-body-bg);
+  background-color: var(--ot-surface-page);
   overflow: hidden;
   display: inline-block;
 }
@@ -159,7 +159,7 @@
 
 .selected-toolbar-width-label {
   font-size: 12px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 /* Font size button: the size as text. */
@@ -169,7 +169,7 @@
 }
 .selected-toolbar-font-size {
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 /* ── Floating-toolbar popovers (color / width / style / templates) ──────────
@@ -185,8 +185,8 @@
   top: calc(100% + 4px);
   left: 0;
   z-index: 10;
-  background-color: var(--color-bg-primary);
-  border: 1px solid var(--color-divider);
+  background-color: var(--ot-surface-raised);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
   box-shadow: 0 4px 8px var(--ot-shadow-50);
   padding: 8px;
@@ -211,12 +211,12 @@
   background: transparent;
   border: 0;
   border-radius: 4px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: pointer;
   box-sizing: border-box;
 }
-.dt-menu-row:hover { background-color: var(--color-bg-primary-hover); }
-.dt-menu-row.selected { color: var(--color-toolbar-button-text-active); }
+.dt-menu-row:hover { background-color: var(--ot-surface-hover); }
+.dt-menu-row.selected { color: var(--ot-accent); }
 .dt-menu-preview {
   display: inline-flex;
   align-items: center;
@@ -239,12 +239,12 @@
   min-width: 22px;
   height: 22px;
   border-radius: 4px;
-  color: var(--color-cold-gray-500);
+  color: var(--ot-gray-500);
   visibility: hidden;
 }
 .dt-templates-item:hover .dt-templates-del { visibility: visible; }
-.dt-templates-del:hover { color: var(--color-text-primary); background-color: var(--color-container-fill-primary-neutral-normal); }
-.dt-menu-sep { height: 1px; background: var(--color-bg-primary-hover); margin: 4px 0; }
+.dt-templates-del:hover { color: var(--ot-text); background-color: var(--ot-surface-mark); }
+.dt-menu-sep { height: 1px; background: var(--ot-surface-hover); margin: 4px 0; }
 
 /* "More" menu (214px dropdown) + its Visual-order submenu.
  * Right-aligned under the last button so it never spills past the toolbar. */
@@ -279,7 +279,7 @@
 .dt-menu-shortcut {
   margin-inline-start: auto;
   font-size: 12px;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
   white-space: nowrap;
 }
 .dt-menu-subarrow {

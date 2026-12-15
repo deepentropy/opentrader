@@ -9,10 +9,10 @@
   min-width: 254px;
   padding: 40px;
   box-sizing: border-box;
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
   border-radius: 6px;
   box-shadow: 0 2px 4px 0 var(--ot-shadow-40);
-  color: var(--color-main-text);
+  color: var(--ot-text);
   font-size: 14px;
   outline: none;
 }
@@ -30,7 +30,7 @@
   max-width: 100%;
 }
 .change-interval-title {
-  color: var(--color-main-text);
+  color: var(--ot-text);
   cursor: default;
   font-size: 20px;
   font-weight: 700;
@@ -43,7 +43,7 @@
   width: 18px;
   height: 18px;
   margin-inline-start: 8px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .change-interval-info svg {
   display: block;
@@ -61,19 +61,19 @@
   flex-grow: 1;
   height: 48px;
   box-sizing: border-box;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 8px;
 }
 .change-interval-input-wrap:focus-within::after {
   content: "";
   position: absolute;
   inset: -1px;
-  border: 2px solid var(--color-brand);
+  border: 2px solid var(--ot-accent);
   border-radius: 8px;
   pointer-events: none;
 }
 .change-interval-input-wrap.is-danger:focus-within::after {
-  border-color: var(--color-ripe-red-500);
+  border-color: var(--ot-red-500);
 }
 .change-interval-input {
   flex: 1;
@@ -83,7 +83,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 16px;
   line-height: 24px;
@@ -92,7 +92,7 @@
 .change-interval-hint {
   margin-top: 3px;
   max-width: 100%;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   cursor: default;
   font-size: 12px;
   line-height: 18px;
@@ -100,5 +100,5 @@
   white-space: nowrap;
 }
 .change-interval-hint.is-error {
-  color: var(--color-ripe-red-500);
+  color: var(--ot-red-500);
 }

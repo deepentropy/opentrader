@@ -43,7 +43,7 @@ export const GROUPS: Group[] = [
         tools: [
           { id: "cross", title: "Cross", iconName: "draw-cursor" },
           { id: "dot", title: "Dot", iconName: "draw-dot" },
-          { id: "arrow-cursor", title: "Arrow", iconName: "draw-arrow" },
+          { id: "arrow-cursor", title: "Arrow", iconName: "draw-arrow-cursor" },
           { id: "demonstration", title: "Demonstration", iconName: "draw-demonstration" },
           { id: "eraser", title: "Eraser", iconName: "draw-eraser" },
         ],

@@ -7,6 +7,7 @@ import { For, Show, type JSX } from "solid-js";
 import type { Drawing, LevelDef } from "lightweight-charts-drawing/core/types";
 import { VWAP_BAND_DEFAULTS } from "lightweight-charts-drawing/core/specs";
 import { levelFromPrice, positionLevels, positionRiskSize, POSITION_DEFAULTS } from "lightweight-charts-drawing/core/kinds/position";
+import { iconNode } from "../../chart/inline-icon";
 import { DialogRow } from "./controls";
 import { CheckField, DecimalInput, NativeSelect } from "../../../components/form";
 import { VolumeProfileInputRows } from "./volume-profile";
@@ -173,7 +174,7 @@ export function inputsTab(cx: SettingsCx): JSX.Element {
             onChange={(v) => patchStyle({ vwapBandsMode: v === "Percentage" ? "percent" : "stdev" })}
           />
           <span class="drawing-settings-info" title="Determines the units used to calculate the distance of the bands. When 'Percentage' is selected, a multiplier of 1 means 1%.">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16Zm1-12a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM8.5 9.5H7V8h3v6H8.5V9.5Z" /></svg>
+            {iconNode("glyph-info-fill-18")}
           </span>
         </DialogRow>
         <For each={props.drawing.style.levels ?? VWAP_BAND_DEFAULTS}>

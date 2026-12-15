@@ -10,7 +10,7 @@
   min-width: 180px;
   padding: 4px 0;
   background: var(--ot-popover-bg);
-  color: var(--color-main-text);
+  color: var(--ot-text);
   border-radius: 6px;
   box-shadow: 0 2px 4px var(--ot-shadow-40);
   font-family: var(--font-family-base);
@@ -21,7 +21,7 @@
 .ot-chart-ctx-separator {
   height: 1px;
   margin: 4px 0;
-  background: var(--color-divider);
+  background: var(--ot-line-rule);
 }
 
 .ot-chart-ctx-item {
@@ -34,7 +34,7 @@
 }
 .ot-chart-ctx-item:hover,
 .ot-chart-ctx-item.is-active {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .ot-chart-ctx-item.is-disabled {
   opacity: 0.4;
@@ -53,7 +53,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 
 .ot-chart-ctx-label {
@@ -67,7 +67,7 @@
   padding-inline-start: 12px;
   display: inline-flex;
   align-items: center;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   visibility: hidden;
   cursor: default;
 }
@@ -75,18 +75,18 @@
   visibility: visible;
 }
 .ot-chart-ctx-remove:hover {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 .ot-chart-ctx-shortcut {
   margin-inline-start: 24px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 13px;
 }
 
 .ot-chart-ctx-arrow {
   margin-inline-start: 12px;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
 }
 
 /* Submenu (Chart template) is a second floating menu; narrower than the root. */

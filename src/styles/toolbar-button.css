@@ -26,7 +26,7 @@
   outline: none;
   padding: 0;
   margin: 0;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   cursor: default;
   -webkit-app-region: no-drag;
   transition: color 60ms ease;
@@ -47,12 +47,12 @@
 }
 
 .ot-toolbar-button:hover {
-  color: var(--color-toolbar-button-text-hover);
+  color: var(--ot-text);
 }
 
 /* Plain hover (button not selected) — neutral gray pill. */
 .ot-toolbar-button:hover:not(.is-disabled)::before {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Toggle "active" (magnet / lock / hide / favorites-toggle, header interval,
@@ -62,23 +62,23 @@
  * made the active tab invisible at rest. */
 .ot-toolbar-button.active::before,
 .ot-toolbar-button[aria-pressed="true"]::before {
-  background-color: var(--color-toolbar-button-background-active);
+  background-color: var(--ot-surface-accent-faint);
 }
 
 /* Active + hover — slightly stronger tint (higher specificity wins). */
 .ot-toolbar-button.active:hover:not(.is-disabled)::before,
 .ot-toolbar-button[aria-pressed="true"]:hover:not(.is-disabled)::before {
-  background-color: var(--color-toolbar-button-background-active-hover);
+  background-color: var(--ot-surface-accent-select);
 }
 
 .ot-toolbar-button.active,
 .ot-toolbar-button[aria-pressed="true"] {
-  color: var(--color-toolbar-button-text-active);
+  color: var(--ot-accent);
 }
 
 .ot-toolbar-button.active:hover:not(.is-disabled),
 .ot-toolbar-button[aria-pressed="true"]:hover:not(.is-disabled) {
-  color: var(--color-toolbar-button-text-active-hover);
+  color: var(--ot-accent-hover);
 }
 
 /* Selected DRAWING TOOL — NOT blue. The drawing toolbar leaves the armed
@@ -88,7 +88,7 @@
  * and on hover. Placed after the plain-hover rule so it wins on hover by source order. */
 .ot-toolbar-button.selected::before,
 .ot-toolbar-button.selected:hover:not(.is-disabled)::before {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  background-color: var(--ot-surface-press);
 }
 
 /* Selected TIMEFRAME on the header interval strip — the same neutral grey
@@ -98,13 +98,13 @@
  * at rest and on hover. */
 .ot-toolbar-button.header-toolbar-btn.active::before,
 .ot-toolbar-button.header-toolbar-btn.active:hover:not(.is-disabled)::before {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  background-color: var(--ot-surface-press);
 }
 .ot-toolbar-button.header-toolbar-btn.active {
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 .ot-toolbar-button.header-toolbar-btn.active:hover:not(.is-disabled) {
-  color: var(--color-toolbar-button-text-hover);
+  color: var(--ot-text);
 }
 
 /* Selected RIGHT-RAIL TAB — neutral grey pill + default icon colour, the same
@@ -115,28 +115,28 @@
 .ot-toolbar-button.right-rail-tab[aria-pressed="true"]::before,
 .ot-toolbar-button.right-rail-tab.active:hover:not(.is-disabled)::before,
 .ot-toolbar-button.right-rail-tab[aria-pressed="true"]:hover:not(.is-disabled)::before {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  background-color: var(--ot-surface-press);
 }
 .ot-toolbar-button.right-rail-tab.active,
 .ot-toolbar-button.right-rail-tab[aria-pressed="true"] {
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 .ot-toolbar-button.right-rail-tab.active:hover:not(.is-disabled),
 .ot-toolbar-button.right-rail-tab[aria-pressed="true"]:hover:not(.is-disabled) {
-  color: var(--color-toolbar-button-text-hover);
+  color: var(--ot-text);
 }
 
 /* Favourite-drawings toggle (left toolbar star) — keeps the neutral icon
  * colour with a grey pill when active, never the blue toggle. */
 .ot-toolbar-button.drawing-fav-toggle.active::before,
 .ot-toolbar-button.drawing-fav-toggle.active:hover:not(.is-disabled)::before {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  background-color: var(--ot-surface-press);
 }
 .ot-toolbar-button.drawing-fav-toggle.active {
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 .ot-toolbar-button.drawing-fav-toggle.active:hover:not(.is-disabled) {
-  color: var(--color-toolbar-button-text-hover);
+  color: var(--ot-text);
 }
 
 .ot-toolbar-button.is-disabled {

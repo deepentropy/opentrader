@@ -16,6 +16,7 @@ import { fmtPrice, fmtQty } from "./format";
 import { cachedSymbolSessions } from "../../data/session";
 import { AlertIcon, CheckIcon, CloseIcon } from "./icons";
 import { orderPile, ordersBottom } from "../shell/toast-stack";
+import { IconSvg } from "../../components/Icon";
 
 /** placed / modified orders show a side arrow (buy up, sell down). */
 type Kind = "success" | "error" | "info" | "placed";
@@ -44,16 +45,11 @@ export function toastOf(e: TradingEvent): Omit<Toast, "id"> {
 }
 
 const SideIcon = (p: { sell: boolean }) => (
-  <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-    <path d={p.sell ? "M8 11l5 5 5-5" : "M8 15l5-5 5 5"} stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
+  <IconSvg name={p.sell ? "ui-caret-down-26" : "ui-caret-up-26"} />
 );
 
 const CancelledIcon = () => (
-  <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-    <circle cx="13" cy="13" r="9" fill="currentColor" />
-    <path d="M9.8 9.8l6.4 6.4M16.2 9.8l-6.4 6.4" stroke="#1f1f1f" stroke-width="1.8" stroke-linecap="round" />
-  </svg>
+  <IconSvg name="ui-x-circle-fill-26" />
 );
 
 export function TradingToasts() {

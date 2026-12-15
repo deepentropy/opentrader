@@ -25,7 +25,7 @@
   white-space: nowrap;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 
 .notes-icon-btn {
@@ -38,11 +38,11 @@
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 .notes-icon-btn:hover:not(:disabled) {
-  background-color: var(--color-toolbar-button-background-hover);
-  color: var(--color-main-text);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 .notes-icon-btn:disabled {
   opacity: 0.4;
@@ -77,10 +77,10 @@
   padding: 16px;
   text-align: center;
   font-size: 15px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .notes-empty svg {
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 
 .notes-item {
@@ -89,18 +89,18 @@
 }
 .notes-item:hover,
 .notes-item.is-editing {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .notes-item-text {
   font-size: 14px;
   line-height: 20px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
 }
 .notes-item-text a {
-  color: var(--color-brand);
+  color: var(--ot-accent);
   text-decoration: none;
 }
 .notes-item-text a:hover {
@@ -130,7 +130,7 @@
 .notes-item-date {
   flex: 1;
   font-size: 12px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .notes-item-actions {
   display: flex;
@@ -150,7 +150,7 @@
 .notes-composer {
   flex-shrink: 0;
   padding: 8px 12px 12px;
-  border-top: 1px solid var(--color-divider-line-primary);
+  border-top: 1px solid var(--ot-line);
 }
 .notes-input-box {
   display: flex;
@@ -158,14 +158,14 @@
   gap: 4px;
   padding-block: 4px;
   padding-inline: 0 4px;
-  border: 1px solid var(--color-divider-line-primary);
+  border: 1px solid var(--ot-line);
   border-radius: 8px;
   background: var(--ot-chart-bg);
 }
 .notes-composer.is-open .notes-input-box {
   flex-direction: column;
   align-items: stretch;
-  border-color: var(--color-brand);
+  border-color: var(--ot-accent);
 }
 .notes-input {
   flex: 1;
@@ -179,10 +179,10 @@
   font: inherit;
   font-size: 14px;
   line-height: 20px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .notes-input::placeholder {
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .notes-input-tools {
   display: flex;
@@ -225,7 +225,7 @@
   justify-content: center;
   border-radius: 50%;
   background: var(--ot-shadow-50);
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 .notes-composer-actions {
   display: flex;
@@ -255,7 +255,7 @@
   border-radius: 6px;
 }
 .notes-group:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .notes-group-head {
   display: flex;
@@ -265,7 +265,7 @@
 .notes-group-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .notes-group-text,
 .notes-card-text {
@@ -277,14 +277,14 @@
   overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 20px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .notes-group-text.is-empty {
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .notes-group-date {
   font-size: 12px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 
 /* ── The details' Notes card ── */
@@ -297,11 +297,11 @@
   gap: 6px;
   margin: 6px 0;
   padding: 10px 12px;
-  border: 1px solid var(--color-divider-line-primary);
+  border: 1px solid var(--ot-line);
   border-radius: 8px;
 }
 .notes-card:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .notes-card-title {
   display: flex;
@@ -309,11 +309,11 @@
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .notes-card-footer {
   font-size: 13px;
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 
 /* ── The watchlist rows' mark of a symbol with notes ── */
@@ -322,10 +322,10 @@
   display: inline-flex;
   flex-shrink: 0;
   margin-inline-start: 4px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .watchlist-notes-mark:hover {
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .watchlist-notes-mark svg {
   width: 14px;

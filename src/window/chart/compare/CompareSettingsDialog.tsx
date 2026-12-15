@@ -16,6 +16,7 @@ import { createPopover } from "../../../components/popover";
 import { Dialog } from "../../../components/Dialog";
 import { SymbolSearchDialog } from "../../header/SymbolSearchDialog";
 import { UnitRow, VIS_UNITS } from "../IndicatorSettingsDialog";
+import { iconNode } from "../inline-icon";
 import { keyOf, type CtrlValue } from "../../header/chart-settings";
 import { rowIdOf, type FormRow } from "../../../data/chart-properties";
 import {
@@ -47,11 +48,7 @@ type Props = {
   onClose: () => void;
 };
 
-const Pencil = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="none" stroke="currentColor" d="M12.5 3.5l2 2-8 8-2.6.6.6-2.6 8-8zM11 5l2 2" />
-  </svg>
-);
+const Pencil = () => iconNode("glyph-pencil-18", { "aria-hidden": "true" });
 
 export function CompareSettingsDialog(props: Props) {
   const stored = kv.getItem(TAB_KEY) as Tab | null;

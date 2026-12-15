@@ -23,6 +23,7 @@ import {
   type SymbolNote,
 } from "../../../data/symbol-notes";
 import { ChartContextMenu, type CtxNode } from "../../chart/ChartContextMenu";
+import { iconNode } from "../../chart/inline-icon";
 import { translateWith } from "../../../i18n/translator";
 import { tickerOf } from "../../../data/symbol-name";
 
@@ -31,46 +32,16 @@ export function shortSymbol(symbol: string): string {
   return tickerOf(symbol);
 }
 
-const BACK_ICON = (
-  <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-    <path fill="currentColor" d="M16.85 7.65 10.5 14l6.35 6.35-.7.7L9.09 14l7.06-7.05.7.7Z" />
-  </svg>
-);
-const LIST_ICON = (
-  <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-    <path fill="currentColor" d="M8 8h2v2H8V8Zm4 .5h9v1h-9v-1ZM8 13h2v2H8v-2Zm4 .5h9v1h-9v-1ZM8 18h2v2H8v-2Zm4 .5h9v1h-9v-1Z" />
-  </svg>
-);
-const CAMERA_ICON = (
-  <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
-    <path fill="currentColor" d="M11.12 6h5.76l1.5 2.5H22A1.5 1.5 0 0 1 23.5 10v10a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V10A1.5 1.5 0 0 1 6 8.5h3.62l1.5-2.5Zm.57 1-1.5 2.5H6a.5.5 0 0 0-.5.5v10c0 .28.22.5.5.5h16a.5.5 0 0 0 .5-.5V10a.5.5 0 0 0-.5-.5h-4.19l-1.5-2.5h-4.62ZM14 12a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-4 3a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" />
-  </svg>
-);
-const EDIT_ICON = (
-  <svg viewBox="0 0 28 28" width="18" height="18" aria-hidden="true">
-    <path fill="currentColor" d="M19.59 5.7a2 2 0 0 1 2.82 0l.89.89a2 2 0 0 1 0 2.82L10.7 22H6v-4.7L19.59 5.7Zm2.12.71a1 1 0 0 0-1.42 0L18.7 8 20 9.3l1.59-1.59a1 1 0 0 0 0-1.42l-.88-.88ZM19.3 10 18 8.7 7 19.7V21h1.3l11-11Z" />
-  </svg>
-);
-const REMOVE_ICON = (
-  <svg viewBox="0 0 28 28" width="18" height="18" aria-hidden="true">
-    <path fill="currentColor" d="M12 5h4v1h-4V5Zm-5 3h14v1h-1.03l-.84 12.6A1.5 1.5 0 0 1 17.63 23h-7.26a1.5 1.5 0 0 1-1.5-1.4L8.03 9H7V8Zm2.03 1 .84 12.53a.5.5 0 0 0 .5.47h7.26a.5.5 0 0 0 .5-.47L17.97 9H9.03ZM12 11v9h-1v-9h1Zm5 0v9h-1v-9h1Z" />
-  </svg>
-);
-const CLOSE_ICON = (
-  <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
-    <path fill="currentColor" d="M4.35 3.65 9 8.29l4.65-4.64.7.7L9.71 9l4.64 4.65-.7.7L9 9.71l-4.65 4.64-.7-.7L8.29 9 3.65 4.35l.7-.7Z" />
-  </svg>
-);
-const NOTE_ICON = (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="currentColor" d="M4 3.5A1.5 1.5 0 0 1 5.5 2h7A1.5 1.5 0 0 1 14 3.5v8.7L10.2 16H5.5A1.5 1.5 0 0 1 4 14.5v-11ZM5.5 3a.5.5 0 0 0-.5.5v11c0 .28.22.5.5.5H9.5v-2.5A1.5 1.5 0 0 1 11 11h2V3.5a.5.5 0 0 0-.5-.5h-7Zm7.3 9H11a.5.5 0 0 0-.5.5v1.8l2.3-2.3ZM6.5 6h5v1h-5V6Zm0 2.5h5v1h-5v-1Z" />
-  </svg>
-);
-const EMPTY_ICON = (
-  <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-    <path fill="none" stroke="currentColor" stroke-width="1.5" d="M18 8.75h20.5l9.75 9.75v35.25a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2v-43a2 2 0 0 1 2-2ZM38.25 9v9.5h9.75M22 27h20M22 34h20M22 41h12" />
-  </svg>
-);
+// The pages' icons. Factories: a constant is ONE DOM node, which the next place that shows it would take away.
+const icon = (name: string) => iconNode(name, { "aria-hidden": "true" });
+const BACK_ICON = () => icon("glyph-caret-left-28");
+const LIST_ICON = () => icon("glyph-list-bullets-28");
+const CAMERA_ICON = () => icon("glyph-camera-24");
+const EDIT_ICON = () => icon("glyph-pencil-18");
+const REMOVE_ICON = () => icon("glyph-trash-sm-18");
+const CLOSE_ICON = () => icon("glyph-x-14");
+const NOTE_ICON = () => icon("glyph-note-18");
+const EMPTY_ICON = () => icon("glyph-note-empty-64");
 
 /** A symbol's letter in a circle, as the watchlist rows show it; its logo when known. */
 function SymbolLogo(props: { symbol: string; url?: string | null }) {
@@ -86,7 +57,7 @@ function NotesHeader(props: { title: string; logo?: JSX.Element; onBack: () => v
   return (
     <header class="notes-header" data-name={props.name}>
       <button type="button" class="notes-icon-btn notes-back ot-flip-rtl" aria-label="Back" title="Back" onClick={() => props.onBack()}>
-        {BACK_ICON}
+        {BACK_ICON()}
       </button>
       {props.logo}
       <span class="notes-header-title">{props.title}</span>
@@ -219,8 +190,8 @@ export function SymbolNotesPage(props: {
     (s) => (s instanceof Blob ? Promise.resolve(URL.createObjectURL(s)) : snapshotUrl(s)),
   );
   const menuNodes = (n: SymbolNote): CtxNode[] => [
-    { kind: "item", id: "edit", label: "Edit", icon: EDIT_ICON, onSelect: () => startEdit(n) },
-    { kind: "item", id: "remove", label: "Remove", icon: REMOVE_ICON, onSelect: () => remove(n) },
+    { kind: "item", id: "edit", label: "Edit", icon: EDIT_ICON(), onSelect: () => startEdit(n) },
+    { kind: "item", id: "remove", label: "Remove", icon: REMOVE_ICON(), onSelect: () => remove(n) },
   ];
 
   return (
@@ -232,7 +203,7 @@ export function SymbolNotesPage(props: {
         onBack={props.onBack}
         end={
           <button type="button" class="notes-icon-btn notes-header-end" aria-label="All notes" title="All notes" data-name="details-all-notes-button" onClick={() => props.onAllNotes()}>
-            {LIST_ICON}
+            {LIST_ICON()}
           </button>
         }
       />
@@ -241,7 +212,7 @@ export function SymbolNotesPage(props: {
           when={notes().length > 0}
           fallback={
             <div class="notes-empty">
-              {EMPTY_ICON}
+              {EMPTY_ICON()}
               <span>Write your first note</span>
             </div>
           }
@@ -268,10 +239,10 @@ export function SymbolNotesPage(props: {
                   <span class="notes-item-date">{noteDateText(n.created)}</span>
                   <div class="notes-item-actions">
                     <button type="button" class="notes-icon-btn" title="Edit" aria-label="Edit" data-name="details-edit-note" onClick={() => startEdit(n)}>
-                      {EDIT_ICON}
+                      {EDIT_ICON()}
                     </button>
                     <button type="button" class="notes-icon-btn" title="Remove" aria-label="Remove" data-name="details-remove-note" onClick={() => remove(n)}>
-                      {REMOVE_ICON}
+                      {REMOVE_ICON()}
                     </button>
                   </div>
                 </div>
@@ -325,7 +296,7 @@ export function SymbolNotesPage(props: {
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setDraft((d) => ({ ...d, snapshot: null }))}
                   >
-                    {CLOSE_ICON}
+                    {CLOSE_ICON()}
                   </button>
                 </div>
               )}
@@ -342,7 +313,7 @@ export function SymbolNotesPage(props: {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => void takeSnapshot()}
               >
-                {CAMERA_ICON}
+                {CAMERA_ICON()}
               </button>
             </Show>
           </div>
@@ -387,7 +358,7 @@ export function AllNotesPage(props: { onBack: () => void; onOpen: (symbol: strin
           when={groups().length > 0}
           fallback={
             <div class="notes-empty">
-              {EMPTY_ICON}
+              {EMPTY_ICON()}
               <span>Hmmm, seems that you don't have any notes at the moment</span>
             </div>
           }
@@ -422,7 +393,7 @@ export function NotesCard(props: { symbol: string; onOpen: () => void }) {
       {(n) => (
         <button type="button" class="notes-card" data-name="details-note" onClick={() => props.onOpen()}>
           <span class="notes-card-title">
-            {NOTE_ICON}
+            {NOTE_ICON()}
             <span>Notes</span>
           </span>
           <span class="notes-card-text">{n().content.trim() ? <span data-no-translate>{n().content}</span> : "Empty note"}</span>
@@ -448,7 +419,7 @@ export function NotesMark(props: { symbol: string; onOpen: () => void }) {
             props.onOpen();
           }}
         >
-          {NOTE_ICON}
+          {NOTE_ICON()}
         </span>
       )}
     </Show>

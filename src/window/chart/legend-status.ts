@@ -17,18 +17,18 @@ import { serverNow } from "../../data/server-clock";
 
 export type MarketStatusKind = "open" | "pre" | "post" | "closed" | "holiday";
 
-/** Market-status pill items (small icons; colours from the dark theme). */
-export const STATUS_ITEMS: Record<MarketStatusKind, { title: string; color: string; overlay: string; path: string }> = {
-  open: { title: "Market open", color: "#42bda8", overlay: "#22ab9433", path: "M9 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8" },
-  pre: { title: "Pre-market", color: "#ff9100", overlay: "#ff980033", path: "M9 7.2a3.48 3.48 0 0 1 3.22 4.8 7 7 0 0 0-6.44 0A3.47 3.47 0 0 1 9 7.2M4.4 8.59l-.33 1.24L2 9.27l.33-1.24zm11.6.68-2.06.56-.34-1.24 2.07-.56zM7.55 5.94l-1.17.55-.9-1.94L6.64 4zm4.97-1.4-.9 1.94-1.17-.54.9-1.94z" },
-  post: { title: "Post-market", color: "#82b1ff", overlay: "#448aff33", path: "M12.57 5.5h-.07a3.5 3.5 0 1 0 .07 7A4.98 4.98 0 0 1 4 9a5 5 0 0 1 8.57-3.5" },
-  closed: { title: "Market closed", color: "#b8b8b8", overlay: "#b8b8b833", path: "M12 7a2 2 0 1 1 0 4H6a2 2 0 1 1 0-4z" },
+/** Market-status pill items (small icons of src/assets/icons; colours from the dark theme). */
+export const STATUS_ITEMS: Record<MarketStatusKind, { title: string; color: string; overlay: string; icon: string }> = {
+  open: { title: "Market open", color: "#42bda8", overlay: "#22ab9433", icon: "glyph-status-open-18" },
+  pre: { title: "Pre-market", color: "#ff9100", overlay: "#ff980033", icon: "glyph-status-pre-18" },
+  post: { title: "Post-market", color: "#82b1ff", overlay: "#448aff33", icon: "glyph-status-post-18" },
+  closed: { title: "Market closed", color: "#b8b8b8", overlay: "#b8b8b833", icon: "glyph-status-closed-18" },
   // Holiday: the closed colours, its own icon (a sun of dots).
   holiday: {
     title: "Holiday",
     color: "#b8b8b8",
     overlay: "#b8b8b833",
-    path: "M6.7 9a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M12.65 9a.95.95 0 1 0 1.9 0a.95.95 0 1 0 -1.9 0M11.3 12.25a.95.95 0 1 0 1.9 0a.95.95 0 1 0 -1.9 0M8.05 13.6a.95.95 0 1 0 1.9 0a.95.95 0 1 0 -1.9 0M4.8 12.25a.95.95 0 1 0 1.9 0a.95.95 0 1 0 -1.9 0M3.45 9a.95.95 0 1 0 1.9 0a.95.95 0 1 0 -1.9 0M4.8 5.75a.95.95 0 1 0 1.9 0a.95.95 0 1 0 -1.9 0M8.05 4.4a.95.95 0 1 0 1.9 0a.95.95 0 1 0 -1.9 0M11.3 5.75a.95.95 0 1 0 1.9 0a.95.95 0 1 0 -1.9 0",
+    icon: "glyph-status-holiday-18",
   },
 };
 
@@ -41,17 +41,17 @@ export function pillStatus(symbol: string | undefined, status: "open" | "pre" | 
 
 /** Popup title, title colour (theme variable) and description per status (reference strings). */
 export const MARKET_STATUS_TEXT: Record<MarketStatusKind, { title: string; color: string; description: string }> = {
-  open: { title: "Market open", color: "var(--color-content-primary-success-bold)", description: "All's well — market is open." },
-  pre: { title: "Pre-market", color: "var(--color-content-primary-warning-extra-bold)", description: "Morning. Market is open for pre-market trading." },
-  post: { title: "Post-market", color: "var(--color-content-primary-accent-extra-bold)", description: "Evening. Market is open for post-market trading." },
-  closed: { title: "Market closed", color: "var(--color-content-primary-neutral-semi-bold)", description: "Time for a walk — this market is closed." },
-  holiday: { title: "Holiday", color: "var(--color-content-primary-neutral-semi-bold)", description: "Market is currently on holiday. Lucky them." },
+  open: { title: "Market open", color: "var(--ot-good-text-strong)", description: "All's well — market is open." },
+  pre: { title: "Pre-market", color: "var(--ot-warn-text-strong)", description: "Morning. Market is open for pre-market trading." },
+  post: { title: "Post-market", color: "var(--ot-accent-text-deep)", description: "Evening. Market is open for post-market trading." },
+  closed: { title: "Market closed", color: "var(--ot-text-soft)", description: "Time for a walk — this market is closed." },
+  holiday: { title: "Holiday", color: "var(--ot-text-soft)", description: "Market is currently on holiday. Lucky them." },
 };
 
 /** Replay sections: the title is "Replay mode" in every state. */
 export const REPLAY_STATUS_TEXT = {
-  select: { title: "Replay mode", color: "var(--color-content-primary-neutral-normal)", text: "Select your start point." },
-  on: { title: "Replay mode", color: "var(--color-content-secondary-accent)", text: "You're in Replay mode. You're in Replay mode. You're in Replay mode." },
+  select: { title: "Replay mode", color: "var(--ot-text-faint)", text: "Select your start point." },
+  on: { title: "Replay mode", color: "var(--ot-accent-text)", text: "You're in Replay mode. You're in Replay mode. You're in Replay mode." },
 } as const;
 
 /** Market status at `sec`, with a holiday (a weekday with no session) told
@@ -290,10 +290,10 @@ export type LegendFootprint = {
   symbol: string;
 };
 
-/** Footprint status icon: a candle with volume cells on its sides. */
-export const FOOTPRINT_ICON = "M8.5 3h1v12h-1zM4 5h3.5v2H4zM10.5 6H14v2h-3.5zM5 9h2.5v2H5zM10.5 10H13v2h-2.5z";
+/** Footprint status icon (its name in src/assets/icons): a candle with volume cells on its sides. */
+export const FOOTPRINT_ICON = "glyph-footprint-18";
 /** Warning status icon (incomplete data): a triangle with an exclamation mark. */
-export const WARNING_ICON = "M9 2.5 1.5 15.5h15zm-.75 5h1.5v4h-1.5zm0 5h1.5V14h-1.5z";
+export const WARNING_ICON = "glyph-warning-fill-18";
 
 /** Footprint status popup texts (reference strings): the side of the volume from bar or tick price moves. */
 export const FOOTPRINT_STATUS_TEXT = {

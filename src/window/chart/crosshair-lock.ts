@@ -110,8 +110,8 @@ export class CrosshairLockAxisPrimitive implements ISeriesPrimitive<Time> {
 /** Padlock icon 18 x 18 at (x, y): body 12 x 9 with 2 px corners, shackle
  *  radius 3, keyhole; filled with the pane colour, outlined in grey. */
 function drawPadlock(ctx: CanvasRenderingContext2D, x: number, y: number, dark: boolean) {
-  const fill = dark ? "#0f0f0f" : "#ffffff"; // cold-gray-900 / white
-  const line = dark ? "#8c8c8c" : "#707070"; // cold-gray-450 / cold-gray-550
+  const fill = dark ? "#0f0f0f" : "#ffffff"; // gray-900 / white
+  const line = dark ? "#8c8c8c" : "#707070"; // gray-450 / gray-550
   ctx.save();
   ctx.translate(x, y);
   ctx.lineWidth = 1;

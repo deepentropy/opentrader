@@ -14,7 +14,7 @@
 .chart-event-hint-pill {
   display: flex;
   align-items: flex-start;
-  background: var(--color-brand);
+  background: var(--ot-accent);
   border-radius: 4px;
   cursor: default;
   overflow: auto;
@@ -24,7 +24,7 @@
   padding: 4px 8px;
 }
 .chart-event-hint-text {
-  color: var(--color-white);
+  color: var(--ot-white);
   font-size: 14px;
   line-height: 21px;
   margin-bottom: auto;
@@ -37,7 +37,7 @@
   flex-shrink: 0;
   align-items: center;
   height: 29px;
-  color: var(--color-white);
+  color: var(--ot-white);
   cursor: pointer;
 }
 .chart-event-hint-close > svg {
@@ -61,16 +61,16 @@
 .ot-point-pick__vline { width: 1px; }
 .ot-point-pick__hline { height: 1px; }
 .ot-point-pick__vline.is-live,
-.ot-point-pick__hline.is-live { background-color: var(--color-brand); }
+.ot-point-pick__hline.is-live { background-color: var(--ot-accent); }
 .ot-point-pick__anchor {
   width: 8px;
   height: 8px;
   margin: -5px 0 0 -5px;
   border: 1px solid;
   border-radius: 50%;
-  background-color: var(--color-bg-primary);
+  background-color: var(--ot-surface-raised);
 }
-.ot-point-pick__anchor.is-live { border-color: var(--color-brand); }
+.ot-point-pick__anchor.is-live { border-color: var(--ot-accent); }
 
 /* The points of a study's time and price inputs (view/study-points.tsx): anchors (blue ring on the chart background),
    the grey lines of lone inputs with a 7 px grab area, the axis labels of the selected study's values. */
@@ -80,13 +80,13 @@
   width: 12px;
   height: 12px;
   margin: -7px 0 0 -7px;
-  border: 1px solid var(--color-brand);
+  border: 1px solid var(--ot-accent);
   border-radius: 50%;
-  background-color: var(--color-bg-primary);
+  background-color: var(--ot-surface-raised);
   touch-action: none;
 }
 .ot-study-point__anchor:hover,
-.ot-study-point__anchor.is-dragging { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 30%, transparent); }
+.ot-study-point__anchor.is-dragging { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ot-accent) 30%, transparent); }
 .ot-study-point__vline,
 .ot-study-point__hline {
   position: absolute;
@@ -105,7 +105,7 @@
   z-index: 5;
   padding: 2px 6px;
   border-radius: 2px;
-  color: var(--color-white);
+  color: var(--ot-white);
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;

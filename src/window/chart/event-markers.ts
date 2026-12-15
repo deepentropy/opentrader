@@ -65,12 +65,11 @@ const ROW = 25;
 const BG = { dark: "#0F0F0F", light: "#FFFFFF" };
 
 // Glyphs, in the marker box (23 or 25 px, origin top-left).
-const DIVIDEND_LABEL = "M14.5 11.5a3 3 0 0 0-3-3h-2v6h2V16H8V7h3.5a4.5 4.5 0 1 1 0 9v-1.5a3 3 0 0 0 3-3";
-const SPLIT_LABEL =
-  "M9.68 16.66q.77.34 1.82.34 1.07 0 1.86-.37.78-.38 1.21-1.04.43-.67.43-1.6 0-.74-.28-1.25a2 2 0 0 0-.86-.87 5 5 0 0 0-1.54-.56l-.97-.22q-.55-.13-.9-.3a1.3 1.3 0 0 1-.51-.45 1 1 0 0 1-.17-.6q0-.4.22-.7t.61-.45q.39-.16.88-.16.51 0 .9.16t.62.45q.17.2.25.46h1.56q-.08-.66-.45-1.19-.42-.6-1.15-.95A4 4 0 0 0 11.5 7q-.97 0-1.72.36-.76.36-1.18 1t-.42 1.5q0 .7.27 1.25.29.54.86.91.6.37 1.5.58l.96.2q.88.21 1.26.54.37.32.37.83v.01q0 .41-.23.73-.24.3-.65.49-.42.17-.96.17-.57 0-1.01-.16-.45-.17-.71-.47-.18-.2-.25-.44H8q.1.67.47 1.2.45.6 1.21.96";
-const EARNINGS_LABEL = "M10 17V8h5.2v1.5h-3.7v2.25h2.7v1.5h-2.7v2.25h3.7V17z";
-const EARNINGS_FILL = "M2 5a3 3 0 0 1 3-3h15a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z";
-const EARNINGS_BORDER = "M5 3.5h15c.83 0 1.5.67 1.5 1.5v15c0 .83-.67 1.5-1.5 1.5H5A1.5 1.5 0 0 1 3.5 20V4.85A1.5 1.5 0 0 1 5 3.5Z";
+const DIVIDEND_LABEL = "M8.3 7h2.3a4.5 4.5 0 0 1 0 9H8.3ZM9.9 8.5v6h.7a3 3 0 0 0 0-6Z";
+const SPLIT_LABEL = "M8.4 7h6.2v1.5H9.9v2.25h4.7V16H8.4v-1.5h4.7v-2.25H8.4Z";
+const EARNINGS_LABEL = "M10 8h5v1.5h-3.4v2.2h2.6v1.5h-2.6v2.3H15V17h-5Z";
+const EARNINGS_FILL = "M5 2h15a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Z";
+const EARNINGS_BORDER = "M5 3.5h15a1.5 1.5 0 0 1 1.5 1.5v15a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5Z";
 
 /** One placed marker. */
 export type PlacedMarker = { index: number; marker: EventMarker; x: number; cx: number; cy: number; size: number; baseY: number };

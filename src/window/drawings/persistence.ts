@@ -7,6 +7,7 @@
 import type { Drawing } from "lightweight-charts-drawing/core/types";
 import { parseDrawings } from "lightweight-charts-drawing/core/serialize";
 import * as kv from "../../data/kv";
+import { withCurrentGlyph } from "./font-glyph";
 
 const PREFIX = "ot:drawings:";
 
@@ -16,7 +17,8 @@ export function loadDrawings(symbol: string): Drawing[] {
     const raw = kv.getItem(PREFIX + symbol);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return parseDrawings(parsed);
+    // An icon or sticker is saved as markup: give it the catalog's artwork of today.
+    return parseDrawings(parsed).map(withCurrentGlyph);
   } catch {
     return [];
   }

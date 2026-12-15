@@ -3,9 +3,9 @@
  *
  * One lightning lollipop on the LAST bar, 2 px above the bottom of the price
  * pane, while the newest headline is less than 31 days old.
- * Dark theme colours: background #0F0F0F (cold-gray-900), foreground #AB47BC
- * (grapes-purple-400), active icon #EDE7F6 (deep-blue-50), "new items" dot
- * #F23645 (ripe-red-500).
+ * Dark theme colours: background #0F0F0F (gray-900), foreground #AB47BC
+ * (purple-400), active icon #EDE7F6 (indigo-50), "new items" dot
+ * #F23645 (red-500).
  *   default: ring r 11 (1 px, background) · disc r 10.5 background ·
  *            lightning icon foreground · border r 9.75 (1.5 px, foreground)
  *   hovered: disc = background blended with foreground at 15 %
@@ -44,7 +44,7 @@ const NEW_DOT = "#F23645";
 const HOVER_BG = "rgb(38, 23, 41)";
 
 /** Lightning icon path, drawn at (-4.5, -5.5) from the centre. */
-const ICON = "m7.06 0 .87.77-3.4 4.17H9L1.94 11l-.87-.77 3.4-4.17H0L7.06 0Z";
+const ICON = "M5.4 0 .6 6.3h3.2L3.1 11l5.3-6.6H5.2L6.6 0Z";
 
 export type NewsLollipopState = { visible: boolean; hovered: boolean; active: boolean; hasNew: boolean };
 

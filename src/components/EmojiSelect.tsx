@@ -13,6 +13,7 @@ import { EMOJI_GROUPS } from "./emoji-groups";
 import { EmojiImage } from "./emoji-images";
 import { createPopover } from "../components/popover";
 import { startAlignedClamped } from "./reading-direction";
+import { IconSvg } from "./Icon";
 
 export { separateEmoji } from "./emoji-images";
 
@@ -33,91 +34,42 @@ function readRecent(current: string): string[] {
 
 /** Smiley of the empty button. */
 const AddEmojiIcon = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" />
-    <circle cx="6.75" cy="7.25" r="1" fill="currentColor" />
-    <circle cx="11.25" cy="7.25" r="1" fill="currentColor" />
-    <path d="M5.9 10.4a3.4 3.4 0 0 0 6.2 0" fill="none" stroke="currentColor" />
-  </svg>
+  <IconSvg name="ui-smiley-18" />
 );
 
 /** "Remove selected emoji": a slashed circle. */
 const NoEmojiIcon = () => (
-  <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-    <circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" />
-    <path d="M7.6 7.6l12.8 12.8" stroke="currentColor" />
-  </svg>
+  <IconSvg name="ui-prohibit-28" />
 );
 
 /** Tab icons: recently used, then one per group. */
 const TAB_ICONS: Record<string, () => ReturnType<typeof AddEmojiIcon>> = {
   recent: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <circle cx="14" cy="14" r="8.5" fill="none" stroke="currentColor" />
-      <path d="M13.5 9v5.5h4.5" fill="none" stroke="currentColor" />
-    </svg>
+    <IconSvg name="ui-emoji-recent-28" />
   ),
   smileys: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <circle cx="14" cy="14" r="8.5" fill="none" stroke="currentColor" />
-      <circle cx="11.5" cy="12.5" r="1" fill="currentColor" />
-      <circle cx="16.5" cy="12.5" r="1" fill="currentColor" />
-      <path d="M10.2 16.2a4.4 4.4 0 0 0 7.6 0" fill="none" stroke="currentColor" />
-    </svg>
+    <IconSvg name="ui-emoji-smileys-28" />
   ),
   animals: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <g fill="none" stroke="currentColor">
-        <ellipse cx="14" cy="17.5" rx="4.5" ry="4" />
-        <ellipse cx="8" cy="12.5" rx="1.8" ry="2.3" />
-        <ellipse cx="20" cy="12.5" rx="1.8" ry="2.3" />
-        <ellipse cx="11.5" cy="8" rx="1.8" ry="2.3" />
-        <ellipse cx="16.5" cy="8" rx="1.8" ry="2.3" />
-      </g>
-    </svg>
+    <IconSvg name="ui-emoji-animals-28" />
   ),
   food: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <g fill="none" stroke="currentColor">
-        <path d="M6.5 13.5h15a7.5 7.5 0 0 1-15 0z" />
-        <path d="M14 13.5V7.5M14 7.5l3-2" />
-      </g>
-    </svg>
+    <IconSvg name="ui-emoji-food-28" />
   ),
   activity: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <g fill="none" stroke="currentColor">
-        <circle cx="14" cy="14" r="8.5" />
-        <path d="M14 5.5v17M5.5 14h17M8 8c3 2.5 3 9.5 0 12M20 8c-3 2.5-3 9.5 0 12" />
-      </g>
-    </svg>
+    <IconSvg name="ui-emoji-activity-28" />
   ),
   travel: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <g fill="none" stroke="currentColor" stroke-linejoin="round">
-        <path d="M21.5 6.5c-4.5.3-8 2.6-10 6.5l3.5 3.5c3.9-2 6.2-5.5 6.5-10z" />
-        <path d="M11.5 13l-3.5.5-2 2.5 3.5.5M15 16.5l-.5 3.5-2.5 2-.5-3.5M9.5 18.5l-3 3" />
-        <circle cx="17" cy="11" r="1.5" />
-      </g>
-    </svg>
+    <IconSvg name="ui-emoji-travel-28" />
   ),
   objects: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <g fill="none" stroke="currentColor">
-        <path d="M11 18.5a6.5 6.5 0 1 1 6 0v2.5h-6z" />
-        <path d="M11.5 23.5h5M14 21v-6" />
-      </g>
-    </svg>
+    <IconSvg name="ui-emoji-objects-28" />
   ),
   symbols: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <path d="M14 21.5l-7-7a4.3 4.3 0 0 1 7-5 4.3 4.3 0 0 1 7 5z" fill="none" stroke="currentColor" stroke-linejoin="round" />
-    </svg>
+    <IconSvg name="ui-emoji-symbols-28" />
   ),
   flags: () => (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-      <path d="M8.5 23.5v-17M8.5 7c3-1.3 5 .3 7.5.5 1.6.1 3-.4 3.5-.6v8.6c-.5.2-1.9.7-3.5.6-2.5-.2-4.5-1.8-7.5-.5" fill="none" stroke="currentColor" />
-    </svg>
+    <IconSvg name="ui-emoji-flags-28" />
   ),
 };
 

@@ -24,7 +24,7 @@ describe("widget settings", () => {
   it("sets the app's colour properties from the page's colours", () => {
     const p = embedColorProperties({ background: "#000", up: "#0f0", font: "Inter" });
     expect(p["--ot-chart-bg"]).toBe("#000");
-    expect(p["--color-bg-primary"]).toBe("#000");
+    expect(p["--ot-surface-raised"]).toBe("#000");
     expect(p["--ot-chart-up"]).toBe("#0f0");
     expect(p["--font-family-base"]).toBe("Inter");
     expect(p["--ot-chart-down"]).toBeUndefined();

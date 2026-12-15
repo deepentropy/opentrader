@@ -37,6 +37,8 @@
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { FLAG_HEX, type FlagColor, type Row } from "../../data/watchlist";
 import { WL_ICONS } from "./watchlist/ui";
+import { iconMarkup } from "../../components/Icon";
+import { iconNode } from "../chart/inline-icon";
 import type { WatchList } from "../../data/watchlist-store";
 
 /** The 7 flag colours, in `data-color` order. */
@@ -45,20 +47,16 @@ import { createPopover } from "../../components/popover";
 import { isRtl, menuLeftAt } from "../../components/reading-direction";
 import { translateWith } from "../../i18n/translator";
 
-const ICON_PLUS =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path fill="currentColor" d="M8.5 4h1v4.5H14v1H9.5V14h-1V9.5H4v-1h4.5V4Z"></path></svg>';
-// Folder-with-plus — the "Add section" grouping action.
-const ICON_SECTION =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path fill="currentColor" d="M3 4.5C3 3.67 3.67 3 4.5 3h2.38c.4 0 .78.16 1.06.44L9 4.5h4.5c.83 0 1.5.67 1.5 1.5v.5h-1V6a.5.5 0 0 0-.5-.5H8.6L7.23 4.15A.5.5 0 0 0 6.88 4H4.5a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5H9v1H4.5C3.67 13.5 3 12.83 3 12V4.5Zm9.5 3h1V10H16v1h-2.5v2.5h-1V11H10v-1h2.5V7.5Z"></path></svg>';
-// Note / pencil-on-card — the "Add note" action.
-const ICON_NOTE =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path fill="currentColor" d="M4.5 3C3.67 3 3 3.67 3 4.5v9c0 .83.67 1.5 1.5 1.5h9c.83 0 1.5-.67 1.5-1.5V9h-1v4.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5H9V3H4.5Zm9.85.65a1.2 1.2 0 0 0-1.7 0L7.5 8.79V10.5h1.71l5.14-5.15a1.2 1.2 0 0 0 0-1.7ZM8.5 9.5v-.3l4.85-4.85a.2.2 0 0 1 .3.3L8.79 9.5H8.5Z"></path></svg>';
+// The row icons (names of src/assets/icons; the menu's CSS draws them 16 px).
+const ICON_PLUS = iconMarkup("glyph-plus-sm-18");
+// Rows with a plus — the "Add section" grouping action.
+const ICON_SECTION = iconMarkup("glyph-rows-plus-18");
+// Note with a pencil — the "Add note" action.
+const ICON_NOTE = iconMarkup("glyph-note-pencil-18");
 // Plus in a circle — the "Add … to compare" action.
-const ICON_COMPARE =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path fill="currentColor" d="M9 3a6 6 0 1 0 0 12A6 6 0 0 0 9 3ZM2 9a7 7 0 1 1 14 0A7 7 0 0 1 2 9Z"></path><path fill="currentColor" d="M8.5 6h1v2.5H12v1H9.5V12h-1V9.5H6v-1h2.5V6Z"></path></svg>';
+const ICON_COMPARE = iconMarkup("glyph-plus-circle-18");
 // Plus-in-list — the "Add … to watchlist" action.
-const ICON_LIST_ADD =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path fill="currentColor" d="M3 4h12v1H3V4Zm0 4h12v1H3V8Zm0 4h6v1H3v-1Zm9.5-1.5h1V9h1.5v1h-1.5v1.5h-1V10H11V9h1.5V8.5Z"></path></svg>';
+const ICON_LIST_ADD = iconMarkup("glyph-list-plus-18");
 
 /** Shared dismiss + viewport-flip behaviour for a fixed-position menu. */
 function useMenuShell(
@@ -228,7 +226,7 @@ export function WatchlistContextMenu(props: Props) {
                   >
                     <span class="watchlist-ctx-check" classList={{ "is-checked": held(l) !== "none" }} aria-hidden="true">
                       <Show when={held(l) === "all"}>
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 9" width="11" height="9" fill="none"><path stroke="currentColor" stroke-width="2" d="M0.999878 4L3.99988 7L9.99988 1" /></svg>
+                        {iconNode("glyph-check-11x9")}
                       </Show>
                       <Show when={held(l) === "some"}>
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 2" width="10" height="2"><path fill="currentColor" d="M0 0h10v2H0z" /></svg>

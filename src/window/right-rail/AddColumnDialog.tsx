@@ -25,6 +25,7 @@ import { defaultIndicatorOptions } from "../chart/indicators/indicator-options";
 import { IndicatorSettingsDialog } from "../chart/IndicatorSettingsDialog";
 import { SidebarGlyph } from "../header/IndicatorsDialog";
 import { scriptScreenerSupports } from "../screener/ScriptScreener";
+import { iconNode } from "../chart/inline-icon";
 import { newAddedKey, scriptColumnNames } from "./watchlist/added-columns";
 import { translate, translateWith } from "../../i18n/translator";
 
@@ -194,9 +195,7 @@ export function AddColumnDialog(props: Props) {
     >
       <div class="indicators-search-wrap">
         <span class="indicators-search-icon" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="20" height="20" fill="none">
-            <path stroke="currentColor" stroke-width="1.4" d="M19.5 19.5 24 24M21 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" />
-          </svg>
+          {iconNode("glyph-search-20")}
         </span>
         <input
           type="search"
@@ -336,9 +335,7 @@ function IndicatorConfig(props: { id: string; onBack: () => void; onAdd: (c: WlA
   return (
     <div class="wl-add-column-config">
       <button type="button" class="wl-add-column-back" onClick={props.onBack}>
-        <svg class="ot-flip-rtl" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-          <path fill="currentColor" d="M10.62 4.33 6.17 9l4.45 4.67-.73.69L4.79 9l5.1-5.36.73.69Z" />
-        </svg>
+        {iconNode("glyph-caret-left-18", { class: "ot-flip-rtl", "aria-hidden": "true" })}
         <span data-no-translate>{name()}</span>
       </button>
       <Show when={entry()} fallback={<div class="ot-empty-state indicators-empty">Loading…</div>}>

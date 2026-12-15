@@ -41,13 +41,19 @@
   var ORIGIN = script && script.src ? new URL(script.src, location.href).origin : "https://demo.opentrader.markets";
   var FROM_CHART = "opentrader-embed";
   var FROM_PAGE = "opentrader-embed-host";
-  // Each embed: its element, the height it takes when the page sets none, the settings changed in place, its credit.
+  // Each embed: its element, the height it takes when the page sets none, the settings changed in place, its credit,
+  // and whether it draws a chart (the charting library's notice goes under those).
   var WIDGETS = {
-    chart: { tag: "opentrader-chart", height: "500px", live: ["symbol", "interval", "chartType", "theme", "symbols", "markers", "highlights", "from", "to"], credit: "Chart by OpenTrader" },
+    chart: { tag: "opentrader-chart", height: "500px", live: ["symbol", "interval", "chartType", "theme", "symbols", "markers", "highlights", "from", "to"], credit: "Chart by OpenTrader", chart: true },
     "ticker-tape": { tag: "opentrader-ticker-tape", height: "70px", live: ["theme"], credit: "Quotes by OpenTrader" },
-    "mini-chart": { tag: "opentrader-mini-chart", height: "244px", live: ["theme"], credit: "Chart by OpenTrader" },
+    "mini-chart": { tag: "opentrader-mini-chart", height: "262px", live: ["theme"], credit: "Chart by OpenTrader", chart: true },
     quote: { tag: "opentrader-quote", height: "96px", live: ["theme"], credit: "Quotes by OpenTrader" },
   };
+  // The charting library's attribution notice, as its NOTICE file writes it ("TradingView Lightweight Charts(TM)",
+  // "Copyright (c) 2025 TradingView, Inc." and its owner's address, the link): its licence asks for both on the page
+  // that shows the chart. Written with escapes so that a page in another encoding reads the same text.
+  var CHART_NOTICE = "TradingView Lightweight Charts\u2122 Copyright (\u0441) 2025 TradingView, Inc.";
+  var CHART_NOTICE_URL = "https://www.tradingview.com/";
   var ATTRIBUTES = [
     "symbol", "symbols", "direction", "hide-logos", "interval", "range", "chart-type", "theme", "locale", "timezone",
     "extended-hours", "studies", "hide-volume", "compare", "allow-symbol-change", "hide-top-toolbar",
@@ -58,9 +64,12 @@
   var COLORS = ["background", "text", "accent", "up", "down", "border", "font"];
   var STYLE =
     ":host{display:block;position:relative}" +
-    ".frame{display:block;width:100%;height:calc(100% - 24px);border:0;background:transparent}" +
-    ".credit{height:24px;line-height:24px;font:12px/24px system-ui,sans-serif;text-align:center}" +
-    ".credit a{color:var(--opentrader-accent,#2962ff);text-decoration:none}.credit a:hover{text-decoration:underline}";
+    // The frame takes the height the credit leaves (150px, an iframe's own, when the element has no set height).
+    ".box{display:flex;flex-direction:column;height:100%}" +
+    ".frame{display:block;flex:1 1 auto;min-height:0;width:100%;height:150px;border:0;background:transparent}" +
+    ".credit{flex:none;font:12px/24px system-ui,sans-serif;text-align:center}" +
+    ".credit a{color:var(--opentrader-accent,#2962ff);text-decoration:none}.credit a:hover{text-decoration:underline}" +
+    ".notice{padding:0 4px 4px;font-size:11px;line-height:14px;color:var(--opentrader-text,inherit);opacity:.7}";
 
   var camel = function (name) {
     return name.replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); });
@@ -85,7 +94,8 @@
     return out;
   }
 
-  /** One chart or widget in `host`: an iframe of the web version and the credit line under it. */
+  /** One chart or widget in `host`: an iframe of the web version and the credit line under it (with the charting
+   *  library's notice when it draws a chart). */
   function Embed(host, root, settings) {
     this.host = host;
     this.root = root;
@@ -97,6 +107,9 @@
     var style = document.createElement("style");
     style.textContent = STYLE;
     root.appendChild(style);
+    this.box = document.createElement("div");
+    this.box.className = "box";
+    root.appendChild(this.box);
     // A height the page gives the element wins over this one (measured once it is a block).
     if (!host.style.height && host.getBoundingClientRect().height === 0)
       host.style.height = kind === "ticker-tape" && settings.direction === "vertical" ? "400px" : widget.height;
@@ -108,8 +121,20 @@
     link.rel = "noopener";
     link.textContent = widget.credit;
     credit.appendChild(link);
+    if (widget.chart) {
+      var notice = document.createElement("div");
+      notice.className = "notice";
+      notice.appendChild(document.createTextNode(CHART_NOTICE + " "));
+      var owner = document.createElement("a");
+      owner.href = CHART_NOTICE_URL;
+      owner.target = "_blank";
+      owner.rel = "noopener";
+      owner.textContent = CHART_NOTICE_URL;
+      notice.appendChild(owner);
+      credit.appendChild(notice);
+    }
     this.load();
-    root.appendChild(credit);
+    this.box.appendChild(credit);
     var self = this;
     this.onMessage = function (e) {
       if (!self.frame || e.source !== self.frame.contentWindow || e.origin !== ORIGIN) return;
@@ -137,8 +162,8 @@
     frame.title = WIDGETS[widgetOf(this.settings)].credit;
     frame.setAttribute("allow", "clipboard-write; fullscreen");
     frame.src = ORIGIN + "/?view=embed#" + encodeURIComponent(JSON.stringify(this.settings));
-    if (this.frame) this.root.replaceChild(frame, this.frame);
-    else this.root.appendChild(frame);
+    if (this.frame) this.box.replaceChild(frame, this.frame);
+    else this.box.appendChild(frame);
     this.frame = frame;
     this.ready = false;
   };

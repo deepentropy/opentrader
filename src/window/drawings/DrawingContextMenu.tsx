@@ -131,7 +131,7 @@ export function DrawingContextMenu(props: Props) {
       onSelect: () => props.onReorder(props.drawing.id, dir),
     });
     return {
-      kind: "item", id: "visual-order", label: "Visual order", icon: CtxIcons.order,
+      kind: "item", id: "visual-order", label: "Visual order", icon: CtxIcons.visualOrder,
       submenu: [row("front", "Bring to front"), row("back", "Send to back"), row("forward", "Bring forward"), row("backward", "Send backward")],
     };
   }

@@ -70,7 +70,7 @@ export function SearchPage(props: { q: string }) {
     <>
       <div class="cs-searchhead">
         <form class="cs-bigsearch" role="search" onSubmit={submit}>
-          <span class="cs-bigsearch-icon">{SEARCH_ICON(24, 2.2)}</span>
+          <span class="cs-bigsearch-icon">{SEARCH_ICON(24)}</span>
           <input value={q()} placeholder="Search posts, tickers, people" aria-label="Search" onInput={(e) => setQ(e.currentTarget.value)} ref={(el) => setTimeout(() => !props.q && el.focus())} />
         </form>
         <div class="cs-note">Try <code>$NVDA type:post-mortem</code> or <code>outcome:stopped</code> · <code>by:name</code> for one trader's posts</div>

@@ -9,12 +9,12 @@
 
 html.ot-embed-widget,
 html.ot-embed-widget body {
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
   overflow: hidden;
 }
 .ot-w {
   height: 100vh;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: var(--font-family-base);
   font-size: 13px;
 }
@@ -40,7 +40,7 @@ html.ot-embed-widget body {
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--color-bg-highlight);
+  background: var(--ot-surface-sunk);
 }
 .ot-w-logo img {
   width: 100%;
@@ -50,14 +50,14 @@ html.ot-embed-widget body {
 .ot-w-logo-letter {
   font-size: 0.75em;
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .ot-w-ticker {
   font-weight: 600;
 }
 .ot-w-name,
 .ot-w-currency {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .ot-w-currency {
   font-size: 11px;
@@ -102,7 +102,7 @@ html.ot-embed-widget body {
 }
 .ot-w-tape.is-horizontal .ot-w-tape-item {
   padding-inline: 16px;
-  border-inline-end: 1px solid var(--color-divider);
+  border-inline-end: 1px solid var(--ot-line-rule);
 }
 .ot-w-tape-names,
 .ot-w-tape-values {
@@ -118,7 +118,7 @@ html.ot-embed-widget body {
   width: 100%;
   gap: 10px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: 1px solid var(--ot-line-rule);
 }
 .ot-w-tape.is-vertical .ot-w-tape-names,
 .ot-w-tape.is-vertical .ot-w-tape-values {
@@ -144,7 +144,7 @@ html.ot-embed-widget body {
 .ot-w-tape-item:hover .ot-w-ticker,
 .ot-w-quote:hover .ot-w-ticker,
 .ot-w-mini:hover .ot-w-ticker {
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 
 /* Quote: logo, ticker and name | last price and change. */
@@ -225,7 +225,7 @@ html.ot-embed-widget body {
 .ot-embed-side-switch button,
 .ot-movers-tab {
   font: inherit;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   background: none;
   border: 0;
   border-radius: 6px;
@@ -234,7 +234,7 @@ html.ot-embed-widget body {
 }
 .ot-embed-side-switch button.is-active,
 .ot-movers-tab.is-active {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
   font-weight: 600;
 }
 .ot-movers {
@@ -242,7 +242,7 @@ html.ot-embed-widget body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .ot-movers-tabs {
   display: flex;
@@ -256,7 +256,7 @@ html.ot-embed-widget body {
 }
 .ot-movers-empty {
   padding: 12px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .ot-movers-row {
   width: 100%;
@@ -268,12 +268,12 @@ html.ot-embed-widget body {
   color: inherit;
   background: none;
   border: 0;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: 1px solid var(--ot-line-rule);
   cursor: pointer;
   text-align: start;
 }
 .ot-movers-row:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .ot-movers-names,
 .ot-movers-values {
@@ -291,7 +291,7 @@ html.ot-embed-widget body {
 }
 .ot-movers-name {
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

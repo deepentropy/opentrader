@@ -22,7 +22,7 @@
   max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   user-select: none;
 }
 
@@ -52,12 +52,12 @@
   height: 32px;
   width: 32px;
   justify-content: center;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   border-radius: 6px;
   transition: background-color 0.2s ease;
 }
 .layout-name-close:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 .layout-name-body {
@@ -68,7 +68,7 @@
 }
 
 .layout-name-field-label {
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   font-size: 13px;
   line-height: 18px;
 }
@@ -76,20 +76,20 @@
 .layout-name-input {
   height: 36px;
   padding: 0 10px;
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-bg-primary-hover);
+  background: var(--ot-surface-raised);
+  border: 1px solid var(--ot-surface-hover);
   border-radius: 6px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 14px;
   font-family: inherit;
   outline: none;
   transition: border-color 0.18s ease;
 }
 .layout-name-input:focus {
-  border-color: var(--color-brand);
+  border-color: var(--ot-accent);
 }
 .layout-name-input::placeholder {
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 
 /* Create layout: "Open in new tab". */
@@ -100,13 +100,13 @@
   margin-top: 8px;
   font-size: 14px;
   line-height: 18px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: default;
 }
 
 .layout-name-footer {
   flex: 0 0 auto;
-  border-top: 1px solid var(--color-bg-primary-hover);
+  border-top: 1px solid var(--ot-surface-hover);
   padding: 12px 20px;
   display: flex;
   justify-content: flex-end;
@@ -130,20 +130,20 @@
 }
 
 .layout-name-btn.is-secondary {
-  border: 1px solid var(--color-bg-primary-hover);
-  color: var(--color-text-primary);
+  border: 1px solid var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 .layout-name-btn.is-secondary:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 .layout-name-btn.is-primary {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-primary-inverse);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-contrast);
 }
 .layout-name-btn.is-primary:hover {
-  background-color: var(--color-brand);
-  color: var(--color-content-primary-inverse);
+  background-color: var(--ot-accent);
+  color: var(--ot-text-on-contrast);
 }
 .layout-name-btn.is-primary:disabled {
   opacity: 0.4;
@@ -168,11 +168,11 @@
   max-height: calc(100vh - 120px);
   display: flex;
   flex-direction: column;
-  background: var(--color-popup-background);
-  border: 1px solid var(--color-widget-border);
+  background: var(--ot-surface-raised);
+  border: 1px solid var(--ot-line-faint);
   border-radius: 8px;
   box-shadow: 0 8px 28px var(--ot-shadow-50);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   user-select: none;
   overflow: hidden;
 }
@@ -198,12 +198,12 @@
   height: 28px;
   border-radius: 6px;
   cursor: default;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 .layout-browser-close:hover {
-  background-color: var(--color-bg-primary-hover);
-  color: var(--color-text-primary);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 
 .layout-browser-search {
@@ -215,17 +215,17 @@
   height: 36px;
   padding: 0 10px;
   box-sizing: border-box;
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-bg-primary-hover);
+  background: var(--ot-surface-raised);
+  border: 1px solid var(--ot-surface-hover);
   border-radius: 6px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 14px;
   font-family: inherit;
   outline: none;
   transition: border-color 0.18s ease;
 }
 .layout-browser-input:focus {
-  border-color: var(--color-brand);
+  border-color: var(--ot-accent);
 }
 
 .layout-browser-list {
@@ -237,7 +237,7 @@
 .layout-browser-empty {
   padding: 28px 16px;
   text-align: center;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   font-size: 13px;
 }
 
@@ -247,10 +247,10 @@
   border-radius: 6px;
 }
 .layout-browser-row:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .layout-browser-row.active {
-  background: var(--color-popup-element-background-hover);
+  background: var(--ot-surface-hover);
 }
 
 .layout-browser-row-favorite {
@@ -266,7 +266,7 @@
   margin-inline: 6px 4px;
   border-radius: 4px;
   cursor: default;
-  color: var(--color-popup-element-toolbox-text);
+  color: var(--ot-text-gray);
   opacity: 0;
 }
 .layout-browser-row:hover .layout-browser-row-favorite,
@@ -274,12 +274,12 @@
   opacity: 1;
 }
 .layout-browser-row-favorite:hover {
-  background-color: var(--color-container-fill-primary-neutral-normal);
-  color: var(--color-popup-element-toolbox-text-hover);
+  background-color: var(--ot-surface-mark);
+  color: var(--ot-text);
 }
 .layout-browser-row-favorite.is-favorite {
   opacity: 1;
-  color: var(--color-container-fill-primary-neutral-extra-bold);
+  color: var(--ot-surface-contrast);
 }
 
 .layout-browser-row-main {
@@ -302,10 +302,10 @@
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 .layout-browser-row-text {
@@ -324,7 +324,7 @@
 .layout-browser-row-sub {
   font-size: 12px;
   line-height: 16px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -334,7 +334,7 @@
   flex: 0 0 auto;
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-brand);
+  color: var(--ot-accent);
   padding-inline-end: 4px;
 }
 
@@ -347,7 +347,7 @@
   width: 32px;
   border-radius: 6px;
   cursor: default;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   opacity: 0;
   transition: opacity 0.12s ease, color 0.18s ease, background-color 0.18s ease;
 }
@@ -355,6 +355,6 @@
   opacity: 1;
 }
 .layout-browser-row-delete:hover {
-  color: var(--color-ripe-red-500);
-  background-color: var(--color-bg-primary);
+  color: var(--ot-red-500);
+  background-color: var(--ot-surface-raised);
 }

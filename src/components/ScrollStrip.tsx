@@ -8,6 +8,7 @@
  */
 import { createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import { inlineSign } from "./reading-direction";
+import { IconSvg } from "./Icon";
 
 /** The arrows' thickness (their height in a column, their width in a row). */
 const ARROW = 24;
@@ -63,9 +64,7 @@ export function ScrollStrip(props: Props) {
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => scroll(dir)}
     >
-      <svg class="ot-scroll-strip-icon" viewBox="0 0 20 10" width="20" height="10">
-        <path fill="none" stroke="currentColor" stroke-width="1.5" d="M3 2l7 6 7-6" />
-      </svg>
+      <IconSvg name="ui-caret-down-20x10" class="ot-scroll-strip-icon" />
     </button>
   );
 

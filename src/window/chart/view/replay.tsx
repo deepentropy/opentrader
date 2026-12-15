@@ -44,6 +44,7 @@ import { providerCapabilities } from "../../../data/providers/capabilities";
 import { ReplayFeed } from "../replay-feed";
 import { ReplayWatermarkPrimitive } from "../replay-watermark";
 import { readFontFamily } from "../chart-tokens";
+import { iconNode } from "../inline-icon";
 import type { ChartTypeId, OHLC } from "../chart-types";
 import { toOHLC } from "./helpers";
 import { replayBroker } from "../../../data/trading/replay-broker";
@@ -103,9 +104,11 @@ const LOW_WATER = 120;
 /** Ticks read per request in a tick chart's replay. */
 const TICK_PAGE = 5000;
 
-/** The scissors glyph of the selection line (24 x 24). */
+/** The scissors glyph of the selection line (24 x 24): the open icon set's scissors on its 256 grid, turned
+ *  blades up and fitted to the box by SCISSORS_FIT (the 1 px outline is 12.56 units of that grid). */
 const SCISSORS =
-  "m15.68 3.72-3.82 5.52-3.83-5.52-.28-.42-.42.3a2.84 2.84 0 0 0-.68 3.92l3.27 4.73-1.16 1.68a3.34 3.34 0 0 0-4.26 3.22 3.34 3.34 0 0 0 3.32 3.35 3.34 3.34 0 0 0 3.08-4.6l1-1.44 1.13 1.62a3.34 3.34 0 0 0 3.15 4.42c1.84 0 3.32-1.5 3.32-3.35a3.34 3.34 0 0 0-4.42-3.17l-1.23-1.78 3.22-4.65a2.86 2.86 0 0 0-.69-3.96l-.41-.29-.29.42ZM7.82 16.27c.47 0 .86.39.86.88 0 .48-.39.87-.86.87a.87.87 0 0 1-.86-.87c0-.5.4-.88.86-.88Zm8.36 0c.47 0 .86.39.86.88 0 .48-.4.87-.86.87a.87.87 0 0 1-.86-.87c0-.5.39-.88.86-.88Z";
+  "M236.52,187.09l-143-97.87a36,36,0,1,0-14.38,17.27l21.39,21.69L79.15,149.54l0,0a35.91,35.91,0,1,0,14.38,17.27l26.91-18.41L170,198.64a32.26,32.26,0,0,0,22.7,9.37,31.52,31.52,0,0,0,4.11-.27l.28,0,36.27-6.11a8,8,0,0,0,3.19-14.5Zm-162.38-97A20,20,0,1,1,80,76,20,20,0,0,1,74.14,90.13Zm0,104A20,20,0,1,1,80,180,20,20,0,0,1,74.14,194.15Zm61-101.5L169.94,57.4a32.19,32.19,0,0,1,26.84-9.14l.28,0,36,6.07a8.21,8.21,0,0,1,6.09,4.42,8,8,0,0,1-2.67,10.12l-69.93,47.85a4,4,0,0,1-4.51,0l-26.31-18A4,4,0,0,1,135.18,92.65Z";
+const SCISSORS_FIT = "translate(1.82 2.03) scale(0.0796) rotate(-90 128 128)";
 
 const isoDay = (iso: string | null | undefined) => (iso ? Date.parse(`${iso}T00:00:00Z`) / 1000 : -Infinity);
 
@@ -695,17 +698,13 @@ export function createReplay(cx: ChartCx): ReplayApi {
           <div class="ot-replay-caution" style={{ left: `${g().left}px`, width: `${g().width}px`, bottom: `${g().bottom}px` }}>
             <div class="ot-replay-caution__box" classList={{ "no-icon": g().narrow }} data-name="replay-availability-hint" role="alert">
               <span class="ot-replay-caution__icon" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18">
-                  <path fill="currentColor" fill-rule="evenodd" d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16ZM9 4c-.79 0-1.38.7-1.25 1.48l.67 4.03a.59.59 0 0 0 1.16 0l.67-4.03A1.27 1.27 0 0 0 9 4Zm0 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" />
-                </svg>
+                {iconNode("glyph-warning-circle-fill-18")}
               </span>
               <span class="ot-replay-caution__text">
                 <span class="ot-replay-caution__header">Caution!</span> {CAUTION[cautionReason()!]}
               </span>
               <button type="button" class="ot-replay-caution__close" aria-label="Close" onClick={() => setCautionClosed(cautionReason())}>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-                  <path stroke="currentColor" stroke-width="1.2" d="m1.5 1.5 11 11m0-11-11 11" />
-                </svg>
+                {iconNode("glyph-x-12", { "aria-hidden": "true" })}
               </button>
             </div>
           </div>
@@ -779,7 +778,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
                       height="24"
                       style={{ left: `${g().x - 12}px`, top: `${Math.max(0, Math.min(g().axisTop - 24, h().y - 12))}px` }}
                     >
-                      <path d={SCISSORS} fill="#0f0f0f" stroke="#fff" stroke-width="1" />
+                      <path d={SCISSORS} transform={SCISSORS_FIT} fill="#0f0f0f" stroke="#fff" stroke-width="12.56" />
                     </svg>
                   )}
                 </Show>

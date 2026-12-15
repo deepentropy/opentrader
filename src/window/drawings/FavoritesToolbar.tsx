@@ -21,6 +21,7 @@
  */
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { iconNode } from "../chart/inline-icon";
 import {
   favoriteToolIds,
   favoritesToolbarPos,
@@ -133,15 +134,8 @@ export function FavoritesToolbar() {
           onPointerUp={onDragUp}
           aria-label="Drag"
         >
-          {/* 6-dot grip, viewBox 0 0 8 12. */}
-          <svg viewBox="0 0 8 12" width="8" height="12" fill="currentColor" aria-hidden="true">
-            <rect width="2" height="2" rx="1" />
-            <rect width="2" height="2" rx="1" y="5" />
-            <rect width="2" height="2" rx="1" y="10" />
-            <rect width="2" height="2" rx="1" x="6" />
-            <rect width="2" height="2" rx="1" x="6" y="5" />
-            <rect width="2" height="2" rx="1" x="6" y="10" />
-          </svg>
+          {/* 6-dot grip, 8×12. */}
+          {iconNode("glyph-grip-8x12", { "aria-hidden": "true" })}
         </div>
         <div class="selected-toolbar-content">
           <For each={tools()}>

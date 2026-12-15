@@ -19,7 +19,7 @@ export interface StudyPointsApi {
   StudyPointsLayer: () => JSX.Element;
 }
 
-/** The grey of the lines and axis labels (reference cold-gray-500). */
+/** The grey of the lines and axis labels (reference gray-500). */
 const GREY = "#787B86";
 
 type Placed = {

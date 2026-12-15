@@ -23,6 +23,8 @@ import {
   type Snapshot,
   type TickerInfo,
 } from "../../data/datafeed";
+import { iconMarkup } from "../../components/Icon";
+import { iconBody, iconNode } from "../chart/inline-icon";
 import { computeYearRange, type YearRange } from "./ticker-stats";
 import { detailQuote, widenYearRange } from "./detail-quote";
 import { quoteFor } from "../../data/quotes";
@@ -47,21 +49,11 @@ const DASH = "—";
 
 /** Pre/post-market crescent-moon glyph, shown left of the
  *  "Pre-market"/"Post-market" label. */
-const MOON_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14">' +
-  '<path fill="currentColor" d="M12.57 5.5h-.07a3.5 3.5 0 1 0 .07 7A4.98 4.98 0 0 1 4 9a5 5 0 0 1 8.57-3.5z"></path></svg>';
+const MOON_ICON = iconMarkup("glyph-moon-fill-14");
 
-/** Pre-market sun glyph (core disc + 8 rays) — a sun for the morning
- *  pre-market session, vs the moon for after-hours. */
-const SUN_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14">' +
-  '<circle cx="9" cy="9" r="3" fill="currentColor"/>' +
-  '<g stroke="currentColor" stroke-width="1.3" stroke-linecap="round">' +
-  '<line x1="9" y1="1.5" x2="9" y2="3.5"/><line x1="9" y1="14.5" x2="9" y2="16.5"/>' +
-  '<line x1="1.5" y1="9" x2="3.5" y2="9"/><line x1="14.5" y1="9" x2="16.5" y2="9"/>' +
-  '<line x1="3.7" y1="3.7" x2="5.1" y2="5.1"/><line x1="12.9" y1="12.9" x2="14.3" y2="14.3"/>' +
-  '<line x1="3.7" y1="14.3" x2="5.1" y2="12.9"/><line x1="12.9" y1="5.1" x2="14.3" y2="3.7"/>' +
-  '</g></svg>';
+/** Pre-market sun glyph — a sun for the morning pre-market session, vs the
+ *  moon for after-hours. */
+const SUN_ICON = iconMarkup("glyph-sun-fill-14");
 
 /** A sector / industry label title-cased, the dash without one. */
 function toTitleCase(s: string | null | undefined): string {
@@ -406,9 +398,7 @@ export function WatchlistDetail(props: Props) {
             aria-label={props.collapsed ? "Expand details" : "Collapse details"}
             aria-expanded={!props.collapsed}
           >
-            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" style={{ transform: props.collapsed ? "rotate(-90deg)" : undefined }}>
-              <path fill="currentColor" d="M3 5.5 8 10.5 13 5.5z" />
-            </svg>
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style={{ transform: props.collapsed ? "rotate(-90deg)" : undefined }} innerHTML={iconBody("glyph-caret-down-fill-12")} />
           </button>
         </Show>
         <Show
@@ -436,10 +426,7 @@ export function WatchlistDetail(props: Props) {
             aria-label="Add note"
             onClick={() => openNotes(true)}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
-              <path fill="currentColor" d="M15 6H7.5C6.67 6 6 6.67 6 7.5v13c0 .83.67 1.5 1.5 1.5h13c.83 0 1.5-.67 1.5-1.5V16h1v4.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 5 20.5v-13A2.5 2.5 0 0 1 7.5 5H15v1Z" />
-              <path fill="currentColor" d="M22.41 5.7a2 2 0 0 0-2.82 0L11 14.3V18h3.7l8.6-8.59a2 2 0 0 0 0-2.82l-.89-.88Zm-2.12.71a1 1 0 0 1 1.42 0l.88.88a1 1 0 0 1 0 1.42l-.59.58L19.7 7l.6-.59Zm1 3.59-7 7H12v-2.3l7-7 2.3 2.3Z" />
-            </svg>
+            {iconNode("glyph-note-pencil-22", { "aria-hidden": "true" })}
           </button>
           <button
             type="button"
@@ -452,9 +439,7 @@ export function WatchlistDetail(props: Props) {
             aria-expanded={openPanel() === "settings"}
             onClick={() => togglePanel("settings")}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
-              <path fill="currentColor" d="M7.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM5 14.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0zm9.5-1.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 14.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0zm9.5-1.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM19 14.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0z" />
-            </svg>
+            {iconNode("glyph-more-22", { "aria-hidden": "true" })}
           </button>
 
           {/* Settings popover — choose which sections appear. */}
@@ -670,9 +655,7 @@ export function WatchlistDetail(props: Props) {
                   aria-label="Copy FIGI"
                   onClick={() => void navigator.clipboard?.writeText(i()!.figi!).catch(() => {})}
                 >
-                  <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
-                    <path fill="currentColor" d="M6 3.5C6 2.67 6.67 2 7.5 2H13c.83 0 1.5.67 1.5 1.5V11c0 .83-.67 1.5-1.5 1.5h-1V14c0 .83-.67 1.5-1.5 1.5H5c-.83 0-1.5-.67-1.5-1.5V6.5C3.5 5.67 4.17 5 5 5h1V3.5ZM7 5h3.5c.83 0 1.5.67 1.5 1.5v5h1a.5.5 0 0 0 .5-.5V3.5a.5.5 0 0 0-.5-.5H7.5a.5.5 0 0 0-.5.5V5Zm-2 1.5V14a.5.5 0 0 0 .5.5h5.5a.5.5 0 0 0 .5-.5V6.5a.5.5 0 0 0-.5-.5H5.5a.5.5 0 0 0-.5.5Z" />
-                  </svg>
+                  {iconNode("glyph-copy-14", { "aria-hidden": "true" })}
                 </button>
               </Show>
             </span>

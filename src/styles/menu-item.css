@@ -19,7 +19,7 @@
   background: transparent;
   border: 0;
   outline: 0;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 13px;
   line-height: 18px;
@@ -30,11 +30,11 @@
 }
 
 .ot-menu-item:hover:not(.ot-menu-item--disabled) {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 .ot-menu-item--current {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 .ot-menu-item--disabled {
@@ -59,7 +59,7 @@
 .ot-menu-item__hotkey {
   margin-inline-start: auto;
   padding-inline-start: 12px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 11px;
   white-space: nowrap;
 }

@@ -38,7 +38,7 @@ import { TimeInput } from "../bottom-bar/TimeInput";
 import { defaultVbpStyle, vbpStyleEdits, vbpStyleOf, type VbpLine, type VbpStyle } from "./profiles/vbp-style";
 import { defaultTpoStyle, tpoStyleEdits, tpoStyleOf, type TpoStyle } from "./profiles/tpo-style";
 import { TransparencySlider } from "../drawings/ImageDialog";
-import { Icon } from "../../components/Icon";
+import { Icon, iconMarkup } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import * as kv from "../../data/kv";
 import { OutputRows } from "./StyleOutputRows";
@@ -50,6 +50,7 @@ import type { PlotStyleOverride } from "./indicators/indicator-layer";
 import { SymbolSearchDialog } from "../header/SymbolSearchDialog";
 import { isFullSymbol } from "../../data/symbol-name";
 import { toFullSymbol } from "../../data/datafeed";
+import { iconNode } from "./inline-icon";
 import { timeframeChoices, timeframeLabel, timeframeValue } from "./timeframe-input";
 
 /** Input schema entry; strategies add Pine's `time` type, groups, inline rows and tooltips; the profile studies a
@@ -174,17 +175,17 @@ function selectWidth(labels: string[]): number {
 /** Plot types (Settings -> Style plot-type menu, with their 28 px icons)
  *  -> the Pine style ids the renderer draws. */
 const PLOT_TYPES: ReadonlyArray<{ id: string; label: string; icon: string }> = [
-  { id: "line", label: "Line", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none"><path stroke="currentColor" d="M5.5 16.5l4.586-4.586a2 2 0 0 1 2.828 0l3.172 3.172a2 2 0 0 0 2.828 0L23.5 10.5"/></svg>' },
-  { id: "linebr", label: "Line with breaks", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none"><path stroke="currentColor" d="M5.5 16.5l5-5a1.414 1.414 0 0 1 2 0m11-1l-5 5a1.414 1.414 0 0 1-2 0"/><path fill="currentColor" d="M14 5h1v2h-1zM14 10h1v2h-1zM14 15h1v2h-1zM14 20h1v2h-1z"/></svg>' },
-  { id: "stepline", label: "Step line", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none"><path stroke="currentColor" d="M5.5 17v5.5h4v-18h4v12h4v-9h4V21"/></svg>' },
-  { id: "steplinebr", label: "Step line with breaks", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="M14 3h1v2h-1V3Zm1 5h-1v2h1V8Zm-1 5h1v2h-1v-2Zm0 5h1v2h-1v-2Zm0 5h1v2h-1v-2ZM10 5h2V4H9v18H6v-5H5v6h5V5Zm11 16h1V7h-5v10h1V8h3v13Z"/></svg>' },
-  { id: "steplinediamond", label: "Step line with diamonds", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M9.8 2.7l.7-.7.7.7 2.1 2.1.2.2H18v9.5l.2.2 2.1 2.1.2.2H24v1h-3.5l-.2.2-2.1 2.1-.7.7-.7-.7-2.1-2.1-.7-.7.7-.7 2.1-2.1.2-.2V6h-3.5l-.2.2-2.1 2.1-.2.2V24H5.5v-1H10V8.5l-.2-.2-2.1-2.1-.7-.7.7-.7 2.1-2.1zM8.4 5.5l2.09 2.09 2.09-2.09-2.09-2.09L8.41 5.5zm9.09 14.09l-2.09-2.09 2.09-2.09 2.09 2.09-2.09 2.09z"/></svg>' },
-  { id: "histogram", label: "Histogram", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><path stroke="currentColor" d="M4.5 20v-7m3 7V10m3 10V8m3 12V10m3 10v-8m3 8V10m3 10V8"/></svg>' },
-  { id: "cross", label: "Cross", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><path stroke="currentColor" d="M17 8.5h7M20.5 12V5M10 19.5h7M13.5 23v-7M3 12.5h7M6.5 16V9"/></svg>' },
-  { id: "area", label: "Area", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none"><path stroke="currentColor" d="M5.5 13.52v4.98a1 1 0 0 0 1 1h15a1 1 0 0 0 1-1V8.914c0-.89-1.077-1.337-1.707-.707l-4.66 4.66a1 1 0 0 1-1.332.074l-3.716-2.973a1 1 0 0 0-1.198-.039l-3.96 2.772a1 1 0 0 0-.427.82z"/></svg>' },
-  { id: "areabr", label: "Area with breaks", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none"><path stroke="currentColor" d="M13 11.5l-1.915-1.532a1 1 0 0 0-1.198-.039l-3.96 2.772a1 1 0 0 0-.427.82V18.5a1 1 0 0 0 1 1H13m3.5-7l4.293-4.293c.63-.63 1.707-.184 1.707.707V18.5a1 1 0 0 1-1 1H16"/><path fill="currentColor" d="M14 6h1v2h-1zM14 11h1v2h-1zM14 16h1v2h-1zM14 21h1v2h-1z"/></svg>' },
-  { id: "columns", label: "Columns", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none"><path stroke="currentColor" d="M6.5 12.5v8h3v-8h-3zM12.5 7.5v13h3v-13h-3zM18.5 15.5v5h3v-5h-3z"/></svg>' },
-  { id: "circles", label: "Circles", icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none"><path stroke="currentColor" d="M10.5 13a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM16.5 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM22.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>' },
+  { id: "line", label: "Line", icon: iconMarkup("glyph-plot-line-28") },
+  { id: "linebr", label: "Line with breaks", icon: iconMarkup("glyph-plot-linebr-28") },
+  { id: "stepline", label: "Step line", icon: iconMarkup("glyph-plot-stepline-28") },
+  { id: "steplinebr", label: "Step line with breaks", icon: iconMarkup("glyph-plot-steplinebr-28") },
+  { id: "steplinediamond", label: "Step line with diamonds", icon: iconMarkup("glyph-plot-steplinediamond-28") },
+  { id: "histogram", label: "Histogram", icon: iconMarkup("glyph-plot-histogram-28") },
+  { id: "cross", label: "Cross", icon: iconMarkup("glyph-plot-cross-28") },
+  { id: "area", label: "Area", icon: iconMarkup("glyph-plot-area-28") },
+  { id: "areabr", label: "Area with breaks", icon: iconMarkup("glyph-plot-areabr-28") },
+  { id: "columns", label: "Columns", icon: iconMarkup("glyph-plot-columns-28") },
+  { id: "circles", label: "Circles", icon: iconMarkup("glyph-plot-circles-28") },
 ];
 const plotTypeOf = (id: string) => PLOT_TYPES.find((t) => t.id === id) ?? PLOT_TYPES[0];
 
@@ -324,11 +325,7 @@ function seedWidth(w: number | undefined): number {
 }
 
 /** The edit mark of a symbol input's button. */
-const Pencil = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="none" stroke="currentColor" d="M12.5 3.5l2 2-8 8-2.6.6.6-2.6 8-8zM11 5l2 2" />
-  </svg>
-);
+const Pencil = () => iconNode("glyph-pencil-18", { "aria-hidden": "true" });
 
 /** A session value's time range and what follows it (the days, ":23456"); null when it has no "HHMM-HHMM". */
 function sessionParts(v: string): { from: string; to: string; rest: string } | null {

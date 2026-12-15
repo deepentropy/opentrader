@@ -11,7 +11,7 @@ commands: every change shows at once, is saved, and the user can undo it.
 
 Start with get_chart (symbol, interval, studies of each pane).
 
-Writing an indicator or a strategy (OakScript: JavaScript with a Pine Script v6 style API):
+Writing an indicator or a strategy (OakScript: JavaScript with the app's script API, its values and functions used as globals):
 1. Read the oakscriptjs guide first (resource opentrader://guides/oakscriptjs/SKILL.md, then the files it links): it has
    complete examples. The user's own scripts: list_scripts / read_script.
 2. write_script saves and compiles: fix the errors it gives (line, column) and write again until it compiles.

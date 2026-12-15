@@ -9,6 +9,7 @@
  */
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
+import { iconMarkup } from "../../components/Icon";
 import { createPopover } from "../../components/popover";
 import { cachedSymbolSessions, sessionsVersion } from "../../data/session";
 import {
@@ -32,8 +33,7 @@ import { alertIntervalText } from "../../data/alert-condition";
 import { listText } from "../../i18n/format";
 import { translate, translateWith } from "../../i18n/translator";
 import { splitSymbol } from "../../data/symbol-name";
-
-const REPLAY_PATH = "M8 13 4 9l4-4zm4 0L8 9l4-4z";
+import { iconNode } from "./inline-icon";
 
 type Props = {
   /** The status pill (the popup opens under it). */
@@ -112,9 +112,7 @@ export function LegendStatusPopup(props: Props) {
           when={replay()}
           fallback={
             <div class="ot-lsp-section">
-              <span class="ot-lsp-icon ot-legend-status-item" style={{ color: market().item.color, "--status-overlay": market().item.overlay }} aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d={market().item.path} /></svg>
-              </span>
+              <span class="ot-lsp-icon ot-legend-status-item" style={{ color: market().item.color, "--status-overlay": market().item.overlay }} aria-hidden="true" innerHTML={iconMarkup(market().item.icon)} />
               <div class="ot-lsp-desc">
                 <span class="ot-lsp-title" style={{ color: market().text.color }}>{market().text.title}</span>
                 <p class="ot-lsp-text">
@@ -134,7 +132,7 @@ export function LegendStatusPopup(props: Props) {
                 class={`ot-lsp-icon ot-legend-status-item is-replay ${props.replayStatus === "select" ? "is-replay-select" : "is-replay-on"}`}
                 aria-hidden="true"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d={REPLAY_PATH} /></svg>
+                {iconNode("glyph-rewind-fill-18")}
               </span>
               <div class="ot-lsp-desc">
                 <span class="ot-lsp-title" style={{ color: r().color }}>{r().title}</span>
@@ -160,7 +158,7 @@ function FootprintSections(props: { fp: LegendFootprint; onTicks?: (on: boolean)
     <>
       <div class="ot-lsp-section">
         <span class="ot-lsp-icon ot-legend-status-item is-footprint" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d={FOOTPRINT_ICON} /></svg>
+          {iconNode(FOOTPRINT_ICON)}
         </span>
         <div class="ot-lsp-desc">
           <span class="ot-lsp-title" classList={{ "is-footprint-ticks": props.fp.ticks, "is-footprint-bars": !props.fp.ticks }}>{t.title}</span>
@@ -178,7 +176,7 @@ function FootprintSections(props: { fp: LegendFootprint; onTicks?: (on: boolean)
               <Switch on={props.fp.tickData} label={translate(t.tickCalculation)} onChange={(on) => props.onTicks!(on)} />
               <span class="ot-lsp-switch-label">{t.tickCalculation}</span>
               <span class="ot-lsp-info" title={translate(t.tickTooltip)} aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16Zm1-12a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM8.5 9.5H7V8h3v6H8.5V9.5Z" /></svg>
+                {iconNode("glyph-info-fill-18")}
               </span>
             </div>
           </Show>
@@ -187,7 +185,7 @@ function FootprintSections(props: { fp: LegendFootprint; onTicks?: (on: boolean)
       <Show when={props.fp.incomplete}>
         <div class="ot-lsp-section">
           <span class="ot-lsp-icon ot-legend-status-item is-warning" aria-hidden="true">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" fill-rule="evenodd" d={WARNING_ICON} /></svg>
+            {iconNode(WARNING_ICON)}
           </span>
           <div class="ot-lsp-desc">
             <span class="ot-lsp-title is-warning">{t.incompleteTitle}</span>

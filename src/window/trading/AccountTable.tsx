@@ -11,25 +11,17 @@ import { Tooltip } from "../../components/Tooltip";
 import { translate } from "../../i18n/translator";
 import { Popover, PopDivider, PopItem } from "../screener/Popover";
 import { isShown, ordered, saveState, sortOf, sortedRows, tableState, type Column, type Sort } from "./account-table-model";
+import { IconSvg } from "../../components/Icon";
 
 export { tableCsv, type Column } from "./account-table-model";
 
 export type RowMenuItem = { title: string; onClick: () => void; disabled?: boolean } | "divider";
 
 const ColumnsIcon = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" fill="none" aria-hidden="true">
-    <path
-      fill="currentColor"
-      fill-rule="evenodd"
-      clip-rule="evenodd"
-      d="m4 4h-2v10h2zm-2-1c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-10c0-.55-.45-1-1-1zm8 1h-2v10h2zm-2-1c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-10c0-.55-.45-1-1-1zm6 1h2v10h-2zm-1 0c0-.55.45-1 1-1h2c.55 0 1 .45 1 1v10c0 .55-.45 1-1 1h-2c-.55 0-1-.45-1-1z"
-    />
-  </svg>
+  <IconSvg name="ui-columns-18" />
 );
 const SortArrow = (p: { dir: "asc" | "desc" }) => (
-  <svg class="trd-sort-arrow" classList={{ "is-up": p.dir === "asc" }} viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
-    <path fill="currentColor" d="M4.5 1h1v6.1l2.15-2.15.7.7L5 9 1.65 5.65l.7-.7L4.5 7.1z" />
-  </svg>
+  <IconSvg name="ui-arrow-down-10" class={p.dir === "asc" ? "trd-sort-arrow is-up" : "trd-sort-arrow"} />
 );
 
 export function AccountTable<T>(props: {

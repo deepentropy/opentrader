@@ -6,6 +6,7 @@ import { createSignal, For, Show } from "solid-js";
 import { CheckMarkBox } from "../../../components/form";
 import { Chevron } from "../../../components/form/glyphs";
 import { createPopover } from "../../../components/popover";
+import { iconNode } from "../../chart/inline-icon";
 
 export function DialogRow(props: { label?: string; children: import("solid-js").JSX.Element }) {
   return (
@@ -21,10 +22,10 @@ export function FontStyleToggles(props: { bold: boolean; italic: boolean; onBold
   return (
     <>
       <button type="button" class={"drawing-settings-text-toggle" + (props.bold ? " active" : "")} aria-pressed={props.bold} title="Bold" onClick={() => props.onBold(!props.bold)}>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M14 21h-3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h3c2 0 4 1 4 3 0 1 0 2-1.5 3 1.5.5 2.5 2 2.5 4 0 2.75-2.638 4-5 4zM12 9l.004 3c.39.026.82 0 1.25 0C14.908 12 16 11.743 16 10.5c0-1.1-.996-1.5-2.5-1.5-.397 0-.927-.033-1.5 0zm0 5v5h1.5c1.5 0 3.5-.5 3.5-2.5S15 14 13.5 14c-.5 0-.895-.02-1.5 0z" /></svg>
+        {iconNode("glyph-text-bold-28", { "aria-hidden": "true" })}
       </button>
       <button type="button" class={"drawing-settings-text-toggle" + (props.italic ? " active" : "")} aria-pressed={props.italic} title="Italic" onClick={() => props.onItalic(!props.italic)}>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12.143 20l1.714-12H12V7h5v1h-2.143l-1.714 12H15v1h-5v-1h2.143z" /></svg>
+        {iconNode("glyph-text-italic-28", { "aria-hidden": "true" })}
       </button>
     </>
   );

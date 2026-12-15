@@ -179,11 +179,11 @@ export function createSnapshot(cx: ChartCx): SnapshotApi {
     ctx.beginPath();
     ctx.roundRect(x + 4, top + 4, Math.ceil(w / 2) * 2 - 8, 26, 4);
     ctx.fillStyle = t.bg;
-    ctx.strokeStyle = css.getPropertyValue("--color-divider").trim() || "#4A4A4A";
+    ctx.strokeStyle = css.getPropertyValue("--ot-line-rule").trim() || "#4A4A4A";
     ctx.lineWidth = 1;
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = css.getPropertyValue("--color-text-primary").trim() || "#DBDBDB";
+    ctx.fillStyle = css.getPropertyValue("--ot-text").trim() || "#DBDBDB";
     ctx.font = `${t.scaleFontSize}px ${readFontFamily()}`;
     ctx.textBaseline = "middle";
     ctx.fillText(cx.currency(), x + 13, top + 17);

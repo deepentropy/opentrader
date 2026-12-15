@@ -12,6 +12,7 @@ import { For, Show, createMemo, createSignal, onCleanup, onMount, type JSX } fro
 import { Portal } from "solid-js/web";
 import { CheckBox } from "./form";
 import { Dialog } from "./Dialog";
+import { IconSvg } from "./Icon";
 
 export type ConfirmOptions = {
   /** Title (default "Confirmation"). */
@@ -223,9 +224,7 @@ function RenameDialog(props: { entry: Extract<Entry, { kind: "rename" }> }) {
             />
             <Show when={o.names.length > 0}>
               <button type="button" class={`ot-dlg-list-btn${listOpen() ? " is-open" : ""}`} aria-label="Show names" tabIndex={-1} onClick={() => { setListOpen(!listOpen()); input.focus(); }}>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                  <path fill="currentColor" d="M3.92 7.83 9 12.29l5.08-4.46-1-1.13L9 10.29l-4.09-3.6-.99 1.14Z" />
-                </svg>
+                <IconSvg name="ui-caret-down-18" />
               </button>
             </Show>
           </span>

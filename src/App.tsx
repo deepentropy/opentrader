@@ -1137,7 +1137,7 @@ function App() {
           // 4px separator under the header toolbar — the whole body row
           // (drawing toolbar + chart + rail) sits 4px below the header, the gap
           // revealing the #2e2e2e window background. Mirrors mock `.chart-area`.
-          "border-top": "4px solid var(--color-widget-border)",
+          "border-top": "4px solid var(--ot-line-faint)",
         }}
       >
         {/* The drawing toolbar, and the tab on its edge that hides and shows it (also the main menu's Drawings panel). */}
@@ -1155,10 +1155,10 @@ function App() {
             // 4px gutters framing the chart on the left (drawing toolbar) and
             // right (watchlist rail) — same #2e2e2e seam as the top. Bottom is
             // the window edge (no gutter). Mirrors mock `.chart-pane`.
-            "border-inline": "4px solid var(--color-widget-border)",
+            "border-inline": "4px solid var(--ot-line-faint)",
             // Painted so the 2px seam above the bottom bar (its margin-top)
             // and the rounded chart-card corners show the window background.
-            "background-color": "var(--color-widget-border)",
+            "background-color": "var(--ot-line-faint)",
           }}
         >
           {/* A Script Lab tab (#444): the editor at the start of its chart, the Lab panel at its end. */}

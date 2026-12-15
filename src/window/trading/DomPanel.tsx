@@ -58,28 +58,19 @@ import {
   type DomOrderMark,
 } from "./dom-ladder";
 import { translatePlural, translateWith } from "../../i18n/translator";
+import { IconSvg } from "../../components/Icon";
 
 const CrossIcon = () => (
-  <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
-    <path stroke="currentColor" stroke-width="1.2" d="M1 1l7 7m0-7L1 8" />
-  </svg>
+  <IconSvg name="ui-x-9-8" />
 );
 const MarkCloseIcon = () => (
-  <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
-    <path fill="currentColor" d="M1.7 1 1 1.7l2.8 2.8L1 7.3l.7.7 2.8-2.8L7.3 8l.7-.7-2.8-2.8L8 1.7 7.3 1 4.5 3.8z" />
-  </svg>
+  <IconSvg name="ui-x-9-7" />
 );
 const LockIcon = (p: { open: boolean }) => (
-  <svg width="16" height="17" viewBox="0 0 16 17" fill="none" stroke="currentColor" aria-hidden="true">
-    <rect x=".5" y="7.5" width="15" height="9" rx="2.5" />
-    <circle cx="8" cy="12" r=".5" />
-    <path d={p.open ? "M3.5 7.5V5a4.5 4.5 0 0 1 8.9-1" : "M3.5 7.5V5a4.5 4.5 0 1 1 9 0v2.5"} />
-  </svg>
+  <IconSvg name={p.open ? "ui-lock-open-16x17" : "ui-lock-16x17"} />
 );
 const ArrowIcon = (p: { up: boolean }) => (
-  <svg width="12" height="7" viewBox="0 0 12 7" aria-hidden="true">
-    <path fill="currentColor" d={p.up ? "M0 6.2 6 .2l6 6-.8.8L6 1.8.8 7z" : "M0 .8 6 6.8l6-6-.8-.8L6 5.2.8 0z"} />
-  </svg>
+  <IconSvg name={p.up ? "ui-caret-up-12x7" : "ui-caret-down-12x7"} />
 );
 
 /** Pie of the auto-centre countdown (0..1), in a -1..1 box. */
@@ -751,9 +742,7 @@ function StepPicker(p: { tick: number; step: number; onPick: (ticks: number) => 
         onClick={() => setOpen(!open())}
       >
         <span class="ot-value">{text(p.step)}</span>
-        <svg width="8" height="4" viewBox="0 0 8 4" aria-hidden="true">
-          <path fill="currentColor" d="M0 0h8L4 4z" />
-        </svg>
+        <IconSvg name="ui-caret-down-fill-8x4" />
       </button>
       <Show when={open()}>
         <List />

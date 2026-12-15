@@ -27,7 +27,7 @@
  */
 import { For, Show, Suspense, createEffect, createSignal, lazy, on, onCleanup, onMount } from "solid-js";
 import oakPackage from "../../../node_modules/oakscriptjs/package.json";
-import { Icon } from "../../components/Icon";
+import { Icon, IconSvg } from "../../components/Icon";
 import { COMMUNITY_ENABLED, api as communityApi } from "../../data/community/api";
 import { requestPostUpdate, requestShare } from "../../data/community/share";
 import { newerCode, skipUpdate, takeUpdate, type PostScriptUpdate } from "../../data/community/post-scripts";
@@ -686,9 +686,7 @@ export function OakScriptPanel(props: Props) {
                 <Icon name="oak-editor-logo" size={18} />
               </span>
               <span class="oak-panel__title">{shownName()}</span>
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                <path d="M2.5 7.5 6 4l3.5 3.5" stroke="currentColor" stroke-width="1.2" />
-              </svg>
+              <IconSvg name="ui-caret-up-12" />
             </button>
           </Show>
           <Show when={menuOpen()}>
@@ -790,13 +788,7 @@ export function OakScriptPanel(props: Props) {
                 setMinimized((m) => !m);
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path
-                  d={minimized() ? "M4 9.5 8 5.5l4 4" : "M4 6.5l4 4 4-4"}
-                  stroke="currentColor"
-                  stroke-width="1.2"
-                />
-              </svg>
+              <IconSvg name={minimized() ? "ui-caret-up-16-s" : "ui-caret-down-16-s"} />
             </button>
           </Tooltip>
           <Tooltip text={maximized() ? "Restore" : "Maximize"} side="top">
@@ -809,14 +801,7 @@ export function OakScriptPanel(props: Props) {
                 setMaximized((m) => !m);
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <Show
-                  when={maximized()}
-                  fallback={<rect x="3.5" y="3.5" width="9" height="9" stroke="currentColor" stroke-width="1.2" />}
-                >
-                  <path d="M5.5 3.5h7v7M3.5 5.5h7v7h-7z" stroke="currentColor" stroke-width="1.2" />
-                </Show>
-              </svg>
+              <IconSvg name={maximized() ? "ui-win-restore-16" : "ui-win-maximize-16"} />
             </button>
           </Tooltip>
           <Tooltip text={translateAs("Close", "action")} side="top">
@@ -835,9 +820,7 @@ export function OakScriptPanel(props: Props) {
       <Show when={builtin() && !minimized()}>
         <div class="oak-panel__readonly" role="note" data-qa-id="oakscript-readonly">
           <span class="oak-panel__readonly-icon" aria-hidden="true">
-            <svg viewBox="0 0 18 18" width="22" height="22">
-              <path fill="currentColor" fill-rule="evenodd" d="M9 1a8 8 0 1 1 0 16A8 8 0 0 1 9 1Zm-.9 3.5h1.8l-.3 6.2H8.4l-.3-6.2ZM9 12a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z" />
-            </svg>
+            <IconSvg name="ui-warning-circle-fill-22" />
           </span>
           <span>
             <span class="oak-panel__readonly-header">This script is read-only.</span>
@@ -850,9 +833,7 @@ export function OakScriptPanel(props: Props) {
         {(u) => (
           <div class="oak-panel__readonly" role="note" data-qa-id="oakscript-post-update">
             <span class="oak-panel__readonly-icon" aria-hidden="true">
-              <svg viewBox="0 0 18 18" width="22" height="22">
-                <path fill="currentColor" fill-rule="evenodd" d="M9 1a8 8 0 1 1 0 16A8 8 0 0 1 9 1Zm-.9 3.5h1.8l-.3 6.2H8.4l-.3-6.2ZM9 12a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z" />
-              </svg>
+              <IconSvg name="ui-warning-circle-fill-22" />
             </span>
             <span>
               <span class="oak-panel__readonly-header">New version in the post.</span>
@@ -860,9 +841,7 @@ export function OakScriptPanel(props: Props) {
               <a class="oak-panel__readonly-link" role="button" onClick={takePostUpdate}>Use the new code.</a>
             </span>
             <button type="button" class="oak-panel__readonly-close" aria-label="Keep my version" title="Keep my version" onClick={skipPostUpdate}>
-              <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-                <path stroke="currentColor" stroke-width="1.2" d="M2 2l10 10M12 2 2 12" vector-effect="non-scaling-stroke" />
-              </svg>
+              <IconSvg name="ui-x-12" />
             </button>
           </div>
         )}
@@ -879,9 +858,7 @@ export function OakScriptPanel(props: Props) {
               <a class="oak-panel__readonly-link" role="button" onClick={profileHeavyScript}>the profiler.</a>
             </span>
             <button type="button" class="oak-panel__readonly-close" aria-label="Close" onClick={closeHeavyWarning}>
-              <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-                <path stroke="currentColor" stroke-width="1.2" d="M2 2l10 10M12 2 2 12" vector-effect="non-scaling-stroke" />
-              </svg>
+              <IconSvg name="ui-x-12" />
             </button>
           </div>
         )}

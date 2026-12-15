@@ -1,7 +1,7 @@
 /*
  * Watchlist — right rail panel.
- * Token sources: tokens.css (--color-*).  Up/down colours use the existing
- * --color-success / --color-falling tokens (also used by chart candles).
+ * Token sources: tokens.css (--ot-*).  Up/down colours use the existing
+ * --ot-good / --ot-down tokens (also used by chart candles).
  */
 
 /* Wrapper that stacks the watchlist (h≈706) over its details pane (h≈246). */
@@ -47,19 +47,19 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   cursor: default;
   border-radius: 4px;
 }
 
 .watchlist-name:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Active header action (e.g. Settings popover open). */
 .watchlist .ot-icon-button.is-active {
-  background-color: var(--color-toolbar-button-background-hover);
-  color: var(--color-main-text);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 
 .watchlist-name-label {
@@ -110,9 +110,9 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   background: var(--ot-chart-bg);
-  border: 1px solid var(--color-divider-line-primary);
+  border: 1px solid var(--ot-line);
   border-radius: 4px;
   outline: none;
 }
@@ -134,7 +134,7 @@
 .wl-lm-note {
   margin-inline-start: 8px;
   font-size: 12px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   white-space: nowrap;
 }
 .watchlist-notice {
@@ -142,8 +142,8 @@
   padding: 6px 12px;
   font-size: 12px;
   line-height: 16px;
-  color: var(--color-default-gray);
-  border-bottom: 1px solid var(--color-toolbar-divider-background);
+  color: var(--ot-text-muted);
+  border-bottom: 1px solid var(--ot-line-rule);
 }
 .watchlist-tab {
   width: 28px;
@@ -164,10 +164,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-toolbar-divider-background);
+  border: 1px solid var(--ot-line-rule);
 }
 .watchlist-tab.active .watchlist-tab-round {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-contrast);
   border-color: var(--ot-strong);
 }
 .watchlist-tab-emoji {
@@ -179,10 +179,10 @@
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .watchlist-tab.active .watchlist-tab-initial {
-  color: var(--color-content-primary-inverse);
+  color: var(--ot-text-on-contrast);
 }
 .watchlist-tab .watchlist-flag {
   display: inline-flex;
@@ -213,10 +213,10 @@
   padding-block: 0;
   padding-inline: 0 12px;
   gap: 4px;
-  border-bottom: 1px solid var(--color-divider-line-primary);
-  /* Labels are --color-text-secondary (#8c8c8c): the header CELL computes
+  border-bottom: 1px solid var(--ot-line);
+  /* Labels are --ot-text-muted (#8c8c8c): the header CELL computes
    * #dbdbdb, but the label inside it overrides to text-secondary. */
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 14px;
   font-weight: 400;
   line-height: 18px;
@@ -267,7 +267,7 @@
   bottom: 0;
   left: calc(50% - 0.5px);
   width: 1px;
-  background-color: var(--color-border);
+  background-color: var(--ot-line);
   display: none;
 }
 .watchlist-column-headers:hover .watchlist-col-resize::before {
@@ -276,7 +276,7 @@
 .watchlist-col-resize:hover::before {
   left: calc(50% - 1px);
   width: 2px;
-  background-color: var(--color-brand);
+  background-color: var(--ot-accent);
 }
 
 /* Guide under a hovered or dragged divider: 2px blue-a900 (#132042) dark,
@@ -287,12 +287,12 @@
   bottom: 0;
   width: 2px;
   margin-left: -1px; /* physical: centred on the `left` set from code */
-  background-color: var(--color-ot-blue-a900);
+  background-color: var(--ot-blue-alt-900);
   z-index: 50;
   pointer-events: none;
 }
 html.theme-light .watchlist-col-guide {
-  background-color: var(--color-ot-blue-50);
+  background-color: var(--ot-blue-50);
 }
 
 /* Flag-sort button (12px gutter, 26px tall) with the row flag glyph at 12×13
@@ -316,14 +316,14 @@ html.theme-light .watchlist-col-guide {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-cold-gray-700);
+  color: var(--ot-gray-700);
   cursor: default;
 }
 .watchlist-column-flag-btn:hover {
-  color: var(--color-cold-gray-600);
+  color: var(--ot-gray-600);
 }
 .watchlist-column-flag-btn:focus-visible {
-  outline: 2px solid var(--color-ot-blue-500);
+  outline: 2px solid var(--ot-blue-500);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -369,13 +369,13 @@ html.theme-light .watchlist-col-guide {
   justify-content: flex-end;
 }
 .watchlist-column-label:hover {
-  color: var(--color-active-hover-text);
+  color: var(--ot-text);
 }
 .watchlist-column-label.sorted {
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 .watchlist-column-label.sorted:hover {
-  color: var(--color-brand-hover);
+  color: var(--ot-accent-hover);
 }
 .watchlist-sort-arrow {
   display: inline-flex;
@@ -384,7 +384,7 @@ html.theme-light .watchlist-col-guide {
   height: 18px;
   margin: 0 -3px;
   visibility: hidden;
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 .watchlist-sort-arrow svg {
   width: 18px;
@@ -411,11 +411,11 @@ html.theme-light .watchlist-col-guide {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   cursor: default;
 }
 .watchlist-sort-reset:hover {
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .watchlist-sort-reset svg {
   display: block;
@@ -462,16 +462,16 @@ html.theme-light .watchlist-col-guide {
    * body line-height and sit 1px below the ticker. */
   line-height: 18px;
   /* Rows are separated with a 1 px #2e2e2e line. NOT
-   * --color-toolbar-divider-background — that token drifted to #4a4a4a and
+   * --ot-line-rule — that token drifted to #4a4a4a and
    * made the list read as a ruled table. */
-  border-bottom: 1px solid var(--color-border-table);
+  border-bottom: 1px solid var(--ot-line-faint);
   cursor: default;
 }
 
 /* Row hover = #2e2e2e (table-divider token); the selected blue
  * wins, so hover excludes .selected. */
 .watchlist-row:hover:not(.selected) {
-  background-color: var(--color-border-table);
+  background-color: var(--ot-line-faint);
 }
 
 .watchlist-row.selected {
@@ -479,7 +479,7 @@ html.theme-light .watchlist-col-guide {
    * ring, no fill. The #142e61 blue fill is for a TRANSIENT click-selection,
    * a separate state not modelled yet. */
   background-color: transparent;
-  box-shadow: inset 0 0 0 2px var(--color-default-gray);
+  box-shadow: inset 0 0 0 2px var(--ot-text-muted);
   border-radius: 4px;
   border-bottom-color: transparent;
 }
@@ -495,12 +495,12 @@ html.theme-light .watchlist-col-guide {
 .watchlist-row.drop-before,
 .watchlist-tile.drop-before,
 .watchlist-group.drop-before {
-  box-shadow: inset 0 2px 0 0 var(--color-brand);
+  box-shadow: inset 0 2px 0 0 var(--ot-accent);
 }
 .watchlist-row.drop-after,
 .watchlist-tile.drop-after,
 .watchlist-group.drop-after {
-  box-shadow: inset 0 -2px 0 0 var(--color-brand);
+  box-shadow: inset 0 -2px 0 0 var(--ot-accent);
 }
 
 .watchlist-cell {
@@ -550,12 +550,12 @@ html.theme-light .watchlist-col-guide {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--color-tan-orange-500);
+  background-color: var(--ot-orange-500);
 }
 
 /* Market fully closed (overnight / weekend) — muted grey instead of amber. */
 .watchlist-status-dot.closed {
-  background-color: var(--color-default-gray);
+  background-color: var(--ot-text-muted);
 }
 
 .watchlist-last {
@@ -571,10 +571,10 @@ html.theme-light .watchlist-col-guide {
   font-weight: 400;
 }
 
-/* Up = #22ab94 (the brighter symbol-change green; --color-success
- * #056656 is too muted for the table). --color-falling already equals #f23645. */
-.watchlist-cell.up   { color: var(--color-symbol-change-positive); }
-.watchlist-cell.down { color: var(--color-falling); }
+/* Up = #22ab94 (the brighter symbol-change green; --ot-good
+ * #056656 is too muted for the table). --ot-down already equals #f23645. */
+.watchlist-cell.up   { color: var(--ot-up-text); }
+.watchlist-cell.down { color: var(--ot-down); }
 
 /* ─────────────────────────────────────────────────────────────────────
  * Section headers — section separators (INDEX, LONGS, 1ST WL, …).
@@ -596,10 +596,10 @@ html.theme-light .watchlist-col-guide {
   cursor: default;
 }
 .watchlist-group:hover {
-  background-color: var(--color-border-table);
+  background-color: var(--ot-line-faint);
 }
 .watchlist-group.selected {
-  background-color: var(--color-list-item-bg-selected);
+  background-color: var(--ot-surface-accent-select);
 }
 
 .watchlist-group-expand {
@@ -612,7 +612,7 @@ html.theme-light .watchlist-col-guide {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-cold-gray-500);
+  color: var(--ot-gray-500);
   cursor: default;
   transition: transform 0.12s ease;
 }
@@ -631,7 +631,7 @@ html.theme-light .watchlist-col-guide {
   min-width: 0;
   font-size: 11px;
   line-height: 16px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -658,9 +658,9 @@ html.theme-light .watchlist-col-guide {
   font-size: 11px;
   line-height: 16px;
   text-transform: uppercase;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   background: var(--ot-chart-bg);
-  border: 1px solid var(--color-divider-line-primary);
+  border: 1px solid var(--ot-line);
   border-radius: 4px;
   padding: 0 6px;
   outline: none;
@@ -679,18 +679,18 @@ html.theme-light .watchlist-col-guide {
   padding: 0;
   border: 0;
   border-radius: 4px;
-  background-color: var(--color-border-table);
-  color: var(--color-default-gray);
+  background-color: var(--ot-line-faint);
+  color: var(--ot-text-muted);
   cursor: default;
 }
 .watchlist-group:hover .watchlist-group-delete {
   display: flex;
 }
 .watchlist-group.highlighted {
-  background-color: var(--color-list-item-bg-highlighted);
+  background-color: var(--ot-surface-accent-faint);
 }
 .watchlist-group-delete:hover {
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .watchlist-group-delete svg {
   display: block;
@@ -720,7 +720,7 @@ html.theme-light .watchlist-col-guide {
   padding: 0 12px;
   border: 0;
   background: transparent;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   line-height: 18px;
@@ -729,7 +729,7 @@ html.theme-light .watchlist-col-guide {
   -webkit-app-region: no-drag;
 }
 .wl-settings-item:hover {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .wl-settings-label {
   flex: 1;
@@ -751,12 +751,12 @@ html.theme-light .watchlist-col-guide {
   width: 38px;
   height: 20px;
   border-radius: 20px;
-  border: 1px solid var(--color-default-gray);
+  border: 1px solid var(--ot-text-muted);
   box-sizing: border-box;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .wl-settings-switch.on {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-contrast);
   border-color: var(--ot-strong);
 }
 .wl-settings-switch-track {
@@ -771,11 +771,11 @@ html.theme-light .watchlist-col-guide {
   height: 14px;
   margin-top: -7px;
   border-radius: 50%;
-  background-color: var(--color-default-gray);
+  background-color: var(--ot-text-muted);
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 .wl-settings-switch.on .wl-settings-switch-thumb {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
   transform: translateX(18px);
 }
 
@@ -791,11 +791,11 @@ html.theme-light .watchlist-col-guide {
   border-radius: 3px;
   border: 1px solid var(--ot-strong);
   box-sizing: border-box;
-  color: var(--color-cold-gray-800);
+  color: var(--ot-gray-800);
 }
 .wl-settings-check.checked {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-primary-inverse);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-contrast);
 }
 .wl-settings-check svg {
   display: block;
@@ -816,7 +816,7 @@ html.theme-light .watchlist-col-guide {
   box-sizing: border-box;
 }
 .wl-settings-radio.checked {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-contrast);
 }
 .wl-settings-radio.checked::before {
   content: '';
@@ -826,7 +826,7 @@ html.theme-light .watchlist-col-guide {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -840,13 +840,13 @@ html.theme-light .watchlist-col-guide {
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  border-bottom: 1px solid var(--color-divider-line-primary);
+  border-bottom: 1px solid var(--ot-line);
   flex-shrink: 0;
   font-size: 14px;
 }
 .watchlist-tile-header-symbol {
   /* Muted grey to match the table-view column titles + the "Sort by" label. */
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .watchlist-sortby {
   display: inline-flex;
@@ -857,12 +857,12 @@ html.theme-light .watchlist-col-guide {
   padding: 0;
   font: inherit;
   font-size: 14px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   cursor: default;
   -webkit-app-region: no-drag;
 }
 .watchlist-sortby:hover {
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .watchlist-sortby-arrow {
   display: inline-flex;
@@ -873,7 +873,7 @@ html.theme-light .watchlist-col-guide {
   height: 4px;
 }
 .watchlist-sortby.is-active {
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 
 /* "Sort by" dropdown — anchored under the tile-header button. */
@@ -888,8 +888,8 @@ html.theme-light .watchlist-col-guide {
   z-index: 70;
   min-width: 168px;
   padding: 4px;
-  background-color: var(--color-popup-background);
-  border: 1px solid var(--color-divider-line-primary);
+  background-color: var(--ot-surface-raised);
+  border: 1px solid var(--ot-line);
   border-radius: 8px;
   box-shadow: 0 8px 24px var(--ot-shadow-50);
 }
@@ -901,7 +901,7 @@ html.theme-light .watchlist-col-guide {
   padding: 6px 8px;
   border: 0;
   background: transparent;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 13px;
   text-align: start;
@@ -909,10 +909,10 @@ html.theme-light .watchlist-col-guide {
   cursor: default;
 }
 .watchlist-sort-item:hover {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .watchlist-sort-item:disabled {
-  color: var(--color-text-disabled);
+  color: var(--ot-text-off);
   background-color: transparent;
 }
 .watchlist-sort-item-icon {
@@ -929,7 +929,7 @@ html.theme-light .watchlist-col-guide {
 .watchlist-sort-separator {
   height: 1px;
   margin: 4px -4px;
-  background-color: var(--color-divider-line-primary);
+  background-color: var(--ot-line);
 }
 
 /* Two-line tile row. */
@@ -941,21 +941,21 @@ html.theme-light .watchlist-col-guide {
   gap: 8px;
   padding-block: 0;
   padding-inline: 16px 8px;
-  border-bottom: 1px solid var(--color-border-table);
+  border-bottom: 1px solid var(--ot-line-faint);
   cursor: default;
 }
 .watchlist-tile:hover:not(.selected) {
-  background-color: var(--color-border-table);
+  background-color: var(--ot-line-faint);
 }
 .watchlist-tile.selected {
-  background-color: var(--color-list-item-bg-selected);
+  background-color: var(--ot-surface-accent-select);
 }
 
 /* A row just added (or found via "Go to symbol") is lit for 500 ms with
- * --color-list-item-bg-highlighted (#132042 dark). */
+ * --ot-surface-accent-faint (#132042 dark). */
 .watchlist-row.highlighted,
 .watchlist-tile.highlighted {
-  background-color: var(--color-list-item-bg-highlighted);
+  background-color: var(--ot-surface-accent-faint);
 }
 .watchlist-tile > .watchlist-logo {
   flex-shrink: 0;
@@ -975,12 +975,12 @@ html.theme-light .watchlist-col-guide {
 }
 .watchlist-tile-ticker {
   font-size: 14px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .watchlist-tile-last {
   margin-inline-start: auto;
   font-size: 14px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   font-variant-numeric: tabular-nums;
 }
 .watchlist-tile-line--sub {
@@ -992,7 +992,7 @@ html.theme-light .watchlist-col-guide {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .watchlist-tile-change,
 .watchlist-tile-pct {
@@ -1006,11 +1006,11 @@ html.theme-light .watchlist-col-guide {
 }
 .watchlist-tile-change.up,
 .watchlist-tile-pct.up {
-  color: var(--color-symbol-change-positive);
+  color: var(--ot-up-text);
 }
 .watchlist-tile-change.down,
 .watchlist-tile-pct.down {
-  color: var(--color-falling);
+  color: var(--ot-down);
 }
 /* The flag marker + hover trash are shared with the table row. */
 .watchlist-tile > .watchlist-flag {
@@ -1046,14 +1046,14 @@ html.theme-light .watchlist-col-guide {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   cursor: default;
 }
 .watchlist-row:hover .watchlist-row-remove {
   display: flex;
 }
 .watchlist-row-remove:hover {
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .watchlist-row-remove svg {
   display: block;
@@ -1068,12 +1068,12 @@ html.theme-light .watchlist-col-guide {
 .watchlist-menu {
   --wl-menu-bg: #fff;
   --wl-menu-text: #000;
-  --wl-menu-secondary: var(--color-cold-gray-550);
-  --wl-menu-hover: var(--color-cold-gray-100);
+  --wl-menu-secondary: var(--ot-gray-550);
+  --wl-menu-hover: var(--ot-gray-100);
   --wl-menu-current-bg: #222;
   --wl-menu-current-text: #fff;
-  --wl-menu-divider: var(--color-cold-gray-150);
-  --wl-menu-action-hover: var(--color-cold-gray-150);
+  --wl-menu-divider: var(--ot-gray-150);
+  --wl-menu-action-hover: var(--ot-gray-150);
   position: absolute;
   top: 44px;
   inset-inline-start: 8px;
@@ -1092,10 +1092,10 @@ html.theme-light .watchlist-col-guide {
 }
 html.theme-dark .watchlist-menu {
   --wl-menu-bg: #131313;
-  --wl-menu-text: var(--color-cold-gray-300);
-  --wl-menu-secondary: var(--color-cold-gray-450);
+  --wl-menu-text: var(--ot-gray-300);
+  --wl-menu-secondary: var(--ot-gray-450);
   --wl-menu-hover: #222;
-  --wl-menu-current-bg: var(--color-cold-gray-100);
+  --wl-menu-current-bg: var(--ot-gray-100);
   --wl-menu-current-text: #000;
   --wl-menu-divider: #303030;
   --wl-menu-action-hover: #464646;
@@ -1246,7 +1246,7 @@ html.theme-dark .watchlist-flag-spot {
   display: flex;
 }
 .watchlist-flag-spot:hover {
-  color: var(--wl-flag-hover, var(--color-cold-gray-300));
+  color: var(--wl-flag-hover, var(--ot-gray-300));
 }
 html.theme-dark .watchlist-flag-spot:hover {
   color: var(--wl-flag-hover, #636363);
@@ -1255,7 +1255,7 @@ html.theme-dark .watchlist-flag-spot:hover {
 /* The strip: beside the flag, centred on it, with an arrow pointing at it. */
 .wl-flag-strip {
   --wl-strip-bg: #fff;
-  --wl-strip-shadow: var(--color-cold-gray-150);
+  --wl-strip-shadow: var(--ot-gray-150);
   --wl-strip-hover-dot: #fff;
   position: fixed;
   z-index: 1000;
@@ -1365,7 +1365,7 @@ html.theme-dark .wl-flag-strip {
 /* Already in the watchlist: the name (or the choice) greyed. */
 .wl-add-column .indicators-row.is-added .indicators-name,
 .wl-add-column .indicators-metric-period.is-added {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .wl-add-column-cat-icon {
   display: inline-flex;
@@ -1383,7 +1383,7 @@ html.theme-dark .wl-flag-strip {
   padding: 8px 20px 12px;
   font-size: 12px;
   line-height: 16px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 /* An indicator's settings, in place of the list. */
 .wl-add-column-config {
@@ -1402,7 +1402,7 @@ html.theme-dark .wl-flag-strip {
   padding: 0 8px 0 0;
   border: 0;
   background: none;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -1417,7 +1417,7 @@ html.theme-dark .wl-flag-strip {
 }
 .wl-add-column-label {
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .wl-add-column-inputs {
   justify-self: start;
@@ -1426,7 +1426,7 @@ html.theme-dark .wl-flag-strip {
   margin: 0;
   font-size: 12px;
   line-height: 16px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .wl-add-column-actions {
   display: flex;
@@ -1450,11 +1450,11 @@ html.theme-dark .wl-flag-strip {
   max-height: 70vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--color-popup-background);
-  border: 1px solid var(--color-divider-line-primary);
+  background-color: var(--ot-surface-raised);
+  border: 1px solid var(--ot-line);
   border-radius: 8px;
   box-shadow: 0 8px 24px var(--ot-shadow-50);
-  color: var(--color-main-text);
+  color: var(--ot-text);
   overflow: hidden;
 }
 .wl-dialog--narrow {
@@ -1491,17 +1491,17 @@ html.theme-dark .wl-flag-strip {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   text-align: start;
   cursor: pointer;
 }
 .wl-lm-tab:hover {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .wl-lm-tab.active {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  background-color: var(--ot-surface-press);
   color: var(--ot-text-max);
   font-weight: 600;
 }
@@ -1524,7 +1524,7 @@ html.theme-dark .wl-flag-strip {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .wl-lm-list {
   flex: 1;
@@ -1536,7 +1536,7 @@ html.theme-dark .wl-flag-strip {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 
 /* Row: star · flag · name · rename · … · count · copy/delete. */
@@ -1547,15 +1547,15 @@ html.theme-dark .wl-flag-strip {
   height: 32px;
   padding: 0 6px;
   border-radius: 4px;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   font-size: 14px;
   cursor: default;
 }
 .wl-lm-row:hover {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .wl-lm-row.active {
-  background-color: var(--color-list-item-bg-selected);
+  background-color: var(--ot-surface-accent-select);
 }
 /* Favourite star — leftmost; grey + hover-only when off, accent + always on. */
 .wl-lm-star {
@@ -1567,7 +1567,7 @@ html.theme-dark .wl-flag-strip {
   justify-content: center;
   border: 0;
   background: transparent;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   cursor: pointer;
   opacity: 0;
 }
@@ -1628,7 +1628,7 @@ html.theme-dark .wl-flag-strip {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   cursor: pointer;
   opacity: 0;
 }
@@ -1637,8 +1637,8 @@ html.theme-dark .wl-flag-strip {
   opacity: 1;
 }
 .wl-lm-action:hover {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
-  color: var(--color-toolbar-button-text);
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text);
 }
 .wl-lm-action:disabled {
   opacity: 0;
@@ -1648,7 +1648,7 @@ html.theme-dark .wl-flag-strip {
   opacity: 0.35;
 }
 .wl-lm-action-danger:hover {
-  color: var(--color-falling);
+  color: var(--ot-down);
 }
 .wl-lm-confirm {
   display: flex;
@@ -1664,7 +1664,7 @@ html.theme-dark .wl-flag-strip {
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--color-divider-line-primary);
+  border-bottom: 1px solid var(--ot-line);
 }
 .wl-dialog-title {
   font-size: 15px;
@@ -1678,13 +1678,13 @@ html.theme-dark .wl-flag-strip {
   height: 28px;
   border: 0;
   background: transparent;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   border-radius: 4px;
   cursor: default;
 }
 .wl-dialog-close:hover {
-  background-color: var(--color-popup-element-background-hover);
-  color: var(--color-main-text);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 .wl-dialog-search {
   padding: 10px 14px;
@@ -1696,14 +1696,14 @@ html.theme-dark .wl-flag-strip {
   padding: 0 10px;
   font: inherit;
   font-size: 14px;
-  color: var(--color-main-text);
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-divider-line-primary);
+  color: var(--ot-text);
+  background: var(--ot-surface-base);
+  border: 1px solid var(--ot-line);
   border-radius: 6px;
   outline: none;
 }
 .wl-dialog-input:focus {
-  border-color: var(--color-brand);
+  border-color: var(--ot-accent);
 }
 .wl-dialog-list {
   flex: 1;
@@ -1727,10 +1727,10 @@ html.theme-dark .wl-flag-strip {
   cursor: default;
 }
 .wl-dialog-row:hover {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .wl-dialog-row.active {
-  background-color: var(--color-list-item-bg-selected);
+  background-color: var(--ot-surface-accent-select);
 }
 .wl-dialog-row-marker {
   display: inline-flex;
@@ -1751,7 +1751,7 @@ html.theme-dark .wl-flag-strip {
 .wl-dialog-initial {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .wl-dialog-row-name {
   flex: 0 1 auto;
@@ -1772,12 +1772,12 @@ html.theme-dark .wl-flag-strip {
   text-align: end;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .wl-dialog-empty {
   padding: 16px 14px;
   font-size: 13px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 
 /* Column header row — SYMBOLS sits over the count column. */
@@ -1787,7 +1787,7 @@ html.theme-dark .wl-flag-strip {
   gap: 10px;
   height: 26px;
   padding: 2px 14px;
-  border-bottom: 1px solid var(--color-divider-line-primary);
+  border-bottom: 1px solid var(--ot-line);
 }
 .wl-dialog-colhead .wl-dialog-row-count {
   font-size: 11px;
@@ -1803,7 +1803,7 @@ html.theme-dark .wl-flag-strip {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 
 /* Per-row action buttons — always visible (grey), brightening on hover. */
@@ -1824,26 +1824,26 @@ html.theme-dark .wl-flag-strip {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   cursor: pointer;
 }
 .wl-dialog-rename-btn {
   flex-shrink: 0;
 }
 .wl-dialog-action:hover {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
-  color: var(--color-toolbar-button-text);
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text);
 }
 .wl-dialog-action:disabled {
   opacity: 0.35;
   cursor: default;
 }
 .wl-dialog-action-danger:hover {
-  color: var(--color-falling);
+  color: var(--ot-down);
 }
 /* A lit favourite star — accent colour. */
 .wl-dialog-action.is-on {
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 
 /* Inline delete confirmation, shown in place of the row's name + actions. */
@@ -1853,7 +1853,7 @@ html.theme-dark .wl-flag-strip {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 .wl-dialog-confirm-actions {
   display: inline-flex;
@@ -1864,21 +1864,21 @@ html.theme-dark .wl-flag-strip {
 .wl-dialog-confirm-btn {
   height: 24px;
   padding: 0 10px;
-  border: 1px solid var(--color-divider-line-primary);
+  border: 1px solid var(--ot-line);
   border-radius: 4px;
   background: transparent;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 .wl-dialog-confirm-btn:hover {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  background-color: var(--ot-surface-press);
 }
 .wl-dialog-confirm-yes {
-  border-color: var(--color-falling);
-  color: var(--color-white);
-  background-color: var(--color-falling);
+  border-color: var(--ot-down);
+  color: var(--ot-white);
+  background-color: var(--ot-down);
 }
 .wl-dialog-confirm-yes:hover {
   background-color: #d8303e;
@@ -1891,9 +1891,9 @@ html.theme-dark .wl-flag-strip {
   height: 28px;
   display: flex;
   align-items: center;
-  border: 1px solid var(--color-brand);
+  border: 1px solid var(--ot-accent);
   border-radius: 6px;
-  background: var(--color-input-bg);
+  background: var(--ot-surface-field);
 }
 .wl-lm-rename-box .ot-emoji-select-btn {
   width: 24px;
@@ -1917,10 +1917,10 @@ html.theme-dark .wl-flag-strip {
   opacity: 0.4;
 }
 .wl-lm-row.drop-before {
-  box-shadow: inset 0 2px 0 0 var(--color-brand);
+  box-shadow: inset 0 2px 0 0 var(--ot-accent);
 }
 .wl-lm-row.drop-after {
-  box-shadow: inset 0 -2px 0 0 var(--color-brand);
+  box-shadow: inset 0 -2px 0 0 var(--ot-accent);
 }
 .wl-dialog-body {
   padding: 14px;
@@ -1931,7 +1931,7 @@ html.theme-dark .wl-flag-strip {
 .wl-dialog-text {
   margin: 0;
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   line-height: 1.4;
 }
 .wl-dialog-field {
@@ -1946,14 +1946,14 @@ html.theme-dark .wl-flag-strip {
 }
 .wl-dialog-suffix {
   font-size: 13px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
 }
 .wl-dialog-footer {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 12px 14px;
-  border-top: 1px solid var(--color-divider-line-primary);
+  border-top: 1px solid var(--ot-line);
 }
 .wl-dialog-spacer {
   flex: 1;
@@ -1961,30 +1961,30 @@ html.theme-dark .wl-flag-strip {
 .wl-dialog-btn {
   height: 32px;
   padding: 0 14px;
-  border: 1px solid var(--color-divider-line-primary);
+  border: 1px solid var(--ot-line);
   border-radius: 6px;
   background: transparent;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: default;
 }
 .wl-dialog-btn:hover {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .wl-dialog-btn--primary {
-  background-color: var(--color-brand);
-  border-color: var(--color-brand);
-  color: var(--color-white);
+  background-color: var(--ot-accent);
+  border-color: var(--ot-accent);
+  color: var(--ot-white);
 }
 .wl-dialog-btn--primary:hover {
   filter: brightness(1.08);
-  background-color: var(--color-brand);
+  background-color: var(--ot-accent);
 }
 .wl-dialog-btn--danger {
   border-color: transparent;
-  color: var(--color-falling);
+  color: var(--ot-down);
 }
 .wl-dialog-btn--danger:hover {
   background-color: var(--ot-tint-red-12);
@@ -1998,11 +1998,11 @@ html.theme-dark .wl-flag-strip {
   z-index: 210;
   max-width: 300px;
   padding: 10px 14px;
-  background-color: var(--color-popup-background);
-  border: 1px solid var(--color-divider-line-primary);
+  background-color: var(--ot-surface-raised);
+  border: 1px solid var(--ot-line);
   border-radius: 8px;
   box-shadow: 0 6px 18px var(--ot-shadow-45);
-  color: var(--color-main-text);
+  color: var(--ot-text);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -2062,7 +2062,7 @@ html.theme-dark .wl-flag-strip {
   cursor: default;
 }
 .watchlist-ctx-flag-swatch:hover {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .watchlist-ctx-flag-dot {
   display: block;
@@ -2071,7 +2071,7 @@ html.theme-dark .wl-flag-strip {
   border-radius: 50%;
 }
 .watchlist-ctx-flag-swatch.selected .watchlist-ctx-flag-dot {
-  box-shadow: 0 0 0 2px var(--color-bg-primary), 0 0 0 3.5px currentColor;
+  box-shadow: 0 0 0 2px var(--ot-surface-raised), 0 0 0 3.5px currentColor;
 }
 
 /* "Add … to watchlist" submenu — touches its row (no gap, so slow hover
@@ -2115,8 +2115,8 @@ html.theme-dark .wl-flag-strip {
   border-radius: 3px;
 }
 .watchlist-ctx-check.is-checked {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-surface-hover);
 }
 
 /* ── Drag image ── follows the pointer (its top-left corner) while items are
@@ -2129,13 +2129,13 @@ html.theme-dark .wl-flag-strip {
   width: 300px;
   opacity: 0.5;
   pointer-events: none;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   font-size: 14px;
 }
 .watchlist-drag-item {
   padding: 6px 16px;
   line-height: 16px;
-  background-color: var(--color-list-item-bg-selected);
+  background-color: var(--ot-surface-accent-select);
 }
 .watchlist-drag-item--section {
   display: flex;
@@ -2144,12 +2144,12 @@ html.theme-dark .wl-flag-strip {
   height: 30px;
   padding-block: 0;
   padding-inline: 16px 8px;
-  border-top: 6px solid var(--color-pane-bg);
+  border-top: 6px solid var(--ot-surface-base);
   font-size: 11px;
 }
 
 /* A symbol that no longer exists (#341): its name in red, as the reference app shows it. */
 .watchlist-row.is-invalid .watchlist-ticker,
 .watchlist-tile.is-invalid .watchlist-tile-ticker {
-  color: var(--color-ripe-red-400);
+  color: var(--ot-red-400);
 }

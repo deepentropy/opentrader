@@ -11,7 +11,7 @@
   min-height: 0;
   background-color: var(--ot-chart-bg);
   /* Seam between chart and editor — same 4px widget gutter as the pane edges. */
-  border-top: 4px solid var(--color-widget-border);
+  border-top: 4px solid var(--ot-line-faint);
 }
 
 /* Invisible grab zone straddling the top seam. */
@@ -33,7 +33,7 @@
   flex-shrink: 0;
   padding-block: 0;
   padding-inline: 10px 6px;
-  border-bottom: 1px solid var(--color-popup-menu-separator);
+  border-bottom: 1px solid var(--ot-line-rule);
 }
 
 .oak-panel__header-left {
@@ -51,13 +51,13 @@
   height: 24px;
   padding: 0 6px;
   border-radius: 4px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   min-width: 0;
 }
 
 .oak-panel__name-btn:hover {
-  background-color: var(--color-toolbar-button-background-hover);
-  color: var(--color-text-primary);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 
 /* Placed against the script name button by createPopover (popover.ts). */
@@ -77,34 +77,34 @@
   font-size: 11px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: var(--color-text-tertiary);
+  color: var(--ot-text-quiet);
   user-select: none;
 }
 
 .oak-script-menu__danger .ot-menu-item__label {
-  color: var(--color-ripe-red-500);
+  color: var(--ot-red-500);
 }
 
 .oak-panel__rename-input {
   height: 24px;
   padding: 0 6px;
-  border: 1px solid var(--color-popup-menu-separator);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 4px;
   background: transparent;
   font-size: 13px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   outline: none;
   width: 220px;
 }
 
 .oak-panel__logo {
   display: inline-flex;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 .oak-panel__title {
   font-size: 13px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -123,17 +123,17 @@
   width: 24px;
   height: 24px;
   border-radius: 4px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 .oak-panel__chrome-btn:hover {
-  background-color: var(--color-toolbar-button-background-hover);
-  color: var(--color-text-primary);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 
 /* Toggled-on state (console button in the status bar). */
 .oak-panel__chrome-btn[aria-pressed="true"] {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 /* Labeled header action (Add to chart) — bordered, like the header buttons. */
@@ -141,15 +141,15 @@
   height: 24px;
   padding: 0 8px;
   margin-inline-end: 6px;
-  border: 1px solid var(--color-popup-menu-separator);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
   font-size: 12px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   white-space: nowrap;
 }
 
 .oak-panel__action-btn:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 .oak-panel__body {
@@ -174,7 +174,7 @@
   height: 160px;
   flex-shrink: 0;
   overflow-y: auto;
-  border-top: 1px solid var(--color-popup-menu-separator);
+  border-top: 1px solid var(--ot-line-rule);
   font-family: Menlo, "Ubuntu Mono", Consolas, "Courier New", monospace;
   font-size: 13px;
   line-height: 18px;
@@ -185,7 +185,7 @@
   align-items: baseline;
   padding-block: 4px;
   padding-inline: 4px 8px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 .oak-console__time {
@@ -201,7 +201,7 @@
 }
 
 .oak-console__row--error .oak-console__msg {
-  color: var(--color-ripe-red-500);
+  color: var(--ot-red-500);
 }
 
 .oak-console__badge {
@@ -209,8 +209,8 @@
   margin-inline-end: 6px;
   padding: 1px 4px;
   border-radius: 4px;
-  background-color: var(--color-ripe-red-a800);
-  color: var(--color-ripe-red-500);
+  background-color: var(--ot-red-alt-800);
+  color: var(--ot-red-500);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -225,8 +225,8 @@
   flex-shrink: 0;
   padding: 0 8px;
   font-size: 12px;
-  color: var(--color-text-secondary);
-  border-top: 1px solid var(--color-popup-menu-separator);
+  color: var(--ot-text-muted);
+  border-top: 1px solid var(--ot-line-rule);
 }
 
 .oak-panel__status-left,
@@ -241,15 +241,15 @@
 }
 
 /* Read-only banner under the header (reference "This script is read-only."):
-   tan-orange-a900 (#33261A) box, padding 9px 18px, 14/18 text; warning icon 22 px (#F57C00)
+   orange-alt-900 (#33261A) box, padding 9px 18px, 14/18 text; warning icon 22 px (#F57C00)
    9 px before the text; header #F57C00 600 then 4 px; link #5B9CF6 4 px after. */
 .oak-panel__readonly {
   display: flex;
   align-items: center;
   flex-shrink: 0;
   padding: 9px 18px;
-  background-color: var(--color-tan-orange-a900);
-  color: var(--color-text-primary);
+  background-color: var(--ot-orange-alt-900);
+  color: var(--ot-text);
   font-size: 14px;
   line-height: 18px;
 }
@@ -261,27 +261,27 @@
   width: 22px;
   height: 22px;
   margin-inline-end: 9px;
-  color: var(--color-tan-orange-700);
+  color: var(--ot-orange-700);
 }
 .oak-panel__readonly-header {
   margin-inline-end: 4px;
-  color: var(--color-tan-orange-700);
+  color: var(--ot-orange-700);
   font-weight: 600;
 }
 .oak-panel__readonly-link {
   margin-inline-start: 4px;
-  color: var(--color-ot-blue-300);
+  color: var(--ot-blue-300);
   cursor: pointer;
 }
 .oak-panel__readonly-link:hover { text-decoration: underline; }
-/* Light theme (reference warning container): tan-orange-50 box, tan-orange-700 icon + header. */
-html.theme-light .oak-panel__readonly { background-color: var(--color-tan-orange-50); }
-/* Heavy script warning (#325), the reference's error container: ripe-red-a900 box (ripe-red-50 light), flame and
-   header ripe-red-500; an extra-small close button at the end (12 px cross, 20 px hover square of radius 6). */
-.oak-panel__readonly.is-error { background-color: var(--color-ripe-red-a900); }
-html.theme-light .oak-panel__readonly.is-error { background-color: var(--color-ripe-red-50); }
+/* Light theme (reference warning container): orange-50 box, orange-700 icon + header. */
+html.theme-light .oak-panel__readonly { background-color: var(--ot-orange-50); }
+/* Heavy script warning (#325), the reference's error container: red-alt-900 box (red-50 light), flame and
+   header red-500; an extra-small close button at the end (12 px cross, 20 px hover square of radius 6). */
+.oak-panel__readonly.is-error { background-color: var(--ot-red-alt-900); }
+html.theme-light .oak-panel__readonly.is-error { background-color: var(--ot-red-50); }
 .oak-panel__readonly.is-error .oak-panel__readonly-icon,
-.oak-panel__readonly.is-error .oak-panel__readonly-header { color: var(--color-ripe-red-500); }
+.oak-panel__readonly.is-error .oak-panel__readonly-header { color: var(--ot-red-500); }
 .oak-panel__readonly-close {
   all: unset;
   position: relative;
@@ -290,7 +290,7 @@ html.theme-light .oak-panel__readonly.is-error { background-color: var(--color-r
   width: 12px;
   height: 12px;
   margin-inline-start: auto;
-  color: var(--color-button-content-quiet-primary-neutral-default);
+  color: var(--ot-text);
 }
 .oak-panel__readonly-close::before {
   content: "";
@@ -298,10 +298,10 @@ html.theme-light .oak-panel__readonly.is-error { background-color: var(--color-r
   inset: -4px;
   border-radius: 6px;
 }
-.oak-panel__readonly-close:hover::before { background: var(--color-cold-gray-800); }
-.oak-panel__readonly-close:active::before { background: var(--color-cold-gray-850); }
-html.theme-light .oak-panel__readonly-close:hover::before { background: var(--color-cold-gray-100); }
-html.theme-light .oak-panel__readonly-close:active::before { background: var(--color-cold-gray-150); }
+.oak-panel__readonly-close:hover::before { background: var(--ot-gray-800); }
+.oak-panel__readonly-close:active::before { background: var(--ot-gray-850); }
+html.theme-light .oak-panel__readonly-close:hover::before { background: var(--ot-gray-100); }
+html.theme-light .oak-panel__readonly-close:active::before { background: var(--ot-gray-150); }
 .oak-panel__readonly-close svg { position: relative; }
 
 /* "Open built-in script" dialog: 420 x 610, title 20/28 600 at 20 px, search
@@ -316,9 +316,9 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   height: 610px;
   max-height: calc(100vh - 32px);
   border-radius: 6px;
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
   box-shadow: 0 2px 4px var(--ot-shadow-40);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: var(--font-family-base);
   font-size: 14px;
 }
@@ -337,24 +337,24 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   box-sizing: border-box;
   padding-block: 8px;
   padding-inline: 47px 16px;
-  border-top: 1px solid var(--color-popup-menu-separator);
-  border-bottom: 1px solid var(--color-popup-menu-separator);
+  border-top: 1px solid var(--ot-line-rule);
+  border-bottom: 1px solid var(--ot-line-rule);
 }
 .oak-builtin-dlg__search svg {
   position: absolute;
   inset-inline-start: 18px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .oak-builtin-dlg__search input {
   all: unset;
   flex: 1;
   font-size: 16px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
-.oak-builtin-dlg__search input::placeholder { color: var(--color-cold-gray-350); }
+.oak-builtin-dlg__search input::placeholder { color: var(--ot-gray-350); }
 .oak-builtin-dlg__header {
   padding: 10px 20px 0;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 11px;
   line-height: 16px;
   letter-spacing: 0.4px;
@@ -373,7 +373,7 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   padding: 0 20px;
   cursor: default;
 }
-.oak-builtin-dlg__row:hover { background-color: var(--color-popup-menu-item-hover-bg); }
+.oak-builtin-dlg__row:hover { background-color: var(--ot-surface-hover); }
 .oak-builtin-dlg__name {
   overflow: hidden;
   white-space: nowrap;
@@ -383,7 +383,7 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   display: inline-flex;
   flex: none;
   margin-inline-start: 6px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 /* "Open my script" dialog (#419): 480 x 617; header row 40 px (padding 9 17 3 32) with the sort button 28 px; rows
@@ -400,7 +400,7 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   box-sizing: border-box;
   padding-block: 9px 3px;
   padding-inline: 32px 17px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 11px;
   line-height: 16px;
   letter-spacing: 0.4px;
@@ -414,11 +414,11 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   width: 28px;
   height: 28px;
   border-radius: 4px;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
   cursor: pointer;
 }
 .oak-open-dlg__sort:hover,
-.oak-open-dlg__sort.is-open { background-color: var(--color-popup-menu-item-hover-bg); }
+.oak-open-dlg__sort.is-open { background-color: var(--ot-surface-hover); }
 .oak-open-dlg__sort-menu {
   position: fixed;
   z-index: 1150; /* over the list's layer */
@@ -432,7 +432,7 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   cursor: default;
 }
 .oak-open-dlg__row:hover,
-.oak-open-dlg__row.is-current { background-color: var(--color-popup-menu-item-hover-bg); }
+.oak-open-dlg__row.is-current { background-color: var(--ot-surface-hover); }
 .oak-open-dlg__star,
 .oak-open-dlg__remove {
   display: inline-flex;
@@ -442,15 +442,15 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   width: 22px;
   height: 22px;
   border-radius: 4px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   cursor: pointer;
 }
 .oak-open-dlg__star { margin-inline: 6px 4px; }
 .oak-open-dlg__remove { margin-inline-end: 18px; }
-.oak-open-dlg__row.is-favorite .oak-open-dlg__star { color: var(--color-tan-orange-300); }
+.oak-open-dlg__row.is-favorite .oak-open-dlg__star { color: var(--ot-orange-300); }
 .oak-open-dlg__row:not(:hover, .is-favorite) .oak-open-dlg__star { visibility: hidden; }
 .oak-open-dlg__star:hover,
-.oak-open-dlg__remove:hover { color: var(--color-text-primary); }
+.oak-open-dlg__remove:hover { color: var(--ot-text); }
 .oak-open-dlg__info {
   display: flex;
   flex: 1;
@@ -462,11 +462,11 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   display: flex;
   align-items: center;
   min-width: 0;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
   line-height: 22px;
 }
 .oak-open-dlg__row:hover .oak-open-dlg__title,
-.oak-open-dlg__row.is-current .oak-open-dlg__title { color: var(--color-text-primary); }
+.oak-open-dlg__row.is-current .oak-open-dlg__title { color: var(--ot-text); }
 .oak-open-dlg__title .oak-builtin-dlg__type { margin-inline-start: 8px; color: inherit; }
 .oak-open-dlg__name {
   overflow: hidden;
@@ -477,13 +477,13 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 12px;
   line-height: 18px;
 }
 .oak-open-dlg__empty {
   padding: 20px 32px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 /* Out of its chart (#325): the editor fills its tab or window. */
@@ -499,7 +499,7 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
 }
 .oak-panel__link-mark {
   display: inline-flex;
-  color: var(--color-text-tertiary);
+  color: var(--ot-text-quiet);
 }
 .oak-panel__link.is-linked .oak-panel__link-mark {
   color: #22ab94;
@@ -512,7 +512,7 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--c
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  border-top: 4px solid var(--color-widget-border);
+  border-top: 4px solid var(--ot-line-faint);
 }
 /* The editor's own window. */
 .oak-editor-window {

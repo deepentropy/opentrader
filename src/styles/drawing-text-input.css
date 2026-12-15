@@ -12,16 +12,16 @@
   font-family: var(--font-family-base);
   font-size: 13px;
   line-height: 16px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   background-color: var(--ot-chart-bg);
-  border: 1px solid var(--color-brand);
+  border: 1px solid var(--ot-accent);
   border-radius: 4px;
   outline: none;
   box-shadow: 0 1px 6px var(--ot-shadow-40);
 }
 
 .ot-drawing-text-input::placeholder {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 /* Table cell editor: an unframed multi-line field laid over the active

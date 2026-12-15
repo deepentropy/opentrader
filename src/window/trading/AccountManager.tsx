@@ -20,6 +20,7 @@ import { AccountTable, tableCsv, type Column, type RowMenuItem } from "./Account
 import { DownloadTradingDataDialog } from "./DownloadTradingDataDialog";
 import { CloseIcon, PencilIcon } from "./icons";
 import { BrokerPageView, brokerPageCsv, pageCount, tickerPrice as fmtPrice } from "./broker-pages";
+import { IconSvg } from "../../components/Icon";
 
 /** The app's pages, and the broker's own (`broker:<id>`, #384). */
 type Page = "positions" | "orders" | "history" | "summary" | "notifications" | `broker:${string}`;
@@ -129,9 +130,7 @@ function orderMenu(o: BrokerOrder): RowMenuItem[] {
 }
 
 const DownloadIcon = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="currentColor" d="M10 8.91V2H9v6.91L6.33 6.62l-.66.76 3.5 3 .33.28.33-.28 3.5-3-.66-.76L10 8.92zM4 14v-3H3v3a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-3h-1v3H4z" />
-  </svg>
+  <IconSvg name="ui-download-18" />
 );
 
 export function AccountManager(props: { onSymbol: (symbol: string) => void; height: number }) {
@@ -278,22 +277,13 @@ const toggleValues = () => {
 };
 
 const EyeIcon = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="currentColor" fill-rule="evenodd" d="M12 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-1 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
-    <path fill="currentColor" d="M16.91 8.8C15.31 4.99 12.18 3 9 3 5.82 3 2.7 4.98 1.08 8.8L1 9l.08.2C2.7 13.02 5.82 15 9 15c3.18 0 6.3-1.97 7.91-5.8L17 9l-.09-.2ZM9 14c-2.69 0-5.42-1.63-6.91-5 1.49-3.37 4.22-5 6.9-5 2.7 0 5.43 1.63 6.92 5-1.5 3.37-4.23 5-6.91 5Z" />
-  </svg>
+  <IconSvg name="ui-eye-18" />
 );
 const EyeOffIcon = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="currentColor" d="M3.7 15 15 3.7l-.7-.7L3 14.3l.7.7ZM9 3c1.09 0 2.17.23 3.19.7l-.77.76C10.63 4.16 9.82 4 9 4 6.31 4 3.58 5.63 2.08 9a9.35 9.35 0 0 0 1.93 2.87l-.7.7A10.44 10.44 0 0 1 1.08 9.2L1 9l.08-.2C2.69 4.99 5.82 3 9 3Z" />
-    <path fill="currentColor" d="M9 6a3 3 0 0 1 .78.1l-.9.9A2 2 0 0 0 7 8.88l-.9.9A3 3 0 0 1 9 6ZM11.9 8.22l-.9.9A2 2 0 0 1 9.13 11l-.9.9a3 3 0 0 0 3.67-3.68Z" />
-    <path fill="currentColor" d="M9 14c-.82 0-1.64-.15-2.43-.45l-.76.76c1.02.46 2.1.7 3.19.7 3.18 0 6.31-1.98 7.92-5.81L17 9l-.08-.2a10.44 10.44 0 0 0-2.23-3.37l-.7.7c.75.76 1.41 1.71 1.93 2.87-1.5 3.37-4.23 5-6.92 5Z" />
-  </svg>
+  <IconSvg name="ui-eye-slash-18" />
 );
 const CaretIcon = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="currentColor" d="m4.67 7.38.66-.76L9 9.84l3.67-3.22.66.76L9 11.16 4.67 7.38Z" />
-  </svg>
+  <IconSvg name="ui-caret-down-18-xs" />
 );
 
 /** The account bar: a rounded strip with the account (name, balance, DEMO / LIVE; a menu when the broker has several

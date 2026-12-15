@@ -10,6 +10,7 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauri } from "./window-bridge";
+import { IconSvg } from "../../components/Icon";
 
 export function WindowControls() {
   if (!isTauri()) return null;
@@ -36,9 +37,7 @@ export function WindowControls() {
         tabIndex={-1}
         onClick={() => void appWindow.minimize()}
       >
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          <rect x="0" y="4.5" width="10" height="1" fill="currentColor" />
-        </svg>
+        <IconSvg name="ui-win-minimize-10" />
       </button>
       <button
         class="window-control"
@@ -50,16 +49,11 @@ export function WindowControls() {
         <Show
           when={maximized()}
           fallback={
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" />
-            </svg>
+            <IconSvg name="ui-win-maximize-10" />
           }
         >
           {/* Restore — two offset squares. */}
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <rect x="0.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" />
-            <path d="M2.5 2.5V0.5H9.5V7.5H7.5" fill="none" stroke="currentColor" />
-          </svg>
+          <IconSvg name="ui-win-restore-10" />
         </Show>
       </button>
       <button
@@ -68,9 +62,7 @@ export function WindowControls() {
         tabIndex={-1}
         onClick={() => void appWindow.close()}
       >
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          <path d="M0.5 0.5L9.5 9.5M9.5 0.5L0.5 9.5" stroke="currentColor" />
-        </svg>
+        <IconSvg name="ui-win-close-10" />
       </button>
     </div>
   );

@@ -58,7 +58,7 @@
   display: block;
   height: 1px;
   margin: 0 8px 6px;
-  background-color: var(--color-toolbar-divider-background);
+  background-color: var(--ot-line-rule);
 }
 /* The .drawing-toolbar-sep div we used to insert manually is now obsolete;
  * keep the rule for any stragglers but render nothing. */
@@ -140,7 +140,7 @@
   opacity: 1;
 }
 .drawing-tool-group.open .drawing-tool-arrow::before {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .drawing-tool-arrow svg { fill: currentColor; display: block; }
 
@@ -175,7 +175,7 @@
   font-weight: 400;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   pointer-events: none;
 }
 
@@ -188,7 +188,7 @@
   background: transparent;
   border: none;
   outline: none;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 13px;
   text-align: start;
@@ -197,11 +197,11 @@
 }
 
 .drawing-tool-submenu-item:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 .drawing-tool-submenu-item.current {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Unimplemented tools (listed, not yet wired up): greyed and
@@ -228,7 +228,7 @@
 }
 
 .drawing-tool-submenu-hotkey {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 12px; /* The hint renders on a 16px line (36×16 "Alt + T") */
   line-height: 16px;
   flex-shrink: 0;
@@ -258,7 +258,7 @@
 }
 .drawing-tool-submenu-row:hover,
 .drawing-tool-submenu-row:has(.drawing-tool-submenu-item.current) {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 /* The inner button no longer paints its own highlight — the row owns it. */
 .drawing-tool-submenu-row .drawing-tool-submenu-item:hover,
@@ -289,7 +289,7 @@
   outline: none;
   background: transparent;
   border-radius: 4px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   cursor: pointer;
   opacity: 0;
   transition: opacity 60ms ease, color 60ms ease;
@@ -301,13 +301,13 @@
   opacity: 1;
 }
 .drawing-tool-submenu-fav:hover {
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 /* Favorited star — filled, but neutral grey (the toolbar's default light icon
  * colour #dbdbdb), NOT blue. Matches the grey treatment used for the selected
  * drawing tool and armed favourite, so nothing in the drawing UI reads blue. */
 .drawing-tool-submenu-fav.favorited {
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 .drawing-tool-submenu-fav svg {
   display: block;
@@ -345,7 +345,7 @@
   content: "";
   display: block;
   height: 1px;
-  background-color: var(--color-container-fill-primary-neutral-normal);
+  background-color: var(--ot-surface-mark);
 }
 .drawing-tool-submenu .drawing-tool-submenu-item {
   height: 32px;
@@ -367,12 +367,12 @@
   padding: 5px 4px;
 }
 .drawing-tool-submenu .drawing-tool-submenu-item:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .drawing-tool-submenu .drawing-tool-submenu-item.current,
 .drawing-tool-submenu .drawing-tool-submenu-item.current:hover {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-secondary-inverse);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-strong);
 }
 .drawing-tool-submenu .drawing-tool-submenu-item.has-switch {
   justify-content: space-between;
@@ -401,11 +401,11 @@
   background-color: transparent;
 }
 .drawing-tool-submenu .drawing-tool-submenu-row:has(.drawing-tool-submenu-item.current) {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-contrast);
 }
 .drawing-tool-submenu .drawing-tool-submenu-row .drawing-tool-submenu-item.current {
   background-color: transparent;
-  color: var(--color-content-secondary-inverse);
+  color: var(--ot-text-on-strong);
 }
 .drawing-tool-submenu .drawing-tool-submenu-hotkey {
   padding-inline-start: 24px;
@@ -417,7 +417,7 @@
   margin-inline-end: 0;
 }
 .drawing-tool-submenu .drawing-tool-submenu-row:has(.drawing-tool-submenu-item.current) .drawing-tool-submenu-fav {
-  color: var(--color-content-primary-inverse);
+  color: var(--ot-text-on-contrast);
 }
 
 /* Left toolbar buttons: the armed tool = neutral light tile (normal fill on
@@ -425,18 +425,18 @@
  * favourites bar) = the light "pressed" tile with a dark icon (bold fill on
  * hover). */
 .drawing-toolbar .ot-toolbar-button.drawing-tool-btn.selected::before {
-  background-color: var(--color-container-fill-primary-neutral-light);
+  background-color: var(--ot-surface-press);
 }
 .drawing-toolbar .ot-toolbar-button.drawing-tool-btn.selected:hover:not(.is-disabled)::before {
-  background-color: var(--color-container-fill-primary-neutral-normal);
+  background-color: var(--ot-surface-mark);
 }
 .drawing-toolbar .ot-toolbar-button.drawing-tool-btn.active::before {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-contrast);
 }
 .drawing-toolbar .ot-toolbar-button.drawing-tool-btn.active:hover:not(.is-disabled)::before {
-  background-color: var(--color-container-fill-primary-neutral-bold);
+  background-color: var(--ot-surface-contrast-soft);
 }
 .drawing-toolbar .ot-toolbar-button.drawing-tool-btn.active,
 .drawing-toolbar .ot-toolbar-button.drawing-tool-btn.active:hover:not(.is-disabled) {
-  color: var(--color-content-secondary-inverse);
+  color: var(--ot-text-on-strong);
 }

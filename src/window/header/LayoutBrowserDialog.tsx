@@ -12,6 +12,7 @@ import type { SavedLayout } from "../../data/layout-store";
 import { Dialog } from "../../components/Dialog";
 import { confirmDelete } from "../../components/Dialogs";
 import { translateWith } from "../../i18n/translator";
+import { IconSvg } from "../../components/Icon";
 
 type Props = {
   layouts: SavedLayout[];
@@ -109,14 +110,10 @@ export function LayoutBrowserDialog(props: Props) {
                 <Show
                   when={l.favorite}
                   fallback={
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" fill="none">
-                      <path stroke="currentColor" d="M9 2.13l1.903 3.855.116.236.26.038 4.255.618-3.079 3.001-.188.184.044.259.727 4.237-3.805-2L9 12.434l-.233.122-3.805 2.001.727-4.237.044-.26-.188-.183-3.079-3.001 4.255-.618.26-.038.116-.236L9 2.13z" />
-                    </svg>
+                    <IconSvg name="ui-star-18" />
                   }
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" fill="none">
-                    <path fill="currentColor" d="M9 1l2.35 4.76 5.26.77-3.8 3.7.9 5.24L9 13l-4.7 2.47.9-5.23-3.8-3.71 5.25-.77L9 1z" />
-                  </svg>
+                  <IconSvg name="ui-star-fill-18" />
                 </Show>
               </button>
               <button type="button" class="layout-browser-row-main" onClick={() => choose(l.id)}>
@@ -138,12 +135,7 @@ export function LayoutBrowserDialog(props: Props) {
                 title="Delete layout"
                 onClick={() => askDelete(l)}
               >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="16" height="16">
-                  <path
-                    fill="currentColor"
-                    d="M7 2h4l.5 1H15v1H3V3h3.5L7 2zM4 5h10l-.8 10.1A2 2 0 0 1 11.2 17H6.8a2 2 0 0 1-2-1.9L4 5zm2.5 2 .3 8h1l-.3-8h-1zm3.7 0-.3 8h1l.3-8h-1z"
-                  />
-                </svg>
+                <IconSvg name="ui-trash-16" />
               </button>
             </div>
           )}

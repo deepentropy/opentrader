@@ -11,11 +11,11 @@
   width: var(--ot-rail-width, 331px);
   flex-shrink: 0;
   background-color: var(--ot-chart-bg);
-  border-inline-start: 1px solid var(--color-toolbar-divider-background);
+  border-inline-start: 1px solid var(--ot-line-rule);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   -webkit-app-region: no-drag;
 }
 
@@ -24,7 +24,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   text-align: center;
   padding: 24px;
 }
@@ -32,11 +32,11 @@
 .right-rail-placeholder-label {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 
 .right-rail-placeholder-note {
   font-size: 11px;
-  color: var(--color-cold-gray-550);
+  color: var(--ot-gray-550);
   font-style: italic;
 }

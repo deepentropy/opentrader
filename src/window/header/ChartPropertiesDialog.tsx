@@ -50,6 +50,7 @@ import { CheckBox, ColorControl, MultiCheckSelect, NumberField, SelectControl } 
 import { Chevron } from "../../components/form/glyphs";
 import { createPopover } from "../../components/popover";
 import { Dialog } from "../../components/Dialog";
+import { IconSvg } from "../../components/Icon";
 
 /** Symbol events (dividends, splits, earnings) exist on stocks, funds and depositary receipts; shown while the
  *  type is not known yet. */
@@ -84,20 +85,18 @@ type Props = {
 
 // ── Glyphs ──
 function TabGlyph(props: { icon: SettingsTabIcon }) {
-  return (
-    <svg class="settings-tab-icon" width="28" height="28" viewBox={props.icon.viewBox} fill={props.icon.fill} aria-hidden="true" innerHTML={props.icon.inner} />
-  );
+  return <IconSvg name={props.icon} class="settings-tab-icon" />;
 }
 const HelpIcon = (p: { tip?: string }) => (
   <span class="cp3-help" title={p.tip} aria-hidden="true">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" fill-rule="evenodd" d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16Zm-1-4a1 1 0 1 0 2 0 1 1 0 0 0-2 0Zm2.83-3.52c-.49.43-.97.85-1.06 1.52H8.26c.08-1.18.74-1.69 1.32-2.13.49-.38.92-.71.92-1.37C10.5 6.67 9.82 6 9 6s-1.5.67-1.5 1.5V8H6v-.5a3 3 0 1 1 6 0c0 .96-.6 1.48-1.17 1.98Z" /></svg>
+    <IconSvg name="ui-question-fill-18" />
   </span>
 );
 
 /** (i) info icon (the reference app's Trading rows). */
 const InfoIcon = (p: { tip?: string }) => (
   <span class="cp3-help is-info" title={p.tip} aria-hidden="true">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16Zm1-12a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM8.5 9.5H7V8h3v6H8.5V9.5Z" /></svg>
+    <IconSvg name="ui-info-fill-18" />
   </span>
 );
 
@@ -525,7 +524,7 @@ function TemplateMenu(props: {
                 title="Remove"
                 onClick={(e) => { e.stopPropagation(); remove(t.name); }}
               >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 4h3v1h-1.04l-.88 9.64a1.5 1.5 0 0 1-1.5 1.36H6.42a1.5 1.5 0 0 1-1.5-1.36L4.05 5H3V4h3v-.5C6 2.67 6.67 2 7.5 2h3c.83 0 1.5.67 1.5 1.5V4ZM7.5 3a.5.5 0 0 0-.5.5V4h4v-.5a.5.5 0 0 0-.5-.5h-3ZM5.05 5l.87 9.55a.5.5 0 0 0 .5.45h5.17a.5.5 0 0 0 .5-.45L12.94 5h-7.9Z" /></svg>
+                <IconSvg name="ui-trash-18" />
               </button>
             </div>
           )}

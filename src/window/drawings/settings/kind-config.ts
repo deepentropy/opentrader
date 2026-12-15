@@ -144,7 +144,7 @@ export const TEXT_BOX_KINDS = new Set<string>(["text", "callout", "comment", "pi
  *  rgba(41,98,255,0.25), callout 50, comment / pin 0). */
 export const TEXT_BOX_TRANSPARENCY: Record<string, number> = { text: 75, callout: 50, comment: 0, pin: 0 };
 /** Factory border colours (text #707070, comment ot-blue-500, pin
- *  cold-gray-700). */
+ *  gray-700). */
 export const TEXT_BORDER_DEFAULT: Record<string, string> = { text: "#707070", comment: "#2962ff", pin: "#4a4a4a" };
 /** Coordinates row titles: "#N (price)", "#N (bar)", else price and bar. */
 export const COORD_MODES: Record<string, "price" | "bar" | "price, bar" | "vertical position %, bar"> = {

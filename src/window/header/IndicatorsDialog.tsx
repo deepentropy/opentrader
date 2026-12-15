@@ -49,7 +49,7 @@ import { userIndicatorId } from "../../window/chart/indicators/user-scripts";
 import { isStrategyId, strategyRows, userStrategyId } from "../../window/chart/indicators/strategy-entries";
 import { typeIdOf } from "../../window/chart/indicators/study-id";
 import { Tooltip } from "../../components/Tooltip";
-import { Icon } from "../../components/Icon";
+import { Icon, IconSvg } from "../../components/Icon";
 import { Dialog } from "../../components/Dialog";
 
 type Props = {
@@ -81,23 +81,12 @@ const TAB_TITLES: Record<string, string> = Object.fromEntries(
 /** Sidebar tab of a data plugin's scripts (#402): `plugin:<plugin id>`. */
 const PLUGIN_TAB_PREFIX = "plugin:";
 
-/** Render the FontIcon glyph for a sidebar item (a plugin's tab: the glyph of scripts from others). */
-/** A sidebar item's icon (the Add column dialog shows the same ones). */
+/** A sidebar item's icon (a plugin's tab: the icon of scripts from others). The Add column dialog shows the same ones. */
 export function SidebarGlyph(props: { id: string }) {
   const def = () => SIDEBAR_ICONS[props.id.startsWith(PLUGIN_TAB_PREFIX) ? "invite-only-scripts" : props.id];
   return (
     <Show when={def()}>
-      {(d) => (
-        <svg
-          class="indicators-sidebar-icon"
-          width="24"
-          height="24"
-          viewBox={d().viewBox}
-          fill={d().fill}
-          aria-hidden="true"
-          innerHTML={d().inner}
-        />
-      )}
+      {(d) => <IconSvg name={d()} class="indicators-sidebar-icon" />}
     </Show>
   );
 }
@@ -157,9 +146,7 @@ function FundamentalsView(props: { subtabs: FundamentalSubtab[]; query: string; 
                         toggleFavoriteIndicator(idOf(m));
                       }}
                     >
-                      <svg viewBox="0 0 18 18" width="16" height="16" fill={favorited() ? "currentColor" : "none"} stroke="currentColor" stroke-width={favorited() ? 0 : 1.2} aria-hidden="true">
-                        <path d="M9 2.2l1.96 4.02 4.44.62-3.22 3.1.78 4.44L9 12.78 5.26 14.4l.78-4.44-3.22-3.1 4.44-.62z" />
-                      </svg>
+                      <IconSvg name={favorited() ? "ui-star-fill-16" : "ui-star-16"} />
                     </span>
                   </Tooltip>
                   <Show when={m.depth > 0}>
@@ -409,9 +396,7 @@ export function IndicatorsDialog(props: Props) {
       {/* ─── Search ─── */}
       <div class="indicators-search-wrap">
         <span class="indicators-search-icon" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="20" height="20" fill="none">
-            <path stroke="currentColor" stroke-width="1.4" d="M19.5 19.5 24 24M21 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" />
-          </svg>
+          <IconSvg name="ui-search-20" />
         </span>
         <input
           ref={inputRef}
@@ -558,9 +543,7 @@ export function IndicatorsDialog(props: Props) {
                                   toggleFavoriteIndicator(row.indicatorId);
                                 }}
                               >
-                                <svg viewBox="0 0 18 18" width="16" height="16" fill={favorited() ? "currentColor" : "none"} stroke="currentColor" stroke-width={favorited() ? 0 : 1.2} aria-hidden="true">
-                                  <path d="M9 2.2l1.96 4.02 4.44.62-3.22 3.1.78 4.44L9 12.78 5.26 14.4l.78-4.44-3.22-3.1 4.44-.62z" />
-                                </svg>
+                                <IconSvg name={favorited() ? "ui-star-fill-16" : "ui-star-16"} />
                               </span>
                             </Tooltip>
                             <span class="indicators-name" data-no-translate={row.authored || undefined}>

@@ -7,36 +7,27 @@
  */
 import { Show, onCleanup, onMount, splitProps, type JSX } from "solid-js";
 import { Dynamic, Portal } from "solid-js/web";
+import { IconSvg } from "./Icon";
 
 type CloseIcon = "x18" | "x18s" | "x24" | "x16" | "x14";
 
 /** Close button glyphs, one per family. */
 const CLOSE_ICONS: Record<CloseIcon, () => JSX.Element> = {
   x18: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <path stroke="currentColor" stroke-width="1.2" fill="none" d="m1.5 1.5 15 15m0-15-15 15" />
-    </svg>
+    <IconSvg name="ui-x-18-16" />
   ),
   /** The 18 px box with an 11 px cross. */
   x18s: () => (
-    <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <path fill="none" stroke="currentColor" stroke-width="1.2" d="m3.5 3.5 11 11m0-11-11 11" />
-    </svg>
+    <IconSvg name="ui-x-18-12" />
   ),
   x24: () => (
-    <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
-      <path fill="currentColor" d="M19.78 8.22 14 14l5.78 5.78-1.06 1.06L13 15.06l-5.78 5.78-1.06-1.06L11.94 14 6.16 8.22l1.06-1.06L13 12.94l5.72-5.78 1.06 1.06Z" />
-    </svg>
+    <IconSvg name="ui-x-24" />
   ),
   x16: () => (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <path fill="none" stroke="currentColor" stroke-width="1.5" d="m3 3 10 10M13 3 3 13" />
-    </svg>
+    <IconSvg name="ui-x-16" />
   ),
   x14: () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-      <path stroke="currentColor" stroke-width="1.2" fill="none" d="m1.5 1.5 11 11m0-11-11 11" />
-    </svg>
+    <IconSvg name="ui-x-14-12" />
   ),
 };
 

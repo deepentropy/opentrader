@@ -10,6 +10,7 @@ import { Portal } from "solid-js/web";
 import { Tooltip } from "../../components/Tooltip";
 import { ChevronIcon } from "./icons";
 import { createPopover } from "../../components/popover";
+import { IconSvg } from "../../components/Icon";
 
 export type MenuRow = {
   title: string;
@@ -45,11 +46,7 @@ export function Popup(props: { anchor: HTMLElement; alignEnd?: boolean; onClose:
 
 export function InfoIcon() {
   return (
-    <svg class="trd-info-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="7" fill="currentColor" />
-      <circle cx="8" cy="4.9" r="1" fill="var(--trd-menu-bg, #1f1f1f)" />
-      <path d="M8 7.2v4.6" stroke="var(--trd-menu-bg, #1f1f1f)" stroke-width="1.6" stroke-linecap="round" />
-    </svg>
+    <IconSvg name="ui-info-fill-16" class="trd-info-icon" />
   );
 }
 
@@ -119,9 +116,7 @@ export function LabelMenu(props: { label: string; rows: MenuRow[] }) {
 
 export function SwapIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-      <path d="M3.5 7h11l-3-3M14.5 11h-11l3 3" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
+    <IconSvg name="ui-swap-18" />
   );
 }
 

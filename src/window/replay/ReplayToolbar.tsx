@@ -12,7 +12,7 @@
  */
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Icon } from "../../components/Icon";
+import { Icon, IconSvg } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { SwitchMark } from "../../components/form";
 import { createPopover } from "../../components/popover";
@@ -212,9 +212,7 @@ export function ReplayToolbar() {
               <div class="ot-replay-hint__box" data-name="replay-jump-hint">
                 <div class="ot-replay-hint__text">Click to select the starting point.</div>
                 <button type="button" class="ot-replay-hint__close" aria-label="Close" onClick={() => closeReplayJumpHint()}>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true">
-                    <path fill="currentColor" d="M9.707 9l4.647-4.646-.707-.708L9 8.293 4.354 3.646l-.708.708L8.293 9l-4.647 4.646.708.708L9 9.707l4.646 4.647.708-.707L9.707 9z" />
-                  </svg>
+                  <IconSvg name="ui-x-18-11" />
                 </button>
               </div>
             </div>
@@ -242,9 +240,7 @@ export function ReplayToolbar() {
             pressed={menu()?.id === "start"}
             onClick={(e) => open("start", e.currentTarget)}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 8" width="8" height="4" class={menu()?.id === "start" ? "is-open" : ""}>
-              <path fill="currentColor" d="M0 1.475l7.396 6.04.596.485.593-.49L16 1.39 14.807 0 7.393 6.122 8.58 6.12 1.186.08z" />
-            </svg>
+            <IconSvg name="ui-caret-down-8x4" class={menu()?.id === "start" ? "is-open" : ""} />
           </ToolButton>
           <div class="ot-replay-toolbar__sep" />
           <ToolButton

@@ -33,7 +33,7 @@ html.theme-dark {
   --trd-trade-hover: #3d3d3d;
   --trd-values-bg: #1f1f1f;
   --trd-dialog-backdrop: rgba(26, 26, 26, 0.4);
-  --trd-dialog-glass: color-mix(in srgb, var(--color-bg-primary) 85%, transparent);
+  --trd-dialog-glass: color-mix(in srgb, var(--ot-surface-raised) 85%, transparent);
   --trd-dialog-border: rgba(140, 140, 140, 0.1);
   --trd-dialog-shadow: 0 0 2px #000, 0 3px 9px #000;
 }
@@ -66,7 +66,7 @@ html.theme-light {
   --trd-trade-hover: #f2f2f2;
   --trd-values-bg: #f2f2f2;
   --trd-dialog-backdrop: rgba(209, 209, 209, 0.3);
-  --trd-dialog-glass: color-mix(in srgb, var(--color-bg-primary) 90%, transparent);
+  --trd-dialog-glass: color-mix(in srgb, var(--ot-surface-raised) 90%, transparent);
   --trd-dialog-border: transparent;
   --trd-dialog-shadow: 0 0 2px #dbdbdb, 0 3px 9px #ebebeb;
 }
@@ -92,10 +92,10 @@ html.theme-light {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-icon-btn:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 /* ─── Order ticket ─── */
 .trd-ticket {
@@ -104,7 +104,7 @@ html.theme-light {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 4px solid var(--color-bg-secondary); /* physical: the ticket stays left of the rail (#290) */
+  border-left: 4px solid var(--ot-surface-base); /* physical: the ticket stays left of the rail (#290) */
   background: var(--ot-chart-bg);
   color: var(--trd-text-secondary);
   font-family: var(--trd-font);
@@ -134,11 +134,11 @@ html.theme-light {
   height: 24px;
   border-radius: 6px;
   background: var(--trd-buy);
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 .trd-tk-title {
   font: 600 14px/18px var(--trd-font);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -166,7 +166,7 @@ html.theme-light {
   padding: 5px 10px;
   border: 0;
   background: var(--trd-side-bg);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: var(--trd-font);
   font-feature-settings: "tnum", "lnum";
 }
@@ -209,8 +209,8 @@ html.theme-light {
   min-width: 32px;
   padding: 0 8px;
   border-radius: 4px;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
+  background: var(--ot-surface-base);
+  color: var(--ot-text);
   font: 400 11px/16px var(--trd-font);
   text-align: center;
 }
@@ -226,16 +226,16 @@ html.theme-light {
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font: 400 13px/18px var(--trd-font);
   white-space: nowrap;
 }
 .trd-tk-type:hover:not(:disabled) {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-tk-type.is-selected {
-  color: var(--color-text-primary);
-  border-bottom-color: var(--color-text-primary);
+  color: var(--ot-text);
+  border-bottom-color: var(--ot-text);
 }
 .trd-tk-type:disabled {
   opacity: 0.4;
@@ -255,7 +255,7 @@ html.theme-light {
 }
 .trd-tk-label {
   font: 400 14px/18px var(--trd-font);
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-tk-input {
   height: 34px;
@@ -263,7 +263,7 @@ html.theme-light {
   border: 1px solid var(--trd-input-border);
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 400 14px/18px var(--trd-font);
   font-feature-settings: "tnum", "lnum";
   outline: 0;
@@ -284,7 +284,7 @@ html.theme-light {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 600 14px/18px var(--trd-font);
 }
 .trd-tk-exit {
@@ -325,7 +325,7 @@ html.theme-light {
 .trd-tk-hint {
   flex-shrink: 0;
   padding: 0 10px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font: 400 13px/18px var(--trd-font);
   font-feature-settings: "tnum", "lnum";
   white-space: nowrap;
@@ -340,10 +340,10 @@ html.theme-light {
   justify-content: space-between;
   min-height: 24px;
   font: 400 14px/18px var(--trd-font);
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-tk-row-value {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-weight: 600;
   font-feature-settings: "tnum", "lnum";
 }
@@ -359,11 +359,11 @@ html.theme-light {
   text-align: center;
 }
 .trd-tk-empty-title {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 600 18px/24px var(--trd-font);
 }
 .trd-tk-empty-text {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font: 400 14px/20px var(--trd-font);
 }
 .trd-switch {
@@ -398,7 +398,7 @@ html.theme-light {
 }
 .trd-tk-error {
   margin-bottom: 8px;
-  color: var(--color-ripe-red-400);
+  color: var(--ot-red-400);
   font: 400 13px/18px var(--trd-font);
 }
 .trd-tk-place {
@@ -411,7 +411,7 @@ html.theme-light {
   border: 0;
   border-radius: 8px;
   background: var(--trd-idle-bg);
-  color: var(--color-white);
+  color: var(--ot-white);
   font-family: var(--trd-font);
 }
 .trd-tk-place.is-buy {
@@ -452,14 +452,14 @@ html.theme-light {
   min-height: 40px;
 }
 .trd-tk-place.is-idle .trd-tk-place-title {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-tk-discard {
   min-height: 40px;
   border: 1px solid var(--trd-input-border);
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 600 16px/24px var(--trd-font);
 }
 .trd-tk-discard:hover {
@@ -468,7 +468,7 @@ html.theme-light {
 /* Modify mode: "Buy Limit 1 @ 690.00" under the title. */
 .trd-tk-sub {
   padding: 0 16px 12px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 400 14px/18px var(--trd-font);
 }
 .trd-tk-inputs.is-editing {
@@ -495,7 +495,7 @@ html.theme-light {
   border-radius: 12px;
   background: var(--trd-toast-bg);
   box-shadow: 0 2px 4px var(--trd-toast-shadow);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: var(--trd-font);
   pointer-events: auto;
 }
@@ -516,7 +516,7 @@ html.theme-light {
 }
 .trd-toast.is-error .trd-toast-icon {
   background: rgba(255, 183, 77, 0.15);
-  color: var(--color-tan-orange-300);
+  color: var(--ot-orange-300);
 }
 .trd-toast.is-placed.is-buy .trd-toast-icon {
   background: var(--ot-tint-blue-15);
@@ -528,7 +528,7 @@ html.theme-light {
 }
 .trd-toast.is-info .trd-toast-icon {
   background: rgba(130, 177, 255, 0.15);
-  color: var(--color-ot-blue-a100);
+  color: var(--ot-blue-alt-100);
 }
 .trd-toast-body {
   flex: 1;
@@ -559,7 +559,7 @@ html.theme-light {
 }
 .trd-toast-text {
   font: 400 14px/18px var(--trd-font);
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-toast-close {
   position: absolute;
@@ -568,7 +568,7 @@ html.theme-light {
   display: inline-flex;
   border: 0;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 .trd-toasts-more {
@@ -585,7 +585,7 @@ html.theme-light {
   gap: 6px;
   border: 0;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 600 14px/20px var(--trd-font);
 }
 .trd-toasts-count {
@@ -596,8 +596,8 @@ html.theme-light {
   height: 18px;
   padding: 0 4px;
   border-radius: 9px;
-  background: var(--color-cold-gray-100);
-  color: var(--color-cold-gray-900);
+  background: var(--ot-gray-100);
+  color: var(--ot-gray-900);
   font-size: 12px;
 }
 .trd-toast-symbol {
@@ -635,7 +635,7 @@ html.theme-light {
 }
 .trd-toast.is-info .trd-toast-icon {
   background: rgba(140, 140, 140, 0.15);
-  color: var(--color-cold-gray-450);
+  color: var(--ot-gray-450);
 }
 /* Plugins' toasts: a pile per place (physical: the places keep their side right to left), clear of the header, the
    bottom bar and the right tool strip; a tall pile scrolls. */
@@ -679,11 +679,11 @@ html.theme-light {
 /* A plugin's message (plugin.toast): blue info, orange warning (as a rejection), red error. */
 .trd-toast.is-plugin-info .trd-toast-icon {
   background: rgba(130, 177, 255, 0.15);
-  color: var(--color-ot-blue-a100);
+  color: var(--ot-blue-alt-100);
 }
 .trd-toast.is-plugin-warn .trd-toast-icon {
   background: rgba(255, 183, 77, 0.15);
-  color: var(--color-tan-orange-300);
+  color: var(--ot-orange-300);
 }
 .trd-toast.is-plugin-error .trd-toast-icon {
   background: var(--ot-tint-red-15);
@@ -721,7 +721,7 @@ html.theme-light {
   border: 0;
   border-radius: 14px;
   background: var(--trd-trade-bg);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 400 14px/18px var(--trd-font);
   white-space: nowrap;
 }
@@ -737,7 +737,7 @@ html.theme-light {
   height: 20px;
   border-radius: 50%;
   background: var(--trd-buy);
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 .trd-trade-chevron {
   display: inline-flex;
@@ -748,11 +748,11 @@ html.theme-light {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-trade-chevron:hover,
 .trd-trade-chevron.is-open {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .trd-trade-chevron.is-open svg {
   transform: rotate(180deg);
@@ -800,7 +800,7 @@ html.theme-light {
   border-radius: 6px;
 }
 .trd-icon-btn.is-active {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 /* Label with its type menu ("Units ▾", "Take profit price ▾"). */
 .trd-tk-label-btn {
@@ -819,7 +819,7 @@ html.theme-light {
 }
 .trd-tk-label-btn:hover,
 .trd-tk-label-btn.is-open {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-tk-label-btn.is-open {
   background: var(--trd-label-open-bg);
@@ -842,7 +842,7 @@ html.theme-light {
   justify-self: end;
 }
 .trd-tk-input::placeholder {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-tk-swap {
   display: inline-flex;
@@ -854,11 +854,11 @@ html.theme-light {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-tk-swap:hover:not(:disabled) {
   background: var(--trd-label-open-bg);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-tk-swap:disabled {
   color: var(--trd-disabled-text);
@@ -875,7 +875,7 @@ html.theme-light {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font: 400 13px/18px var(--trd-font);
   font-feature-settings: "tnum", "lnum";
   white-space: nowrap;
@@ -892,7 +892,7 @@ html.theme-light {
 .trd-tk-equiv:hover:not(:disabled),
 .trd-tk-equiv.is-open {
   background: var(--trd-label-open-bg);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-tk-exit.is-disabled .trd-tk-equiv,
 .trd-tk-exit.is-disabled .trd-tk-swap {
@@ -951,7 +951,7 @@ html.theme-light {
   --trd-menu-bg-icon: var(--trd-menu-bg);
 }
 .trd-menu-row.is-selected .trd-menu-info {
-  color: var(--color-cold-gray-300);
+  color: var(--ot-gray-300);
 }
 .trd-menu-value {
   margin-inline-start: auto;
@@ -1032,7 +1032,7 @@ html.theme-light {
   margin-inline-start: 6px;
 }
 .trd-preset-desc.is-bullets {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 14px;
   line-height: 22px;
 }
@@ -1064,7 +1064,7 @@ html.theme-light {
 }
 .trd-preset-params-title {
   margin: 0 0 8px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 11px;
   line-height: 16px;
   text-transform: uppercase;
@@ -1077,7 +1077,7 @@ html.theme-light {
 .trd-preset-dlg .ot-dlg-title { margin: 0; padding-block: 20px; padding-inline: 20px 57px; line-height: 28px; }
 .trd-preset-dlg .ot-dlg-close { top: 17px; inset-inline-end: 17px; }
 .trd-preset-dlg .ot-dlg-content,
-.trd-preset-dlg .ot-dlg-footer { border-top: 1px solid var(--trd-dlg-divider, var(--color-popup-menu-separator)); }
+.trd-preset-dlg .ot-dlg-footer { border-top: 1px solid var(--trd-dlg-divider, var(--ot-line-rule)); }
 .trd-preset-dlg .ot-dlg-content { margin: 0; padding: 16px 20px 16px; font-size: 14px; line-height: 18px; }
 .trd-preset-dlg .ot-dlg-label { margin-bottom: 2px; line-height: 18px; }
 .trd-preset-dlg .ot-dlg-field { margin-bottom: 16px; }
@@ -1111,7 +1111,7 @@ html.theme-dark .trd-preset-dlg { --trd-dlg-divider: #464646; }
   border: 1px solid var(--trd-input-border);
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 400 14px/18px var(--trd-font);
   cursor: pointer;
 }
@@ -1164,11 +1164,11 @@ html.theme-dark {
   --trd-fav-applied-text: #000;
 }
 html.theme-light {
-  --trd-fav-border: var(--color-cold-gray-150);
-  --trd-fav-text: var(--color-cold-gray-900);
-  --trd-fav-hover: var(--color-cold-gray-100);
-  --trd-fav-applied-bg: var(--color-cold-gray-800);
-  --trd-fav-applied-text: var(--color-cold-gray-150);
+  --trd-fav-border: var(--ot-gray-150);
+  --trd-fav-text: var(--ot-gray-900);
+  --trd-fav-hover: var(--ot-gray-100);
+  --trd-fav-applied-bg: var(--ot-gray-800);
+  --trd-fav-applied-text: var(--ot-gray-150);
 }
 /* Favourite star of a preset row: on hover, kept while starred. */
 .trd-preset-favorite {
@@ -1213,11 +1213,11 @@ html.theme-light {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: pointer;
 }
 .trd-dialog-close:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 /* Frosted glass: the window shows blurred through it, unless the system asks for less transparency. */
 .trd-select-dialog {
@@ -1234,11 +1234,11 @@ html.theme-light {
   border-radius: 12px;
   box-shadow: var(--trd-dialog-shadow);
   font-family: var(--trd-font);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 @media (prefers-reduced-transparency: reduce) {
   .trd-select-dialog {
-    background: var(--color-bg-primary);
+    background: var(--ot-surface-raised);
     backdrop-filter: none;
   }
 }
@@ -1282,7 +1282,7 @@ html.theme-light {
   margin-right: 6px;
   border: 0;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-select-grid {
   display: flex;
@@ -1294,7 +1294,7 @@ html.theme-light {
   min-height: 160px;
 }
 .trd-select-empty {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 14px;
   padding: 24px 4px;
 }
@@ -1305,16 +1305,16 @@ html.theme-light {
   flex-direction: column;
   align-items: center;
   padding: 24px 8px 16px;
-  border: 1px solid var(--color-card-border);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-family: var(--trd-font);
   cursor: pointer;
 }
 .trd-broker-card:hover {
-  background: var(--color-container-fill-primary-neutral-extra-light);
-  border-color: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
+  border-color: var(--ot-surface-hover);
 }
 .trd-broker-card .trd-broker-mark {
   margin-bottom: 16px;
@@ -1325,7 +1325,7 @@ html.theme-light {
 }
 .trd-broker-card-note {
   font: 400 11px/14px var(--trd-font);
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 /* DEMO / LIVE of the connected broker account (Trade button, account manager). */
@@ -1351,7 +1351,7 @@ html.theme-light {
   justify-content: center;
   flex-shrink: 0;
   align-self: center;
-  color: var(--color-white);
+  color: var(--ot-white);
   font-weight: 700;
   width: 48px;
   height: 48px;
@@ -1368,7 +1368,7 @@ html.theme-light {
   align-items: center;
   gap: 8px;
   padding: 12px 72px 0;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font: 400 13px/18px var(--trd-font);
 }
 .trd-select-link {
@@ -1403,7 +1403,7 @@ html.theme-light {
   margin-inline: 16px 14px;
   padding: 4px;
   border-radius: 88px;
-  background: var(--color-container-fill-primary-neutral-thin);
+  background: var(--ot-surface-thin);
 }
 .trd-am-header.is-expanded {
   align-self: stretch;
@@ -1419,9 +1419,9 @@ html.theme-light {
   padding-inline: 15px 11px;
   border: 1px solid transparent;
   border-radius: 17px;
-  background: var(--color-background-secondary-inverse);
-  box-shadow: 0 0 6px var(--color-container-fill-tertiary-neutral-light);
-  color: var(--color-text-primary);
+  background: var(--ot-surface-base);
+  box-shadow: 0 0 6px var(--ot-surface-well);
+  color: var(--ot-text);
   font: 400 14px/18px var(--trd-font);
   white-space: nowrap;
 }
@@ -1430,10 +1430,10 @@ html.theme-light {
   cursor: default;
 }
 .trd-account-btn:not(.is-static):hover {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
 }
 .trd-account-btn.is-open {
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
 }
 .trd-account-name {
   overflow: hidden;
@@ -1480,17 +1480,17 @@ html.theme-light {
 }
 .trd-am-field-title {
   font: 400 13px/18px var(--trd-font);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   white-space: nowrap;
 }
 /* A value with an explanation on hover: a dotted underline. */
 .trd-am-field-title.is-hint {
-  text-decoration: underline dotted var(--color-content-primary-neutral-light);
+  text-decoration: underline dotted var(--ot-text-off);
   text-underline-offset: 3px;
   outline: none;
 }
 .trd-am-field-title.is-hint:hover {
-  text-decoration-color: var(--color-content-primary-neutral-bold);
+  text-decoration-color: var(--ot-text);
 }
 .trd-am-field-value {
   font: 600 13px/18px var(--trd-font);
@@ -1509,10 +1509,10 @@ html.theme-light {
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-am-eye:hover {
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
 }
 .trd-am .is-pos {
   color: var(--trd-pos);
@@ -1533,20 +1533,20 @@ html.theme-light {
   padding: 0 11px;
   border: 0;
   border-radius: 14px;
-  background: var(--color-container-fill-primary-neutral-extra-light);
-  color: var(--color-text-primary);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text);
   font: 400 14px/18px var(--trd-font);
   white-space: nowrap;
 }
 .trd-pill:hover {
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
 }
 .trd-pill.is-selected {
-  background: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-secondary-inverse);
+  background: var(--ot-surface-contrast);
+  color: var(--ot-text-on-strong);
 }
 .trd-pill-count {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-am-filters {
   display: flex;
@@ -1560,14 +1560,14 @@ html.theme-light {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 400 13px/18px var(--trd-font);
 }
 .trd-filter:hover {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
 }
 .trd-filter.is-selected {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
   font-weight: 600;
 }
 .trd-am-content {
@@ -1588,9 +1588,9 @@ html.theme-light {
   z-index: 1;
   height: 36px;
   padding: 0 16px;
-  background: var(--color-bg-secondary);
-  box-shadow: inset 0 -1px var(--color-card-border);
-  color: var(--color-text-secondary);
+  background: var(--ot-surface-base);
+  box-shadow: inset 0 -1px var(--ot-line-rule);
+  color: var(--ot-text-muted);
   font-weight: 400;
   text-align: left;
   white-space: nowrap;
@@ -1598,7 +1598,7 @@ html.theme-light {
   user-select: none;
 }
 .trd-table th:not(.trd-actions-col):hover {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-th-label {
   display: inline-flex;
@@ -1610,7 +1610,7 @@ html.theme-light {
 }
 /* Where a dragged header lands. */
 .trd-table th.is-drop {
-  box-shadow: inset 0 -1px var(--color-card-border), inset 2px 0 var(--trd-buy);
+  box-shadow: inset 0 -1px var(--ot-line-rule), inset 2px 0 var(--trd-buy);
 }
 /* The Symbol column stays in view when the table scrolls sideways. */
 .trd-table th.is-fixed,
@@ -1623,14 +1623,14 @@ html.theme-light {
 }
 .trd-table td.is-fixed {
   z-index: 1;
-  background: var(--color-bg-secondary);
+  background: var(--ot-surface-base);
 }
 .trd-table th.trd-actions-col {
   padding-inline: 4px 12px;
   text-align: end;
 }
 .trd-col-setup.is-open {
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
 }
 .trd-col-item {
   gap: 12px;
@@ -1659,18 +1659,18 @@ html.theme-light {
 .trd-table td {
   height: 48px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--color-container-fill-primary-neutral-extra-light);
-  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--ot-surface-hover);
+  color: var(--ot-text);
   white-space: nowrap;
 }
 .trd-table .is-num {
   text-align: right;
 }
 .trd-table tbody tr:hover td {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
 }
 .trd-table tbody tr.is-muted td {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-actions-col {
   width: 1%;
@@ -1690,17 +1690,17 @@ html.theme-light {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-row-btn:hover {
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
 }
 .trd-symbol-pill {
   display: inline-block;
   min-width: 56px;
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
   font: 600 12px/16px var(--trd-font);
   text-transform: uppercase;
   text-align: center;
@@ -1708,7 +1708,7 @@ html.theme-light {
 .trd-table tbody tr:hover .trd-symbol-pill,
 .trd-symbol-pill.is-chart {
   background: var(--trd-buy);
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 .trd-buy {
   color: var(--trd-buy);
@@ -1730,7 +1730,7 @@ html.theme-light {
   color: var(--trd-sell);
 }
 .trd-status-inactive {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-notice-error {
   color: var(--trd-sell);
@@ -1751,7 +1751,7 @@ html.theme-light {
   padding-bottom: 16px;
 }
 .trd-summary-table th:first-child {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-weight: 600;
 }
 .trd-empty {
@@ -1770,7 +1770,7 @@ html.theme-light {
 }
 .trd-empty-text {
   font: 400 14px/18px var(--trd-font);
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-empty-btn {
   margin-top: 8px;
@@ -1781,8 +1781,8 @@ html.theme-light {
 .trd-spinner {
   width: 24px;
   height: 24px;
-  border: 2px solid var(--color-container-fill-primary-neutral-light);
-  border-top-color: var(--color-text-primary);
+  border: 2px solid var(--ot-surface-press);
+  border-top-color: var(--ot-text);
   border-radius: 50%;
   animation: trd-spin 0.8s linear infinite;
 }
@@ -1808,7 +1808,7 @@ html.theme-light {
 }
 .trd-tk-select:disabled {
   cursor: default;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-tk-select-value {
   min-width: 0;
@@ -1820,7 +1820,7 @@ html.theme-light {
   flex: none;
   width: 16px;
   height: 16px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 /* Extra settings: its fields 16 px apart (reference). */
 .trd-tk-extra {
@@ -1838,14 +1838,14 @@ html.theme-light {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 400 14px/18px var(--trd-font);
   text-align: start;
 }
 
 /* Order confirmation (#139): label / value rows, 13px/18px, 4 px apart (reference info tables). */
 .trd-tk-info-head {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 600 13px/18px var(--trd-font);
 }
 .trd-tk-info-row {
@@ -1855,10 +1855,10 @@ html.theme-light {
   font: 400 13px/18px var(--trd-font);
 }
 .trd-tk-info-title {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .trd-tk-info-value {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   text-align: end;
   font-feature-settings: "tnum", "lnum";
 }
@@ -1894,13 +1894,13 @@ html.theme-light {
   padding: 8px 12px;
   border-radius: 8px;
   font: 400 13px/18px var(--trd-font);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .trd-tk-informer.is-warning {
-  background: color-mix(in srgb, var(--color-tan-orange-500) 15%, transparent);
+  background: color-mix(in srgb, var(--ot-orange-500) 15%, transparent);
 }
 .trd-tk-informer.is-danger {
-  background: color-mix(in srgb, var(--color-ripe-red-400) 15%, transparent);
+  background: color-mix(in srgb, var(--ot-red-400) 15%, transparent);
 }
 
 /* Exit levels (#330, reference): totals, then each level ("Level 1  50.00%" in grey 13px, its "TP 1 @ x  SL 1 @ y"
@@ -1915,11 +1915,11 @@ html.theme-light {
   padding: 8px 16px 0;
 }
 .trd-tk-levels-symbol {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 600 14px/18px var(--trd-font);
 }
 .trd-tk-levels-summary {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font: 400 14px/18px var(--trd-font);
 }
 .trd-tk-level-block {
@@ -1932,7 +1932,7 @@ html.theme-light {
   align-items: center;
   gap: 4px;
   min-height: 23px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font: 400 13px/18px var(--trd-font);
 }
 .trd-tk-level {
@@ -1949,7 +1949,7 @@ html.theme-light {
   border: 1px solid var(--trd-input-border);
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 400 14px/16px var(--trd-font);
   text-align: start;
   align-items: center;
@@ -1996,7 +1996,7 @@ html.theme-light {
   text-decoration: underline;
 }
 .trd-tk-add-level:disabled {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 /* A broker page with several tables (#384): each under its title. */
@@ -2004,5 +2004,5 @@ html.theme-light {
   margin: 0;
   padding: 12px 12px 4px;
   font: 600 14px/18px var(--trd-font);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }

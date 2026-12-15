@@ -1,12 +1,13 @@
 /*
  * Settings > About: version, update status and notices.
  */
-import { createSignal, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { Icon } from "../../../components/Icon";
 import { appUpdateStatus, buildInfo, checkForUpdates, installUpdate } from "../../../data/app-update";
 import type { BuildInfo, UpdateFailure } from "../../../bindings";
 import { COMMUNITY_ENABLED, COMMUNITY_URL } from "../../../data/community/api";
 import { ECONOMIC_DATA_NOTICE, ECONOMIC_DATA_TERMS_URL } from "../../../data/economic-notice";
+import { CHART_LIBRARY_NOTICE, COMMUNITY_INDICATOR_LICENCES_URL, OPEN_SOURCE_CREDITS } from "../../../data/open-source-notices";
 import { diagnosticsText } from "../../../data/diagnostics";
 import { openLink } from "./io";
 import { translateWith } from "../../../i18n/translator";
@@ -36,6 +37,59 @@ export function AboutTab() {
         <SuggestLink />
       </Show>
       <EconomicDataNotice />
+      <OpenSourceNotices />
+    </div>
+  );
+}
+
+/** A link of a notice, opened in the system browser. */
+function NoticeLink(props: { url: string; children?: JSX.Element }) {
+  return (
+    <a class="app-settings-about-link" href={props.url} onClick={(e) => { e.preventDefault(); openLink(props.url, "notice"); }}>
+      {props.children ?? props.url}
+    </a>
+  );
+}
+
+/** The notices of the open-source work in the app. The charting library's licence asks for its notice and a link to
+ *  its owner's site where the users see them: here, as its NOTICE file writes them. */
+function OpenSourceNotices() {
+  return (
+    <div class="app-settings-about-notices">
+      <span class="app-settings-section-label">Open-source notices</span>
+      <div class="app-settings-about-notice">
+        <div>Charting library</div>
+        <div data-no-translate>
+          <div>{CHART_LIBRARY_NOTICE.name}</div>
+          <div>
+            {CHART_LIBRARY_NOTICE.copyright} <NoticeLink url={CHART_LIBRARY_NOTICE.url} />
+          </div>
+          <div>{CHART_LIBRARY_NOTICE.licence}</div>
+        </div>
+      </div>
+      <For each={OPEN_SOURCE_CREDITS}>
+        {(group) => (
+          <div class="app-settings-about-notice">
+            <div>{group.label}</div>
+            <For each={group.credits}>
+              {(c) => (
+                <div data-no-translate>
+                  <NoticeLink url={c.url}>{c.name}</NoticeLink>
+                  {[c.licence, ...c.copyright].filter(Boolean).map((line) => ` · ${line}`).join("")}
+                </div>
+              )}
+            </For>
+          </div>
+        )}
+      </For>
+      <div class="app-settings-about-notice">
+        <div>Community indicators</div>
+        <div>Each one keeps the licence of its author.</div>
+        <div>
+          <NoticeLink url={COMMUNITY_INDICATOR_LICENCES_URL}>List of the licences</NoticeLink>
+        </div>
+      </div>
+      <div class="app-settings-about-notice">OpenTrader also includes other open-source components, mostly under the MIT, BSD and Apache 2.0 licences.</div>
     </div>
   );
 }

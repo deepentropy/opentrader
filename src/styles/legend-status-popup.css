@@ -10,9 +10,9 @@
   max-width: 344px;
   box-sizing: border-box;
   border-radius: 6px;
-  background-color: var(--color-popup-background);
-  box-shadow: 0 2px 4px var(--color-shadow-primary-neutral-extra-heavy);
-  color: var(--color-content-primary-neutral-bold);
+  background-color: var(--ot-surface-raised);
+  box-shadow: 0 2px 4px var(--ot-shade);
+  color: var(--ot-text);
   font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
   font-size: 14px;
 }
@@ -84,12 +84,12 @@
   width: 30px;
   padding-top: 3px;
   overflow: hidden;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   font-size: 10px;
   text-transform: uppercase;
 }
 .ot-lsp-day.is-active .ot-lsp-weekday {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .ot-lsp-segments,
 .ot-lsp-marks {
@@ -150,16 +150,16 @@
   border-end-end-radius: 4px;
 }
 .ot-lsp-segment.is-open {
-  color: var(--color-content-primary-success-bold);
+  color: var(--ot-good-text-strong);
 }
 .ot-lsp-segment.is-pre {
-  color: var(--color-content-primary-warning-extra-bold);
+  color: var(--ot-warn-text-strong);
 }
 .ot-lsp-segment.is-post {
-  color: var(--color-content-primary-accent-extra-bold);
+  color: var(--ot-accent-text-deep);
 }
 .ot-lsp-segment.is-closed {
-  color: var(--color-background-primary-neutral-normal);
+  color: var(--ot-surface-press);
 }
 .ot-lsp-now-wrap {
   position: absolute;
@@ -173,8 +173,8 @@
   top: 2px;
   bottom: -1px;
   width: 1px;
-  background-color: var(--color-content-primary-neutral-bold);
-  outline: 1px solid var(--color-container-fill-tertiary-inverse);
+  background-color: var(--ot-text);
+  outline: 1px solid var(--ot-surface-raised);
   backface-visibility: hidden;
 }
 .ot-lsp-mark-seg {
@@ -183,7 +183,7 @@
   justify-content: center;
 }
 .ot-lsp-mark {
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   font-size: 11px;
   font-feature-settings: "tnum", "lnum";
   line-height: 14px;
@@ -209,7 +209,7 @@
 .ot-lsp-zone {
   width: 100%;
   padding-top: 4px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   font-size: 11px;
   line-height: 18px;
   text-align: center;
@@ -222,19 +222,19 @@
 }
 .ot-lsp-tip-time {
   margin-inline-start: 5px;
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 .ot-lsp-tip-title.is-open {
-  color: var(--color-minty-green-400);
+  color: var(--ot-teal-400);
 }
 .ot-lsp-tip-title.is-pre {
-  color: var(--color-tan-orange-400);
+  color: var(--ot-orange-400);
 }
 .ot-lsp-tip-title.is-post {
-  color: var(--color-ot-blue-300);
+  color: var(--ot-blue-300);
 }
 .ot-lsp-tip-title.is-closed {
-  color: var(--color-cold-gray-300);
+  color: var(--ot-gray-300);
 }
 
 /* The pill opens the popup. */
@@ -246,17 +246,17 @@
    the accent one (reference calculation-method colours); the tick-based
    calculation switch row; the incomplete tick data warning. */
 .ot-lsp-title.is-footprint-bars {
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 .ot-lsp-title.is-footprint-ticks {
-  color: var(--color-content-primary-accent-other-normal);
+  color: var(--ot-text-violet);
 }
 .ot-lsp-title.is-warning {
-  color: var(--color-content-primary-warning-bold);
+  color: var(--ot-warn-text);
 }
 .ot-lsp-note {
   margin-top: 4px;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 .ot-lsp-switch {
   display: flex;
@@ -270,5 +270,5 @@
 }
 .ot-lsp-info {
   display: inline-flex;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }

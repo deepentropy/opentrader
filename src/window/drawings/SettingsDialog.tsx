@@ -16,6 +16,7 @@
  */
 import { createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { Drawing, DrawingStyle } from "lightweight-charts-drawing/core/types";
+import { iconNode } from "../chart/inline-icon";
 import { labelForKind } from "./labels";
 import { isIconGlyph } from "./toolbar-groups";
 import { factoryStyleFor } from "lightweight-charts-drawing/core/specs";
@@ -173,7 +174,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
             <div class="drawing-settings-title">
               <span class="drawing-settings-title-text">{displayName()}</span>
               <button type="button" class="drawing-settings-edit" data-name="edit" aria-label="Rename" onClick={() => { renameCancelled = false; setRenaming(true); }}>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="M16.73 6.56a2.5 2.5 0 0 1 3.54 0l1.17 1.17a2.5 2.5 0 0 1 0 3.54l-.59.58-9 9-1 1-.14.15H6v-4.7l.15-.15 1-1 9-9 .58-.59Zm2.83.7a1.5 1.5 0 0 0-2.12 0l-.23.24 3.29 3.3.23-.24a1.5 1.5 0 0 0 0-2.12l-1.17-1.17Zm.23 4.24L16.5 8.2l-8.3 8.3 3.3 3.3 8.3-8.3Zm-9 9L7.5 17.2l-.5.5V21h3.3l.5-.5Z" /></svg>
+                {iconNode("glyph-pencil-28")}
               </button>
             </div>
             <DialogClose look="drawing" label="Close" onClick={props.onClose} />
@@ -241,7 +242,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
               onClick={() => setTemplatesOpen((o) => !o)}
             >
               Template
-              <span class="drawing-settings-chevron"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3.92 7.83 9 12.29l5.08-4.46-1-1.13L9 10.29l-4.09-3.6-.99 1.14Z" /></svg></span>
+              <span class="drawing-settings-chevron">{iconNode("glyph-caret-down-wide-18", { "aria-hidden": "true" })}</span>
             </button>
             <Show when={templatesOpen()}>
               <TemplatesMenu

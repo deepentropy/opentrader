@@ -13,15 +13,13 @@ import { TOAST_POSITIONS, foldedToasts, toastChoice, toastPlace, type ToastPosit
 import { AlertIcon, CloseIcon } from "../trading/icons";
 import { pluginsBottom } from "./toast-stack";
 import { currentWindowLabel, isTauri } from "./window-bridge";
+import { IconSvg } from "../../components/Icon";
 
 type Level = "info" | "warn" | "error";
 type Toast = { id: number; level: Level; plugin: string; text: string; key: string; count: number; place: ToastPosition };
 
 const InfoIcon = () => (
-  <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-    <circle cx="13" cy="8" r="1.3" fill="currentColor" />
-    <path d="M13 11.5v7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-  </svg>
+  <IconSvg name="ui-info-mark-26" />
 );
 
 export function PluginToasts() {

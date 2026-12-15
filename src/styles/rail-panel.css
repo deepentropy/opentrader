@@ -12,7 +12,7 @@
   min-width: 0;
   flex-shrink: 0;
   background-color: var(--ot-chart-bg);
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   display: flex;
   flex-direction: column;
   font-size: 14px;
@@ -23,7 +23,7 @@
 .rail-panel-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

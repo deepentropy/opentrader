@@ -8,7 +8,7 @@
  */
 
 .chart-controls-bar.bottom-bar {
-  background-color: var(--color-pane-bg);
+  background-color: var(--ot-surface-base);
   /* The bar is its own 4px-rounded card, separated
      from the chart panel by 2px of window background (shows through the
      margin — the parent chart-pane column is painted #2e2e2e). */
@@ -20,7 +20,7 @@
   overflow: hidden;
   position: relative;
   flex: 0 0 39px;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 
 .bottom-bar-toolbar {
@@ -85,7 +85,7 @@
   padding: 0 6px;
   position: relative;
   z-index: 0;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   transition: background-color 0.35s ease, color 60ms ease;
   font-family: -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
   font-feature-settings: 'tnum' on, 'lnum' on;
@@ -129,33 +129,33 @@
 .bottom-bar-tab:hover::before,
 .bottom-bar-item:hover::before,
 .bottom-bar-icon-button:hover::before {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 /* Active state — selected date-range tab, ADJ on, chart maximized. The
    text keeps its normal colour (no blue); the rounded plate is
-   --color-container-fill-primary-neutral-light (#3d3d3d), and
+   --ot-surface-press (#3d3d3d), and
    -neutral-normal (#4a4a4a) on hover. */
 
 .bottom-bar-tab.is-active::before,
 .bottom-bar-item.is-active::before {
-  background-color: var(--color-container-fill-primary-neutral-light);
+  background-color: var(--ot-surface-press);
 }
 
 .bottom-bar-tab.is-active:hover::before,
 .bottom-bar-item.is-active:hover::before {
-  background-color: var(--color-container-fill-primary-neutral-normal);
+  background-color: var(--ot-surface-mark);
 }
 
 /* Opened state — the button's menu is open (Date Range, timezone, session).
    A square plate over the whole button (no 2px margin, no
-   radius) in --color-toolbar-opened-element-bg (#2e2e2e), unchanged on hover. */
+   radius) in --ot-surface-hover (#2e2e2e), unchanged on hover. */
 
 .bottom-bar-item.is-opened::before,
 .bottom-bar-item.is-opened:hover::before {
   inset: 0;
   border-radius: 0;
-  background-color: var(--color-toolbar-opened-element-bg);
+  background-color: var(--ot-surface-hover);
 }
 
 .bottom-bar-tab-text {
@@ -198,7 +198,7 @@
 /* ── Vertical separator ──────────────────────────────────────────────── */
 
 .bottom-bar-separator {
-  background-color: var(--color-toolbar-divider-background);
+  background-color: var(--ot-line-rule);
   display: inline-block;
   height: calc(100% - 16px);
   margin: 8px 4px;

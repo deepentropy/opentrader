@@ -40,7 +40,7 @@
   pointer-events: none;
   user-select: none;
   font-family: var(--font-family-base);
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 
 /* item — the single source row. */
@@ -83,7 +83,7 @@
   font-weight: 400;
   line-height: 20px;
   /* The title row is dimmer than the values (#B2B5BE on the dark theme;
-     values keep --color-main-text). */
+     values keep --ot-text). */
   color: var(--ot-legend-title-color);
 }
 
@@ -163,20 +163,20 @@
   border: 0;
   background: none;
   cursor: pointer;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
 }
 .ot-legend-action:hover {
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 /* A flagged symbol keeps its flag lit (blue) even when not hovering. */
 .ot-legend-action.is-flagged {
-  color: var(--color-ot-blue-500);
+  color: var(--ot-blue-500);
 }
 
 /* Hidden main series (legend eye, dark theme): titles
- * cold-gray-650, no values (ChartLegend), the action buttons stay shown. */
+ * gray-650, no values (ChartLegend), the action buttons stay shown. */
 .chart-grid-cell .ot-legend-item.is-disabled .ot-legend-titles {
-  color: var(--color-text-disabled);
+  color: var(--ot-text-off);
 }
 .ot-legend-item.is-disabled .ot-legend-actions {
   display: flex;
@@ -203,7 +203,7 @@
 /* The O/H/L/C letters. */
 .ot-legend-value-title {
   padding-right: 1px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 
 /* The numbers + the change item — coloured by direction. */
@@ -213,10 +213,10 @@
 }
 
 .ot-legend-up {
-  color: var(--color-growing);
+  color: var(--ot-up);
 }
 .ot-legend-down {
-  color: var(--color-falling);
+  color: var(--ot-down);
 }
 
 /* ---- Studies (indicator) legend ---------------------------------------- *
@@ -256,11 +256,11 @@
   font-size: 13px;
   font-weight: 400;
   line-height: 18px;
-  color: var(--color-main-text);
+  color: var(--ot-text);
   white-space: nowrap;
 }
 .ot-ind-legend-row.is-hidden .ot-ind-legend-title {
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
 }
 
 /* Per-plot values, each coloured by its plot's own colour (inline style), on
@@ -308,7 +308,7 @@
   padding: 0 2px;
   border-radius: 4px;
   /* Fallback if no chart bg is passed inline (kept opaque so values are hidden). */
-  background-color: var(--color-bg-secondary);
+  background-color: var(--ot-surface-base);
   /* Hairline + soft shadow so the pill reads as a floating box even when its
      fill matches the chart background (neutral in both themes). */
   border: 1px solid rgba(127, 127, 127, 0.18);
@@ -332,10 +332,10 @@
   border: 0;
   background: none;
   cursor: pointer;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
 }
 .ot-ind-legend-action:hover {
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 
 /* Market status pill (statusesWrapper 48×24, pill 18 px r9, item 18×18
@@ -383,7 +383,7 @@
   display: inline-flex;
   width: 18px;
   height: 18px;
-  color: var(--color-ot-blue-a100);
+  color: var(--ot-blue-alt-100);
 }
 
 /* Compared-symbol row: the title changes the symbol on click. */
@@ -393,10 +393,10 @@
  * title + buttons are framed in blue (reference legend `selected`:
  * ot-blue-700 on a dark chart, ot-blue-500 on a light one). */
 .ot-ind-legend-row.is-selected {
-  --ot-ind-selected-border: var(--color-ot-blue-700);
+  --ot-ind-selected-border: var(--ot-blue-700);
 }
 html.theme-light .ot-ind-legend-row.is-selected {
-  --ot-ind-selected-border: var(--color-ot-blue-500);
+  --ot-ind-selected-border: var(--ot-blue-500);
 }
 .ot-ind-legend-row.is-selected .ot-ind-legend-title {
   position: relative;
@@ -484,7 +484,7 @@ html.theme-light .ot-ind-legend-row.is-selected {
   letter-spacing: 0.4px;
   text-transform: uppercase;
   padding: 4px 0;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .ot-chart-sync-row {
   display: flex;
@@ -498,7 +498,7 @@ html.theme-light .ot-ind-legend-row.is-selected {
 }
 .ot-chart-sync-item:hover,
 .ot-chart-sync-item.is-active {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .ot-chart-sync-emoji {
   font-size: 15px;
@@ -520,15 +520,15 @@ html.theme-light .ot-ind-legend-row.is-selected {
   cursor: default;
   pointer-events: auto;
 }
-.ot-ind-legend-error-pill.is-invalidSymbol { color: var(--color-white); background-color: var(--color-ripe-red-500); }
-.ot-ind-legend-error-pill.is-invalidSymbol:hover { background-color: var(--color-ripe-red-400); }
-.ot-ind-legend-error-pill.is-invalidSymbol:active { background-color: var(--color-ripe-red-a400); }
-html.theme-light .ot-ind-legend-error-pill.is-invalidSymbol:hover { background-color: var(--color-ripe-red-600); }
-html.theme-light .ot-ind-legend-error-pill.is-invalidSymbol:active { background-color: var(--color-ripe-red-800); }
-.ot-ind-legend-error-pill.is-error { color: var(--color-ripe-red-a400); background-color: var(--ot-tint-red-20); }
+.ot-ind-legend-error-pill.is-invalidSymbol { color: var(--ot-white); background-color: var(--ot-red-500); }
+.ot-ind-legend-error-pill.is-invalidSymbol:hover { background-color: var(--ot-red-400); }
+.ot-ind-legend-error-pill.is-invalidSymbol:active { background-color: var(--ot-red-alt-400); }
+html.theme-light .ot-ind-legend-error-pill.is-invalidSymbol:hover { background-color: var(--ot-red-600); }
+html.theme-light .ot-ind-legend-error-pill.is-invalidSymbol:active { background-color: var(--ot-red-800); }
+.ot-ind-legend-error-pill.is-error { color: var(--ot-red-alt-400); background-color: var(--ot-tint-red-20); }
 .ot-ind-legend-error-pill.is-error:hover { background-color: #f236454d; }
 .ot-ind-legend-error-pill.is-error:active { background-color: #f2364566; }
-html.theme-light .ot-ind-legend-error-pill.is-error { color: var(--color-ripe-red-800); background-color: #cc2f3c26; }
+html.theme-light .ot-ind-legend-error-pill.is-error { color: var(--ot-red-800); background-color: #cc2f3c26; }
 html.theme-light .ot-ind-legend-error-pill.is-error:hover { background-color: #cc2f3c4d; }
 html.theme-light .ot-ind-legend-error-pill.is-error:active { background-color: #cc2f3c66; }
 
@@ -540,9 +540,9 @@ html.theme-light .ot-ind-legend-error-pill.is-error:active { background-color: #
   max-width: 344px;
   box-sizing: border-box;
   border-radius: 6px;
-  background-color: var(--color-popup-background);
+  background-color: var(--ot-surface-raised);
   box-shadow: 0 2px 4px var(--ot-shadow-40);
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
 }
 html.theme-light .ot-study-error-panel { box-shadow: 0 2px 4px var(--ot-shadow-20); }
 .ot-study-error-panel-body {
@@ -557,9 +557,9 @@ html.theme-light .ot-study-error-panel { box-shadow: 0 2px 4px var(--ot-shadow-2
   margin: 2px 6px 2px 0;
   border-radius: 9px;
 }
-.ot-study-error-icon.is-invalidSymbol { color: var(--color-white); background-color: var(--color-ripe-red-500); }
-.ot-study-error-icon.is-error { color: var(--color-ripe-red-a400); background-color: var(--ot-tint-red-20); }
-html.theme-light .ot-study-error-icon.is-error { color: var(--color-ripe-red-800); background-color: #cc2f3c26; }
+.ot-study-error-icon.is-invalidSymbol { color: var(--ot-white); background-color: var(--ot-red-500); }
+.ot-study-error-icon.is-error { color: var(--ot-red-alt-400); background-color: var(--ot-tint-red-20); }
+html.theme-light .ot-study-error-icon.is-error { color: var(--ot-red-800); background-color: #cc2f3c26; }
 .ot-study-error-desc {
   display: flex;
   flex-direction: column;
@@ -572,9 +572,9 @@ html.theme-light .ot-study-error-icon.is-error { color: var(--color-ripe-red-800
   font-weight: 600;
   margin-bottom: 4px;
 }
-.ot-study-error-title.is-invalidSymbol { color: var(--color-ripe-red-500); }
-.ot-study-error-title.is-error { color: var(--color-ripe-red-a400); }
-html.theme-light .ot-study-error-title.is-error { color: var(--color-ripe-red-800); }
+.ot-study-error-title.is-invalidSymbol { color: var(--ot-red-500); }
+.ot-study-error-title.is-error { color: var(--ot-red-alt-400); }
+html.theme-light .ot-study-error-title.is-error { color: var(--ot-red-800); }
 .ot-study-error-text {
   margin: 0;
   font-size: 14px;
@@ -660,7 +660,7 @@ html.theme-light .ot-study-error-title.is-error { color: var(--color-ripe-red-80
 
 /* Hidden study (eye) or study hidden on the interval: its crossed eye stays
    shown right after the title without hover (no pill); hovered, every button
-   shows. The interval eye is orange (tan-orange-600). */
+   shows. The interval eye is orange (orange-600). */
 .ot-ind-legend-row.is-eye-hidden:not(:hover):not(.is-selected) .ot-ind-legend-actions,
 .ot-ind-legend-row.is-off-interval:not(:hover):not(.is-selected) .ot-ind-legend-actions {
   opacity: 1;
@@ -678,7 +678,7 @@ html.theme-light .ot-study-error-title.is-error { color: var(--color-ripe-red-80
   display: inline-flex;
 }
 .ot-ind-legend-action[data-qa-id="legend-interval-show-hide-action"] {
-  color: var(--color-tan-orange-600);
+  color: var(--ot-orange-600);
 }
 
 /* Source open in the OakScript editor (reference legend status "opened in editor"): 18 px braces pill
@@ -694,7 +694,7 @@ html.theme-light .ot-study-error-title.is-error { color: var(--color-ripe-red-80
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: var(--color-content-tertiary-success-extra-bold);
+  color: var(--ot-good-text-green);
   cursor: default;
   pointer-events: auto;
 }
@@ -703,15 +703,15 @@ html.theme-light .ot-study-error-title.is-error { color: var(--color-ripe-red-80
   position: absolute;
   inset: 0;
   border-radius: 9px;
-  background-color: var(--color-overlay-positive-3-light);
+  background-color: var(--ot-veil-good);
 }
-.ot-ind-legend-opened-pill:hover::after { background-color: var(--color-overlay-positive-3-normal); }
-.ot-ind-legend-opened-pill:active::after { background-color: var(--color-overlay-positive-3-bold); }
+.ot-ind-legend-opened-pill:hover::after { background-color: var(--ot-veil-good-strong); }
+.ot-ind-legend-opened-pill:active::after { background-color: var(--ot-veil-good-heavy); }
 .ot-study-error-icon.is-opened {
-  color: var(--color-content-tertiary-success-extra-bold);
-  background-color: var(--color-overlay-positive-3-light);
+  color: var(--ot-good-text-green);
+  background-color: var(--ot-veil-good);
 }
-.ot-study-error-title.is-opened { color: var(--color-forest-green-500); }
+.ot-study-error-title.is-opened { color: var(--ot-green-500); }
 .ot-study-status-actions { display: flex; }
 .ot-study-status-action {
   box-sizing: border-box;
@@ -719,10 +719,10 @@ html.theme-light .ot-study-error-title.is-error { color: var(--color-ripe-red-80
   max-width: 100%;
   margin-top: 8px;
   padding: 0 11px;
-  border: 1px solid var(--color-button-fill_border-primary-neutral-default);
+  border: 1px solid var(--ot-surface-hover);
   border-radius: 8px;
-  background-color: var(--color-button-fill_border-primary-neutral-default);
-  color: var(--color-button-content-primary-neutral-default);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text-strong);
   font: inherit;
   font-size: 14px;
   line-height: 18px;
@@ -806,15 +806,15 @@ html.theme-light {
   background-color: rgba(184, 184, 184, 0.2);
 }
 .ot-legend-status-item.is-footprint {
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 .ot-legend-status-item.is-warning {
-  color: var(--color-content-primary-warning-bold);
+  color: var(--ot-warn-text);
 }
 .ot-legend-status-label {
   margin-inline-start: 2px;
   font-size: 12px;
   line-height: 18px;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
   white-space: nowrap;
 }

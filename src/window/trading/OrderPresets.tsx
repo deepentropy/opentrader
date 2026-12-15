@@ -23,6 +23,7 @@ import { InfoIcon, Popup } from "./TicketMenus";
 import { buildTicket, presetFields, presetPriceText, resolveDraft } from "./ticket";
 import { tickDecimals } from "./format";
 import { ChevronIcon, CloseIcon } from "./icons";
+import { IconSvg } from "../../components/Icon";
 
 const TYPE_TEXT: Record<OrderPreset["orderType"], string> = {
   market: "Market order",
@@ -83,37 +84,20 @@ function PresetDescription(props: { preset: Omit<OrderPreset, "id" | "title">; b
 }
 
 const SaveIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-    <path d="M9 19.5H8a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.73-1.3A4.5 4.5 0 0 1 19.5 19.5H19" stroke-linejoin="round" />
-    <path d="M14 21.5v-8m-3 3 3-3 3 3" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
+  <IconSvg name="ui-save-28" />
 );
 
 const PresetsIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-    <rect x="2.5" y="2.5" width="5" height="5" rx="1" />
-    <rect x="10.5" y="2.5" width="5" height="5" rx="1" />
-    <rect x="2.5" y="10.5" width="5" height="5" rx="1" />
-    <path d="M13 10.5v5M10.5 13h5" stroke-linecap="round" />
-  </svg>
+  <IconSvg name="ui-presets-18" />
 );
 
 const TrashIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-    <path d="M3.5 5h11M7 5V3.5h4V5M5 5l.7 9.5h6.6L13 5M7.5 7.5v5M10.5 7.5v5" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
+  <IconSvg name="ui-trash-18" />
 );
 
 /** Favourite star: outlined, filled once starred. */
 const StarIcon = (p: { filled: boolean }) => (
-  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-    <path
-      d="M9 2.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L9 12.4l-3.8 2 .7-4.3-3.1-3 4.3-.6z"
-      fill={p.filled ? "currentColor" : "none"}
-      stroke="currentColor"
-      stroke-linejoin="round"
-    />
-  </svg>
+  <IconSvg name={p.filled ? "ui-star-fill-18" : "ui-star-18"} />
 );
 
 /** The favourite presets as tags at the top of the order ticket (reference
@@ -433,9 +417,7 @@ function SavePresetDialog(props: { preset: Omit<OrderPreset, "id" | "title">; on
                 />
                 <Show when={names().length > 0}>
                   <button type="button" class="ot-dlg-list-btn" classList={{ "is-open": listOpen() }} aria-label="Show names" tabIndex={-1} onClick={() => setListOpen(!listOpen())}>
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                      <path fill="currentColor" d="M3.92 7.83 9 12.29l5.08-4.46-1-1.13L9 10.29l-4.09-3.6-.99 1.14Z" />
-                    </svg>
+                    <IconSvg name="ui-caret-down-18" />
                   </button>
                 </Show>
               </span>

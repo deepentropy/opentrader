@@ -9,7 +9,7 @@
  *    setting is on; with it off, a hovered / selected label draws its line from
  *    the scale to the label (one level) or to the connector (a channel);
  *  - colour: the setting's colour, by default the theme's (#DBDBDB dark,
- *    #0F0F0F light); a stopped alert cold-gray-600 (dark) / cold-gray-300
+ *    #0F0F0F light); a stopped alert gray-600 (dark) / gray-300
  *    (light);
  *  - scale: a 7 x 13 tab in the line colour at the inner edge (1 px in),
  *    pointing out; hovered or selected, an 18 px price label in the line
@@ -84,7 +84,7 @@ const FONT_PX = 12;
 const SEP = " • ";
 export const ALERT_LINE_TOLERANCE = 4;
 /** Collapsed scale tab: a rounded triangle 7 x 13 at the outer edge. */
-const TAB = "M6.21 5.27 1.68 1.06A1 1 0 0 0 0 1.79v8.42a1 1 0 0 0 1.68.73l4.53-4.2a1 1 0 0 0 0-1.47Z";
+const TAB = "M0 1.4a.9.9 0 0 1 1.5-.7l4.7 4.6a1 1 0 0 1 0 1.4l-4.7 4.6A.9.9 0 0 1 0 10.6Z";
 const TAB_H = 13;
 /** Hovered / selected price label on the scale: height and side padding. */
 const AXIS_H = 18;
@@ -92,20 +92,20 @@ const AXIS_PAD = 7;
 const BLINK_MS = 2400;
 
 const DARK = {
-  inactive: "#636363", // cold-gray-600
-  inactiveText: "#8c8c8c", // cold-gray-450
-  back: "#0f0f0f", // cold-gray-900
+  inactive: "#636363", // gray-600
+  inactiveText: "#8c8c8c", // gray-450
+  back: "#0f0f0f", // gray-900
   icon: "#0f0f0f",
-  restartIcon: "#dbdbdb", // cold-gray-200
-  buttonBorder: "#2e2e2e", // cold-gray-800
+  restartIcon: "#dbdbdb", // gray-200
+  buttonBorder: "#2e2e2e", // gray-800
 };
 const LIGHT = {
-  inactive: "#b8b8b8", // cold-gray-300
-  inactiveText: "#707070", // cold-gray-550
+  inactive: "#b8b8b8", // gray-300
+  inactiveText: "#707070", // gray-550
   back: "#ffffff",
   icon: "#ffffff",
   restartIcon: "#0f0f0f",
-  buttonBorder: "#f2f2f2", // cold-gray-100
+  buttonBorder: "#f2f2f2", // gray-100
 };
 /** Colours of the reason after "Stopped —". */
 export const ALERT_STATUS_COLORS = { triggered: "#ff9800", manual: null as string | null, expired: "#f23645" };

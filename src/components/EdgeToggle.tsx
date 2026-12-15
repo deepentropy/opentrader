@@ -4,6 +4,7 @@
  * their sides in right-to-left languages, so the arrow does not flip.
  */
 import { Tooltip } from "./Tooltip";
+import { IconSvg } from "./Icon";
 
 type Props = {
   /** The panel's side of the chart. */
@@ -28,16 +29,7 @@ export function EdgeToggle(props: Props) {
           aria-expanded={props.open}
           onClick={() => props.onToggle()}
         >
-          <svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true">
-            <path
-              d={pointsLeft() ? "M6 1 1.5 6 6 11" : "M2 1 6.5 6 2 11"}
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+          <IconSvg name={pointsLeft() ? "ui-caret-left-8x12" : "ui-caret-right-8x12"} />
         </button>
       </Tooltip>
     </div>

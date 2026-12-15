@@ -31,10 +31,10 @@
   width: 14px;
   height: 40px;
   padding: 0;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 4px;
-  background: var(--color-bg-primary);
-  color: var(--color-text-secondary);
+  background: var(--ot-surface-raised);
+  color: var(--ot-text-muted);
   cursor: pointer;
   opacity: 0.55;
   pointer-events: auto;
@@ -43,6 +43,6 @@
 .ot-edge-toggle__btn:hover,
 .ot-edge-toggle__btn:focus-visible {
   opacity: 1;
-  color: var(--color-text-primary);
-  background: var(--color-bg-primary-hover);
+  color: var(--ot-text);
+  background: var(--ot-surface-hover);
 }

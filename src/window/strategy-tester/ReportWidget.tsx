@@ -51,17 +51,14 @@ export function Widget(props: {
   );
 }
 
-/** Illustration above "Not enough data to show": an empty chart frame and a
- *  magnifying glass. */
+/** Illustration above "Not enough data to show": a chart and a magnifying glass
+ *  (glyphs of the open icon set, placed in a 120 px box). */
 function NoDataArt(props: { size: number }) {
   return (
     <svg class="st-nodata-icon" width={props.size} height={props.size} viewBox="0 0 120 120" aria-hidden="true">
-      <rect x="14" y="24" width="76" height="62" rx="6" fill="var(--st-nodata-fill)" stroke="var(--st-nodata-line)" stroke-width="2" />
-      <path d="M24 74h56" stroke="var(--st-nodata-line)" stroke-width="2" stroke-dasharray="4 4" />
-      <path d="M26 64l12-10 10 6 14-16 12 8" fill="none" stroke="var(--st-nodata-line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5" />
-      <circle cx="80" cy="78" r="16" fill="var(--st-nodata-bg)" stroke="var(--st-nodata-accent)" stroke-width="3" />
-      <path d="M91.5 89.5l12 12" stroke="var(--st-nodata-accent)" stroke-width="5" stroke-linecap="round" />
-      <path d="M74 78h12" stroke="var(--st-nodata-accent)" stroke-width="3" stroke-linecap="round" />
+      <path fill="var(--st-nodata-line)" transform="translate(4.77 7.76) scale(0.369)" d="M228,208a4,4,0,0,1-4,4H32a4,4,0,0,1-4-4V48a4,4,0,0,1,8,0V151.19L93.37,101a4,4,0,0,1,5-.19l61.41,46.05L221.37,93a4,4,0,0,1,5.26,6l-64,56a4,4,0,0,1-5,.19l-61.41-46L36,161.81V204H224A4,4,0,0,1,228,208Z" />
+      <circle cx="80" cy="78" r="16" fill="var(--st-nodata-bg)" />
+      <path fill="var(--st-nodata-accent)" transform="translate(57.6 55.6) scale(0.2)" d="M152,112a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h64A8,8,0,0,1,152,112Zm77.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88.11,88.11,0,1,1,11.31-11.31l50.07,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z" />
     </svg>
   );
 }

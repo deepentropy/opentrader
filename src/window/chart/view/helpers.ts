@@ -157,8 +157,10 @@ export function appearanceOptions(t: ReturnType<typeof readChartTokens>) {
       background,
       textColor: t.scaleTextColor,
       fontSize: t.scaleFontSize,
-      // No logo on the chart: the library's attribution notice and link are
-      // in the README ("Third-party notices"), as its licence allows.
+      // No logo on the chart: the library's attribution notice and link, which
+      // its licence asks for where the users see them, are in Settings > About
+      // ("Open-source notices"), on the website's legal page and under each
+      // embedded chart (public/embed.js); src/data/open-source-notices.ts.
       attributionLogo: false,
       // The library defaults are light-theme (#E0E3EB separator) — theme the
       // stacked-pane divider like the rest of the chrome.

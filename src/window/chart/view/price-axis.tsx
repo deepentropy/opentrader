@@ -8,6 +8,7 @@ import { priceAxisWidth, paneSizeOf } from "../axis-width";
 import { typeIdOf } from "../indicators/study-id";
 import { PriceScaleMode } from "lightweight-charts";
 import { readChartTokens } from "../chart-tokens";
+import { iconBody, iconNode } from "../inline-icon";
 import { isDarkColor } from "../history-end-marker";
 import { Tooltip } from "../../../components/Tooltip";
 import { type NavButtonsBehavior } from "../../header/chart-settings";
@@ -209,10 +210,7 @@ export function createPriceAxis(cx: ChartCx): PriceAxisApi {
                     }}
                     aria-label="Plus"
                   >
-                    <svg viewBox="0 0 22 22" width={size()} height={size()} aria-hidden="true">
-                      <path fill="currentColor" d="M10.5 7h1v8h-1zM7 10.5h8v1H7z" />
-                      <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1" />
-                    </svg>
+                    <svg viewBox="0 0 22 22" width={size()} height={size()} aria-hidden="true" innerHTML={iconBody("glyph-plus-circle-22")} />
                   </button>
                 );
               }}
@@ -265,9 +263,7 @@ export function createPriceAxis(cx: ChartCx): PriceAxisApi {
                         }}
                       >
                         <Show when={props.active || chartHovered()}>
-                          <svg viewBox="0 0 15 13" width="15" height="13" aria-hidden="true">
-                            <path fill="currentColor" fill-rule="evenodd" d="M4.1 1 1.14 6.5 4.1 12h6.8l2.96-5.5L10.9 1H4.1ZM15 6.5 11.5 0h-8L0 6.5 3.5 13h8L15 6.5ZM7.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm0 1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
-                          </svg>
+                          {iconNode("glyph-settings-15x13", { "aria-hidden": "true" })}
                         </Show>
                       </div>
                     </Tooltip>

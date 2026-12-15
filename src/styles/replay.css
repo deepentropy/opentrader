@@ -36,8 +36,8 @@ html.theme-light {
   height: 49px;
   box-sizing: border-box;
   border-top: 1px solid var(--ot-replay-toolbar-border);
-  background-color: var(--color-pane-bg);
-  color: var(--color-toolbar-button-text);
+  background-color: var(--ot-surface-base);
+  color: var(--ot-text);
   font-size: 14px;
   display: flex;
   align-items: center;
@@ -65,7 +65,7 @@ html.theme-light {
   width: 1px;
   height: 22px;
   margin: 8px 8px;
-  background-color: var(--color-toolbar-divider-background);
+  background-color: var(--ot-line-rule);
 }
 .ot-replay-toolbar__close {
   position: absolute;
@@ -93,10 +93,10 @@ html.theme-light {
   min-width: 24px;
   width: 24px;
   padding: 0;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .ot-replay-chevron:hover:not(.is-disabled) {
-  color: var(--color-toolbar-button-text-hover);
+  color: var(--ot-text);
 }
 .ot-replay-chevron svg.is-open {
   transform: rotate(180deg);
@@ -105,11 +105,11 @@ html.theme-light {
    menu): the neutral grey pill, default text colour. */
 .ot-toolbar-button.ot-replay-btn[aria-pressed="true"]::before,
 .ot-toolbar-button.ot-replay-btn[aria-pressed="true"]:hover:not(.is-disabled)::before {
-  background-color: var(--color-toolbar-button-background-secondary-hover);
+  background-color: var(--ot-surface-press);
 }
 .ot-toolbar-button.ot-replay-btn[aria-pressed="true"],
 .ot-toolbar-button.ot-replay-btn[aria-pressed="true"]:hover:not(.is-disabled) {
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 
 /* ── Menus ─────────────────────────────────────────────────────────────── */
@@ -122,7 +122,7 @@ html.theme-light {
   flex-direction: column;
 }
 .ot-replay-menu__title {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 11px;
   line-height: 16px;
   padding: 0 12px;
@@ -141,7 +141,7 @@ html.theme-light {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   text-align: start;
@@ -156,7 +156,7 @@ html.theme-light {
   padding-inline: 8px 12px;
 }
 .ot-replay-menu__item:hover:not(.is-disabled) {
-  background-color: var(--color-popup-element-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .ot-replay-menu__item.is-selected,
 .ot-replay-menu__item.is-selected:hover {
@@ -167,7 +167,7 @@ html.theme-light {
   opacity: 0.4;
 }
 .ot-replay-menu__desc {
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 .ot-replay-menu__item.is-selected .ot-replay-menu__desc {
   color: inherit;
@@ -175,7 +175,7 @@ html.theme-light {
 .ot-replay-menu__sep {
   height: 1px;
   margin: 6px 0;
-  background-color: var(--color-toolbar-divider-background);
+  background-color: var(--ot-line-rule);
 }
 .ot-replay-switch {
   position: relative;
@@ -219,7 +219,7 @@ html.theme-light {
 }
 .ot-replay-select__line {
   width: 2px;
-  background-color: var(--color-brand);
+  background-color: var(--ot-accent);
 }
 .ot-replay-select__label {
   display: flex;
@@ -229,8 +229,8 @@ html.theme-light {
 .ot-replay-select__label > span {
   padding: 3px 6px;
   border-radius: 2px;
-  background-color: var(--color-brand);
-  color: var(--color-white);
+  background-color: var(--ot-accent);
+  color: var(--ot-white);
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
@@ -238,19 +238,19 @@ html.theme-light {
 
 /* ── Legend status (Select your start point / Replay mode) ─────────────── */
 .ot-legend-status-item.is-replay {
-  color: var(--color-content-tertiary-inverse);
+  color: var(--ot-text-on-accent);
 }
 .ot-legend-status-item.is-replay-select::after {
-  background-color: var(--color-content-primary-neutral-normal);
+  background-color: var(--ot-text-faint);
 }
 .ot-legend-status-pill:hover .ot-legend-status-item.is-replay-select::after {
-  background-color: var(--color-content-primary-neutral);
+  background-color: var(--ot-text-muted);
 }
 .ot-legend-status-item.is-replay-on::after {
-  background-color: var(--color-content-secondary-accent);
+  background-color: var(--ot-accent-text);
 }
 .ot-legend-status-pill:hover .ot-legend-status-item.is-replay-on::after {
-  background-color: var(--color-content-primary-accent-semi-bold);
+  background-color: var(--ot-accent-text-firm);
 }
 .ot-legend-status-item.is-replay-play::after {
   animation: ot-replay-blink 1s cubic-bezier(0.77, 0.21, 0.1, 0.74) infinite;
@@ -299,7 +299,7 @@ html.theme-light {
   }
   50% {
     background: var(--ot-replay-flash-bg);
-    box-shadow: inset 2px 2px var(--color-brand), inset -2px -2px var(--color-brand);
+    box-shadow: inset 2px 2px var(--ot-accent), inset -2px -2px var(--ot-accent);
   }
 }
 
@@ -317,14 +317,14 @@ html.theme-light {
   align-items: flex-start;
   padding: 8px;
   border-radius: 4px;
-  background: var(--color-brand);
+  background: var(--ot-accent);
   pointer-events: auto;
   cursor: default;
 }
 .ot-replay-hint__text {
   padding: 4px 8px;
   margin-inline-end: 24px;
-  color: var(--color-white);
+  color: var(--ot-white);
   font-size: 14px;
   line-height: 21px;
 }
@@ -333,7 +333,7 @@ html.theme-light {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-white);
+  color: var(--ot-white);
   cursor: pointer;
 }
 
@@ -350,10 +350,10 @@ html.theme-light {
   align-items: flex-start;
   max-width: fit-content;
   padding: 11px 12px;
-  border: 1px solid var(--color-tan-orange-500);
+  border: 1px solid var(--ot-orange-500);
   border-radius: 8px;
-  background: var(--ot-replay-caution-bg, var(--color-cold-gray-850));
-  color: var(--ot-replay-caution-text, var(--color-cold-gray-200));
+  background: var(--ot-replay-caution-bg, var(--ot-gray-850));
+  color: var(--ot-replay-caution-text, var(--ot-gray-200));
   font-size: 14px;
   line-height: 18px;
   pointer-events: auto;
@@ -366,7 +366,7 @@ html.theme-light {
   display: flex;
   flex: none;
   margin-inline-end: 8px;
-  color: var(--color-tan-orange-500);
+  color: var(--ot-orange-500);
 }
 .ot-replay-caution__box.no-icon .ot-replay-caution__icon {
   display: none;
@@ -378,7 +378,7 @@ html.theme-light {
   word-break: break-word;
 }
 .ot-replay-caution__header {
-  color: var(--color-tan-orange-500);
+  color: var(--ot-orange-500);
   font-weight: 600;
 }
 .ot-replay-caution__close {

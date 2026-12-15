@@ -15,14 +15,13 @@ import { replayBroker, type SessionResult } from "../../data/trading/replay-brok
 import { tradingUi } from "../../data/trading/trading-ui";
 import { leaveReplayForBroker } from "../trading/connect-broker";
 import { money, percent } from "../strategy-tester/format";
+import { IconSvg } from "../../components/Icon";
 
 const GREEN = ["#22ab94", "#42bda8", "#70ccbd", "#089981", "#ace5dc", "#2ec4a6"];
 const RED = ["#f23645", "#f7525f", "#fa8c8c", "#cc2f3c"];
 
 const CloseIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path stroke="currentColor" stroke-width="1.2" fill="none" d="m1.5 1.5 15 15m0-15-15 15" />
-  </svg>
+  <IconSvg name="ui-x-18-16" />
 );
 
 /** Falling pieces, one shot. */

@@ -12,9 +12,9 @@
   font-size: 12px;
   --desk-up: var(--ot-chart-up, #089981);
   --desk-down: var(--ot-chart-down, #f23645);
-  --desk-line: var(--color-border-primary-neutral-light);
-  --desk-window-bg: var(--color-bg-primary);
-  --desk-title-bg: var(--color-container-fill-primary-neutral-extra-light);
+  --desk-line: var(--ot-line-rule);
+  --desk-window-bg: var(--ot-surface-raised);
+  --desk-title-bg: var(--ot-surface-hover);
 }
 
 /* ── The bar ─────────────────────────────────────────────────────────────── */
@@ -26,12 +26,12 @@
   flex: none;
   padding-inline: 12px;
   border-bottom: 1px solid var(--desk-line);
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
   white-space: nowrap;
   overflow: hidden;
 }
 .desk-toolbar-label {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   margin-inline-end: 4px;
 }
 .desk-toolbar-button {
@@ -43,15 +43,15 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   cursor: pointer;
 }
 .desk-toolbar-button:hover:not(:disabled) {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .desk-toolbar-button:disabled {
-  color: var(--color-text-disabled);
+  color: var(--ot-text-off);
   cursor: default;
 }
 .desk-toolbar-gap {
@@ -66,8 +66,8 @@
 .desk-tier {
   padding: 3px 8px;
   border-radius: 10px;
-  color: var(--color-content-primary-warning);
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  color: var(--ot-warn);
+  background: var(--ot-surface-hover);
 }
 .desk-tier.is-live {
   color: var(--desk-up);
@@ -80,9 +80,9 @@
   min-height: 0;
   overflow: auto;
   /* The grid windows snap to (DESK_GRID, 8 px), a stronger line every 8 cells; it scrolls with the windows. */
-  --desk-grid-minor: color-mix(in srgb, var(--color-content-primary-neutral) 5%, transparent);
-  --desk-grid-major: color-mix(in srgb, var(--color-content-primary-neutral) 11%, transparent);
-  background-color: var(--color-body-bg);
+  --desk-grid-minor: color-mix(in srgb, var(--ot-text-muted) 5%, transparent);
+  --desk-grid-major: color-mix(in srgb, var(--ot-text-muted) 11%, transparent);
+  background-color: var(--ot-surface-page);
   background-image:
     linear-gradient(to right, var(--desk-grid-major) 1px, transparent 1px),
     linear-gradient(to bottom, var(--desk-grid-major) 1px, transparent 1px),
@@ -105,7 +105,7 @@
   justify-content: center;
   height: 100%;
   padding: 12px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   text-align: center;
 }
 .desk-empty-desk {
@@ -130,7 +130,7 @@
   direction: rtl;
 }
 .desk-window.is-active {
-  border-color: var(--color-content-primary-accent, #2962ff);
+  border-color: var(--ot-accent, #2962ff);
 }
 .desk-window-title {
   display: flex;
@@ -154,7 +154,7 @@
   height: 12px;
   flex: none;
   padding: 0;
-  border: 1px solid var(--color-content-primary-neutral-light);
+  border: 1px solid var(--ot-text-off);
   border-radius: 50%;
   background: none;
   cursor: pointer;
@@ -168,22 +168,22 @@
   border: 0;
   border-radius: 4px;
   background: none;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
 }
 .desk-symbol:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .desk-window-name {
   font-weight: 600;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   padding-inline: 4px;
 }
 .desk-window-kind {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
@@ -208,12 +208,12 @@
   border: 0;
   border-radius: 4px;
   background: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   cursor: pointer;
 }
 .desk-title-button:hover {
-  background: var(--color-bg-primary-hover);
-  color: var(--color-content-primary-neutral-bold);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 /* A quote list's source: its own symbols or a watchlist. */
 .desk-list-source {
@@ -221,10 +221,10 @@
   height: 22px;
   margin-inline-end: 2px;
   padding-inline: 4px;
-  border: 1px solid var(--color-border-primary-neutral-light, transparent);
+  border: 1px solid var(--ot-line-rule, transparent);
   border-radius: 4px;
-  background: var(--color-bg-primary);
-  color: var(--color-content-primary-neutral);
+  background: var(--ot-surface-raised);
+  color: var(--ot-text-muted);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -267,7 +267,7 @@
 }
 .desk-link-menu-title {
   margin-bottom: 8px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   white-space: normal;
 }
 .desk-link-colors {
@@ -284,7 +284,7 @@
   cursor: pointer;
 }
 .desk-link-color.is-current {
-  border-color: var(--color-content-primary-neutral-bold);
+  border-color: var(--ot-text);
 }
 .desk-link-none {
   margin-top: 8px;
@@ -293,17 +293,17 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   text-align: start;
   padding-inline: 6px;
   cursor: pointer;
 }
 .desk-link-none:hover:not(:disabled) {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .desk-link-none:disabled {
-  color: var(--color-text-disabled);
+  color: var(--ot-text-off);
   cursor: default;
 }
 
@@ -340,7 +340,7 @@
 .desk-quote-price {
   font-size: 24px;
   font-weight: 600;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   border-radius: 4px;
   padding-inline: 2px;
 }
@@ -364,24 +364,24 @@
 .desk-quote-side.is-bid { background: color-mix(in srgb, var(--desk-up) 12%, transparent); }
 .desk-quote-side.is-ask { background: color-mix(in srgb, var(--desk-down) 12%, transparent); }
 .desk-quote-label {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 11px;
 }
 .desk-quote-side-price {
   font-size: 15px;
   font-weight: 600;
   text-align: end;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 /* The exchange holding the side, under its label; the size at the end of the same row. */
 .desk-quote-side-exchange {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 11px;
   letter-spacing: 0.02em;
 }
 .desk-quote-side-size {
   text-align: end;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .desk-quote-facts {
   display: grid;
@@ -397,11 +397,11 @@
   white-space: nowrap;
 }
 .desk-quote-facts dt {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .desk-quote-facts dd {
   margin: 0;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 
 /* ── Time and sales ──────────────────────────────────────────────────────── */
@@ -421,7 +421,7 @@
   height: 22px;
   flex: none;
   align-items: center;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   border-bottom: 1px solid var(--desk-line);
   font-size: 11px;
 }
@@ -437,7 +437,7 @@
 .desk-tape-row {
   height: 18px;
   align-items: center;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 
 /* ── Quote list ──────────────────────────────────────────────────────────── */
@@ -458,7 +458,7 @@
   padding-inline: 6px;
   background: var(--desk-window-bg);
   border-bottom: 1px solid var(--desk-line);
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 11px;
   font-weight: 400;
   text-align: end;
@@ -466,7 +466,7 @@
   user-select: none;
 }
 .desk-list-table th.is-sorted {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .desk-list-sort {
   margin-inline-start: 3px;
@@ -476,11 +476,11 @@
   height: 22px;
   padding-inline: 6px;
   text-align: end;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .desk-list-table td.desk-list-exchange {
   font-weight: 400;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 11px;
 }
 .desk-list-table .is-text {
@@ -491,10 +491,10 @@
   cursor: pointer;
 }
 .desk-list-table tbody tr:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .desk-list-table tbody tr.is-current {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
 }
 .desk-list-table td.is-bid { color: var(--desk-up); }
 .desk-list-table td.is-ask { color: var(--desk-down); }
@@ -511,7 +511,7 @@
   border: 0;
   border-radius: 4px;
   background: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   cursor: pointer;
 }
 .desk-list-table tbody tr:hover .desk-list-remove button {

@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   font: 400 13px/18px var(--st-font);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .tj-toolbar {
   display: flex;
@@ -18,7 +18,7 @@
   height: 44px;
   flex-shrink: 0;
   padding: 0 20px;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: 1px solid var(--ot-line-rule);
   white-space: nowrap;
   overflow: hidden;
 }
@@ -31,39 +31,39 @@
 .tj-btn {
   height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: inherit;
 }
 .tj-btn:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .tj-toolbar-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .tj-select,
 .tj-input {
   box-sizing: border-box;
   height: 28px;
   padding: 0 6px;
-  border: 1px solid var(--color-border-hover);
+  border: 1px solid var(--ot-line-hover);
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: 400 13px/18px var(--st-font);
   outline: none;
 }
 .tj-select:focus,
 .tj-input:focus {
-  border-color: var(--color-brand);
+  border-color: var(--ot-accent);
 }
 .tj-select option {
-  background: var(--color-bg-primary);
+  background: var(--ot-surface-raised);
 }
 .tj-summary {
   display: flex;
@@ -71,7 +71,7 @@
   margin-inline-start: auto;
 }
 .tj-muted {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 /* ─── List ─── */
@@ -90,9 +90,9 @@
   height: 40px;
   min-width: 1300px;
   align-items: center;
-  background: var(--color-bg-secondary);
-  border-bottom: 1px solid var(--color-divider);
-  color: var(--color-text-secondary);
+  background: var(--ot-surface-base);
+  border-bottom: 1px solid var(--ot-line-rule);
+  color: var(--ot-text-muted);
 }
 .tj-th {
   padding: 0 10px;
@@ -115,7 +115,7 @@
   font: inherit;
 }
 .tj-th-sort:hover {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 .tj-body {
   position: relative;
@@ -127,21 +127,21 @@
   inset-inline: 0;
   height: 32px;
   box-sizing: border-box;
-  border-bottom: 1px solid var(--color-divider-hover);
+  border-bottom: 1px solid var(--ot-line-faint);
 }
 .tj-row {
   display: grid;
   font-feature-settings: "tnum", "lnum";
 }
 .tj-row:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .tj-row.is-selected {
-  background: var(--color-container-fill-primary-neutral-light);
-  box-shadow: inset 2px 0 0 var(--color-brand);
+  background: var(--ot-surface-press);
+  box-shadow: inset 2px 0 0 var(--ot-accent);
 }
 .tj-row.is-failed .tj-td:not(.tj-notes):not(.tj-symbol) {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .tj-td {
   display: flex;
@@ -170,7 +170,7 @@
   text-overflow: ellipsis;
 }
 .tj-estimated {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-style: italic;
 }
 .tj-actions .st-goto-btn {
@@ -185,7 +185,7 @@
   align-items: center;
   gap: 14px;
   padding-inline-start: 12px;
-  background: var(--color-bg-secondary);
+  background: var(--ot-surface-base);
   min-width: 1300px;
   font-weight: 600;
   cursor: default;
@@ -234,11 +234,11 @@
   grid-template-columns: 170px 1fr 170px 1fr;
 }
 .tj-form-label {
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .tj-required {
   margin-inline-start: 2px;
-  color: var(--color-ripe-red-500);
+  color: var(--ot-red-500);
 }
 .tj-section-title {
   margin: 18px 0 8px;
@@ -246,10 +246,10 @@
 }
 .tj-import-note {
   margin-top: 16px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 .tj-preview {
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -258,7 +258,7 @@
   grid-template-columns: 80px 50px 1fr 1fr 60px 80px 80px;
   gap: 8px;
   padding: 5px 10px;
-  border-top: 1px solid var(--color-divider-hover);
+  border-top: 1px solid var(--ot-line-faint);
   white-space: nowrap;
   font-feature-settings: "tnum", "lnum";
 }
@@ -268,19 +268,19 @@
 }
 .tj-preview-head {
   border-top: 0;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-secondary);
+  background: var(--ot-surface-base);
+  color: var(--ot-text-muted);
 }
 .tj-preview-row .is-end {
   text-align: end;
 }
 .tj-import-errors {
   margin-top: 10px;
-  color: var(--color-ripe-red-400);
+  color: var(--ot-red-400);
 }
 /* Picked with Ctrl / Shift + click (the trade on the chart keeps its edge). */
 .tj-row.is-picked {
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
 }
 /* Where a context menu opens: the pointer. */
 .tj-menu-anchor {

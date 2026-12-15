@@ -12,7 +12,7 @@ import type { IPanePrimitive, IPrimitivePaneRenderer, IPrimitivePaneView, PaneAt
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 
 /** The replay icon (56 x 56 path). */
-const ICON = "M28 54C42.3594 54 54 42.3594 54 28C54 13.6406 42.3594 2 28 2C13.6406 2 2 13.6406 2 28C2 42.3594 13.6406 54 28 54ZM26 16V28V40L14 28L26 16ZM26 28L38 40V16L26 28Z";
+const ICON = "M28 2a26 26 0 1 0 0 52 26 26 0 0 0 0-52ZM27 17v22L15 28ZM40 17v22L28 28Z";
 
 export type WatermarkLine = { text: string; icon?: boolean };
 

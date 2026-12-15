@@ -57,7 +57,7 @@ const SCRIPT_PREFIX = "ot:oakscript:script:";
  *  also works: any indicator source from that repo is valid starting
  *  content. */
 export const DEFAULT_SCRIPT_NAME = "Untitled script";
-const DEFAULT_TEMPLATE = `// OakScript indicator — PineScript-style API.
+const DEFAULT_TEMPLATE = `// OakScript indicator.
 // The API (indicator, plot, ta, close, …) is available globally, no import.
 
 indicator("My SMA", { shorttitle: "SMA", overlay: true });

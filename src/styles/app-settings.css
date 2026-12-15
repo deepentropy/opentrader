@@ -20,8 +20,8 @@
   max-width: 96vw;
   height: 560px;
   max-height: 92vh;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  background-color: var(--ot-surface-raised);
+  color: var(--ot-text);
   border-radius: 6px;
   box-shadow: 0 18px 50px var(--ot-shadow-60), 0 2px 8px var(--ot-shadow-40);
   display: flex;
@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--color-divider-hover);
+  border-bottom: 1px solid var(--ot-line-faint);
 }
 .app-settings-dialog-title {
   font-size: 20px;
@@ -53,13 +53,13 @@
   justify-content: center;
   border: 0;
   background: transparent;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
   border-radius: 50%;
   cursor: pointer;
 }
 .app-settings-close:hover {
-  background: var(--color-bg-primary-hover);
-  color: var(--color-text-primary);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 
 .app-settings-body {
@@ -77,7 +77,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border-inline-end: 1px solid var(--color-divider-hover);
+  border-inline-end: 1px solid var(--ot-line-faint);
   overflow-y: auto;
 }
 .app-settings-tab {
@@ -90,16 +90,16 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
   font-size: 14px;
   text-align: start;
   cursor: pointer;
 }
 .app-settings-tab:hover {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
 }
 .app-settings-tab.selected {
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
   color: var(--ot-strong);
 }
 .app-settings-tab span {
@@ -123,7 +123,7 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--color-cold-gray-400);
+  color: var(--ot-gray-400);
   margin-bottom: 10px;
 }
 .app-settings-section-content {
@@ -150,15 +150,15 @@
   width: 16px;
   height: 16px;
   border-radius: 3px;
-  border: 1px solid var(--color-cold-gray-500);
+  border: 1px solid var(--ot-gray-500);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 .app-settings-checkbox.is-checked {
-  background: var(--color-brand);
-  border-color: var(--color-brand);
+  background: var(--ot-accent);
+  border-color: var(--ot-accent);
 }
 .app-settings-check-label {
   font-size: 14px;
@@ -168,7 +168,7 @@
 .app-settings-note {
   margin-block: 4px 0;
   margin-inline: 28px 0;
-  color: var(--color-content-secondary-neutral);
+  color: var(--ot-text-dim);
   font-size: 12px;
   line-height: 16px;
 }
@@ -178,10 +178,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  --theme-option-border-color: var(--color-cold-gray-650);
+  --theme-option-border-color: var(--ot-gray-650);
 }
 .theme-light .app-settings-theme {
-  --theme-option-border-color: var(--color-cold-gray-150);
+  --theme-option-border-color: var(--ot-gray-150);
 }
 .app-settings-theme-option {
   display: flex;
@@ -191,13 +191,13 @@
   border: none;
   border-radius: 8px;
   background-color: transparent;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font-size: 14px;
   line-height: 20px;
   cursor: pointer;
 }
 .app-settings-theme-option:focus-visible {
-  outline: 2px solid var(--color-ot-blue-500);
+  outline: 2px solid var(--ot-blue-500);
   outline-offset: 2px;
 }
 .app-settings-theme-icon {
@@ -235,14 +235,14 @@
   border-end-end-radius: 8px;
 }
 .app-settings-theme-option.active > .app-settings-theme-icon {
-  outline: 2px solid var(--color-container-fill-primary-neutral-extra-bold);
+  outline: 2px solid var(--ot-surface-contrast);
   outline-offset: -2px;
 }
 .app-settings-theme-inner {
   position: absolute;
   inset: 0;
   border-radius: 8px;
-  outline: 2px solid var(--color-container-fill-tertiary-inverse);
+  outline: 2px solid var(--ot-surface-raised);
   outline-offset: -4px;
 }
 .app-settings-theme-label {
@@ -298,9 +298,9 @@
   height: 36px;
   padding: 0 10px;
   border-radius: 6px;
-  border: 1px solid var(--color-divider);
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
+  border: 1px solid var(--ot-line-rule);
+  background: var(--ot-surface-base);
+  color: var(--ot-text);
   font-size: 14px;
 }
 .app-settings-input:disabled {
@@ -311,16 +311,16 @@
   padding: 0 16px;
   border-radius: 6px;
   border: 0;
-  background: var(--color-container-fill-primary-neutral-light);
+  background: var(--ot-surface-press);
   color: var(--ot-strong);
   font-size: 13px;
   cursor: pointer;
 }
-.app-settings-btn:hover { background: var(--color-container-fill-primary-neutral-normal); }
+.app-settings-btn:hover { background: var(--ot-surface-mark); }
 .app-settings-btn:disabled { opacity: 0.5; cursor: default; }
 /* Armed state of the two-click confirm buttons (Clear cache / Factory reset). */
-.app-settings-btn.is-armed { background: var(--color-ripe-red-500); color: var(--color-white); }
-.app-settings-btn.is-armed:hover { background: var(--color-ripe-red-400); }
+.app-settings-btn.is-armed { background: var(--ot-red-500); color: var(--ot-white); }
+.app-settings-btn.is-armed:hover { background: var(--ot-red-400); }
 
 /* Field (label above control) */
 .app-settings-field {
@@ -331,7 +331,7 @@
 }
 .app-settings-field-label {
   font-size: 13px;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 
 /* Network tab: the controls take the page's width. */
@@ -346,7 +346,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: pointer;
 }
 .app-settings-eye:disabled { opacity: 0.5; cursor: default; }
@@ -358,9 +358,9 @@
   margin: 0;
   padding: 8px 10px;
   border-radius: 6px;
-  border: 1px solid var(--color-divider);
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
+  border: 1px solid var(--ot-line-rule);
+  background: var(--ot-surface-base);
+  color: var(--ot-text);
   font-family: Menlo, Consolas, "Courier New", monospace;
   font-size: 12px;
   line-height: 18px;
@@ -368,7 +368,7 @@
   word-break: break-all;
   user-select: text;
 }
-.app-settings-field-error { font-size: 13px; color: var(--color-ripe-red-500); }
+.app-settings-field-error { font-size: 13px; color: var(--ot-red-500); }
 
 /* Downloads path row */
 .app-settings-path-row {
@@ -382,10 +382,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--color-brand);
+  color: var(--ot-accent);
   cursor: pointer;
 }
-.app-settings-path.disabled { color: var(--color-cold-gray-500); cursor: default; }
+.app-settings-path.disabled { color: var(--ot-gray-500); cursor: default; }
 
 /* Tab title order — draggable checkbox rows. */
 .app-settings-tab-order {
@@ -405,7 +405,7 @@
 }
 /* The row being dragged lifts off the page. */
 .app-settings-drag-row.is-dragging {
-  background: var(--color-bg-primary-hover);
+  background: var(--ot-surface-hover);
   box-shadow: 0 4px 12px var(--ot-shadow-45);
   position: relative;
   z-index: 1;
@@ -422,7 +422,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-cold-gray-500);
+  color: var(--ot-gray-500);
   cursor: grab;
 }
 .app-settings-drag-row:active .app-settings-drag-handle { cursor: grabbing; }
@@ -442,11 +442,11 @@
 .app-settings-sync-links { display: flex; gap: 16px; }
 .app-settings-sync-signin { display: flex; flex-direction: column; gap: 8px; max-width: 320px; margin-block: 12px; }
 .app-settings-sync-status { max-width: none; gap: 16px; margin-block-start: 12px; }
-.app-settings-sync-status .app-settings-action-label { font-size: 13px; color: var(--color-content-secondary-neutral); }
-.app-settings-sync-status .app-settings-action-label.is-error { color: var(--color-ripe-red-500); }
+.app-settings-sync-status .app-settings-action-label { font-size: 13px; color: var(--ot-text-dim); }
+.app-settings-sync-status .app-settings-action-label.is-error { color: var(--ot-red-500); }
 .app-settings-sync-status .app-settings-btn { flex: none; }
 .app-settings-sync-device { display: flex; justify-content: space-between; gap: 16px; max-width: 360px; font-size: 13px; }
-.app-settings-sync-device-seen { color: var(--color-content-secondary-neutral); }
+.app-settings-sync-device-seen { color: var(--ot-text-dim); }
 /* The first sync's choices (shell/cloud-sync-prompts.tsx) */
 .sync-choices { display: flex; flex-direction: column; gap: 8px; margin-block-start: 16px; }
 .sync-choice {
@@ -454,7 +454,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid var(--color-cold-gray-650);
+  border: 1px solid var(--ot-gray-650);
   border-radius: 6px;
   background: transparent;
   color: inherit;
@@ -462,14 +462,14 @@
   text-align: start;
   cursor: pointer;
 }
-.sync-choice:hover { background-color: var(--color-cold-gray-800); }
+.sync-choice:hover { background-color: var(--ot-gray-800); }
 .sync-choice-title { font-weight: 600; }
-.sync-choice-text { font-size: 12px; line-height: 16px; color: var(--color-content-secondary-neutral); }
+.sync-choice-text { font-size: 12px; line-height: 16px; color: var(--ot-text-dim); }
 
 /* Alert volume slider */
 .app-settings-slider {
   width: 220px;
-  accent-color: var(--color-brand);
+  accent-color: var(--ot-accent);
 }
 
 /* About */
@@ -480,10 +480,10 @@
   padding-top: 8px;
 }
 .app-settings-about-app { font-size: 18px; font-weight: 600; }
-.app-settings-about-version { color: var(--color-cold-gray-400); }
+.app-settings-about-version { color: var(--ot-gray-400); }
 .app-settings-about-copyright {
   margin-top: 16px;
-  color: var(--color-cold-gray-500);
+  color: var(--ot-gray-500);
   font-size: 13px;
 }
 /* Notice of the economic data source (required by its API terms). */
@@ -492,14 +492,17 @@
   flex-direction: column;
   gap: 4px;
   max-width: 420px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   font-size: 12px;
   line-height: 16px;
 }
+/* Open-source notices: a title, then one block per kind of work (the notice block above). */
+.app-settings-about-notices { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.app-settings-about-notices .app-settings-section-label { margin-bottom: 0; }
 /* Report a bug, copy the diagnostic info. */
 .app-settings-about-report { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .app-settings-about-report-buttons { display: flex; gap: 8px; }
-.app-settings-about-link { color: var(--color-brand); text-decoration: none; cursor: pointer; }
+.app-settings-about-link { color: var(--ot-accent); text-decoration: none; cursor: pointer; }
 .app-settings-about-link:hover { text-decoration: underline; }
 /* Update status block, the reference app's About `update-app` (the reference app 3.4.1: 52px high, padding
  * 12, radius 12, icon 28 + gap 8, text 14/18). */
@@ -510,14 +513,14 @@
   margin-top: 8px;
   padding: 12px;
   border-radius: 12px;
-  background-color: var(--color-container-fill-primary-neutral-extra-light);
+  background-color: var(--ot-surface-hover);
 }
 .update-app.up-to-date,
 .update-app.ready-to-install {
-  background-color: var(--color-container-fill-primary-success-extra-light);
+  background-color: var(--ot-surface-good-faint);
 }
 .update-app.error {
-  background-color: var(--color-container-fill-primary-warning-extra-light);
+  background-color: var(--ot-surface-warn-faint);
 }
 .update-app-text-container {
   display: flex;
@@ -531,25 +534,25 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .update-app.up-to-date .update-app-status-icon,
 .update-app.ready-to-install .update-app-status-icon,
 .update-app.installing .update-app-status-icon {
-  color: var(--color-minty-green-400);
+  color: var(--ot-teal-400);
 }
 .update-app.error .update-app-status-icon {
-  color: var(--color-container-fill-primary-warning-bold);
+  color: var(--ot-surface-warn);
 }
 .update-app-status-text {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font-size: 14px;
   line-height: 18px;
 }
 /* Why the check failed, under the status (ours). */
 .update-app-status { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .update-app-status-reason {
-  color: var(--color-content-secondary-neutral);
+  color: var(--ot-text-dim);
   font-size: 12px;
   line-height: 16px;
   overflow-wrap: anywhere;
@@ -575,10 +578,10 @@
   stroke-width: 2px;
 }
 .update-app-spinner-bg {
-  stroke: var(--color-container-fill-primary-neutral-light);
+  stroke: var(--ot-surface-press);
 }
 .update-app-spinner-fg {
-  stroke: var(--color-container-fill-secondary-neutral-heavy);
+  stroke: var(--ot-surface-contrast-strong);
   stroke-dasharray: 69.115;
   stroke-dashoffset: 34.558;
 }
@@ -592,24 +595,24 @@
   flex-shrink: 0;
   height: 28px;
   padding: 0 7px;
-  border: 1px solid var(--color-border-primary-neutral-extra-heavy);
+  border: 1px solid var(--ot-line-max);
   border-radius: 6px;
   background: transparent;
-  color: var(--color-content-secondary-neutral-bold);
+  color: var(--ot-text-strong);
   font-size: 14px;
   line-height: 18px;
   outline: none;
   cursor: default;
 }
 .update-app-relaunch:hover {
-  border-color: var(--color-container-fill-primary-neutral-extra-bold);
-  background: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-secondary-inverse);
+  border-color: var(--ot-surface-contrast);
+  background: var(--ot-surface-contrast);
+  color: var(--ot-text-on-strong);
 }
 .update-app-relaunch:active {
-  border-color: var(--color-container-fill-primary-neutral-bold);
-  background: var(--color-container-fill-primary-neutral-bold);
-  color: var(--color-content-secondary-inverse);
+  border-color: var(--ot-surface-contrast-soft);
+  background: var(--ot-surface-contrast-soft);
+  color: var(--ot-text-on-strong);
 }
 
 /* Disabled rows (features this app has no backing for): greyed, inert. */
@@ -628,7 +631,7 @@
   gap: 10px;
   margin: 8px 0 16px;
   padding: 12px;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
 }
 .app-settings-local-head { display: flex; align-items: center; gap: 8px; }
@@ -644,10 +647,10 @@
 .app-settings-local-row,
 .app-settings-local-add { display: flex; align-items: center; gap: 12px; }
 .app-settings-local-add { margin-top: 8px; }
-.app-settings-local-status { color: var(--color-content-secondary-neutral); font-size: 12px; line-height: 16px; }
+.app-settings-local-status { color: var(--ot-text-dim); font-size: 12px; line-height: 16px; }
 .app-settings-local-errors { max-height: 160px; overflow-y: auto; font-size: 12px; line-height: 16px; }
-.app-settings-local-error { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; padding: 2px 0; color: var(--color-ripe-red-400); }
-.app-settings-local-error-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-content-secondary-neutral); }
+.app-settings-local-error { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; padding: 2px 0; color: var(--ot-red-400); }
+.app-settings-local-error-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ot-text-dim); }
 .app-settings-local-folder .app-settings-btn,
 .app-settings-local-add .app-settings-btn { flex: none; white-space: nowrap; }
 .app-settings-local-row .app-settings-field-label,
@@ -657,16 +660,16 @@
 .app-settings-plugin-badge {
   padding: 0 6px;
   border-radius: 4px;
-  background: var(--color-divider);
-  color: var(--color-content-secondary-neutral);
+  background: var(--ot-line-rule);
+  color: var(--ot-text-dim);
   font-size: 11px;
   line-height: 18px;
 }
-.app-settings-plugin-badge.is-warning { background: none; border: 1px solid var(--color-ripe-red-400); color: var(--color-ripe-red-400); }
-.app-settings-plugin-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-content-secondary-neutral); opacity: 0.5; }
-.app-settings-plugin-dot.is-waiting { background: var(--color-ripe-red-400); opacity: 0.6; }
-.app-settings-plugin-dot.is-on { background: var(--color-minty-green-400); opacity: 1; }
-.app-settings-plugin-setup { white-space: pre-wrap; font-size: 12px; line-height: 16px; color: var(--color-content-secondary-neutral); }
+.app-settings-plugin-badge.is-warning { background: none; border: 1px solid var(--ot-red-400); color: var(--ot-red-400); }
+.app-settings-plugin-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ot-text-dim); opacity: 0.5; }
+.app-settings-plugin-dot.is-waiting { background: var(--ot-red-400); opacity: 0.6; }
+.app-settings-plugin-dot.is-on { background: var(--ot-teal-400); opacity: 1; }
+.app-settings-plugin-setup { white-space: pre-wrap; font-size: 12px; line-height: 16px; color: var(--ot-text-dim); }
 .app-settings-plugin-step { display: flex; flex-direction: column; gap: 6px; }
 /* Chart data / Trading of an enabled plugin that provides both, under its state. */
 .app-settings-plugin-uses { display: flex; gap: 16px; }
@@ -680,10 +683,10 @@
   border: 0;
   border-radius: 4px;
   background: none;
-  color: var(--color-content-secondary-neutral);
+  color: var(--ot-text-dim);
   cursor: pointer;
 }
-.app-settings-plugin-icon:hover { background: var(--color-container-fill-primary-neutral-normal); color: var(--ot-strong); }
+.app-settings-plugin-icon:hover { background: var(--ot-surface-mark); color: var(--ot-strong); }
 /* Setup / Settings / Symbols / Log: one page open at a time, under a divider; Remove at the end. Wraps on a narrow window. */
 .app-settings-plugin-tabs {
   display: flex;
@@ -691,7 +694,7 @@
   align-items: center;
   gap: 4px;
   padding-top: 8px;
-  border-top: 1px solid var(--color-divider);
+  border-top: 1px solid var(--ot-line-rule);
 }
 .app-settings-plugin-tab {
   padding: 0 10px;
@@ -699,28 +702,28 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--color-content-secondary-neutral);
+  color: var(--ot-text-dim);
   font: inherit;
   font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
 }
-.app-settings-plugin-tab:hover { background: var(--color-container-fill-primary-neutral-normal); color: var(--ot-strong); }
-.app-settings-plugin-tab.is-active { background: var(--color-container-fill-primary-neutral-normal); color: var(--ot-strong); font-weight: 600; }
+.app-settings-plugin-tab:hover { background: var(--ot-surface-mark); color: var(--ot-strong); }
+.app-settings-plugin-tab.is-active { background: var(--ot-surface-mark); color: var(--ot-strong); font-weight: 600; }
 .app-settings-plugin-tabs-end { margin-inline-start: auto; }
 .app-settings-plugin-tabs .app-settings-btn { height: 28px; padding: 0 12px; }
 .app-settings-plugin-page { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .app-settings-plugin-page .app-settings-local-head { flex-wrap: wrap; }
 /* A plugin's settings: the name (with its (i) help) on the left, the control on the right. */
 .app-settings-plugin-form { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); align-items: center; gap: 8px 16px; }
-.app-settings-plugin-label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--color-content-primary-neutral-semi-bold); }
+.app-settings-plugin-label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ot-text-soft); }
 .app-settings-plugin-value { display: flex; align-items: center; min-width: 0; }
 .app-settings-plugin-control { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .app-settings-plugin-form .app-settings-input { height: 32px; }
 .app-settings-plugin-help { outline: none; }
 .app-settings-plugin-api { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .app-settings-plugins .app-settings-input.app-settings-plugin-port { width: 80px; height: 32px; }
-.app-settings-plugin-link { margin-inline-start: auto; font-size: 12px; color: var(--color-content-secondary-neutral); }
+.app-settings-plugin-link { margin-inline-start: auto; font-size: 12px; color: var(--ot-text-dim); }
 .app-settings-plugin-link:hover { color: var(--ot-strong); }
 .app-settings-plugin-log { max-height: 200px; overflow: auto; margin: 0; }
 .app-settings-plugin-entry { display: flex; align-items: center; gap: 12px; padding: 6px 0; }

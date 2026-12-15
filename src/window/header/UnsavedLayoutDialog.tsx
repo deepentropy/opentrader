@@ -9,6 +9,7 @@
  */
 import { Portal } from "solid-js/web";
 import { createDialogKeys } from "../../components/Dialog";
+import { IconSvg } from "../../components/Icon";
 
 type Props = {
   onSave: () => void;
@@ -43,10 +44,7 @@ export function UnsavedLayoutDialog(props: Props) {
             </div>
           </div>
           <button type="button" class="unsaved-layout-close" data-name="close" aria-label="Close" onClick={() => props.onCancel()}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17 17" width="17" height="17" fill="currentColor">
-              <path d="m.58 1.42.82-.82 15 15-.82.82z" />
-              <path d="m.58 15.58 15-15 .82.82-15 15z" />
-            </svg>
+            <IconSvg name="ui-x-17" />
           </button>
         </div>
       </div>

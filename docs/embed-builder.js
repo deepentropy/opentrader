@@ -8,7 +8,7 @@
   var SCRIPT = LOADER + "/embed.js";
 
   var TAGS = { chart: "opentrader-chart", "ticker-tape": "opentrader-ticker-tape", "mini-chart": "opentrader-mini-chart", quote: "opentrader-quote" };
-  var HEIGHTS = { chart: 500, "ticker-tape": 70, "mini-chart": 244, quote: 96 };
+  var HEIGHTS = { chart: 500, "ticker-tape": 70, "mini-chart": 262, quote: 96 };
   // The settings each widget takes, in the order they are written.
   var FIELDS = {
     chart: ["symbol", "layout", "layoutSymbols", "interval", "range", "from", "to", "chartType", "theme", "timezone", "locale",

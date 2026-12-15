@@ -14,7 +14,7 @@
   height: 100%;
   /* Panels are 4px-rounded cards separated by 2px of the #2e2e2e window
      background, not 1px divider lines. */
-  background-color: var(--color-widget-border);
+  background-color: var(--ot-line-faint);
 }
 
 .chart-grid-cell {
@@ -37,7 +37,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid var(--color-border-primary-neutral-semi-bold);
+  border: 2px solid var(--ot-line-mid);
   border-radius: 4px;
   box-sizing: border-box;
   pointer-events: none;
@@ -55,7 +55,7 @@
 }
 
 .chart-grid-splitter.is-hovered {
-  background: var(--color-overlay-accent-1-light);
+  background: var(--ot-veil-accent);
 }
 
 /* An alert label under the pointer (line, label, scale tab): vertical move cursor. */

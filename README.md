@@ -130,7 +130,13 @@ OpenTrader uses [TradingView Lightweight Charts™](https://github.com/tradingvi
 > TradingView Lightweight Charts™  
 > Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
 
-Emoji images: [Twemoji](https://github.com/jdecked/twemoji) graphics, Copyright 2019 Twitter, Inc and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) (from the `@twemoji/svg` package).
+The app shows this notice in Settings > About, the website on its [legal page](https://opentrader.markets/legal.html#third-party-notices), and each embedded chart under it.
+
+- Icons: [Phosphor Icons](https://phosphoricons.com), MIT License. Copyright (c) 2023 Phosphor Icons.
+- Emoji images: [Twemoji](https://github.com/jdecked/twemoji) graphics, Copyright (c) 2022–present Jason Sofonia & Justine De Caires, Copyright (c) 2014–2021 Twitter, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/), from the [`@twemoji/svg`](https://github.com/boywithkeyboard/twemoji_svg) package (MIT License, Copyright (c) 2023 Samuel Kopp).
+- Flags: [flag-icons](https://github.com/lipis/flag-icons), MIT License. Copyright (c) 2013 Panayiotis Lipiridis.
+- Fonts: [Inter](https://github.com/rsms/inter), Copyright (c) 2016 The Inter Project Authors, and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), Copyright 2020 The JetBrains Mono Project Authors, under the SIL Open Font License 1.1 (`src/assets/fonts`); the website also uses [Outfit](https://github.com/Outfitio/Outfit-Fonts), Copyright 2021 The Outfit Project Authors, under the same licence (`docs/assets/fonts`).
+- Community indicators: each one keeps the licence of its author, listed in [THIRD_PARTY_LICENSES.txt](https://github.com/deepentropy/lightweight-charts-indicators/blob/main/THIRD_PARTY_LICENSES.txt) of the indicator library.
 
 ## License
 

@@ -8,6 +8,7 @@
  */
 import { createMemo, createSignal, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
+import { iconMarkup } from "../../components/Icon";
 import { createPopover } from "../../components/popover";
 import { Tooltip } from "../../components/Tooltip";
 import { longIntervalLabel } from "./interval-favorites";
@@ -37,8 +38,7 @@ export function normalizeInterval(raw: string): string | null {
 const INFO_TEXT =
   "Type the interval number for minute charts (i.e. 5 if it's going to be a five minute chart). Or number plus letter for other intervals: S for 1 second chart (15S for 15 second chart, etc.), H (Hourly), D (Daily), W (Weekly), M (Monthly) intervals (i.e. D or 2H)";
 
-const INFO_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" fill="none"><path stroke="currentColor" d="M8 8.5h1.5V14"/><circle fill="currentColor" cx="9" cy="5" r="1"/><path stroke="currentColor" d="M16.5 9a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0z"/></svg>';
+const INFO_ICON = iconMarkup("glyph-info-18");
 
 type Props = {
   initVal: string;

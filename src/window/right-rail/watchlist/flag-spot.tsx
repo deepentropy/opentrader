@@ -38,7 +38,7 @@ const SET_FLAG_LABEL: Partial<Record<FlagColor, string>> = {
 
 /** The current colour in the strip: a ring around a dot. */
 const RING_DOT =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M0 8a8 8 0 1 0 16 0A8 8 0 1 0 0 8zm2 0a6 6 0 1 0 12 0A6 6 0 1 0 2 8zm2 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="4" fill="currentColor"/></svg>';
 
 // One strip at a time, for the flag element it was opened from.
 const [stripFor, setStripFor] = createSignal<HTMLElement | null>(null);

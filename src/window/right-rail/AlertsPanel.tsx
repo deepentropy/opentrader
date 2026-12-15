@@ -33,6 +33,7 @@ import { saveFile } from "../../data/save-file";
 import { webhookStatus } from "../../data/webhook-status";
 import { AlertRulesList, AlertRulesToolbar, OptionsButton, RowLogo, isTechnical } from "./AlertRules";
 import { confirmDelete } from "../../components/Dialogs";
+import { iconBody } from "../chart/inline-icon";
 import { GLYPH, MenuAction, MenuSection, MenuToggle } from "./alerts-menu";
 import * as kv from "../../data/kv";
 import { createPopover } from "../../components/popover";
@@ -227,9 +228,7 @@ export function AlertsPanel(props: { symbol?: string; interval?: string; onShow?
                         <Show when={logFilters().webhook && webhookStatus(e.webhook)}>
                           {(w) => (
                             <div class="alerts-panel-webhook" classList={{ "is-ok": w().ok }} data-name="alert-log-webhook-status">
-                              <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-                                <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d={w().ok ? "M9 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM6 9.2l2 2 4-4.4" : "M9 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM9 5.5v4.5M9 12.5v.01"} />
-                              </svg>
+                              <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" innerHTML={iconBody(w().ok ? "glyph-check-circle-18" : "glyph-warning-circle-18")} />
                               <span>{w().text}</span>
                             </div>
                           )}

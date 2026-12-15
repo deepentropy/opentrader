@@ -18,7 +18,7 @@
   max-width: 480px;
   max-height: calc(100% - 20px);
   overflow: hidden;
-  background-color: var(--color-popup-background);
+  background-color: var(--ot-surface-raised);
   border-radius: 6px;
   box-shadow: 0 2px 4px var(--ot-shadow-40);
   cursor: default;
@@ -33,7 +33,7 @@
   min-width: 0;
   margin-block: 40px;
   margin-inline: 40px 0;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
 }
 
 .unsaved-layout-title {
@@ -75,37 +75,37 @@
   outline: none;
 }
 .unsaved-layout-btn:focus-visible {
-  outline: 2px solid var(--color-ot-blue-500);
+  outline: 2px solid var(--ot-blue-500);
   outline-offset: 2px;
 }
 /* black primary: #F2F2F2 fill, dark text; hover #DBDBDB. */
 .unsaved-layout-btn.is-primary {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-contrast);
   border-color: var(--ot-strong);
   color: var(--ot-text-inverse);
 }
 .unsaved-layout-btn.is-primary:hover {
-  background-color: var(--color-container-fill-primary-neutral-bold);
-  border-color: var(--color-text-primary);
+  background-color: var(--ot-surface-contrast-soft);
+  border-color: var(--ot-text);
 }
 /* black secondary: white outline; hover fills #F2F2F2 with dark text. */
 .unsaved-layout-btn.is-stroke {
-  border-color: var(--color-border-primary-neutral-extra-bold);
+  border-color: var(--ot-line-strong);
   color: var(--ot-text-max);
 }
 .unsaved-layout-btn.is-stroke:hover {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  background-color: var(--ot-surface-contrast);
   border-color: var(--ot-strong);
   color: var(--ot-text-inverse);
 }
 /* gray secondary: #4A4A4A outline; hover fills #2E2E2E. */
 .unsaved-layout-btn.is-gray {
-  border-color: var(--color-divider);
+  border-color: var(--ot-line-rule);
   color: var(--ot-text-max);
 }
 .unsaved-layout-btn.is-gray:hover {
-  background-color: var(--color-bg-primary-hover);
-  border-color: var(--color-divider-hover);
+  background-color: var(--ot-surface-hover);
+  border-color: var(--ot-line-faint);
 }
 
 .unsaved-layout-close {
@@ -121,9 +121,9 @@
   margin-block: 8px 0;
   margin-inline: -2px 8px;
   border-radius: 8px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: default;
 }
 .unsaved-layout-close:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }

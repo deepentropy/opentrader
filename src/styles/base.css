@@ -1,7 +1,7 @@
 /*
  * Base / global styles + app-specific token additions.
  *
- * tokens.css is auto-generated and only contains :root + theme blocks. CSS
+ * tokens.css only holds the colour tokens (:root + theme blocks). CSS
  * RULES (selectors with declarations applied to elements, not custom
  * properties on :root) belong here.
  *
@@ -21,8 +21,8 @@ html, body {
 }
 
 body {
-  color: var(--color-main-text);
-  background: var(--color-container-fill-secondary-neutral-thin);
+  color: var(--ot-text);
+  background: var(--ot-surface-soft);
   font-size: 13px;
   line-height: 18px;
   font-weight: 400;
@@ -33,7 +33,7 @@ body {
 /*
  * Scrollbars — one global treatment, identical across
  * every scroll surface (watchlist, timezone menu, object tree, dialogs, …):
- *   5px bar · transparent track · #3d3d3d (--color-scroll-bg) thumb, inset 1px
+ *   5px bar · transparent track · #3d3d3d (--ot-surface-scroll-thumb) thumb, inset 1px
  *   via a transparent border + content-box clip · 3px radius · no corner.
  *
  * `scrollbar-width`/`scrollbar-color` are deliberately scoped to Firefox
@@ -49,7 +49,7 @@ body {
 }
 ::-webkit-scrollbar-thumb {
   background-clip: content-box;
-  background-color: var(--color-scroll-bg);
+  background-color: var(--ot-surface-scroll-thumb);
   border: 1px solid transparent;
   border-radius: 3px;
 }
@@ -63,25 +63,12 @@ body {
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-scroll-bg) transparent;
+    scrollbar-color: var(--ot-surface-scroll-thumb) transparent;
   }
 }
 
-/*
- * --color-main-text — used by several components but NOT defined in the
- * generated colour palette (tokens.css). We define it here so the app has
- * visible text.
- */
-html.theme-light {
-  --color-main-text: var(--color-cold-gray-900);
-}
-
-html.theme-dark {
-  --color-main-text: var(--color-cold-gray-200);
-}
-
 /* Colours the components used as fixed dark-theme values, with a readable
- * light-theme counterpart: strongest text / ring (cold-gray-100 on dark),
+ * light-theme counterpart: strongest text / ring (gray-100 on dark),
  * maximum-contrast text (white on dark) and the text of an inverse (light on
  * dark, dark on light) button. */
 html.theme-light {
@@ -124,16 +111,16 @@ html.theme-dark {
 /* Chart-pane tokens — referenced by ChartView.tsx through getComputedStyle. */
 html.theme-light {
   --ot-chart-bg: #ffffff;
-  --ot-chart-text: var(--color-cold-gray-900);
-  --ot-chart-grid: var(--color-cold-gray-150);
-  --ot-chart-up: var(--color-minty-green-500);
-  --ot-chart-down: var(--color-ripe-red-500);
+  --ot-chart-text: var(--ot-gray-900);
+  --ot-chart-grid: var(--ot-gray-150);
+  --ot-chart-up: var(--ot-teal-500);
+  --ot-chart-down: var(--ot-red-500);
   /* Crosshair label background, light theme. */
   --ot-chart-crosshair-label-bg: #0f0f0f;
-  --ot-chart-pane-separator: var(--color-cold-gray-150);
-  --ot-legend-title-color: var(--color-main-text);
-  /* Active chart's legend title (cold-gray-900 on the light theme). */
-  --ot-legend-title-active-color: var(--color-cold-gray-900);
+  --ot-chart-pane-separator: var(--ot-gray-150);
+  --ot-legend-title-color: var(--ot-text);
+  /* Active chart's legend title (gray-900 on the light theme). */
+  --ot-legend-title-active-color: var(--ot-gray-900);
 
   /* Popover surface shorthand — used by menu.css. */
   --ot-popover-bg: #fff;
@@ -142,18 +129,18 @@ html.theme-light {
 
 html.theme-dark {
   --ot-chart-bg: #0f0f0f;
-  --ot-chart-text: var(--color-cold-gray-200);
+  --ot-chart-text: var(--ot-gray-200);
   /* Standard dark grid: rgba(242,242,242,0.2) dotted (reads ~#3C3C3C on
      the #0f0f0f pane). */
   --ot-chart-grid: rgba(242, 242, 242, 0.2);
-  --ot-chart-up: var(--color-minty-green-500);
-  --ot-chart-down: var(--color-ripe-red-500);
+  --ot-chart-up: var(--ot-teal-500);
+  --ot-chart-down: var(--ot-red-500);
   /* Crosshair label background, dark theme. */
   --ot-chart-crosshair-label-bg: #3d3d3d;
-  --ot-chart-pane-separator: var(--color-divider, #4a4a4a);
-  /* Legend symbol title is #B2B5BE (values stay --color-main-text). */
+  --ot-chart-pane-separator: var(--ot-line-rule, #4a4a4a);
+  /* Legend symbol title is #B2B5BE (values stay --ot-text). */
   --ot-legend-title-color: #b2b5be;
-  --ot-legend-title-active-color: var(--color-cold-gray-200);
+  --ot-legend-title-active-color: var(--ot-gray-200);
 
   --ot-popover-bg: #1f1f1f;
   --ot-popover-shadow: 0 2px 4px #0006;
@@ -173,8 +160,8 @@ html.theme-dark {
   gap: 12px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--color-tan-orange-500);
-  color: var(--color-cold-gray-900);
+  background: var(--ot-orange-500);
+  color: var(--ot-gray-900);
   font-size: 13px;
   line-height: 18px;
   white-space: nowrap;
@@ -183,8 +170,8 @@ html.theme-dark {
   border: 0;
   border-radius: 4px;
   padding: 4px 10px;
-  background: var(--color-cold-gray-900);
-  color: var(--color-white);
+  background: var(--ot-gray-900);
+  color: var(--ot-white);
   font: inherit;
   font-weight: 600;
   white-space: nowrap;
@@ -209,8 +196,8 @@ html.theme-dark {
   gap: 8px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--color-tan-orange-500);
-  color: var(--color-cold-gray-900);
+  background: var(--ot-orange-500);
+  color: var(--ot-gray-900);
   font-size: 13px;
   line-height: 18px;
   box-shadow: 0 2px 6px var(--ot-shadow-40);

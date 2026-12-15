@@ -4,6 +4,7 @@
 import { For, Show } from "solid-js";
 import { flagUrl } from "../../../data/country-flags";
 import { econCountry, setEconCountry, type SymbolSearch } from "./search-model";
+import { IconSvg } from "../../../components/Icon";
 
 export function CountryPanel(props: { s: SymbolSearch; onClose: () => void; onPicked: () => void }) {
   const s = props.s;
@@ -17,21 +18,15 @@ export function CountryPanel(props: { s: SymbolSearch; onClose: () => void; onPi
       <div class="symbol-search-country-panel" data-name="economy-countries">
         <header class="symbol-search-header symbol-search-panel-header">
           <button type="button" aria-label="Back" class="symbol-search-close symbol-search-back" onClick={() => s.setCountryPanel(false)}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18">
-              <path stroke="currentColor" stroke-width="1.2" fill="none" d="M11.5 3.5 6 9l5.5 5.5" />
-            </svg>
+            <IconSvg name="ui-caret-left-18" />
           </button>
           <span class="symbol-search-title">Sources</span>
           <button type="button" aria-label="Close menu" class="symbol-search-close" onClick={() => props.onClose()}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18">
-              <path stroke="currentColor" stroke-width="1.2" fill="none" d="m1.5 1.5 15 15m0-15-15 15" />
-            </svg>
+            <IconSvg name="ui-x-18-16" />
           </button>
         </header>
         <div class="symbol-search-panel-search">
-          <svg class="symbol-search-panel-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" fill="none">
-            <path stroke="currentColor" stroke-width="1.4" d="M19.5 19.5 24 24M21 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" />
-          </svg>
+          <IconSvg name="ui-search-28" class="symbol-search-panel-search-icon" />
           <input
             ref={(el) => queueMicrotask(() => el.focus())}
             type="search"
@@ -47,11 +42,7 @@ export function CountryPanel(props: { s: SymbolSearch; onClose: () => void; onPi
           <Show when={!s.countryQuery().trim()}>
             <div class="symbol-search-panel-grid">
               <button type="button" class={"symbol-search-panel-item" + (!econCountry() ? " selected" : "")} onClick={() => pickCountry(null)}>
-                <svg class="symbol-search-panel-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
-                  <circle cx="12" cy="12" r="8.5" stroke="currentColor" />
-                  <ellipse cx="12" cy="12" rx="3.5" ry="8.5" stroke="currentColor" />
-                  <path stroke="currentColor" d="M3.5 12h17" />
-                </svg>
+                <IconSvg name="ui-globe-24" class="symbol-search-panel-icon" />
                 <span>All countries</span>
               </button>
             </div>

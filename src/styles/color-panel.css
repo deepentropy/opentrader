@@ -39,14 +39,14 @@
   transform: scale(1.15);
 }
 .cp-swatch.selected {
-  outline: 2px solid var(--color-toolbar-button-text-active);
+  outline: 2px solid var(--ot-accent);
   outline-offset: 1px;
 }
 .cp-add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
   font-size: 13px;
   line-height: 1;
   background: transparent;
@@ -60,7 +60,7 @@
 .cp-section-title {
   margin: 12px 0 6px;
   font-size: 12px;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 
 /* Opacity — gradient track + pointer + numeric input. */
@@ -94,7 +94,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--color-white);
+  background: var(--ot-white);
   border: 1px solid rgba(0, 0, 0, 0.35);
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -109,16 +109,16 @@
   height: 26px;
   padding: 0 4px;
   text-align: end;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-divider);
+  background: var(--ot-surface-base);
+  color: var(--ot-text);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 4px;
   font-size: 12px;
   box-sizing: border-box;
 }
 .cp-opacity-pct {
   font-size: 12px;
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
 }
 
 /* Thickness / Line style — rows of radio tiles. */
@@ -135,16 +135,16 @@
   background: transparent;
   border: 0;
   border-radius: 4px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: pointer;
   padding: 0;
 }
 .cp-item:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 .cp-item.selected {
-  background-color: var(--color-bg-primary-hover);
-  color: var(--color-toolbar-button-text-active);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-accent);
 }
 .cp-bar {
   width: 31px;
@@ -174,14 +174,14 @@
   align-items: center;
   flex: 1;
   height: 26px;
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-divider);
+  background: var(--ot-surface-base);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 4px;
   padding: 0 6px;
   gap: 4px;
 }
 .cp-custom-hash {
-  color: var(--color-content-primary-neutral-semi-bold);
+  color: var(--ot-text-soft);
   font-size: 13px;
 }
 .cp-custom-hex input {
@@ -189,7 +189,7 @@
   background: transparent;
   border: 0;
   outline: none;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 13px;
 }
 .cp-custom-add {
@@ -197,14 +197,14 @@
   padding: 0 10px;
   border: 0;
   border-radius: 4px;
-  background: var(--color-ot-blue-500);
-  color: var(--color-white);
+  background: var(--ot-blue-500);
+  color: var(--ot-white);
   font-size: 13px;
   cursor: pointer;
   flex-shrink: 0;
 }
 .cp-custom-add:hover {
-  background: var(--color-brand-hover);
+  background: var(--ot-accent-hover);
 }
 .cp-custom-area {
   display: flex;
@@ -217,8 +217,8 @@
   border-radius: 4px;
   /* White → hue across, transparent → black down (standard SV square). */
   background-image:
-    linear-gradient(to top, var(--color-body-bg), transparent),
-    linear-gradient(to right, var(--color-white), transparent);
+    linear-gradient(to top, var(--ot-surface-page), transparent),
+    linear-gradient(to right, var(--ot-white), transparent);
   background-blend-mode: normal;
   cursor: crosshair;
   touch-action: none;
@@ -228,7 +228,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid var(--color-border-primary-neutral-extra-bold);
+  border: 2px solid var(--ot-line-strong);
   box-shadow: 0 0 2px var(--ot-shadow-60);
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -240,7 +240,7 @@
   border-radius: 4px;
   background: linear-gradient(
     to bottom,
-    #f00 0%, var(--color-banana-yellow-a200) 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%
+    #f00 0%, var(--ot-yellow-alt-200) 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%
   );
   cursor: pointer;
   touch-action: none;
@@ -251,7 +251,7 @@
   width: 21px;
   height: 9px;
   border-radius: 3px;
-  background: var(--color-white);
+  background: var(--ot-white);
   border: 1px solid rgba(0, 0, 0, 0.4);
   transform: translateY(-50%);
   pointer-events: none;

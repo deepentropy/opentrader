@@ -9,7 +9,7 @@
  *
  * Visual spec:
  *   13px / line-height 18px, 3px 8px padding, 2px radius,
- *   --color-common-tooltip-bg / --color-common-tooltip-text,
+ *   --ot-surface-tooltip / --ot-text-on-tooltip,
  *   4px margin from anchor, max-width 200/310/640.
  */
 import { createSignal, onCleanup, Show, type JSX } from "solid-js";

@@ -7,7 +7,7 @@
 
 /* Host bar above the header toolbar — holds the strip; 35px tall.
  * Background is the window-chrome fill (mock's `.app.active`), NOT the chart
- * color: the active tab is painted `--color-container-fill-secondary-inverse`
+ * color: the active tab is painted `--ot-surface-base`
  * (#0f0f0f dark) to connect down to the chart pane, so the bar behind it must
  * be lighter or the active tab is invisible. */
 .tab-bar {
@@ -20,8 +20,8 @@
      paints the strip. */
   height: 38px;
   box-sizing: border-box;
-  background-color: var(--color-container-fill-primary-neutral-light);
-  border-bottom: 3px solid var(--color-container-fill-secondary-inverse);
+  background-color: var(--ot-surface-press);
+  border-bottom: 3px solid var(--ot-surface-base);
   -webkit-app-region: drag;
 }
 
@@ -69,12 +69,12 @@
 }
 
 .tab:not(.active):hover {
-  background-color: var(--color-container-fill-secondary-neutral-thin);
+  background-color: var(--ot-surface-soft);
   z-index: 1;
 }
 
 .tab.active {
-  background-color: var(--color-container-fill-secondary-inverse);
+  background-color: var(--ot-surface-base);
   z-index: 2;
 }
 
@@ -119,7 +119,7 @@
 }
 .tab-title .tab-part-ticker {
   font-weight: 600;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -129,18 +129,18 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .tab-title .tab-part-last {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .tab-title .tab-part-change.up,
 .tab-title .tab-part-icon.up {
-  color: var(--color-success);
+  color: var(--ot-good);
 }
 .tab-title .tab-part-change.down,
 .tab-title .tab-part-icon.down {
-  color: var(--color-falling);
+  color: var(--ot-down);
 }
 .tab-title .tab-part-icon {
   font-size: 9px;
@@ -159,8 +159,8 @@
    * cap line. translateY keeps it out of layout (no reflow). */
   transform: translateY(-1px);
   border-radius: 50%;
-  background-color: var(--color-container-fill-primary-neutral-light);
-  color: var(--color-white);
+  background-color: var(--ot-surface-press);
+  color: var(--ot-white);
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
@@ -197,7 +197,7 @@
   height: 16px;
   border: none;
   background: transparent;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   cursor: default;
   border-radius: 2px;
   display: flex;
@@ -206,8 +206,8 @@
   padding: 0;
 }
 .tab-close-btn:hover {
-  background-color: var(--color-container-fill-primary-neutral-light);
-  color: var(--color-content-primary-neutral-bold);
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text);
 }
 
 /* Gradient mask before the close button, fading the tail of long titles. */
@@ -222,13 +222,13 @@
 .tab.xxsmall > .tab-close-button-container > .fadeout { width: 16px; left: -16px; }
 .tab.active.xxsmall > .tab-close-button-container > .fadeout { display: none; }
 .tab:not(.active) > .tab-close-button-container > .fadeout {
-  background: linear-gradient(90deg, transparent, var(--color-container-fill-primary-neutral-light));
+  background: linear-gradient(90deg, transparent, var(--ot-surface-press));
 }
 .tab:not(.active):hover > .tab-close-button-container > .fadeout {
-  background: linear-gradient(90deg, transparent, var(--color-container-fill-secondary-neutral-thin));
+  background: linear-gradient(90deg, transparent, var(--ot-surface-soft));
 }
 .tab.active > .tab-close-button-container > .fadeout {
-  background: linear-gradient(90deg, transparent, var(--color-container-fill-secondary-inverse));
+  background: linear-gradient(90deg, transparent, var(--ot-surface-base));
 }
 
 .extenders { display: contents; }
@@ -245,11 +245,11 @@
 .extender.right > span { display: inline-flex; transform: scale(-1, 1); }
 .tab:not(.active):hover .extender {
   display: flex;
-  color: var(--color-container-fill-secondary-neutral-thin);
+  color: var(--ot-surface-soft);
 }
 .tab.active .extender {
   display: flex;
-  color: var(--color-container-fill-secondary-inverse);
+  color: var(--ot-surface-base);
 }
 
 .tab-panel-divider {
@@ -258,7 +258,7 @@
   top: 8px;
   bottom: 8px;
   width: 1px;
-  background-color: var(--color-container-fill-primary-neutral-normal);
+  background-color: var(--ot-surface-mark);
   opacity: 0.5;
 }
 .tab.active > .tab-panel-divider,
@@ -284,8 +284,8 @@
   margin: 0 8px;
   padding: 0 6px;
   border-radius: 4px;
-  background-color: var(--color-tan-orange-50);
-  color: var(--color-tan-orange-800);
+  background-color: var(--ot-orange-50);
+  color: var(--ot-orange-800);
   font-size: 12px;
   line-height: 20px;
   white-space: nowrap;
@@ -293,7 +293,7 @@
 }
 html.theme-dark .data-delay-badge {
   background-color: rgba(255, 152, 0, 0.16);
-  color: var(--color-tan-orange-400);
+  color: var(--ot-orange-400);
 }
 /* Paid tier (#252): the badge opens the real-time data dialog. */
 .data-delay-badge.is-button {
@@ -304,11 +304,11 @@ html.theme-dark .data-delay-badge {
 }
 .data-delay-badge.is-realtime {
   background-color: rgba(8, 153, 129, 0.12);
-  color: var(--color-minty-green-500);
+  color: var(--ot-teal-500);
 }
 html.theme-dark .data-delay-badge.is-realtime {
   background-color: rgba(8, 153, 129, 0.2);
-  color: var(--color-minty-green-400);
+  color: var(--ot-teal-400);
 }
 .plan-payment {
   display: flex;
@@ -351,17 +351,17 @@ html.theme-dark .data-delay-badge.is-realtime {
   margin: 0 0 6px;
 }
 .plan-beta-lead {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .plan-beta-free {
   font-weight: 600;
-  color: var(--color-minty-green-500);
+  color: var(--ot-teal-500);
 }
 html.theme-dark .plan-beta-free {
-  color: var(--color-minty-green-400);
+  color: var(--ot-teal-400);
 }
 .plan-beta-later {
-  color: var(--color-content-secondary-neutral);
+  color: var(--ot-text-dim);
   font-size: 13px;
 }
 .plan-signin-button {
@@ -370,7 +370,7 @@ html.theme-dark .plan-beta-free {
   align-items: center;
   justify-content: center;
   height: 34px;
-  border: 1px solid var(--color-cold-gray-650);
+  border: 1px solid var(--ot-gray-650);
   border-radius: 6px;
   background: transparent;
   color: inherit;
@@ -382,7 +382,7 @@ html.theme-dark .plan-beta-free {
   inset-inline-start: 12px;
 }
 .plan-signin-button:hover {
-  background-color: var(--color-cold-gray-800);
+  background-color: var(--ot-gray-800);
 }
 .action-button {
   -webkit-app-region: no-drag;
@@ -392,7 +392,7 @@ html.theme-dark .plan-beta-free {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   margin: 0;
   padding: 0;
   background-color: transparent;
@@ -402,8 +402,8 @@ html.theme-dark .plan-beta-free {
 }
 .action-button:hover,
 .action-button.opened {
-  background-color: var(--color-container-fill-primary-neutral-extra-light);
-  color: var(--color-content-primary-neutral-bold);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
 }
 /* Update downloaded: the reference app's green "Update the app" button (ui-lib button,
  * primary green xsmall, main-menu glyph as end slot) in place of the
@@ -418,10 +418,10 @@ html.theme-dark .plan-beta-free {
   margin-block: 0;
   margin-inline: 0 4px;
   padding: 0 7px;
-  border: 1px solid var(--color-container-fill-primary-success);
+  border: 1px solid var(--ot-surface-good);
   border-radius: 6px;
-  background-color: var(--color-container-fill-primary-success);
-  color: var(--color-content-tertiary-inverse);
+  background-color: var(--ot-surface-good);
+  color: var(--ot-text-on-accent);
   font-size: 14px;
   line-height: 18px;
   white-space: nowrap;
@@ -431,13 +431,13 @@ html.theme-dark .plan-beta-free {
 .main-menu-update-app-button:hover,
 .main-menu-update-app-button.opened,
 .get-desktop-app-button:hover {
-  border-color: var(--color-container-fill-primary-success-semi-bold);
-  background-color: var(--color-container-fill-primary-success-semi-bold);
+  border-color: var(--ot-surface-good-hover);
+  background-color: var(--ot-surface-good-hover);
 }
 .main-menu-update-app-button:active,
 .get-desktop-app-button:active {
-  border-color: var(--color-container-fill-primary-success-bold);
-  background-color: var(--color-container-fill-primary-success-bold);
+  border-color: var(--ot-surface-good-press);
+  background-color: var(--ot-surface-good-press);
 }
 
 /* Web version: the same green button, a link to the desktop app download. */
@@ -467,17 +467,17 @@ html.theme-dark .plan-beta-free {
   justify-content: center;
   border: none;
   background: transparent;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   cursor: default;
   padding: 0;
 }
 .window-control svg { stroke-width: 1px; }
 .window-control:hover {
-  background-color: var(--color-container-fill-secondary-neutral-thin);
+  background-color: var(--ot-surface-soft);
 }
 .window-control-close:hover {
   background-color: #e81123;
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 
 .create-new-tab-button {
@@ -490,11 +490,11 @@ html.theme-dark .plan-beta-free {
   justify-content: center;
   background: transparent;
   border: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   cursor: default;
 }
 .create-new-tab-button:hover {
-  background-color: var(--color-container-fill-primary-neutral-extra-light);
+  background-color: var(--ot-surface-hover);
 }
 
 .tab.dragging {
@@ -512,15 +512,15 @@ html.theme-dark .plan-beta-free {
   height: 28px;
   box-sizing: border-box;
   padding: 0 12px;
-  background-color: var(--color-container-fill-secondary-inverse);
-  border: 1px solid var(--color-container-fill-secondary-neutral-extra-light);
+  background-color: var(--ot-surface-base);
+  border: 1px solid var(--ot-surface-chip);
   border-radius: 4px;
   box-shadow: 0 4px 12px var(--ot-shadow-35);
   display: flex;
   align-items: center;
   pointer-events: none;
   z-index: 9999;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
@@ -550,7 +550,7 @@ html.theme-dark .plan-beta-free {
 .tab-menu-separator {
   height: 1px;
   margin: 4px 0;
-  background-color: var(--color-container-fill-primary-neutral-normal);
+  background-color: var(--ot-surface-mark);
   opacity: 0.5;
 }
 .tab-menu-item {
@@ -560,11 +560,11 @@ html.theme-dark .plan-beta-free {
   height: 30px;
   padding: 0 12px;
   cursor: default;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font-size: 13px;
 }
 .tab-menu-item:hover {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .tab-menu-item-icon {
   width: 18px;
@@ -573,11 +573,11 @@ html.theme-dark .plan-beta-free {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .tab-menu-item-title { flex: 1; white-space: nowrap; }
 .tab-menu-item-hotkey {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 11px;
   flex-shrink: 0;
   padding-inline-start: 16px;
@@ -590,7 +590,7 @@ html.theme-dark .plan-beta-free {
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .linking-color-picker {
   display: flex;
@@ -612,7 +612,7 @@ html.theme-dark .plan-beta-free {
   justify-content: center;
   padding: 0;
   border: none;
-  color: var(--color-white);
+  color: var(--ot-white);
   border-radius: 50%;
   cursor: default;
 }
@@ -632,7 +632,7 @@ html.theme-dark .plan-beta-free {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-white);
+  color: var(--ot-white);
 }
 .switch-view {
   display: inline-flex;
@@ -640,7 +640,7 @@ html.theme-dark .plan-beta-free {
   width: 28px;
   height: 16px;
   border-radius: 999px;
-  background-color: var(--color-container-fill-primary-neutral-light);
+  background-color: var(--ot-surface-press);
   position: relative;
   transition: background-color 120ms ease-out;
   margin-inline-start: 12px;
@@ -653,15 +653,15 @@ html.theme-dark .plan-beta-free {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background-color: var(--color-white);
+  background-color: var(--ot-white);
   transition: transform 120ms ease-out;
 }
-.switch-view.checked { background-color: var(--color-ot-blue-500); }
+.switch-view.checked { background-color: var(--ot-blue-500); }
 .switch-view.checked .switch-thumb { transform: translateX(12px); }
 
 /* The "+" menu: the kinds of tab. */
 .create-new-tab-button.opened {
-  background-color: var(--color-container-fill-primary-neutral-extra-light);
+  background-color: var(--ot-surface-hover);
 }
 .new-tab-menu {
   position: fixed;
@@ -672,7 +672,7 @@ html.theme-dark .plan-beta-free {
   flex: none;
   padding: 0 6px;
   border-radius: 4px;
-  background-color: var(--color-tan-orange-500);
+  background-color: var(--ot-orange-500);
   color: #131722;
   font-size: 11px;
   font-weight: 600;

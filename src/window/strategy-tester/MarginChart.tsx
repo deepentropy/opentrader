@@ -68,7 +68,8 @@ const markerColors = (): MarkerColors =>
 const MARKER = 21;
 /** Markers closer than this merge. */
 const CLUSTER_GAP = MARKER - 6;
-const CROSS = new Path2D("M5.53 4.47 4.468 5.53 7.939 9l-3.47 3.47 1.06 1.06L9 10.06l3.47 3.47 1.06-1.06L10.06 9l3.47-3.47-1.06-1.06L9 7.94z");
+/** The cross of a marker alone, on an 18 px box: two strokes. */
+const CROSS = new Path2D("M5 5l8 8M13 5l-8 8");
 
 const markerLabel = (n: number) => (n <= 1 ? null : n > 99 ? "99+" : String(n));
 
@@ -311,7 +312,10 @@ class LiquidationMarkers implements ISeriesPrimitive<Time> {
         ctx.translate(b.cx, b.cy);
         ctx.scale(s.horizontalPixelRatio, s.verticalPixelRatio);
         ctx.translate(-9, -9);
-        ctx.fill(CROSS);
+        ctx.strokeStyle = glyph;
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = "round";
+        ctx.stroke(CROSS);
       } else {
         ctx.font = `600 ${11 * s.verticalPixelRatio}px ${CHART_FONT}`;
         ctx.textAlign = "center";

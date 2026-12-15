@@ -5,14 +5,14 @@
 
 /* Header toolbar — top strip above the chart.  38px tall, NO border-bottom
  * (the chart pane below provides its own visual edge), 14px font,
- * transparent background (parent --color-pane-bg shows through). */
+ * transparent background (parent --ot-surface-base shows through). */
 .header-toolbar {
   height: 38px;
   display: flex;
   align-items: center;
   flex-direction: row;
   background-color: var(--ot-chart-bg);
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   font-size: 14px;
 }
 
@@ -47,7 +47,7 @@
   width: 1px;
   height: 22px;
   margin: 0 4px;
-  background-color: var(--color-toolbar-divider-background);
+  background-color: var(--ot-line-rule);
 }
 
 /* Right-aligned cluster — the section containing layout-setup (undo,
@@ -71,14 +71,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-toolbar-divider-background);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 50%;
   font-size: 10px;
   line-height: 1;
   color: inherit;
 }
 .header-toolbar-btn.is-template:hover:not(.is-disabled) .header-toolbar-template-badge {
-  border-color: var(--color-toolbar-button-text-hover);
+  border-color: var(--ot-text);
 }
 
 /* Favorite layouts: a 28px-wide slot (padding 0 3px) holding a 20px circle with a
@@ -93,7 +93,7 @@
   padding: 0 3px;
   border: 0;
   background: none;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
   font-family: inherit;
   cursor: default;
 }
@@ -112,7 +112,7 @@
 }
 .header-toolbar-fav-layout:hover::before,
 .header-toolbar-fav-layout:active::before {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .header-toolbar-fav-layout-round {
   position: relative;
@@ -124,15 +124,15 @@
   box-sizing: content-box; /* 20px + 1px border = 22px disc */
   width: 20px;
   height: 20px;
-  border: 1px solid var(--color-toolbar-divider-background);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 50%;
   font-size: 10px;
   text-align: center;
 }
 .header-toolbar-fav-layout-round.is-active {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  border-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-primary-inverse);
+  background-color: var(--ot-surface-contrast);
+  border-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-contrast);
 }
 
 /* Header button — dimensions + label gap only.  Hover pill is provided
@@ -167,10 +167,10 @@
   min-width: 24px;
   padding: 0 2px;
   margin-inline-start: -2px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .header-toolbar-btn.is-chevron:hover:not(.is-disabled) {
-  color: var(--color-toolbar-button-text-hover);
+  color: var(--ot-text);
 }
 
 .header-toolbar-label {
@@ -198,7 +198,7 @@
 .header-toolbar-save-action {
   font-size: 11px;
   line-height: 1.1;
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 
 /* Wide non-icon item (Symbol search) — placeholder until it gets real
@@ -210,15 +210,15 @@
   padding: 0 8px;
   display: flex;
   align-items: center;
-  background-color: var(--color-toolbar-opened-element-bg);
+  background-color: var(--ot-surface-hover);
   border-radius: 4px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 14px;
   font-style: italic;
 }
 
 /* Symbol pill — 28 px tall, 128 px min-width, border-radius 14 px
- * (full pill), cold-gray-750 background, padding 0 30 px 0 12 px (extra
+ * (full pill), gray-750 background, padding 0 30 px 0 12 px (extra
  * right room for the adjacent action button which overlays the pill).  The
  * inner value text is font-weight 600. */
 .header-toolbar-widget.is-symbol {
@@ -226,13 +226,13 @@
   min-width: 128px;
   padding-block: 0;
   padding-inline: 12px 30px;
-  background-color: var(--color-container-fill-primary-neutral-light);
+  background-color: var(--ot-surface-press);
   border-radius: 14px;
   border: none;
   font-style: normal;
   /* The ticker renders at regular weight (400). */
   font-weight: 400;
-  color: var(--color-toolbar-button-text);
+  color: var(--ot-text);
 }
 
 /* ── Account avatar button + ProfileMenu ─────────────────────────────────── */
@@ -251,7 +251,7 @@
 }
 .header-toolbar-profile:hover,
 .header-toolbar-profile.is-open {
-  background-color: var(--color-toolbar-button-background-hover);
+  background-color: var(--ot-surface-hover);
 }
 .header-toolbar-avatar {
   width: 28px;
@@ -260,7 +260,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-white);
+  color: var(--ot-white);
   font-family: var(--font-family-base);
   font-size: 14px;
   font-weight: 600;
@@ -274,7 +274,7 @@
 .profile-menu {
   width: 260px;
   font-size: 14px;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
 }
 
 /* Plan badge — logo mark + plan name. */
@@ -285,7 +285,7 @@
   padding: 8px 14px 10px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-main-text);
+  color: var(--ot-text);
 }
 .profile-menu-plan-label {
   line-height: 1;
@@ -308,7 +308,7 @@
   -webkit-app-region: no-drag;
 }
 .profile-menu-user:hover {
-  background: var(--color-popup-element-background-hover);
+  background: var(--ot-surface-hover);
 }
 .profile-menu-avatar {
   flex-shrink: 0;
@@ -318,7 +318,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-white);
+  color: var(--ot-white);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
@@ -336,7 +336,7 @@
 .profile-menu-sep {
   height: 1px;
   margin: 4px 8px;
-  background: var(--color-divider-hover);
+  background: var(--ot-line-faint);
 }
 /* Title bar main menu: the System / Dark / Light tiles under the rows. */
 .main-menu-theme {
@@ -346,7 +346,7 @@
 .profile-menu-row:disabled,
 .profile-menu-row:disabled:hover {
   background: transparent;
-  color: var(--color-popup-element-secondary-text);
+  color: var(--ot-text-gray);
   opacity: 0.5;
 }
 /* Zoom row: icon, title, then − 100% + (square buttons). */
@@ -367,15 +367,15 @@
   padding: 0;
   border: none;
   border-radius: 4px;
-  background: var(--color-popup-element-background-hover);
+  background: var(--ot-surface-hover);
   color: inherit;
   cursor: pointer;
 }
 .main-menu-zoom-step:hover {
-  background: var(--color-cold-gray-700);
+  background: var(--ot-gray-700);
 }
 html.theme-light .main-menu-zoom-step:hover {
-  background: var(--color-cold-gray-200);
+  background: var(--ot-gray-200);
 }
 .main-menu-zoom-value {
   min-width: 42px;
@@ -401,19 +401,19 @@ html.theme-light .main-menu-zoom-step:hover {
   -webkit-app-region: no-drag;
 }
 .update-app-menu-item.available {
-  background-color: var(--color-container-fill-primary-success-extra-light);
+  background-color: var(--ot-surface-good-faint);
 }
 .update-app-menu-item.available:hover {
-  background-color: var(--color-container-fill-primary-success-light);
+  background-color: var(--ot-surface-good-soft);
 }
 /* The icon inherits the row colour (Icon sets color: inherit); the label
  * keeps the text colour. */
 .update-app-menu-item.available {
-  color: var(--color-content-primary-success);
+  color: var(--ot-up);
 }
 .update-app-menu-item > span:last-child {
   margin-inline-start: 4px;
-  color: var(--color-content-secondary-neutral-bold);
+  color: var(--ot-text-strong);
 }
 
 .profile-menu-row {
@@ -433,8 +433,8 @@ html.theme-light .main-menu-zoom-step:hover {
   -webkit-app-region: no-drag;
 }
 .profile-menu-row:hover {
-  background: var(--color-popup-element-background-hover);
-  color: var(--color-popup-element-text-hover);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text-hover);
 }
 .profile-menu-icon {
   flex-shrink: 0;
@@ -443,7 +443,7 @@ html.theme-light .main-menu-zoom-step:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-popup-element-secondary-text);
+  color: var(--ot-text-gray);
 }
 .profile-menu-row:hover .profile-menu-icon {
   color: inherit;
@@ -454,11 +454,11 @@ html.theme-light .main-menu-zoom-step:hover {
 }
 .profile-menu-value,
 .profile-menu-hotkey {
-  color: var(--color-popup-element-secondary-text);
+  color: var(--ot-text-gray);
   font-size: 13px;
 }
 .profile-menu-arrow {
-  color: var(--color-popup-element-secondary-text);
+  color: var(--ot-text-gray);
   font-size: 16px;
   line-height: 1;
 }
@@ -476,28 +476,28 @@ html.theme-light .main-menu-zoom-step:hover {
   background: transparent;
   border: none;
   outline: none;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
   font-size: 14px;
   text-align: start;
   cursor: default;
 }
 .profile-menu-language:hover {
-  background: var(--color-popup-element-background-hover);
-  color: var(--color-popup-element-text-hover);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text-hover);
 }
 .profile-menu-language.is-current {
-  background: var(--color-popup-element-background-active);
-  color: var(--color-popup-element-text-active);
+  background: var(--ot-surface-accent);
+  color: var(--ot-text-on-accent-soft);
 }
 
 /* Sign out (danger) — red text + icon. */
 .profile-menu-row.is-danger,
 .profile-menu-row.is-danger .profile-menu-icon {
-  color: var(--color-falling);
+  color: var(--ot-down);
 }
 .profile-menu-row.is-danger:hover {
-  background: var(--color-popup-element-background-hover);
-  color: var(--color-falling);
+  background: var(--ot-surface-hover);
+  color: var(--ot-down);
 }
 
 /* Drawings-panel toggle switch. */
@@ -506,12 +506,12 @@ html.theme-light .main-menu-zoom-step:hover {
   width: 32px;
   height: 18px;
   border-radius: 9px;
-  background: var(--color-content-primary-neutral-extra-light);
+  background: var(--ot-text-ghost);
   position: relative;
   transition: background 0.15s ease;
 }
 .profile-menu-toggle.is-on {
-  background: var(--color-brand);
+  background: var(--ot-accent);
 }
 .profile-menu-toggle-knob {
   position: absolute;
@@ -520,7 +520,7 @@ html.theme-light .main-menu-zoom-step:hover {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--color-white);
+  background: var(--ot-white);
   transition: transform 0.15s ease;
 }
 .profile-menu-toggle.is-on .profile-menu-toggle-knob {

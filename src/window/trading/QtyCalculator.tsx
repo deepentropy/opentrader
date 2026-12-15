@@ -9,6 +9,7 @@ import { For, Show, createSignal, onMount } from "solid-js";
 import { Tooltip } from "../../components/Tooltip";
 import { setTicketQty, ticketQty } from "../../data/trading/trading-ui";
 import { Popup } from "./TicketMenus";
+import { IconSvg } from "../../components/Icon";
 
 const STEP = 1;
 const MIN = 1;
@@ -22,22 +23,16 @@ export function abbreviatedQty(n: number): string {
 }
 
 const MinusIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path stroke="currentColor" stroke-width="1.4" d="M4 9h10" /></svg>
+  <IconSvg name="ui-minus-18-b" />
 );
 const PlusIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path stroke="currentColor" stroke-width="1.4" d="M4 9h10M9 4v10" /></svg>
+  <IconSvg name="ui-plus-18-b" />
 );
 const ClearIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-    <path d="M6.5 4.5h8v9h-8L3 9l3.5-4.5Z" stroke-linejoin="round" />
-    <path d="m8.5 7 4 4m0-4-4 4" stroke-linecap="round" />
-  </svg>
+  <IconSvg name="ui-backspace-18" />
 );
 const DefaultIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-    <path d="M4.5 9a4.5 4.5 0 1 0 1.3-3.2" stroke-linecap="round" />
-    <path d="M5.5 3v3h3" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
+  <IconSvg name="ui-reset-18" />
 );
 
 export function QtyPill() {

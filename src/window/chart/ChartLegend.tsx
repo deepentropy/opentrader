@@ -16,10 +16,12 @@
  * down a resolved `LegendValues` (or null while the pane is still loading).
  */
 import { Show, createSignal, type JSX } from "solid-js";
+import { iconMarkup } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { localNumber } from "../../i18n/format";
 import { translateAs } from "../../i18n/translator";
 import { FOOTPRINT_ICON, STATUS_ITEMS, WARNING_ICON, pillStatus, type LegendFootprint } from "./legend-status";
+import { iconNode } from "./inline-icon";
 import { LegendStatusPopup } from "./LegendStatusPopup";
 import { legendHidesMinorValues, legendTitleParts } from "./legend-widths";
 
@@ -145,39 +147,15 @@ function fmtVolume(v: number): string {
 // hyphen-minus, so "−8.84" lines up with the digits.
 const MINUS = "−";
 
-// Action-button icons of the legend buttonsWrapper. flag is a 12-viewBox
-// glyph; the rest are 18-viewBox. Components, not module-level JSX: a JSX
-// constant is ONE DOM node, which the next legend (another chart) would take
-// away.
-const ICON_FLAG = () => (
-  <svg viewBox="0 0 12 12" width="14" height="14" fill="none">
-    <path fill="currentColor" d="M11.57 0H1a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10.57a.5.5 0 0 0 .41-.78l-3.3-4.94a.5.5 0 0 1 0-.56l3.3-4.94a.5.5 0 0 0-.41-.78z" />
-  </svg>
-);
-const ICON_LINK = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18">
-    <path fill="currentColor" d="M10.31 4.13 8.3 6.14a.5.5 0 1 1-.7-.7l2.13-2.12a3.5 3.5 0 1 1 4.95 4.95l-2.11 2.11a.51.51 0 1 1-.73-.72l2-2a2.5 2.5 0 0 0-3.53-3.53Zm-2.14 9.3 2.01-2a.5.5 0 0 1 .7.69l-2.13 2.12A3.5 3.5 0 0 1 3.8 9.29l2.11-2.11a.51.51 0 0 1 .72.72l-2 2a2.5 2.5 0 0 0 3.54 3.54ZM11 7.02a.49.49 0 0 0-.69 0L7.47 9.87a.49.49 0 0 0 .68.69l2.86-2.86a.49.49 0 0 0 0-.7Z" />
-  </svg>
-);
-const ICON_EYE = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18">
-    <path fill="currentColor" fill-rule="evenodd" d="M12 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-1 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
-    <path fill="currentColor" d="M16.91 8.8C15.31 4.99 12.18 3 9 3 5.82 3 2.7 4.98 1.08 8.8L1 9l.08.2C2.7 13.02 5.82 15 9 15c3.18 0 6.3-1.97 7.91-5.8L17 9l-.09-.2ZM9 14c-2.69 0-5.42-1.63-6.91-5 1.49-3.37 4.22-5 6.9-5 2.7 0 5.43 1.63 6.92 5-1.5 3.37-4.23 5-6.91 5Z" />
-  </svg>
-);
+// Action-button icons of the legend buttonsWrapper. flag is a 14 px glyph;
+// the rest are 18 px. Components, not module constants: a constant is ONE
+// DOM node, which the next legend (another chart) would take away.
+const ICON_FLAG = () => iconNode("glyph-flag-14");
+const ICON_LINK = () => iconNode("glyph-link-18");
+const ICON_EYE = () => iconNode("glyph-eye-18");
 /** Crossed eye (hidden series) — same glyph as the study legend. */
-const ICON_EYE_CROSSED = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18">
-    <path fill="currentColor" d="M3.7 15 15 3.7l-.7-.7L3 14.3l.7.7ZM9 3c1.09 0 2.17.23 3.19.7l-.77.76C10.64 4.16 9.82 4 9 4 6.31 4 3.58 5.63 2.08 9a9.35 9.35 0 0 0 1.93 2.87l-.7.7A10.44 10.44 0 0 1 1.08 9.2L1 9l.08-.2C2.69 4.99 5.82 3 9 3Z" />
-    <path fill="currentColor" d="M9 6a3 3 0 0 1 .78.1l-.9.9A2 2 0 0 0 7 8.87l-.9.9A3 3 0 0 1 9 6ZM11.9 8.22l-.9.9A2 2 0 0 1 9.13 11l-.9.9a3 3 0 0 0 3.67-3.68Z" />
-    <path fill="currentColor" d="M9 14c-.82 0-1.64-.15-2.43-.45l-.76.76c1.02.46 2.1.7 3.19.7 3.18 0 6.31-1.98 7.92-5.81L17 9l-.08-.2a10.44 10.44 0 0 0-2.23-3.37l-.7.7c.75.76 1.41 1.71 1.93 2.87-1.5 3.37-4.23 5-6.92 5Z" />
-  </svg>
-);
-const ICON_MORE = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18">
-    <path fill="currentColor" fill-rule="evenodd" d="M3 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm0 1a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm6-1a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm0 1a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm7-2a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm1 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
-  </svg>
-);
+const ICON_EYE_CROSSED = () => iconNode("glyph-eye-slash-18");
+const ICON_MORE = () => iconNode("glyph-more-18");
 
 /** Decimals for a price, picked from its magnitude. The exact value comes
  *  from the instrument's min-tick; we approximate from the value. (GAP: pull
@@ -358,7 +336,7 @@ export function ChartLegend(props: Props) {
                       class={`ot-legend-status-item is-replay ${rs() === "select" ? "is-replay-select" : "is-replay-on"}${rs() === "play" ? " is-replay-play" : ""}`}
                       aria-hidden="true"
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d="M8 13 4 9l4-4zm4 0L8 9l4-4z" /></svg>
+                      {iconNode("glyph-rewind-fill-18")}
                     </span>
                   </span>
                 </div>
@@ -375,9 +353,7 @@ export function ChartLegend(props: Props) {
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={(e) => toggleStatusPopup(e.currentTarget)}
                   >
-                    <span class="ot-legend-status-item" style={{ color: st().color, "--status-overlay": st().overlay }} aria-hidden="true">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d={st().path} /></svg>
-                    </span>
+                    <span class="ot-legend-status-item" style={{ color: st().color, "--status-overlay": st().overlay }} aria-hidden="true" innerHTML={iconMarkup(st().icon)} />
                   </span>
                 </div>
               )}
@@ -394,12 +370,12 @@ export function ChartLegend(props: Props) {
                     onClick={(e) => toggleStatusPopup(e.currentTarget)}
                   >
                     <span class="ot-legend-status-item is-footprint" aria-hidden="true">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d={FOOTPRINT_ICON} /></svg>
+                      {iconNode(FOOTPRINT_ICON)}
                     </span>
                     <span class="ot-legend-status-label">Footprints</span>
                     <Show when={fp().incomplete}>
                       <span class="ot-legend-status-item is-warning" title="Incomplete tick data" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" fill-rule="evenodd" d={WARNING_ICON} /></svg>
+                        {iconNode(WARNING_ICON)}
                       </span>
                     </Show>
                   </span>

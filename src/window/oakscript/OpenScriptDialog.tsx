@@ -12,7 +12,7 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Dialog } from "../../components/Dialog";
-import { Icon } from "../../components/Icon";
+import { Icon, IconSvg } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { createPopover } from "../../components/popover";
 import * as scripts from "../../data/oakscript-store";
@@ -37,24 +37,16 @@ const favoriteId = (e: scripts.OakScriptEntry) => (e.strategy ? userStrategyId(e
 
 // Own glyphs: an indicator line, a strategy's rising steps, a star, the sort arrow beside lines.
 const ICON_INDICATOR = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="none" stroke="currentColor" d="m1.5 11.5 4-4 4 4 4-5 3 3" />
-  </svg>
+  <IconSvg name="ui-script-indicator-18" />
 );
 const ICON_STRATEGY = () => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="none" stroke="currentColor" d="M1.5 14.5h4v-4h4v-4h4v-4h3" />
-  </svg>
+  <IconSvg name="ui-script-strategy-18" />
 );
 const STAR = (filled: boolean) => (
-  <svg viewBox="0 0 18 18" width="18" height="18" fill={filled ? "currentColor" : "none"} stroke="currentColor" stroke-width={filled ? 0 : 1} aria-hidden="true">
-    <path d="M9 2.2l1.96 4.02 4.44.62-3.22 3.1.78 4.44L9 12.78 5.26 14.4l.78-4.44-3.22-3.1 4.44-.62z" />
-  </svg>
+  <IconSvg name={filled ? "ui-star-fill-18" : "ui-star-18"} />
 );
 const SORT_ICON = (up: boolean) => (
-  <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-    <path fill="none" stroke="currentColor" d={up ? "M5.5 15V3.5M2.5 6.5l3-3 3 3M10 5h6M10 9h5M10 13h4" : "M5.5 3v11.5M2.5 11.5l3 3 3-3M10 5h6M10 9h5M10 13h4"} />
-  </svg>
+  <IconSvg name={up ? "ui-sort-ascending-18" : "ui-sort-descending-18"} />
 );
 
 export function OpenScriptDialog(props: Props) {
@@ -80,9 +72,7 @@ export function OpenScriptDialog(props: Props) {
   return (
     <Dialog look="prompt" titleClass="oak-builtin-dlg__title" layerClass="ot-dlg-layer oak-open-dlg-layer" backdrop="block" class="oak-builtin-dlg oak-open-dlg" title="Open my script" onClose={props.onClose} keys={{ target: "document" }}>
       <label class="oak-builtin-dlg__search">
-        <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-          <path fill="none" stroke="currentColor" d="M12.4 12.4 16 16M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z" />
-        </svg>
+        <IconSvg name="ui-search-18" />
         <input
           ref={input}
           type="text"

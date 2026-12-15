@@ -16,6 +16,7 @@
  *   • `disabled` (DWM charts): no typing, no list.
  */
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
+import { IconSvg } from "../../components/Icon";
 
 // ─── Mask + commit rules ────────────────────────────────────────────────────
 /** The reference app's input mask engine (`0` = digit, `9` = optional digit, anything else
@@ -209,9 +210,7 @@ export function TimeInput(props: Props) {
         onKeyDown={onKeyDown}
       />
       <span class="goto-dialog-input-icon" aria-hidden="true">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" fill="none">
-          <path fill="currentColor" d="M14 3c6.075 0 11 4.925 11 11s-4.925 11-11 11S3 20.075 3 14 7.925 3 14 3m0 1C8.477 4 4 8.477 4 14s4.477 10 10 10 10-4.477 10-10S19.523 4 14 4m1 12h-5v-1h4V8h1z" />
-        </svg>
+        <IconSvg name="ui-clock-28" />
       </span>
       <Show when={focused() && pos()}>
         {(p) => (

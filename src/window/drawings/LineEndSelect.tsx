@@ -6,18 +6,18 @@
  */
 import { createSignal, For, Show } from "solid-js";
 import { createPopover } from "../../components/popover";
+import { iconBody } from "../chart/inline-icon";
 
+/** The icon of each end (names of src/assets/icons). */
 const END_ICONS: Record<0 | 1, string> = {
-  0: "M8.5 13.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 0H24",
-  1: "M4.5 13.5H24m-19.5 0L8 17m-3.5-3.5L8 10",
+  0: "glyph-line-end-normal-28",
+  1: "glyph-line-end-arrow-28",
 };
 const END_OPTIONS: ReadonlyArray<readonly [0 | 1, string]> = [[0, "Normal"], [1, "Arrow"]];
 
 function EndIcon(props: { value: 0 | 1; mirrored: boolean }) {
   return (
-    <svg width="28" height="28" fill="none" classList={{ "is-mirrored": props.mirrored }} aria-hidden="true">
-      <path stroke="currentColor" d={END_ICONS[props.value]} />
-    </svg>
+    <svg viewBox="0 0 28 28" width="28" height="28" classList={{ "is-mirrored": props.mirrored }} aria-hidden="true" innerHTML={iconBody(END_ICONS[props.value])} />
   );
 }
 

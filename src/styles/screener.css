@@ -12,7 +12,7 @@
   min-width: 0;
   min-height: 0;
   height: 100%;
-  background-color: var(--color-widget-border);
+  background-color: var(--ot-line-faint);
   font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
 }
 .scr-split.is-fullscreen {
@@ -56,7 +56,7 @@
   flex: 0 0 4px;
   width: 4px;
   cursor: ew-resize;
-  background-color: var(--color-widget-border);
+  background-color: var(--ot-line-faint);
 }
 .scr-panel {
   flex: 1 1 auto;
@@ -64,8 +64,8 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background-color: var(--color-body-bg); /* #000 */
-  color: var(--color-content-primary-neutral-bold); /* #dbdbdb */
+  background-color: var(--ot-surface-page); /* #000 */
+  color: var(--ot-text); /* #dbdbdb */
   font-size: 14px;
 }
 .scr-panel-header {
@@ -82,7 +82,7 @@
   align-items: center;
   font-size: 14px;
   line-height: 18px;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -122,7 +122,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   font-size: 16px;
   line-height: 24px;
@@ -134,17 +134,17 @@
   padding: 0 2px;
 }
 .scr-light-btn--secondary {
-  border-color: var(--color-border-primary-neutral-light); /* #4a4a4a */
+  border-color: var(--ot-line-rule); /* #4a4a4a */
 }
 .scr-light-btn:hover:not(:disabled),
 .scr-light-btn.is-open {
-  background-color: var(--color-container-fill-primary-neutral-extra-light); /* #2e2e2e */
+  background-color: var(--ot-surface-hover); /* #2e2e2e */
 }
 .scr-light-btn:active:not(:disabled) {
-  background-color: var(--color-container-fill-primary-neutral-light); /* #3d3d3d */
+  background-color: var(--ot-surface-press); /* #3d3d3d */
 }
 .scr-light-btn:disabled {
-  color: var(--color-content-primary-neutral-light); /* #575757 */
+  color: var(--ot-text-off); /* #575757 */
 }
 .scr-light-btn.is-small-icon > span:first-child {
   margin: 0 6px;
@@ -193,11 +193,11 @@
   outline: none;
 }
 .scr-screen-name:focus-visible {
-  outline: 2px solid var(--color-focus-outline-color-blue);
+  outline: 2px solid var(--ot-line-accent);
 }
 .scr-screen-name:hover,
 .scr-screen-name.is-open {
-  background-color: var(--color-container-fill-primary-neutral-extra-light);
+  background-color: var(--ot-surface-hover);
 }
 .scr-screen-title {
   margin: 0;
@@ -218,7 +218,7 @@
   transform: rotate(180deg);
 }
 .scr-save-btn {
-  color: var(--color-brand);
+  color: var(--ot-accent);
 }
 .scr-topbar-controls {
   display: flex;
@@ -247,7 +247,7 @@
   width: 1px;
   height: 28px;
   margin: 0 4px;
-  background-color: var(--color-border-primary-neutral-light);
+  background-color: var(--ot-line-rule);
 }
 .scr-pills-controls {
   display: flex;
@@ -255,11 +255,11 @@
 }
 .scr-pill {
   --scr-pill-bg: transparent;
-  --scr-pill-hover: var(--color-container-fill-primary-neutral-extra-light); /* #2e2e2e */
-  --scr-pill-open: var(--color-container-fill-primary-neutral-light); /* #3d3d3d */
-  --scr-pill-divider: var(--color-border-primary-neutral-light);
-  --scr-pill-text: var(--color-content-primary-neutral); /* #8c8c8c */
-  --scr-pill-active-text: var(--color-content-primary-neutral-bold);
+  --scr-pill-hover: var(--ot-surface-hover); /* #2e2e2e */
+  --scr-pill-open: var(--ot-surface-press); /* #3d3d3d */
+  --scr-pill-divider: var(--ot-line-rule);
+  --scr-pill-text: var(--ot-text-muted); /* #8c8c8c */
+  --scr-pill-active-text: var(--ot-text);
   position: relative;
   display: flex;
   height: 34px;
@@ -274,23 +274,23 @@
   content: " ";
   position: absolute;
   inset: 0;
-  border: 1px solid var(--color-border-primary-neutral-light);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 8px;
   pointer-events: none;
 }
 .scr-pill.is-active {
-  --scr-pill-bg: var(--color-container-fill-primary-neutral-extra-bold); /* #f2f2f2 */
-  --scr-pill-hover: var(--color-container-fill-primary-neutral-bold); /* #dbdbdb */
-  --scr-pill-open: var(--color-container-fill-primary-neutral-extra-bold);
-  --scr-pill-divider: var(--color-container-fill-primary-neutral-medium); /* #8c8c8c */
-  --scr-pill-text: var(--color-content-primary-neutral-light); /* #575757 */
-  --scr-pill-active-text: var(--color-content-primary-inverse); /* #000 */
+  --scr-pill-bg: var(--ot-surface-contrast); /* #f2f2f2 */
+  --scr-pill-hover: var(--ot-surface-contrast-soft); /* #dbdbdb */
+  --scr-pill-open: var(--ot-surface-contrast);
+  --scr-pill-divider: var(--ot-surface-mid); /* #8c8c8c */
+  --scr-pill-text: var(--ot-text-off); /* #575757 */
+  --scr-pill-active-text: var(--ot-text-on-contrast); /* #000 */
 }
 .scr-pill.is-active::before {
   border: none;
 }
 .scr-pill--market {
-  --scr-pill-text: var(--color-content-primary-neutral-bold);
+  --scr-pill-text: var(--ot-text);
 }
 .scr-pill-main,
 .scr-pill-x {
@@ -384,8 +384,8 @@
   margin: 0 4px;
   padding: 0 4px;
   border-radius: 8px;
-  background: var(--color-container-fill-primary-neutral-extra-light);
-  color: var(--color-content-primary-neutral-bold);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text);
   font-size: 12px;
   line-height: 16px;
 }
@@ -426,16 +426,16 @@
   box-sizing: border-box;
   padding: 0 4px;
   border-radius: 8px;
-  background: var(--color-container-fill-primary-neutral-extra-light);
-  color: var(--color-content-primary-neutral-bold);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text);
   font-size: 12px;
   line-height: 16px;
   pointer-events: none;
 }
 /* Minimize's filter count. */
 .scr-counter--bold {
-  background: var(--color-white);
-  color: var(--color-black);
+  background: var(--ot-white);
+  color: var(--ot-black);
 }
 
 /* ── Table ──────────────────────────────────────────────────────────────── */
@@ -451,9 +451,9 @@
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
-  background: var(--color-body-bg);
+  background: var(--ot-surface-page);
   font-size: 14px;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .scr-th {
   position: sticky;
@@ -462,8 +462,8 @@
   height: 50px;
   box-sizing: border-box;
   padding: 0;
-  background: var(--color-body-bg);
-  border-bottom: 1px solid var(--color-border-primary-neutral-light); /* #4a4a4a */
+  background: var(--ot-surface-page);
+  border-bottom: 1px solid var(--ot-line-rule); /* #4a4a4a */
   font-weight: 400;
   text-align: start;
   vertical-align: middle;
@@ -476,7 +476,7 @@
   box-sizing: border-box;
   padding-block: 0;
   padding-inline: 12px 8px;
-  color: var(--color-content-primary-neutral); /* #8c8c8c */
+  color: var(--ot-text-muted); /* #8c8c8c */
   line-height: 18px;
 }
 .scr-th.is-right .scr-th-wrap {
@@ -487,7 +487,7 @@
 }
 .scr-th:hover .scr-th-wrap,
 .scr-th.is-menu .scr-th-wrap {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
 }
 .scr-th-title {
   min-width: 0;
@@ -506,7 +506,7 @@
 }
 .scr-th.is-sorted .scr-th-upper,
 .scr-th.is-sorted .scr-th-lower {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .scr-sort-btn {
   flex: 0 0 18px;
@@ -518,7 +518,7 @@
   border: none;
   border-radius: 4px;
   background: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   visibility: hidden;
 }
 .scr-th.is-right .scr-sort-btn {
@@ -532,7 +532,7 @@
   visibility: visible;
 }
 .scr-sort-btn.is-active {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .scr-sort-btn.is-asc {
   transform: rotate(180deg);
@@ -569,7 +569,7 @@
   grid-column: 1;
   font-size: 12px;
   line-height: 16px;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .scr-th-setup {
   position: sticky;
@@ -588,11 +588,11 @@
   border: 1px solid transparent;
   border-radius: 4px;
   background: none;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .scr-setup-btn:hover,
 .scr-setup-btn.is-open {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
 }
 .scr-tr {
   height: 41px;
@@ -601,7 +601,7 @@
   height: 40px;
   box-sizing: border-box;
   padding: 0 12px;
-  border-bottom: 1px solid var(--color-border-table); /* #2e2e2e */
+  border-bottom: 1px solid var(--ot-line-faint); /* #2e2e2e */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -614,17 +614,17 @@
   padding-block: 0;
   padding-inline: 20px 12px;
   overflow: visible;
-  background: var(--color-body-bg);
+  background: var(--ot-surface-page);
 }
 .scr-tr:hover > .scr-td {
-  background-color: var(--color-container-fill-primary-neutral-extra-light); /* #2e2e2e */
+  background-color: var(--ot-surface-hover); /* #2e2e2e */
 }
 /* Selected row: blue-a900 dark, blue-50 light (reference per-theme value). */
 .scr-tr.is-selected > .scr-td {
-  background-color: var(--color-ot-blue-a900);
+  background-color: var(--ot-blue-alt-900);
 }
 html.theme-light .scr-tr.is-selected > .scr-td {
-  background-color: var(--color-ot-blue-50);
+  background-color: var(--ot-blue-50);
 }
 .scr-table-scroll.is-scrolled-x .scr-td-symbol::before,
 .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
@@ -671,8 +671,8 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   max-width: 120px;
   padding: 0 8px;
   border-radius: 6px;
-  background: var(--color-container-fill-primary-neutral-extra-light);
-  color: var(--color-content-primary-neutral-bold);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text);
   font-size: 12px;
   font-weight: 600;
   line-height: 24px;
@@ -683,8 +683,8 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   font-feature-settings: "tnum", "lnum";
 }
 .scr-tr:hover .scr-ticker-chip {
-  background: var(--color-brand);
-  color: var(--color-white);
+  background: var(--ot-accent);
+  color: var(--ot-white);
 }
 .scr-currency {
   font-size: 10px;
@@ -692,10 +692,10 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   line-height: 14px;
 }
 .scr-up {
-  color: var(--color-symbol-change-positive);
+  color: var(--ot-up-text);
 }
 .scr-down {
-  color: var(--color-symbol-change-negative);
+  color: var(--ot-down-text);
 }
 /* Technical rating cells: an 18 px chevron icon 4 px before the bucket text, coloured by side. */
 .scr-rating-icon {
@@ -704,13 +704,13 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   margin-inline-end: 4px;
 }
 .scr-rating-buy {
-  color: var(--color-symbol-rating-positive);
+  color: var(--ot-up-text);
 }
 .scr-rating-sell {
-  color: var(--color-symbol-rating-negative);
+  color: var(--ot-down-text);
 }
 .scr-rating-neutral {
-  color: var(--color-symbol-rating-neutral);
+  color: var(--ot-text-muted);
 }
 /* Candlestick pattern cells: up to four badges in a row, then a "+N" counter. */
 .scr-patterns {
@@ -733,19 +733,19 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   border: 1px solid currentColor;
 }
 .scr-pattern-bullish {
-  color: var(--color-symbol-rating-positive);
+  color: var(--ot-up-text);
 }
 .scr-pattern-bearish {
-  color: var(--color-symbol-rating-negative);
+  color: var(--ot-down-text);
 }
 .scr-pattern-neutral {
-  color: var(--color-symbol-rating-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-pattern-more {
   border-radius: 9px;
   padding: 0 6px;
-  background: var(--color-container-fill-primary-neutral-light);
-  color: var(--color-content-primary-neutral);
+  background: var(--ot-surface-press);
+  color: var(--ot-text-muted);
 }
 .scr-spacer {
   height: 0;
@@ -758,7 +758,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   top: 90px;
   inset-inline: 0;
   text-align: center;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 16px;
   pointer-events: none;
 }
@@ -776,9 +776,9 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   box-sizing: border-box;
   padding: 6px;
   border-radius: 10px;
-  background: var(--color-popup-background);
+  background: var(--ot-surface-raised);
   box-shadow: 0 2px 4px var(--ot-shadow-40);
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
   font-size: 14px;
   overflow: hidden;
@@ -802,15 +802,15 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   min-height: 48px;
 }
 .scr-item:hover:not(.is-disabled) {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
 }
 .scr-item.is-selected,
 .scr-item.is-selected:hover {
-  background: var(--color-container-fill-primary-neutral-extra-bold); /* #f2f2f2 */
-  color: var(--color-content-primary-inverse);
+  background: var(--ot-surface-contrast); /* #f2f2f2 */
+  color: var(--ot-text-on-contrast);
 }
 .scr-item.is-disabled {
-  color: var(--color-content-primary-neutral-light);
+  color: var(--ot-text-off);
 }
 .scr-item-icon {
   display: flex;
@@ -840,7 +840,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .scr-item-desc {
   font-size: 12px;
   line-height: 16px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-item.is-selected .scr-item-desc {
   color: inherit;
@@ -851,7 +851,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 0 4px;
 }
 .scr-item-count {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-section-title {
   height: 24px;
@@ -859,18 +859,18 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 4px 8px;
   font-size: 11px;
   line-height: 16px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-pop-divider {
   flex: 0 0 1px;
   height: 1px;
   margin: 6px 0;
-  background: var(--color-border-primary-neutral-light);
+  background: var(--ot-line-rule);
 }
 .scr-pop-empty {
   padding: 16px 8px;
   text-align: center;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-menu-title {
   height: 40px;
@@ -887,11 +887,11 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 34px;
   box-sizing: border-box;
   margin: 8px 0;
-  border: 1px solid var(--color-border-primary-neutral-bold);
+  border: 1px solid var(--ot-line-heavy);
   border-radius: 8px;
 }
 .scr-input:focus-within {
-  border-color: var(--color-content-primary-neutral); /* #8c8c8c */
+  border-color: var(--ot-text-muted); /* #8c8c8c */
 }
 .scr-input input {
   flex: 1 1 auto;
@@ -906,11 +906,11 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   font-size: 14px;
 }
 .scr-input input::placeholder {
-  color: var(--color-content-primary-neutral-light);
+  color: var(--ot-text-off);
 }
 .scr-input-unit {
   padding: 0 2px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-stepper {
   display: flex;
@@ -927,11 +927,11 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   border: none;
   border-radius: 4px;
   background: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   overflow: hidden;
 }
 .scr-stepper button:hover {
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
 }
 .scr-stepper-up > span {
   transform: rotate(180deg);
@@ -946,12 +946,12 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   box-sizing: border-box;
   margin-block: 0;
   margin-inline: 4px 6px;
-  border: 1px solid var(--color-container-fill-primary-neutral-extra-bold);
+  border: 1px solid var(--ot-surface-contrast);
   border-radius: 3px;
 }
 .scr-checkbox.is-checked {
-  background: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-contrast);
+  color: var(--ot-surface-hover);
 }
 
 /* Editor (pill popover) */
@@ -986,7 +986,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .scr-editor-tools-divider {
   width: 1px;
   height: 16px;
-  background: var(--color-border-primary-neutral-light);
+  background: var(--ot-line-rule);
 }
 .scr-editor-params {
   grid-column: 1 / -1;
@@ -1010,13 +1010,13 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   border: none;
   border-radius: 4px;
   background: none;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   font-weight: 400;
 }
 .scr-text-btn:hover {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-param-btn {
   display: inline-flex;
@@ -1025,7 +1025,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 0;
   border: none;
   background: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font: inherit;
   font-size: 14px;
   font-weight: 400;
@@ -1033,7 +1033,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 }
 .scr-param-btn:hover,
 .scr-param-btn.is-open {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .scr-param-btn.is-open .scr-param-caret {
   transform: rotate(180deg);
@@ -1064,10 +1064,10 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 34px;
   box-sizing: border-box;
   padding: 0 8px;
-  border: 1px solid var(--color-border-primary-neutral-bold);
+  border: 1px solid var(--ot-line-heavy);
   border-radius: 8px;
   background: none;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   line-height: 18px;
@@ -1075,7 +1075,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 }
 .scr-select:hover,
 .scr-select.is-open {
-  border-color: var(--color-content-primary-neutral);
+  border-color: var(--ot-text-muted);
 }
 .scr-select-icon {
   display: flex;
@@ -1090,7 +1090,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 }
 .scr-select-caret {
   display: flex;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-select.is-open .scr-select-caret {
   transform: rotate(180deg);
@@ -1099,13 +1099,13 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 34px;
   border: none;
   border-radius: 8px;
-  background: var(--color-brand);
-  color: var(--color-white);
+  background: var(--ot-accent);
+  color: var(--ot-white);
   font: inherit;
   font-size: 14px;
 }
 .scr-primary-btn:hover {
-  background: var(--color-ot-blue-600);
+  background: var(--ot-blue-600);
 }
 
 /* ── Open screen dialog (the reference app `screener-custom-screens-dialog`, 3.4.1) ──
@@ -1120,10 +1120,10 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
-  background: var(--color-popup-background);
+  background: var(--ot-surface-raised);
   border-radius: 8px;
   box-shadow: 0 8px 28px var(--ot-shadow-50);
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 14px;
   user-select: none;
   overflow: hidden;
@@ -1152,21 +1152,21 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: pointer;
 }
-.scr-open-close:hover { background: var(--color-bg-primary-hover); }
+.scr-open-close:hover { background: var(--ot-surface-hover); }
 .scr-open-search {
   position: relative;
   flex: 0 0 40px;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: 1px solid var(--ot-line-rule);
 }
 .scr-open-search-icon {
   position: absolute;
   inset-inline-start: 15px;
   top: 6px;
   display: inline-flex;
-  color: var(--color-cold-gray-350);
+  color: var(--ot-gray-350);
 }
 .scr-open-input {
   all: unset;
@@ -1176,7 +1176,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding-block: 8px;
   padding-inline: 47px 16px;
   font-size: 16px;
-  color: var(--color-cold-gray-350);
+  color: var(--ot-gray-350);
 }
 .scr-open-list {
   flex: 1;
@@ -1187,7 +1187,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 16px 20px 8px;
   font-size: 11px;
   line-height: 16px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   text-transform: uppercase;
 }
 .scr-open-row {
@@ -1202,8 +1202,8 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 48px;
   padding: 7px 20px;
 }
-.scr-open-row:hover { background: var(--color-bg-primary-hover); }
-.scr-open-row.selected { background: var(--color-container-fill-primary-neutral-extra-bold); color: var(--color-content-primary-inverse); }
+.scr-open-row:hover { background: var(--ot-surface-hover); }
+.scr-open-row.selected { background: var(--ot-surface-contrast); color: var(--ot-text-on-contrast); }
 .scr-open-row-text {
   flex: 1;
   min-width: 0;
@@ -1221,7 +1221,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .scr-open-row-description {
   font-size: 12px;
   line-height: 16px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1240,17 +1240,17 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  color: var(--color-cold-gray-500);
+  color: var(--ot-gray-500);
   cursor: pointer;
   visibility: hidden;
 }
 .scr-open-row:hover .scr-open-action,
 .scr-open-row.selected .scr-open-action { visibility: visible; }
 .scr-open-row.selected .scr-open-action { color: var(--ot-text-inverse); }
-.scr-open-action:hover { color: var(--color-text-primary); background: var(--color-container-fill-primary-neutral-normal); }
+.scr-open-action:hover { color: var(--ot-text); background: var(--ot-surface-mark); }
 .scr-open-empty {
   padding: 24px 20px;
-  color: var(--color-text-secondary);
+  color: var(--ot-text-muted);
 }
 
 /* Checkbox list with codes (Index): round letter mark, "CODE • Name". */
@@ -1263,13 +1263,13 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 24px;
   margin-inline-start: 4px;
   border-radius: 50%;
-  background: var(--color-container-fill-primary-neutral-extra-light);
-  color: var(--color-content-primary-neutral-light);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text-off);
   font-size: 12px;
   font-weight: 600;
 }
 .scr-item-sep {
-  color: var(--color-content-primary-neutral-light);
+  color: var(--ot-text-off);
 }
 
 /* ── Script screener (ScriptScreener.tsx) ───────────────────────────────── */
@@ -1301,14 +1301,14 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 4px 20px 12px;
 }
 .sscr-source .scr-pill-main {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 /* Indicator · interval · settings: one bordered block of 34 px buttons. */
 .sscr-indicator-block {
   display: flex;
   height: 34px;
   box-sizing: border-box;
-  border: 1px solid var(--color-border-primary-neutral-light); /* #4a4a4a */
+  border: 1px solid var(--ot-line-rule); /* #4a4a4a */
   border-radius: 8px;
   overflow: hidden;
 }
@@ -1320,14 +1320,14 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 0 11px;
   border: 0;
   background: transparent;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   font-size: 16px;
   white-space: nowrap;
   cursor: default;
 }
 .sscr-block-btn + .sscr-block-btn {
-  border-inline-start: 1px solid var(--color-border-primary-neutral-light);
+  border-inline-start: 1px solid var(--ot-line-rule);
 }
 .sscr-block-btn.is-icon {
   padding: 0 7px;
@@ -1342,31 +1342,31 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 }
 .sscr-indicator-btn.is-empty {
   font-weight: 400;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .sscr-block-btn:hover:not(:disabled),
 .sscr-block-btn.is-open {
-  background-color: var(--color-container-fill-primary-neutral-extra-light); /* #2e2e2e */
+  background-color: var(--ot-surface-hover); /* #2e2e2e */
 }
 .sscr-block-btn:disabled {
-  color: var(--color-content-primary-neutral-light);
+  color: var(--ot-text-off);
 }
 /* Scan: the primary light button (#f2f2f2 / black text). */
 .sscr-scan-btn {
   gap: 6px;
   padding-block: 0;
   padding-inline: 10px 12px;
-  background-color: var(--color-container-fill-primary-neutral-extra-bold); /* #f2f2f2 */
-  color: var(--color-content-primary-inverse); /* #000 */
+  background-color: var(--ot-surface-contrast); /* #f2f2f2 */
+  color: var(--ot-text-on-contrast); /* #000 */
 }
 .sscr-scan-btn:hover:not(:disabled) {
-  background-color: var(--color-content-primary-neutral-bold) !important; /* #dbdbdb */
+  background-color: var(--ot-text) !important; /* #dbdbdb */
 }
 .sscr-scan-btn:disabled {
   opacity: 0.4;
 }
 .sscr-progress {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -1378,10 +1378,10 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   margin-inline-start: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .sscr-count {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 13px;
 }
 .sscr-tabs {
@@ -1395,17 +1395,17 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font: inherit;
   font-size: 14px;
   cursor: default;
 }
 .sscr-tab:hover {
-  background-color: var(--color-container-fill-primary-neutral-extra-light);
+  background-color: var(--ot-surface-hover);
 }
 .sscr-tab.is-active {
-  background-color: var(--color-container-fill-primary-neutral-light); /* #3d3d3d */
-  color: var(--color-content-primary-neutral-bold);
+  background-color: var(--ot-surface-press); /* #3d3d3d */
+  color: var(--ot-text);
 }
 /* Toast at the bottom centre of the results: "Scan completed", "Rescan to update the results". */
 .sscr-toast {
@@ -1420,23 +1420,23 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding-block: 0;
   padding-inline: 12px 8px;
   border-radius: 6px;
-  background-color: var(--color-container-fill-primary-neutral-light); /* #3d3d3d */
-  color: var(--color-content-primary-neutral-bold);
+  background-color: var(--ot-surface-press); /* #3d3d3d */
+  color: var(--ot-text);
   font-size: 14px;
   white-space: nowrap;
   box-shadow: 0 2px 8px var(--ot-shadow-40);
   z-index: 5;
 }
 .sscr-toast > svg {
-  color: var(--color-minty-green-400);
+  color: var(--ot-teal-400);
 }
 .sscr-toast-btn {
   height: 28px;
   padding: 0 10px;
   border: 0;
   border-radius: 6px;
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-primary-inverse);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-contrast);
   font: inherit;
   font-size: 14px;
   cursor: default;
@@ -1446,7 +1446,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 2px;
   border: 0;
   background: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   cursor: default;
 }
 /* Symbol header: the search magnifier before the title, the field in its place while searching. */
@@ -1460,13 +1460,13 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   cursor: default;
 }
 .sscr-search-btn:hover,
 .sscr-search-btn.is-active {
-  background-color: var(--color-container-fill-primary-neutral-extra-light); /* #2e2e2e */
-  color: var(--color-content-primary-neutral-bold);
+  background-color: var(--ot-surface-hover); /* #2e2e2e */
+  color: var(--ot-text);
 }
 .sscr-search-input {
   min-width: 0;
@@ -1474,16 +1474,16 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 28px;
   box-sizing: border-box;
   padding: 0 8px;
-  border: 1px solid var(--color-border-primary-neutral-light); /* #4a4a4a */
+  border: 1px solid var(--ot-line-rule); /* #4a4a4a */
   border-radius: 6px;
   background: transparent;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   outline: none;
 }
 .sscr-search-input:focus {
-  border-color: var(--color-brand);
+  border-color: var(--ot-accent);
 }
 
 /* Alert on a stock screen (window/alerts/screen-alert-dialog.tsx). */
@@ -1510,10 +1510,10 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 34px;
   box-sizing: border-box;
   padding: 0 10px;
-  border: 1px solid var(--color-border-primary-neutral-light); /* #4a4a4a */
+  border: 1px solid var(--ot-line-rule); /* #4a4a4a */
   border-radius: 6px;
   background: transparent;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
 }
 
@@ -1528,7 +1528,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   align-items: center;
   gap: 6px;
   padding: 6px 12px 8px;
-  border-top: 1px solid var(--color-border-primary-neutral-light);
+  border-top: 1px solid var(--ot-line-rule);
 }
 .scr-input-plain {
   flex: 1 1 auto;
@@ -1536,16 +1536,16 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 30px;
   box-sizing: border-box;
   padding: 0 8px;
-  border: 1px solid var(--color-border-primary-neutral-light); /* #4a4a4a */
+  border: 1px solid var(--ot-line-rule); /* #4a4a4a */
   border-radius: 6px;
   background: transparent;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font: inherit;
   font-size: 14px;
   outline: none;
 }
 .scr-input-plain:focus {
-  border-color: var(--color-brand);
+  border-color: var(--ot-accent);
 }
 
 /* Screen menu "Autosave": the switch at the row end. */
@@ -1564,7 +1564,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   width: 1px;
   height: 28px;
   margin: 0 8px;
-  background: var(--color-divider);
+  background: var(--ot-line-rule);
 }
 .scr-view-tool {
   padding: 0 7px;
@@ -1577,7 +1577,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 0 3px;
 }
 .scr-total {
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -1599,7 +1599,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   justify-content: flex-end;
 }
 .scr-settings-dialog .cp3-title.is-disabled {
-  color: var(--color-text-disabled);
+  color: var(--ot-text-off);
 }
 
 /* Charts view: cards 8 px apart, a 40 px label, the chart under it. */
@@ -1627,7 +1627,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--color-container-fill-primary-neutral-extra-light);
+  border: 1px solid var(--ot-surface-hover);
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
@@ -1644,11 +1644,11 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 0 12px;
   flex: 0 0 auto;
   font-size: 14px;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .scr-chart-cell:hover .scr-ticker-chip {
-  background: var(--color-brand);
-  color: var(--color-white);
+  background: var(--ot-accent);
+  color: var(--ot-white);
 }
 .scr-chart-flag {
   position: absolute;
@@ -1673,7 +1673,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 13px;
 }
 .scr-chart-tip {
@@ -1683,7 +1683,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 6px 10px;
   border-radius: 6px;
   background: rgba(46, 46, 46, 0.92);
-  color: var(--color-cold-gray-200);
+  color: var(--ot-gray-200);
   font-size: 12px;
   line-height: 18px;
   pointer-events: none;
@@ -1700,7 +1700,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .scr-chart-tip-time {
   margin-top: 2px;
   text-align: center;
-  color: var(--color-cold-gray-300);
+  color: var(--ot-gray-300);
   font-size: 11px;
 }
 /* Chart grid picker: 4 × 4 cells, the hovered or chosen block filled. */
@@ -1715,16 +1715,16 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 0;
   border: 0;
   border-radius: 2px;
-  background: var(--color-container-fill-primary-neutral-extra-light);
+  background: var(--ot-surface-hover);
   cursor: pointer;
 }
 .scr-grid-cell.is-on {
-  background: var(--color-content-primary-neutral);
+  background: var(--ot-text-muted);
 }
 .scr-grid-caption {
   padding: 8px 12px 12px;
   text-align: center;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
   font-size: 14px;
 }
 .scr-check-item {
@@ -1747,7 +1747,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   height: 36px;
   flex: 0 0 auto;
   font-size: 14px;
-  color: var(--color-content-primary-neutral);
+  color: var(--ot-text-muted);
 }
 .scr-heat-crumb {
   display: inline-flex;
@@ -1761,7 +1761,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   cursor: pointer;
 }
 .scr-heat-crumb:hover {
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
 }
 .scr-heat-box {
   position: relative;
@@ -1792,7 +1792,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   font-size: 11px;
   cursor: pointer;
 }
@@ -1861,7 +1861,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   top: -4px;
   inset-inline-start: auto;
   inset-inline-end: -4px;
-  box-shadow: 0 0 0 1px var(--color-body-bg);
+  box-shadow: 0 0 0 1px var(--ot-surface-page);
 }
 .scr-control-divider.scr-control-divider--pills {
   margin-block: 0;
@@ -1916,7 +1916,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   flex-shrink: 0;
   height: 1px;
   margin: 8px 0;
-  background-color: var(--color-border-primary-neutral-light);
+  background-color: var(--ot-line-rule);
 }
 .scr-filters-footer {
   flex-shrink: 0;
@@ -1924,18 +1924,18 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-top: 1px solid var(--color-container-fill-primary-neutral-light);
+  border-top: 1px solid var(--ot-surface-press);
 }
 .scr-filters-footer .scr-pills-controls {
   gap: 12px;
 }
 .scr-filters-ok {
   padding: 0 16px;
-  background-color: var(--color-container-fill-primary-neutral-extra-bold); /* #f2f2f2 */
-  color: var(--color-content-primary-inverse); /* #000 */
+  background-color: var(--ot-surface-contrast); /* #f2f2f2 */
+  color: var(--ot-text-on-contrast); /* #000 */
 }
 .scr-filters-ok:hover:not(:disabled) {
-  background-color: var(--color-content-primary-neutral-bold) !important; /* #dbdbdb */
+  background-color: var(--ot-text) !important; /* #dbdbdb */
 }
 
 /* ── Square tabs (a wide screener's column sets and Charts date range, ./SquareTabs; the reference app's small
@@ -1967,7 +1967,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font: inherit;
   font-size: 16px;
   font-weight: 400;
@@ -1991,12 +1991,12 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .scr-sqtab.is-selected,
 .scr-sqtab:hover,
 .scr-sqtab.is-open {
-  background-color: var(--color-bg-primary-hover); /* #2e2e2e */
-  color: var(--color-content-secondary-neutral-bold); /* #fff */
+  background-color: var(--ot-surface-hover); /* #2e2e2e */
+  color: var(--ot-text-strong); /* #fff */
 }
 .scr-sqtab:active {
-  background-color: var(--color-background-primary-neutral-normal); /* #3d3d3d */
-  color: var(--color-content-secondary-neutral-bold);
+  background-color: var(--ot-surface-press); /* #3d3d3d */
+  color: var(--ot-text-strong);
 }
 .scr-sqtab-more {
   grid-auto-flow: column;

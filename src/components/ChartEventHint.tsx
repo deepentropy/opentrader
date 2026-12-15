@@ -5,9 +5,9 @@
  * the chart less 10 px each side and only the pill takes the pointer.
  */
 import type { JSX } from "solid-js";
+import { iconMarkup } from "./Icon";
 
-const CLOSE_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><path fill="currentColor" d="M9.707 9l4.647-4.646-.707-.708L9 8.293 4.354 3.646l-.708.708L8.293 9l-4.647 4.646.708.708L9 9.707l4.646 4.647.708-.707L9.707 9z"/></svg>';
+const CLOSE_ICON = iconMarkup("ui-x-18-11");
 
 export function ChartEventHint(props: { text: string; onClose: () => void; bottom?: number }): JSX.Element {
   return (

@@ -18,6 +18,7 @@ import { Tooltip } from "../../../components/Tooltip";
 import { splitSymbol } from "../../../data/datafeed";
 import { readChartTokens } from "../chart-tokens";
 import { isDarkColor } from "../history-end-marker";
+import { iconNode } from "../inline-icon";
 import { getIndicatorEntry } from "../indicators/registry";
 import { typeIdOf } from "../indicators/study-id";
 import { MAIN_SOURCE_ID } from "../object-tree-sources";
@@ -569,9 +570,7 @@ export function createScales(cx: ChartCx): ScalesApi {
                           </span>
                         }
                       >
-                        <svg viewBox="0 0 15 13" width="15" height="13" aria-hidden="true">
-                          <path fill="currentColor" fill-rule="evenodd" d="M4.1 1 1.14 6.5 4.1 12h6.8l2.96-5.5L10.9 1H4.1ZM15 6.5 11.5 0h-8L0 6.5 3.5 13h8L15 6.5ZM7.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm0 1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
-                        </svg>
+                        {iconNode("glyph-settings-15x13", { "aria-hidden": "true" })}
                       </Show>
                     </Show>
                   </div>

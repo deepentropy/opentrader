@@ -7,10 +7,9 @@
 import { Show, createSignal, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { createPopover } from "../../components/popover";
+import { IconSvg } from "../../components/Icon";
 
 export type FeatureCardInfo = { title: string; text: string; art: "positions" | "executions" };
-
-const INFO_PATH = "M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16Zm1-12a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM8.5 9.5H7V8h3v6H8.5V9.5Z";
 
 /** Candles of the pictures: [x, open, close, high, low] (viewBox 320 x 160). */
 const CANDLES: [number, number, number, number, number][] = [
@@ -106,7 +105,7 @@ export function FeatureCardIcon(props: { card: FeatureCardInfo }): JSX.Element {
   return (
     <>
       <button ref={icon} type="button" class="cp3-help is-info is-card" aria-label={props.card.title} onClick={toggle}>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18"><path fill="currentColor" d={INFO_PATH} /></svg>
+        <IconSvg name="ui-info-fill-18" />
       </button>
       <Show when={at()}>
         {(p) => (

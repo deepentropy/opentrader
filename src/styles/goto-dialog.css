@@ -15,7 +15,7 @@
   height: auto;
   max-height: calc(100vh - 64px);
   padding: 0;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   user-select: none;
 }
 
@@ -30,7 +30,7 @@
 }
 
 .goto-dialog-title {
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   flex-grow: 1;
   font-size: 20px;
   font-weight: 600;
@@ -55,13 +55,13 @@
   margin-block: 17px;
   margin-inline: 0 -3px;
   justify-content: center;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   border-radius: 8px;
   transition: background-color 0.2s ease;
 }
 
 .goto-dialog-close:hover {
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
 }
 
 .goto-dialog-close-icon {
@@ -92,7 +92,7 @@
 
 /* The 4 px baseline behind the underline (the reference app scroll-wrap::before, #4A4A4A). */
 .goto-dialog-tablist::before {
-  background-color: var(--color-container-fill-primary-neutral-normal);
+  background-color: var(--ot-surface-mark);
   border-radius: 2px;
   bottom: 0;
   content: '';
@@ -110,7 +110,7 @@
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: var(--color-content-primary-neutral-bold);
+  color: var(--ot-text);
   display: inline-grid;
   flex-shrink: 0;
   grid-auto-flow: column;
@@ -126,7 +126,7 @@
 }
 @media (any-hover: hover) {
   .goto-dialog-tab:hover {
-    color: var(--color-content-primary-neutral);
+    color: var(--ot-text-muted);
   }
 }
 
@@ -137,7 +137,7 @@
 /* The 4 px underline under the selected tab (the reference app: #F2F2F2, the tab's width:
  * Date 34.3 px, Custom range 101.6 px, 24 px apart). */
 .goto-dialog-underline {
-  background: var(--color-container-fill-primary-neutral-extra-bold);
+  background: var(--ot-surface-contrast);
   bottom: 0;
   height: 4px;
   position: absolute;
@@ -188,16 +188,16 @@
   height: 34px;
   padding: 0 2px;
   background: transparent;
-  border: 1px solid var(--color-control-intent-default);
+  border: 1px solid var(--ot-line-control);
   border-radius: 8px;
   font-size: 14px;
   cursor: text;
-  --goto-slot-color: var(--color-default-gray);
+  --goto-slot-color: var(--ot-text-muted);
 }
 @media (any-hover: hover) {
   .goto-dialog-input-wrap:hover:not(:focus-within) {
-    border-color: var(--color-cold-gray-550);
-    --goto-slot-color: var(--color-text-primary);
+    border-color: var(--ot-gray-550);
+    --goto-slot-color: var(--ot-text);
   }
 }
 
@@ -205,12 +205,12 @@
  * on the Date tab, the armed one on Custom range) shows it grey; the
  * focused field shows it blue. */
 .goto-dialog-input-wrap.is-active {
-  border-color: var(--color-default-gray);
-  box-shadow: inset 0 0 0 1px var(--color-default-gray);
+  border-color: var(--ot-text-muted);
+  box-shadow: inset 0 0 0 1px var(--ot-text-muted);
 }
 .goto-dialog-input-wrap:focus-within {
-  border-color: var(--color-control-intent-primary);
-  box-shadow: inset 0 0 0 1px var(--color-control-intent-primary);
+  border-color: var(--ot-line-accent);
+  box-shadow: inset 0 0 0 1px var(--ot-line-accent);
 }
 
 .goto-dialog-input {
@@ -221,7 +221,7 @@
   border: none;
   outline: none;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   font-size: 14px;
   font-family: inherit;
   padding-block: 0;
@@ -229,7 +229,7 @@
 }
 
 .goto-dialog-input::placeholder {
-  color: var(--color-text-field-placeholder-default);
+  color: var(--ot-text-muted);
 }
 
 .goto-dialog-input-icon {
@@ -251,9 +251,9 @@
 /* The reference app calendar: 286 px wide inset 8 px, padding 1px 12px 15px, at least
  * 332 px high whatever the number of weeks. */
 .goto-dialog-calendar {
-  background-color: var(--color-bg-primary);
+  background-color: var(--ot-surface-raised);
   box-sizing: border-box;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: default;
   direction: ltr;
   display: flex;
@@ -286,15 +286,15 @@
   height: 34px;
   border: 1px solid transparent;
   border-radius: 8px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: default;
 }
 .goto-dialog-cal-nav:hover:not(:disabled) {
-  background-color: var(--color-button-fill_border-ghost-neutral-hover);
-  border-color: var(--color-button-fill_border-ghost-neutral-hover);
-  color: var(--color-button-content-ghost-neutral-hover);
+  background-color: var(--ot-surface-hover);
+  border-color: var(--ot-surface-hover);
+  color: var(--ot-text-strong);
 }
-.goto-dialog-cal-nav:disabled { color: var(--color-control-intent-default); }
+.goto-dialog-cal-nav:disabled { color: var(--ot-line-control); }
 .goto-dialog-cal-nav svg { width: 28px; height: 28px; }
 .goto-dialog-cal-nav.is-next svg { transform: scaleX(-1); }
 
@@ -310,22 +310,22 @@
   font-size: 16px;
   font-weight: 400;
   line-height: 24px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: default;
 }
 .goto-dialog-cal-monthbtn:hover {
-  background-color: var(--color-button-fill_border-ghost-neutral-hover);
-  border-color: var(--color-button-fill_border-ghost-neutral-hover);
-  color: var(--color-button-content-ghost-neutral-hover);
+  background-color: var(--ot-surface-hover);
+  border-color: var(--ot-surface-hover);
+  color: var(--ot-text-strong);
 }
 
 /* The reference app sub-header: 14/18 regular, 2 px padding, 12 px above and below, labels
  * spaced around (not equal columns). */
 .goto-dialog-cal-sub-header {
   align-items: center;
-  background-color: var(--color-bg-primary-hover);
+  background-color: var(--ot-surface-hover);
   border-radius: 6px;
-  color: var(--color-default-gray);
+  color: var(--ot-text-muted);
   display: flex;
   justify-content: space-around;
   font-family: -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
@@ -361,20 +361,20 @@
   border-radius: 8px;
   font-size: 16px;
   font-weight: 400;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: default;
 }
 .goto-dialog-cal-month:hover:not(:disabled) {
-  background-color: var(--color-button-fill_border-ghost-neutral-hover);
-  color: var(--color-button-content-ghost-neutral-hover);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text-strong);
 }
 /* Out of the calendar limits (the reference app DateLevel.Month). */
 .goto-dialog-cal-month:disabled {
-  color: var(--color-control-intent-default);
+  color: var(--ot-line-control);
 }
 .goto-dialog-cal-month.is-accent {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-primary-inverse);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-contrast);
   font-weight: 600;
 }
 
@@ -418,7 +418,7 @@
   font-size: 16px;
   font-weight: 400;
   line-height: 24px;
-  color: var(--color-text-primary);
+  color: var(--ot-text);
   cursor: default;
   padding: 0;
   position: relative;
@@ -427,9 +427,9 @@
 }
 
 .goto-dialog-cal-day:hover:not(:disabled) {
-  background-color: var(--color-button-fill_border-ghost-neutral-hover);
-  border-color: var(--color-button-fill_border-ghost-neutral-hover);
-  color: var(--color-button-content-ghost-neutral-hover);
+  background-color: var(--ot-surface-hover);
+  border-color: var(--ot-surface-hover);
+  color: var(--ot-text-strong);
 }
 
 /* Today — semibold (the reference app, seen on an unselected today 30/09/2026) with a 2 px
@@ -455,29 +455,29 @@
  * semibold. */
 .goto-dialog-cal-day.is-accent,
 .goto-dialog-cal-day.is-accent:hover:not(:disabled) {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  border-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-primary-inverse);
+  background-color: var(--ot-surface-contrast);
+  border-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-contrast);
   font-weight: 600;
 }
 .goto-dialog-cal-day.is-accent.is-current::before {
   /* Today + selected — underline still visible in inverse colour. */
-  background: var(--color-content-primary-inverse);
+  background: var(--ot-text-on-contrast);
 }
 
 /* Custom range days between the ends (the reference app quiet-primary selected:
  * #2E2E2E, white, semibold). */
 .goto-dialog-cal-day.is-in-range,
 .goto-dialog-cal-day.is-in-range:hover:not(:disabled) {
-  background-color: var(--color-button-fill_border-ghost-neutral-hover);
-  border-color: var(--color-button-fill_border-ghost-neutral-hover);
-  color: var(--color-button-content-ghost-neutral-hover);
+  background-color: var(--ot-surface-hover);
+  border-color: var(--ot-surface-hover);
+  color: var(--ot-text-strong);
   font-weight: 600;
 }
 
 /* Past the other end of the range (the reference app calendar min / max date). */
 .goto-dialog-cal-day.is-disabled {
-  color: var(--color-control-intent-default);
+  color: var(--ot-line-control);
 }
 
 /* ── Footer ─────────────────────────────────────────────────────────────── */
@@ -485,7 +485,7 @@
 /* The reference app: 1 px #4A4A4A line, 16px 20px padding, buttons 12 px apart. */
 .goto-dialog-footer {
   flex: 0 0 auto;
-  border-top: 1px solid var(--color-divider);
+  border-top: 1px solid var(--ot-line-rule);
   padding: 16px 20px;
 }
 
@@ -519,36 +519,36 @@
 /* Cancel (black secondary): white outline; hover fills #F2F2F2. */
 .goto-dialog-btn.is-secondary {
   background-color: transparent;
-  border-color: var(--color-border-primary-neutral-extra-heavy);
-  color: var(--color-content-secondary-neutral-bold);
+  border-color: var(--ot-line-max);
+  color: var(--ot-text-strong);
 }
 @media (any-hover: hover) {
   .goto-dialog-btn.is-secondary:hover {
-    background-color: var(--color-container-fill-primary-neutral-extra-bold);
-    border-color: var(--color-container-fill-primary-neutral-extra-bold);
-    color: var(--color-content-secondary-inverse);
+    background-color: var(--ot-surface-contrast);
+    border-color: var(--ot-surface-contrast);
+    color: var(--ot-text-on-strong);
   }
 }
 
 /* Go to (black primary): #F2F2F2 on #0F0F0F; hover #DBDBDB. */
 .goto-dialog-btn.is-primary {
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
-  border-color: var(--color-container-fill-primary-neutral-extra-bold);
-  color: var(--color-content-secondary-inverse);
+  background-color: var(--ot-surface-contrast);
+  border-color: var(--ot-surface-contrast);
+  color: var(--ot-text-on-strong);
 }
 @media (any-hover: hover) {
   .goto-dialog-btn.is-primary:hover {
-    background-color: var(--color-container-fill-primary-neutral-bold);
-    border-color: var(--color-container-fill-primary-neutral-bold);
+    background-color: var(--ot-surface-contrast-soft);
+    border-color: var(--ot-surface-contrast-soft);
   }
 }
 /* Custom range with From after To (the reference app, measured 30/09/2026: #3D3D3D on
  * #575757). */
 .goto-dialog-btn.is-primary:disabled,
 .goto-dialog-btn.is-primary:disabled:hover {
-  background-color: var(--color-container-fill-primary-neutral-light);
-  border-color: var(--color-divider-line-primary);
-  color: var(--color-text-disabled);
+  background-color: var(--ot-surface-press);
+  border-color: var(--ot-line);
+  color: var(--ot-text-off);
 }
 
 /* Logs start date (#325, the reference app 3.5.0 set-start-date-dialog, measured 13/11/2026): no footer line, one
@@ -577,9 +577,9 @@
   z-index: 100;
   box-sizing: border-box;
   overflow: hidden auto;
-  background-color: var(--color-popup-background);
+  background-color: var(--ot-surface-raised);
   border-radius: 6px;
-  box-shadow: 0 2px 4px var(--color-shadow-primary-neutral-extra-heavy);
+  box-shadow: 0 2px 4px var(--ot-shade);
   text-align: start;
   user-select: none;
 }
@@ -596,38 +596,38 @@
   font-size: 14px;
   white-space: nowrap;
   cursor: default;
-  color: var(--color-popup-element-text);
-  background-color: var(--color-popup-background);
+  color: var(--ot-text);
+  background-color: var(--ot-surface-raised);
 }
 .goto-time-item.is-hovered {
-  color: var(--color-popup-element-text-hover);
-  background-color: var(--color-popup-element-background-hover);
+  color: var(--ot-text-hover);
+  background-color: var(--ot-surface-hover);
 }
 @media (any-hover: hover) {
   .goto-time-item:hover {
-    color: var(--color-popup-element-text-hover);
-    background-color: var(--color-popup-element-background-hover);
+    color: var(--ot-text-hover);
+    background-color: var(--ot-surface-hover);
   }
 }
 .goto-time-item.is-active,
 .goto-time-item.is-active:hover {
-  color: var(--color-content-primary-inverse);
-  background-color: var(--color-container-fill-primary-neutral-extra-bold);
+  color: var(--ot-text-on-contrast);
+  background-color: var(--ot-surface-contrast);
 }
 
 /* Disabled time field on DWM charts (the reference app ui-lib control, dark theme:
- * background cold-gray-800, border control-intent-default, text
- * cold-gray-650, icon text-secondary). */
+ * background gray-800, border control-intent-default, text
+ * gray-650, icon text-secondary). */
 .goto-dialog-input-wrap.is-disabled,
 .goto-dialog-input-wrap.is-disabled:hover {
   cursor: default;
-  background-color: var(--color-bg-primary-hover);
-  border-color: var(--color-control-intent-default);
+  background-color: var(--ot-surface-hover);
+  border-color: var(--ot-line-control);
   box-shadow: none;
-  --goto-slot-color: var(--color-text-secondary);
+  --goto-slot-color: var(--ot-text-muted);
 }
 .goto-dialog-input-wrap.is-disabled .goto-dialog-input {
-  color: var(--color-text-disabled);
+  color: var(--ot-text-off);
   cursor: default;
 }
 

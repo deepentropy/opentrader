@@ -14,7 +14,7 @@
  * spacer rows above and below keep scrolling at 60 fps with any match count.
  */
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from "solid-js";
-import { Icon } from "../../components/Icon";
+import { Icon, IconSvg } from "../../components/Icon";
 import { LoadingWheel } from "../../components/LoadingWheel";
 import type { WheelText } from "../../data/screener-progress";
 import { FLAG_HEX, type FlagColor } from "../../data/watchlist";
@@ -454,12 +454,12 @@ export function ScreenerTable(props: Props) {
 
 const RATING_CLASS: Record<Rating, string> = { StrongBuy: "buy", Buy: "buy", Neutral: "neutral", Sell: "sell", StrongSell: "sell" };
 /** Chevrons of a rating cell: two up, one up, a dash, one down, two down. */
-const RATING_PATH: Record<Rating, string> = {
-  StrongBuy: "M5 8.5 9 4.5l4 4M5 13.5 9 9.5l4 4",
-  Buy: "M5 11 9 7l4 4",
-  Neutral: "M5 9h8",
-  Sell: "M5 7l4 4 4-4",
-  StrongSell: "M5 4.5l4 4 4-4M5 9.5l4 4 4-4",
+const RATING_ICON: Record<Rating, string> = {
+  StrongBuy: "ui-caret-double-up-18",
+  Buy: "ui-caret-up-18-c",
+  Neutral: "ui-minus-18-s",
+  Sell: "ui-caret-down-18-c",
+  StrongSell: "ui-caret-double-down-18",
 };
 
 /** A Pattern cell: the first four patterns as badges (their short label, coloured by side, the name on hover),
@@ -489,9 +489,7 @@ function PatternBadges(props: { patterns: CandlePattern[] }) {
 function RatingIcon(props: { rating: Rating }) {
   return (
     <span class={`scr-rating-icon scr-rating-${RATING_CLASS[props.rating]}`}>
-      <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-        <path d={RATING_PATH[props.rating]} />
-      </svg>
+      <IconSvg name={RATING_ICON[props.rating]} />
     </span>
   );
 }

@@ -42,6 +42,7 @@ import {
 } from "./symbol-search/search-model";
 import type { SymbolSearchProps } from "./symbol-search/types";
 import { SPREAD_OPERATORS, insertOperator, spreadTokenAt } from "../../data/spread-symbol";
+import { IconSvg } from "../../components/Icon";
 
 type Props = SymbolSearchProps;
 
@@ -312,19 +313,7 @@ export function SymbolSearchDialog(props: Props) {
         <div class="symbol-search-input-wrap">
           <div class="symbol-search-input-box">
             <span class="symbol-search-input-icon" aria-hidden="true">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 28 28"
-                width="28"
-                height="28"
-                fill="none"
-              >
-                <path
-                  stroke="currentColor"
-                  stroke-width="1.4"
-                  d="M19.5 19.5 24 24M21 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"
-                />
-              </svg>
+              <IconSvg name="ui-search-28" />
             </span>
             <input
               ref={input}
@@ -354,13 +343,7 @@ export function SymbolSearchDialog(props: Props) {
                     input.focus();
                   }}
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
-                    <mask id="symbol-search-clear-knockout">
-                      <rect width="16" height="16" fill="#fff" />
-                      <path d="M5 5l6 6M11 5l-6 6" stroke="#000" stroke-width="1.5" stroke-linecap="round" />
-                    </mask>
-                    <circle cx="8" cy="8" r="8" fill="currentColor" mask="url(#symbol-search-clear-knockout)" />
-                  </svg>
+                  <IconSvg name="ui-x-circle-fill-16" />
                 </button>
               </Tooltip>
             </Show>
@@ -397,10 +380,7 @@ export function SymbolSearchDialog(props: Props) {
                   input.focus();
                 }}
               >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor">
-                  <rect x="3.5" y="1.5" width="11" height="15" rx="2" />
-                  <path d="M6 5.5h6M6 9.5h1M8.5 9.5h1M11 9.5h1M6 12.5h1M8.5 12.5h1M11 12.5h1" stroke-linecap="round" />
-                </svg>
+                <IconSvg name="ui-calculator-18" />
               </button>
             </Tooltip>
           </div>
@@ -457,9 +437,7 @@ export function SymbolSearchDialog(props: Props) {
                 onClick={() => setTypeMenuOpen((o) => !o)}
               >
                 <span>{typeLabel()}</span>
-                <svg class="symbol-search-filter-caret" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="12" height="12">
-                  <path fill="currentColor" d="M3 6l5 5 5-5z" />
-                </svg>
+                <IconSvg name="ui-caret-down-fill-12" class="symbol-search-filter-caret" />
               </button>
               <Show when={typeMenuOpen()}>
                 <div class="symbol-search-type-menu" role="listbox">

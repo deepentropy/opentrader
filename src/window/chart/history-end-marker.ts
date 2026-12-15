@@ -8,7 +8,7 @@
  *   "limit" — older data exists but the history floor of the data plan
  *             stops it.
  * Box bottom-right corner at (x(first bar) − round(1.5 · bar spacing) − 10,
- * pane height − 1). Colour cold-gray-200 on a dark chart, cold-gray-900 on a
+ * pane height − 1). Colour gray-200 on a dark chart, gray-900 on a
  * light one, blue while hovered or while its dialog is open. Hit box = the
  * icon box. Hidden while history is loading.
  */

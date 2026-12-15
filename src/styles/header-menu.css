@@ -22,7 +22,7 @@
   text-transform: none;
   font-size: 13px;
   letter-spacing: normal;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
   padding: 8px 10px 4px;
 }
 
@@ -41,7 +41,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-popup-element-secondary-text);
+  color: var(--ot-text-gray);
 }
 .header-menu-row.is-toggle .header-menu-switch {
   margin-inline-start: auto;
@@ -49,7 +49,7 @@
   width: 32px;
   height: 18px;
   border-radius: 9px;
-  background: var(--color-container-fill-primary-neutral-normal);
+  background: var(--ot-surface-mark);
   position: relative;
   transition: background 0.12s ease;
 }
@@ -65,11 +65,11 @@
   transition: transform 0.12s ease;
 }
 .header-menu-row.is-toggle .header-menu-switch.is-on {
-  background: var(--color-brand);
+  background: var(--ot-accent);
 }
 .header-menu-row.is-toggle .header-menu-switch.is-on::after {
   transform: translateX(14px);
-  background: var(--color-white);
+  background: var(--ot-white);
 }
 
 .header-menu-section-title {
@@ -77,14 +77,14 @@
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-popup-element-secondary-text);
+  color: var(--ot-text-gray);
 }
 
 /* Hairline between rowgroups (Ticks / Seconds / Minutes / Hours / …). */
 .header-menu-divider {
   height: 1px;
   margin: 4px 8px;
-  background: var(--color-divider-hover);
+  background: var(--ot-line-faint);
 }
 
 .header-menu-row {
@@ -105,8 +105,8 @@
 }
 
 .header-menu-row:hover {
-  background: var(--color-popup-element-background-hover);
-  color: var(--color-popup-element-text-hover);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text-hover);
 }
 
 /* Selected: a subtle gray inset on the currently-active value
@@ -114,7 +114,7 @@
  * focus colour, which would be too loud.  Falls back to a neutral 8%
  * white when the popup-element-hover token isn't defined. */
 .header-menu-row.is-checked {
-  background: var(--color-popup-element-background-hover);
+  background: var(--ot-surface-hover);
 }
 
 /* Disabled row (e.g. "Save layout" when there are no unsaved changes) —
@@ -136,7 +136,7 @@
   align-items: center;
   justify-content: center;
   opacity: 0;
-  color: var(--color-popup-element-text);
+  color: var(--ot-text);
   transition: opacity 80ms ease-out;
 }
 
@@ -146,7 +146,7 @@
 }
 
 .header-menu-row.is-favorited .header-menu-star {
-  color: var(--color-popup-element-text-hover);
+  color: var(--ot-text-hover);
 }
 
 /* Each fixed cell has its width too: WebKit sizes a menu from a cell's content, not its flex basis (the chart
@@ -189,7 +189,7 @@
   flex: 0 0 22px;
   padding-inline-start: 4px;
   font-size: 13px;
-  color: var(--color-popup-element-hint-text);
+  color: var(--ot-text-hint);
   text-align: start;
   white-space: nowrap;
 }
@@ -224,12 +224,12 @@
   -webkit-app-region: no-drag;
 }
 .header-menu-variant:hover {
-  background: var(--color-popup-element-background-hover);
-  color: var(--color-popup-element-text-hover);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text-hover);
 }
 .header-menu-variant.is-checked {
-  background: var(--color-popup-element-background-hover);
-  color: var(--color-popup-element-text-hover);
+  background: var(--ot-surface-hover);
+  color: var(--ot-text-hover);
 }
 
 .header-menu-row .header-menu-label {
@@ -241,7 +241,7 @@
 
 .header-menu-row .header-menu-hotkey {
   flex: 0 0 auto;
-  color: var(--color-popup-element-hint-text);
+  color: var(--ot-text-hint);
   font-size: 12px;
   padding-inline-start: 16px;
 }
@@ -304,14 +304,14 @@
   padding: 0 8px;
   border-radius: 6px;
   cursor: default;
-  color: var(--color-popup-element-secondary-text);
+  color: var(--ot-text-gray);
   font-size: 11px;
   line-height: 16px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 .header-menu-fold-title:hover {
-  background: var(--color-popup-element-background-hover);
+  background: var(--ot-surface-hover);
 }
 .header-menu-fold-label {
   flex: 1;

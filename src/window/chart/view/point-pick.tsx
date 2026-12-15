@@ -12,7 +12,7 @@ import { forwardWheel } from "./replay";
 import { isTransformType } from "../chart-types";
 import type { ChartCx } from "./context";
 
-/** The grey of the points already given (reference cold-gray-500). */
+/** The grey of the points already given (reference gray-500). */
 const PICKED = "#787B86";
 
 /** What createPointPick adds to the chart context. */
