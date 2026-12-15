@@ -52,6 +52,16 @@ impl State {
         }
         self.pass.as_ref().filter(|p| p.exp > now).map(|p| p.token.as_str())
     }
+
+    /// The tier as the stream's `market-tier` event says it: "realtime" while the session is up, else "delayed", with
+    /// "signed_in_elsewhere" while another device holds it (no reason: nothing to tell).
+    pub fn tier(&self) -> (&'static str, Option<&'static str>) {
+        if self.session.is_some() {
+            ("realtime", None)
+        } else {
+            ("delayed", self.elsewhere.then_some("signed_in_elsewhere"))
+        }
+    }
 }
 
 fn cell() -> &'static watch::Sender<State> {
@@ -96,6 +106,11 @@ pub async fn wait_live(timeout: std::time::Duration) -> bool {
     tokio::time::timeout(timeout, rx.wait_for(|s| s.session.is_some())).await.is_ok_and(|r| r.is_ok())
 }
 
+/// What is known now: a window opened after the tier last changed starts from it.
+pub fn snapshot() -> State {
+    cell().borrow().clone()
+}
+
 /// The pass the gateway calls send now, if any.
 pub fn current() -> Option<String> {
     cell().borrow().usable(crate::clock::utc().timestamp()).map(str::to_string)
@@ -126,6 +141,17 @@ mod tests {
         s.elsewhere = true;
         assert_eq!(s.usable(99), None);
         assert_eq!(State::default().usable(0), None);
+    }
+
+    #[test]
+    fn the_tier_follows_the_session_then_elsewhere() {
+        let mut s = State::default();
+        assert_eq!(s.tier(), ("delayed", None));
+        s.elsewhere = true;
+        assert_eq!(s.tier(), ("delayed", Some("signed_in_elsewhere")));
+        s.elsewhere = false;
+        s.session = Some("k".into());
+        assert_eq!(s.tier(), ("realtime", None));
     }
 
     #[test]

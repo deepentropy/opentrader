@@ -275,7 +275,12 @@ export function initPaid(): void {
   });
   void initSession();
   setInterval(() => void refreshOffer(), OFFER_EVERY);
-  void events.marketTier.listen(({ payload }) => onMarketTier(payload));
+  // The stream tells its changes only: a window opened while it is real-time (or held elsewhere) reads where it is,
+  // once listening so no change falls between the two.
+  void events.marketTier.listen(({ payload }) => onMarketTier(payload)).then(async () => {
+    const now = await commands.marketTierNow();
+    if (now.tier === "realtime" || now.reason !== null) onMarketTier(now);
+  });
   // Back from the checkout or the portal in the browser: the plan may have changed.
   window.addEventListener("focus", () => {
     if (me() && (paidShown() || handed()) && Date.now() - refreshedAt > FOCUS_EVERY) void refreshPass();

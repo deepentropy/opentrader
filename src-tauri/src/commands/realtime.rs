@@ -8,7 +8,7 @@
  * handle (REST poll vs WebSocket) is invisible here. The symbol clean-up is
  * shared with the web server (`opentrader_core::commands`).
  */
-use crate::data::types::{SubscribeMsg, WsHandle};
+use crate::data::types::{MarketTier, SubscribeMsg, WsHandle};
 use opentrader_core::commands as core;
 use tauri::State;
 
@@ -94,4 +94,13 @@ pub fn market_pass_set(pass: Option<String>, exp: Option<f64>) {
 #[specta::specta]
 pub fn market_pass_resume() {
     crate::data::pass::set_elsewhere(false);
+}
+
+/// The live stream's tier now. `market-tier` tells its changes only: a window opened after the real-time session came
+/// up (a second window) reads it here, or it would show delayed data while the first shows live.
+#[tauri::command]
+#[specta::specta]
+pub fn market_tier_now() -> MarketTier {
+    let (tier, reason) = crate::data::pass::snapshot().tier();
+    MarketTier { tier: tier.into(), reason: reason.map(str::to_string) }
 }

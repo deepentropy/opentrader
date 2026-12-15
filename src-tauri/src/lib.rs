@@ -46,6 +46,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::realtime::set_watchlist_subscription,
             commands::realtime::market_pass_set,
             commands::realtime::market_pass_resume,
+            commands::realtime::market_tier_now,
             commands::ticker::get_ticker_info,
             commands::ticker::get_symbol_session,
             commands::ticker::get_ticker_snapshot,
