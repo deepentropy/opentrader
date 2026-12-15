@@ -9,7 +9,7 @@
  */
 import { render } from "solid-js/web";
 import type { editor as MonacoEditor, IDisposable } from "monaco-editor";
-import { DEFAULT_COLOR_DECORATORS, monaco } from "./monaco-setup";
+import { DEFAULT_COLOR_DECORATORS, monaco, restoreMenuTooltips } from "./monaco-setup";
 import { diffLines, markedLines, splitLines, type DiffHunk } from "./line-diff";
 import { DiffZone } from "./DiffZone";
 
@@ -223,6 +223,7 @@ export class DiffDecorations {
     z.subs.forEach((s) => s.dispose());
     z.diff?.setModel(null);
     z.diff?.dispose();
+    if (z.diff) restoreMenuTooltips();
     z.original?.dispose();
     z.disposeView();
     this.ed.removeOverlayWidget(z.widget);

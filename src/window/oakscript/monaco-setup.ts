@@ -37,6 +37,19 @@ export const DEFAULT_COLOR_DECORATORS: "auto" | "never" = (() => {
   }
 })();
 
+/**
+ * The menus and tool bars of every editor take their tooltips from one factory, which each editor made sets to its
+ * own services. An inline diff (a script's changes since its save) makes editors with services of their own, gone
+ * once the diff closes: every menu opened after that threw "InstantiationService has been disposed" (app error report,
+ * 0.6.5). A throwaway editor sets the factory back to the shared services.
+ */
+export function restoreMenuTooltips(): void {
+  const editor = monaco.editor.create(document.createElement("div"), { automaticLayout: false });
+  const model = editor.getModel();
+  editor.dispose();
+  model?.dispose();
+}
+
 const OAKSCRIPT_DTS = import.meta.glob("../../../node_modules/oakscriptjs/dist/esm/**/*.d.ts", {
   query: "?raw",
   import: "default",
