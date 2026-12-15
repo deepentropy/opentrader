@@ -3,7 +3,7 @@
  * the Alt + S actions and the "Download chart data" source.
  */
 import { track } from "../../../data/analytics";
-import { priceAxisWidth } from "../axis-width";
+import { priceAxisWidth, paneSizeOf } from "../axis-width";
 import { onCleanup, onMount } from "solid-js";
 import { readFontFamily } from "../chart-tokens";
 import { type PriceSource } from "../../header/chart-settings";
@@ -114,7 +114,7 @@ export function createSnapshot(cx: ChartCx): SnapshotApi {
     }
     return cx.paneBoxes().map((b) => ({
       left: leftW,
-      width: cx.chart!.paneSize(b.index).width,
+      width: paneSizeOf(cx.chart!, b.index).width,
       top: b.top,
       height: b.height,
       lines: lines.get(b.index) ?? [],
@@ -134,7 +134,7 @@ export function createSnapshot(cx: ChartCx): SnapshotApi {
     }
     if (order.length === 0) return;
     const frames = cx.drawingPanes();
-    const plotW = cx.chart.paneSize(0).width;
+    const plotW = paneSizeOf(cx.chart, 0).width;
     const boxes = cx.paneBoxes();
     const allH = boxes.length ? boxes[boxes.length - 1].top + boxes[boxes.length - 1].height : 0;
     const draw = (c: CanvasRenderingContext2D, onAsyncLoad?: () => void) => {
@@ -171,7 +171,7 @@ export function createSnapshot(cx: ChartCx): SnapshotApi {
     const side = cx.mainSide();
     const left = side === "left";
     const w = priceAxisWidth(cx.chart, side);
-    const x = left ? 0 : leftW + cx.chart.paneSize(0).width;
+    const x = left ? 0 : leftW + paneSizeOf(cx.chart, 0).width;
     const top = cx.paneBoxes().find((b) => b.index === cx.mainPane())?.top ?? 0;
     const css = getComputedStyle(cx.paneRoot);
     ctx.save();

@@ -69,6 +69,7 @@ import {
   withNewLevel,
 } from "../trading-lines-model";
 import { type ChartCx } from "./context";
+import { paneSizeOf } from "../axis-width";
 
 /** Distance of the chips from the price axis (px). */
 const RIGHT_OFFSET = 64;
@@ -199,7 +200,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
         plotRight: plotLeft + plotW,
         hostW: cx.host.clientWidth,
         top: box?.top ?? 0,
-        height: box?.height ?? cx.chart.paneSize(m).height,
+        height: box?.height ?? paneSizeOf(cx.chart, m).height,
         axisLeft,
         axisW: cx.firstAxisWidthOf(axisLeft ? "left" : "right"),
       };

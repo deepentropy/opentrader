@@ -4,7 +4,7 @@
  * button, with the scale geometry they are laid out on.
  */
 import { Show, createSignal } from "solid-js";
-import { priceAxisWidth } from "../axis-width";
+import { priceAxisWidth, paneSizeOf } from "../axis-width";
 import { typeIdOf } from "../indicators/study-id";
 import { PriceScaleMode } from "lightweight-charts";
 import { readChartTokens } from "../chart-tokens";
@@ -98,7 +98,7 @@ export function createPriceAxis(cx: ChartCx): PriceAxisApi {
     const w = priceAxisWidth(cx.chart, side);
     const m = cx.mainPane();
     const box = cx.paneBoxes().find((b) => b.index === m);
-    const h = box?.height ?? cx.chart.paneSize(m).height;
+    const h = box?.height ?? paneSizeOf(cx.chart, m).height;
     const th = cx.chart.options().timeScale.visible === false ? 0 : cx.chart.timeScale().height();
     setScaleGeom((g) => (g && g.w === w && g.h === h && g.th === th && g.left === (side === "left") ? g : { w, h, th, left: side === "left" }));
     const mainLeft = cx.mainSide() === "left";

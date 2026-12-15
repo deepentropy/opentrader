@@ -1189,7 +1189,17 @@ function App() {
             <For each={gridTabIds()}>
               {(tabId) => (
             <Show when={tabById().get(tabId)}>
-              {(tab) => (
+              {(shownTab) => {
+                // Closing a tab ends this <Show> in the same update as its chart's last reads, and the accessor
+                // then throws "Stale read from <Show>" (app error reports, closing tabs): those reads take the tab
+                // as it last was.
+                let last = untrack(shownTab);
+                const tab = () => {
+                  const t = tabById().get(tabId);
+                  if (t) last = t;
+                  return last;
+                };
+                return (
             <ChartGrid
               shown={tabId === activeTabId()}
               tabId={tabId}
@@ -1234,7 +1244,8 @@ function App() {
               setSelectedDrawingId={setSelectedDrawingId}
               toggleSelectedDrawing={toggleSelectedDrawing}
             />
-              )}
+                );
+              }}
             </Show>
               )}
             </For>

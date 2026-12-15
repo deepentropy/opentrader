@@ -20,6 +20,7 @@ import { SelectionMarkers, type BackgroundAt } from "../selection-markers";
 import { setSeriesScale } from "../scales/extra-axes";
 import { tickerOf } from "../../../data/symbol-name";
 import { lastAtOrBefore, lowerBound } from "../time-search";
+import { paneSizeOf } from "../axis-width";
 
 export class CompareLayer {
   private series: AnySeries | null = null;
@@ -167,7 +168,7 @@ export class CompareLayer {
     const st = this.entry.style;
     if (!s || chartTypeOf(st.style) !== "baseline") return;
     const level = compareSeriesStyles(st).baseline.level;
-    const h = this.chart.paneSize(s.getPane().paneIndex()).height;
+    const h = paneSizeOf(this.chart, s.getPane().paneIndex()).height;
     if (!(h > 0)) return;
     const price = s.coordinateToPrice((h * Math.abs(100 - level)) / 100);
     if (price == null || !Number.isFinite(price as number)) return;

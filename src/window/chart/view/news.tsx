@@ -9,6 +9,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ChartCx } from "./context";
 import type { Accessor, JSX, Setter } from "solid-js";
 import { serverNow } from "../../../data/server-clock";
+import { paneSizeOf } from "../axis-width";
 
 /** What createNews adds to the chart context. */
 export interface NewsApi {
@@ -85,7 +86,7 @@ export function createNews(cx: ChartCx): NewsApi {
     void cx.scaleGeom();
     void cx.mainPaneEpoch();
     const m = cx.mainPane();
-    const c = newsLollipop.center(cx.chart.paneSize(m).height);
+    const c = newsLollipop.center(paneSizeOf(cx.chart, m).height);
     if (!c) return null;
     const r = cx.paneRoot.getBoundingClientRect();
     const top = cx.paneBoxes().find((b) => b.index === m)?.top ?? 0;

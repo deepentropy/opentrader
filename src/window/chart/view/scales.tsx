@@ -27,6 +27,7 @@ import { ExtraAxesPrimitive, ExtraScaleModel, axisWidthFor, isExtraScaleId, setF
 import { type ChartCx } from "./context";
 import type { SourcesPatch } from "../../shell/chart-edits";
 import type { JSX } from "solid-js";
+import { paneSizeOf } from "../axis-width";
 
 /** A target of the price scale menu that is not the main series' scale. */
 export type ScaleTarget = { pane: number; libId: string; key: ScaleKey };
@@ -254,7 +255,7 @@ export function createScales(cx: ChartCx): ScalesApi {
     const chart = cx.chart!;
     const p = chart.panes()[pane];
     if (!p) return 0;
-    const h = chart.paneSize(pane).height;
+    const h = paneSizeOf(chart, pane).height;
     const all = p.getSeries();
     const on = all.filter((s) => (s.options() as { priceScaleId?: string }).priceScaleId === side);
     const lead = (cx.series && on.includes(cx.series as never) ? (cx.series as unknown as ISeriesApi<SeriesType>) : null) ?? on[0];
@@ -302,7 +303,7 @@ export function createScales(cx: ChartCx): ScalesApi {
       }
       for (const p of prims.values()) {
         if (p.prim.side !== side) continue;
-        const h = chart.paneSize(p.pane).height;
+        const h = paneSizeOf(chart, p.pane).height;
         for (const m of p.prim.scales) arr[m.scale.index] = Math.max(arr[m.scale.index], axisWidthFor(textWidth(m.paint(h, st.fontSize).texts, st.font), st.fontSize));
       }
       // The library's first axis is wider than measured: it keeps its width.

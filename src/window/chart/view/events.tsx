@@ -20,6 +20,7 @@ import { volumeFormat } from "../../../data/volume-format";
 import { EVENT_STYLES } from "../event-markers";
 import { eventsRevision } from "../../../data/plugin-events";
 import { type ChartCx } from "./context";
+import { paneSizeOf } from "../axis-width";
 
 /** What createEvents adds to the chart context. */
 export interface EventsApi {
@@ -143,7 +144,7 @@ export function createEvents(cx: ChartCx): EventsApi {
     void cx.scaleGeom();
     void cx.mainPaneEpoch();
     const m = cx.mainPane();
-    const p = eventMarkers.placed(cx.chart.paneSize(m).height).find((q) => q.index === i);
+    const p = eventMarkers.placed(paneSizeOf(cx.chart, m).height).find((q) => q.index === i);
     if (!p) return null;
     const r = cx.paneRoot.getBoundingClientRect();
     const top = cx.paneBoxes().find((b) => b.index === m)?.top ?? 0;
