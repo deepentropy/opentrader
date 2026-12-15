@@ -9,7 +9,7 @@ import { positionLegText, positionMiddleText } from "lightweight-charts-drawing/
 import { fibCoeffText } from "lightweight-charts-drawing/core/kinds/fib-labels";
 import { priceLabelText } from "lightweight-charts-drawing/core/kinds/text-tools";
 import { fmtCoeff } from "lightweight-charts-drawing/core/scene/fib";
-import { signedFixed, tvTimeSpan, tvVolume } from "lightweight-charts-drawing/core/scene/text";
+import { signedFixed, timeSpanText, shortVolume } from "lightweight-charts-drawing/core/scene/text";
 import { defaultStyleFor } from "lightweight-charts-drawing/core/specs";
 import fr from "../fr.json";
 import zhHans from "../zh-Hans.json";
@@ -40,8 +40,8 @@ function drawn() {
     stop: positionLegText({ ...pos, compactStats: true }, "sl", -15.5, 1250, 0.01, 2, 750, 0, null),
     middle: positionMiddleText(pos, -40.5, false, 1234, 1.94, 2, null),
     change: `${signedFixed(-266.25, 2)} (${signedFixed(-17.74, 2)}%)`,
-    span: [tvTimeSpan(1500 * 86400 + 3600), tvTimeSpan(-20 * 86400)],
-    volume: [tvVolume(103_470_000), tvVolume(1_960_000_000), tvVolume(830)],
+    span: [timeSpanText(1500 * 86400 + 3600), timeSpanText(-20 * 86400)],
+    volume: [shortVolume(103_470_000), shortVolume(1_960_000_000), shortVolume(830)],
     price: priceLabelText(1234.5, null),
     coeff: [fibCoeffText(0.618, false), fibCoeffText(0.236, true), fmtCoeff(1.618)],
   };
