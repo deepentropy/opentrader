@@ -12,7 +12,7 @@ import { cancelCheck, checkError, openCheck, pending as checkPending, waiting as
 import { api, CommunityError, type Idea, type Post, type ReportReason } from "../data/community/api";
 import { TYPE_LABEL, age, dateTime, day, ideaState, postState, price, recordLine } from "../data/community/format";
 import { signIn, cancelSignIn, signingIn, PROVIDER_LABELS } from "../data/community/session";
-import { translate, translateWith } from "../i18n/translator";
+import { translate, translatePlural, translateWith } from "../i18n/translator";
 
 export const RULES_URL = "https://opentrader.markets/community-rules.html";
 export const TERMS_URL = "https://opentrader.markets/terms.html";
@@ -89,8 +89,11 @@ export function copyCodeTool(code: string): CodeTool {
     title: translate("Copy the code"),
     run: (b) => {
       const selectCode = () => {
-        const pre = b.parentElement?.nextElementSibling;
-        if (pre) window.getSelection()?.selectAllChildren(pre);
+        const box = b.closest(".cm-codebox");
+        const pre = box?.querySelector("pre");
+        if (!box || !pre) return;
+        showCode(box, true);
+        window.getSelection()?.selectAllChildren(pre);
       };
       if (!navigator.clipboard) return selectCode();
       navigator.clipboard.writeText(code).then(() => {
@@ -101,7 +104,34 @@ export function copyCodeTool(code: string): CodeTool {
   };
 }
 
-/** The rendered text; `codeTools` gives the buttons over each code block (its code, its place in the text). */
+/** A code block longer than this starts hidden, its head showing what it is (as a script's page keeps its source
+ *  behind a tab): the post reads as text first. */
+const SHOWN_LINES = 20;
+
+/** Shows or hides a code box's code; its button says what it does next. */
+function showCode(box: Element, on: boolean): void {
+  box.classList.toggle("is-hidden", !on);
+  const b = box.querySelector<HTMLButtonElement>(".cm-code-toggle");
+  if (!b) return;
+  b.textContent = translate(on ? "Hide code" : "Show code");
+  b.setAttribute("aria-expanded", String(on));
+}
+
+function codeButton(label: string, title: string | undefined, run: (b: HTMLButtonElement) => void): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "cm-code-btn";
+  b.textContent = label;
+  if (title) b.title = title;
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    run(b);
+  });
+  return b;
+}
+
+/** The rendered text. Each code block is in a box: its language and length, `codeTools`' buttons (given its code
+ *  and its place in the text) and Show / Hide code over its numbered, coloured lines. */
 export function MarkdownBody(props: { text: string; class?: string; codeTools?: (code: string, index: number) => CodeTool[] }) {
   const el = (<div class={"cm-markdown " + (props.class ?? "")} onClick={onLinkClick} />) as HTMLDivElement;
   // A render effect, as the innerHTML it replaces: the text is in place when the element is.
@@ -109,27 +139,36 @@ export function MarkdownBody(props: { text: string; class?: string; codeTools?: 
     const text = props.text;
     const tools = props.codeTools;
     el.innerHTML = renderMarkdown(text);
-    if (!tools) return;
     const codes = codeBlocks(text);
     for (const pre of el.querySelectorAll<HTMLElement>("pre[data-block]")) {
       const index = Number(pre.dataset.block);
-      const list = codes[index] === undefined ? [] : untrack(() => tools(codes[index], index));
-      if (!list.length) continue;
-      const bar = document.createElement("div");
-      bar.className = "cm-code-bar";
-      for (const t of list) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "cm-code-btn";
-        b.textContent = t.label;
-        if (t.title) b.title = t.title;
-        b.addEventListener("click", (e) => {
-          e.stopPropagation();
-          t.run(b);
-        });
-        bar.append(b);
-      }
-      pre.before(bar);
+      const code = codes[index];
+      if (code === undefined) continue;
+      const lines = code.split("\n").length;
+      const box = document.createElement("div");
+      box.className = "cm-codebox";
+      const head = document.createElement("div");
+      head.className = "cm-code-head";
+      const what = document.createElement("span");
+      what.className = "cm-code-what";
+      const lang = document.createElement("span");
+      lang.textContent = pre.dataset.lang ?? translate("Code");
+      // A language's name is a name; "Code" is looked up when the page's language changes.
+      if (pre.dataset.lang) lang.setAttribute("data-no-translate", "");
+      const count = document.createElement("span");
+      count.className = "cm-code-lines";
+      count.textContent = translatePlural(lines, { one: "{0} line", other: "{0} lines" });
+      what.append(lang, count);
+      head.append(what);
+      for (const t of tools ? untrack(() => tools(code, index)) : []) head.append(codeButton(t.label, t.title, t.run));
+      const toggle = codeButton("", undefined, () => showCode(box, box.classList.contains("is-hidden")));
+      toggle.classList.add("cm-code-toggle");
+      head.append(toggle);
+      // Code is never looked up in the page's language.
+      pre.setAttribute("data-no-translate", "");
+      pre.before(box);
+      box.append(head, pre);
+      showCode(box, lines <= SHOWN_LINES);
     }
   });
   return el;

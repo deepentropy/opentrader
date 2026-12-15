@@ -7,14 +7,14 @@
  * suggestions.
  */
 import { For, Show, createResource, createSignal } from "solid-js";
-import { api, type HomeView, type Post, type PostType, type Sort } from "../data/community/api";
+import { SUGGESTIONS, api, type HomeView, type Post, type PostType, type Sort } from "../data/community/api";
 import { me, ready } from "../data/community/session";
 import * as kv from "../data/kv";
 import { errorText } from "../community-shared/parts";
 import { go } from "./router";
 import { BacktestStrip, BacktestTags } from "./Backtest";
 import {
-  DirTag, OriginTag, Pills, STATUS_LABEL, Snapshot, TYPE_PLURAL, TYPES, TickerTag, TypeTag, UserLink, age, communityHref, dateTime, daysLeft, fmtR, postState, recordLine, signInPath, tickerName,
+  DirTag, OriginTag, Pills, STATUS_LABEL, Snapshot, TYPE_PLURAL, TYPES, TickerTag, TypeTag, UserLink, age, communityHref, dateTime, daysLeft, fmtR, postHref, postState, recordLine, signInPath, tickerName,
 } from "./ui";
 
 const SORT_KEY = "ot:community:home-sort";
@@ -41,13 +41,13 @@ export function FeedItem(props: { post: Post }) {
           <span>·</span>
           <span>{age(p().created_at)}</span>
         </div>
-        <h4 class="cs-item-title"><a href={`/p/${p().id}`} onClick={go(`/p/${p().id}`)}>{p().title}</a></h4>
+        <h4 class="cs-item-title"><a href={postHref(p())} onClick={go(postHref(p()))}>{p().title}</a></h4>
         {/* A backtest: what it ran on and its headline figures, no text. */}
         <Show when={p().backtest} fallback={<Show when={p().excerpt}><p class="cs-item-ex">{plain(p().excerpt)}</p></Show>}>
           {(b) => <><BacktestTags backtest={b()} /><BacktestStrip backtest={b()} /></>}
         </Show>
         <div class="cs-item-foot">
-          <a class="cs-replies" href={`/p/${p().id}`} onClick={go(`/p/${p().id}`)}>
+          <a class="cs-replies" href={postHref(p())} onClick={go(postHref(p()))}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
             {p().comment_count} {p().comment_count === 1 ? "reply" : "replies"}
           </a>
@@ -166,7 +166,7 @@ export function Home() {
           <div class="cs-note">Bar runs from stop (left) to target (right); tick = entry.</div>
           <For each={view()?.resolving ?? []} fallback={<div class="cs-ruled-row cs-fog">No idea expires this week.</div>}>
             {(r) => (
-              <a class="cs-resolving" href={`/p/${r.id}`} onClick={go(`/p/${r.id}`)}>
+              <a class="cs-resolving" href={postHref(r)} onClick={go(postHref(r))}>
                 <div class="cs-resolving-top">
                   <span><strong>{r.ticker}</strong> {r.direction === "long" ? "Long" : "Short"} · {r.author ?? "[deleted]"}</span>
                   <span class="cs-fog">{daysLeft(r.expires)}d left</span>
@@ -180,7 +180,7 @@ export function Home() {
           <h5>Questions without an answer</h5>
           <For each={view()?.open_questions ?? []} fallback={<div class="cs-ruled-row cs-fog">Every recent question has an answer.</div>}>
             {(q) => (
-              <a class="cs-ruled-row cs-q" href={`/p/${q.id}`} onClick={go(`/p/${q.id}`)}>
+              <a class="cs-ruled-row cs-q" href={postHref(q)} onClick={go(postHref(q))}>
                 <div class="cs-q-t">{q.title}</div>
                 <div class="cs-q-m">
                   Question · {age(q.created_at)} · {q.comment_count ? `${q.comment_count} repl${q.comment_count === 1 ? "y" : "ies"}, not marked answered` : "0 replies"}
@@ -194,7 +194,7 @@ export function Home() {
           <div class="cs-note">What members want next in OpenTrader.</div>
           <For each={[...(view()?.suggestions?.open ?? []), ...(view()?.suggestions?.shipped ?? [])]} fallback={<div class="cs-ruled-row cs-fog">No suggestion yet.</div>}>
             {(s) => (
-              <a class="cs-ruled-row cs-q" href={`/p/${s.id}`} onClick={go(`/p/${s.id}`)}>
+              <a class="cs-ruled-row cs-q" href={postHref({ ...s, community: SUGGESTIONS })} onClick={go(postHref({ ...s, community: SUGGESTIONS }))}>
                 <div class="cs-q-t">{s.title}</div>
                 <div class="cs-q-m">{STATUS_LABEL[s.status]} · {s.supporters} supporter{s.supporters === 1 ? "" : "s"}</div>
               </a>

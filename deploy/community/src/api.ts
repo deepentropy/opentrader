@@ -428,7 +428,7 @@ export async function createPost(env: Env, user: User | null, request: Request, 
     ...rung.map((b) => b.statement),
   ]);
   await flagSameText(env, contentHash);
-  const mail = mailAdmins(env, u, { kind: "post", postId, title, community: community.title, body: content });
+  const mail = mailAdmins(env, u, { kind: "post", postId, title, community: community.title, communityId: community.id, body: content });
   if (ctx) ctx.waitUntil(mail);
   else await mail;
   return getPost(env, user, postId, 201);
@@ -624,7 +624,7 @@ export async function createComment(env: Env, user: User | null, request: Reques
   if (to && to !== u.id) await notify(env, to, { kind: "reply", postId, commentId: id, actor: u.name, text: content.slice(0, 200) });
   const live = broadcast(env, postId, { type: "comment", comment: commentOut(row!, null, false, post.author_id, record) });
   const community = await env.DB.prepare("SELECT title FROM communities WHERE id = ?").bind(post.community_id).first<{ title: string }>();
-  const mail = mailAdmins(env, u, { kind: "reply", postId, title: post.title, community: community?.title ?? "", body: content });
+  const mail = mailAdmins(env, u, { kind: "reply", postId, title: post.title, community: community?.title ?? "", communityId: post.community_id, body: content });
   if (ctx) ctx.waitUntil(Promise.all([live, mail]));
   else await Promise.all([live, mail]);
   return json({ comment: commentOut(row!, u, false, post.author_id, record) }, 201);

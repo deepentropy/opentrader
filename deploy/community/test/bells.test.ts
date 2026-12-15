@@ -36,7 +36,7 @@ const envOf = (db: ReturnType<typeof fakeDb>, mail = fakeMail(), over: Partial<E
   ({ DB: db.DB, EMAIL: mail.EMAIL, EMAIL_FROM: "no-reply@example.test", PUBLIC_URL: "https://community.example.test", API_AUTHORS: "proj1", ...over }) as unknown as Env;
 
 describe("mailAdmins", () => {
-  const post = { kind: "post" as const, postId: "p1", title: "Breakout on 1m", community: "General", body: "x".repeat(700) };
+  const post = { kind: "post" as const, postId: "p1", title: "Breakout on 1m", community: "General", communityId: "c:general", body: "x".repeat(700) };
 
   it("mails each administrator who asked, with the link and a short excerpt", async () => {
     const db = fakeDb([{ mail_alerts: "a@example.test" }, { mail_alerts: "b@example.test" }]);
@@ -44,7 +44,7 @@ describe("mailAdmins", () => {
     await mailAdmins(envOf(db, mail), user(), post);
     expect(mail.sent.map((m) => m.to)).toEqual(["a@example.test", "b@example.test"]);
     expect(mail.sent[0].subject).toBe("New post in General: Breakout on 1m");
-    expect(mail.sent[0].text).toContain("https://community.example.test/p/p1");
+    expect(mail.sent[0].text).toContain("https://community.example.test/c/general/comments/p1/breakout_on_1m");
     expect(mail.sent[0].text).toContain(`${"x".repeat(600)}…`);
     expect(mail.sent[0].text).not.toContain("x".repeat(601));
     expect(mail.sent[0].text).toContain("https://community.example.test/account");

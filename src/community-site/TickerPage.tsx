@@ -13,7 +13,7 @@ import { me, refreshMe } from "../data/community/session";
 import { errorText } from "../community-shared/parts";
 import { BellButton } from "./Bell";
 import { go, navigate } from "./router";
-import { DOWN, FOG, Pills, TypeTag, UP, UserLink, age, date, fmtPct, fmtR, price, rColor, signInPath } from "./ui";
+import { DOWN, FOG, Pills, TypeTag, UP, UserLink, age, date, fmtPct, fmtR, postHref, price, rColor, signInPath } from "./ui";
 
 type Level = { price: number; label: string; long: boolean };
 
@@ -97,7 +97,7 @@ function Discussion(props: { community: string }) {
       <Show when={error()}><p class="cs-error">{error()}</p></Show>
       <For each={posts()} fallback={<p class="cs-note">Nothing here yet. <a href={`/submit?to=${encodeURIComponent(props.community)}`} onClick={go(`/submit?to=${encodeURIComponent(props.community)}`)}>Write the first post</a>.</p>}>
         {(p) => (
-          <a class="cs-disc" href={`/p/${p.id}`} onClick={go(`/p/${p.id}`)}>
+          <a class="cs-disc" href={postHref(p)} onClick={go(postHref(p))}>
             <span><TypeTag type={p.type} /></span>
             <span class="cs-strong">{p.title}</span>
             <span class="cs-fog">{p.author ?? "[deleted]"} · {age(p.created_at)}</span>
@@ -127,7 +127,7 @@ export function TickerPage(props: { ticker: string }) {
       setError(errorText(e));
     }
   };
-  const postHref = () => `/submit?to=${encodeURIComponent(`t:${props.ticker}`)}`;
+  const submitHref = () => `/submit?to=${encodeURIComponent(`t:${props.ticker}`)}`;
   return (
     <Show when={!view.error} fallback={<div class="cs-page-msg">{errorText(view.error)}</div>}>
       <Show when={view()} fallback={<p class="cs-loading">Loading…</p>}>
@@ -155,7 +155,7 @@ export function TickerPage(props: { ticker: string }) {
                 <div class="cs-row">
                   <button type="button" class="cs-btn" onClick={follow}>{v().community.followed ? "Remove from my tickers" : "Add to my tickers"}</button>
                   <BellButton community={v().community.id} belled={v().community.belled} onError={setError} />
-                  <a class="cs-btn is-primary" href={postHref()} onClick={go(postHref())}>Post on {v().ticker}</a>
+                  <a class="cs-btn is-primary" href={submitHref()} onClick={go(submitHref())}>Post on {v().ticker}</a>
                 </div>
               </div>
               <Show when={error()}><p class="cs-error">{error()}</p></Show>
@@ -175,13 +175,13 @@ export function TickerPage(props: { ticker: string }) {
 
                   <div>
                     <div class="cs-head is-strong is-sub"><h4>Open ideas</h4><span class="cs-fog cs-small">Sorted by author's resolved record</span></div>
-                    <Show when={v().open_ideas.length} fallback={<p class="cs-note">No open idea on {v().ticker}. <a href={`${postHref()}&type=idea`} onClick={go(`${postHref()}&type=idea`)}>Post one with its levels</a>.</p>}>
+                    <Show when={v().open_ideas.length} fallback={<p class="cs-note">No open idea on {v().ticker}. <a href={`${submitHref()}&type=idea`} onClick={go(`${submitHref()}&type=idea`)}>Post one with its levels</a>.</p>}>
                       <table class="cs-table">
                         <thead><tr><th>Author</th><th>Record</th><th>Dir</th><th>Entry</th><th>Stop</th><th>Target</th><th>Posted</th><th>Now</th></tr></thead>
                         <tbody>
                           <For each={v().open_ideas}>
                             {(o) => (
-                              <tr class="is-link" onClick={() => navigate(`/p/${o.id}`)}>
+                              <tr class="is-link" onClick={() => navigate(postHref({ ...o, community: `t:${props.ticker}` }))}>
                                 <td class="cs-strong"><UserLink name={o.author} /></td>
                                 <td class="cs-fog">{o.author_record?.resolved ? `${o.author_record.resolved} · ${o.author_record.hit_pct}%` : "new"}</td>
                                 <td class="cs-strong">{o.idea.direction === "long" ? "Long" : "Short"}</td>
@@ -219,7 +219,7 @@ export function TickerPage(props: { ticker: string }) {
                     </div>
                     <For each={r90().recent}>
                       {(r) => (
-                        <a class="cs-resolved" href={`/p/${r.id}`} onClick={go(`/p/${r.id}`)}>
+                        <a class="cs-resolved" href={postHref(r)} onClick={go(postHref(r))}>
                           <span>{r.author ?? "[deleted]"} · {r.direction === "long" ? "Long" : "Short"}</span>
                           <span class="cs-fog">{r.status === "target" ? "Target" : r.status === "stopped" ? "Stopped" : "Expired"} · {date(r.resolved_at)}</span>
                           <strong style={{ color: rColor(r.result_r) }}>{fmtR(r.result_r)}</strong>
@@ -231,7 +231,7 @@ export function TickerPage(props: { ticker: string }) {
                     <h5>Answered questions</h5>
                     <For each={v().answered} fallback={<div class="cs-ruled-row cs-fog">No answered question yet.</div>}>
                       {(a) => (
-                        <a class="cs-ruled-row cs-q" href={`/p/${a.id}`} onClick={go(`/p/${a.id}`)}>
+                        <a class="cs-ruled-row cs-q" href={postHref({ ...a, community: `t:${props.ticker}` })} onClick={go(postHref({ ...a, community: `t:${props.ticker}` }))}>
                           <div class="cs-q-t">{a.title}</div>
                           <div class="cs-q-m">Answer by {a.answer_by ?? "[deleted]"} · {a.useful_count} useful</div>
                         </a>

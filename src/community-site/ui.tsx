@@ -8,6 +8,7 @@ import { ANNOUNCEMENTS, BACKTESTS, GENERAL, SUGGESTIONS, imageUrl, type Post, ty
 import { STATUS_LABEL, TYPE_LABEL } from "../data/community/format";
 import { longIntervalLabel, shortIntervalLabel } from "../window/chart/interval-favorites";
 import { go } from "./router";
+import { postPath } from "../community-shared/post-path";
 
 export * from "../data/community/format";
 
@@ -39,6 +40,13 @@ export function tickerName(communityId: string): string {
   if (communityId === BACKTESTS) return "Backtests";
   if (communityId === ANNOUNCEMENTS) return "Announcements";
   return communityId === GENERAL ? "General" : communityId.replace(/^t:/, "").replace(/^\$/, "");
+}
+
+/** A post's address (postPath); /p/<id> when its title or community isn't at hand: the server and the post page
+ *  then move to its own. */
+export function postHref(p: { id: string; title?: string | null; community?: string | { id: string } }): string {
+  const community = typeof p.community === "string" ? p.community : p.community?.id;
+  return p.title != null && community ? postPath({ id: p.id, title: p.title, community }) : postHref(p);
 }
 
 export function communityHref(communityId: string): string {
@@ -106,7 +114,7 @@ export const tfLong = (interval: string) => longIntervalLabel(interval);
 export function Snapshot(props: { post: Post; caption?: boolean }) {
   return (
     <Show when={props.post.image_url}>
-      <a class="cs-snap" href={`/p/${props.post.id}`} onClick={go(`/p/${props.post.id}`)}>
+      <a class="cs-snap" href={postHref(props.post)} onClick={go(postHref(props.post))}>
         <img src={imageUrl(props.post.image_url!)} alt={props.post.chart ? `Chart shared with "${props.post.title}"` : props.post.title} loading="lazy" />
       </a>
       {/* A shared chart's picture says what it shows; a picture alone (a post of the project's) has no caption. */}

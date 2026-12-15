@@ -559,6 +559,11 @@ a.cs-act:hover { color: var(--cs-chalk); }
 .cs-center .cm-form { margin: 8px 0; padding: 12px; border: 1px solid var(--cs-rule); border-radius: 8px; background: var(--cs-slate); font-size: 14px; }
 .cs-center .cm-input, .cs-center .cm-textarea { background: var(--cs-ink); }
 .cs-post-body.cm-markdown, .cs-reply-text.cm-markdown { color: var(--cs-chalk); }
+.cs-post-body .cm-codebox, .cs-reply-text .cm-codebox { border-color: var(--cs-rule); background: var(--cs-slate); }
+.cs-post-body .cm-codebox pre, .cs-reply-text .cm-codebox pre { padding: 10px 12px; background: none; }
+.cs-post-body .cm-code-head, .cs-reply-text .cm-code-head { padding-block: 6px; padding-inline: 12px 8px; border-color: var(--cs-rule); background: var(--cs-slate-hover); }
+.cs-post-body .cm-code-what, .cs-reply-text .cm-code-what { color: var(--cs-chalk); font-size: 13px; }
+.cs-post-body .cm-code-lines, .cs-reply-text .cm-code-lines { color: var(--cs-fog); }
 .cs-panel-page .cm-composer, .cs-panel-page .cm-about, .cs-panel-page .cs-contact { font-size: 14px; }
 
 /* ── Footer ──────────────────────────────────────────────────────────── */

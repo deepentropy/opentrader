@@ -20,9 +20,9 @@ import { KINDS, KIND_LABEL, createPostThread, type FormKind } from "../community
 import { SnapshotPicker } from "./SnapshotPicker";
 import { BacktestBody } from "./Backtest";
 import { SuggestedBy, SupportButton } from "./SuggestionsPage";
-import { go, navigate } from "./router";
+import { go, navigate, route } from "./router";
 import {
-  Avatar, DirTag, FOG, OriginTag, Pills, STATUS_LABEL, StatusTag, TYPE_LABEL, UserLink, age, communityHref, date, dateTime, day, fmtPct, fmtR, ideaState, outcome, price, rColor, recordLine, recordLong, signInPath, tfLong, tfShort, tickerName,
+  Avatar, DirTag, FOG, OriginTag, Pills, STATUS_LABEL, StatusTag, TYPE_LABEL, UserLink, age, communityHref, date, dateTime, day, fmtPct, fmtR, ideaState, outcome, postHref, price, rColor, recordLine, recordLong, signInPath, tfLong, tfShort, tickerName,
 } from "./ui";
 
 const APP_URL = "https://opentrader.markets/download.html";
@@ -87,6 +87,9 @@ export function PostPage(props: { id: string }) {
     if (!d) return;
     setSupported(!!d.supported);
     document.title = `${d.post.title} · ${tickerName(d.post.community.id)} · OpenTrader Community`;
+    // Reached by another of its addresses (/p/<id>, a link written before its title was edited): its own one shows.
+    const own = postHref(d.post);
+    if (route().page === "post" && location.pathname !== own) history.replaceState(history.state, "", own + location.search + location.hash);
   });
 
   const [authorIdeas] = createResource(
@@ -457,7 +460,7 @@ export function PostPage(props: { id: string }) {
             </Show>
             <Show when={p().type === "postmortem" && p().linked}>
               <div class="cs-status">
-                <span>Linked idea: <a href={`/p/${p().linked!.id}`} onClick={go(`/p/${p().linked!.id}`)}>{p().linked!.title ?? "an idea"}</a></span>
+                <span>Linked idea: <a href={postHref(p().linked!)} onClick={go(postHref(p().linked!))}>{p().linked!.title ?? "an idea"}</a></span>
                 <Show when={p().linked!.result_r != null}><span class="cs-strong" style={{ color: rColor(p().linked!.result_r) }}>{fmtR(p().linked!.result_r)}</span></Show>
               </div>
             </Show>
@@ -600,7 +603,7 @@ export function PostPage(props: { id: string }) {
                 <div class="cs-note">Every idea counts, including the bad ones.</div>
                 <For each={authorIdeas() ?? []} fallback={<div class="cs-ruled-row cs-fog">No other idea yet.</div>}>
                   {(a) => (
-                    <a class="cs-ideas-row" href={`/p/${a.id}`} onClick={go(`/p/${a.id}`)}>
+                    <a class="cs-ideas-row" href={postHref(a)} onClick={go(postHref(a))}>
                       <strong>{tickerName(a.community.id)}</strong>
                       <span class="cs-fog">{a.idea ? outcome(a.idea).split(" · ")[0] : ""}</span>
                       <strong style={{ color: a.idea && a.idea.status !== "pending" ? rColor(a.idea.result_r) : FOG }}>{a.idea?.result_r != null ? fmtR(a.idea.result_r) : "—"}</strong>
@@ -613,7 +616,7 @@ export function PostPage(props: { id: string }) {
               <h5>{p().suggestion ? "Other open suggestions" : `Also on ${ticker()}`}</h5>
               <For each={related() ?? []} fallback={<div class="cs-ruled-row cs-fog">Nothing else yet.</div>}>
                 {(x) => (
-                  <a class="cs-ruled-row cs-q" href={`/p/${x.id}`} onClick={go(`/p/${x.id}`)}>
+                  <a class="cs-ruled-row cs-q" href={postHref(x)} onClick={go(postHref(x))}>
                     <div class="cs-label">
                       {x.suggestion
                         ? `${STATUS_LABEL[x.suggestion.status]} · ${x.useful_count} supporter${x.useful_count === 1 ? "" : "s"}`

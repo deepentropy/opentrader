@@ -11,7 +11,7 @@ import { showConfirm } from "../components/Dialogs";
 import { ErrorBanner, MarkdownBody, errorText, growToText, keepGrownToText } from "../community-shared/parts";
 import { SNAPSHOT_HOWTO, SnapshotPicker } from "./SnapshotPicker";
 import { go, navigate } from "./router";
-import { Pills, TYPE_LABEL, communityHref, signInPath, tfLong, tickerName } from "./ui";
+import { Pills, TYPE_LABEL, communityHref, postHref, signInPath, tfLong, tickerName } from "./ui";
 
 /** The server's limit on a post's text (deploy/community/src/util.ts LIMITS.bodyMax). */
 const BODY_MAX = 20_000;
@@ -32,7 +32,7 @@ export function EditPost(props: { id: string }) {
             fallback={
               <div class="cs-page-msg">
                 <p>{me() ? "Only its author can edit this post." : "Sign in to edit your post."}</p>
-                <Show when={!me()} fallback={<a class="cs-btn" href={`/p/${props.id}`} onClick={go(`/p/${props.id}`)}>Back to the post</a>}>
+                <Show when={!me()} fallback={<a class="cs-btn" href={postHref(props)} onClick={go(postHref(props))}>Back to the post</a>}>
                   <a class="cs-btn is-primary" href={signInPath()} onClick={go(signInPath())}>Sign in</a>
                 </Show>
               </div>
@@ -48,7 +48,7 @@ export function EditPost(props: { id: string }) {
 
 function Editor(props: { post: Post }) {
   const p = props.post;
-  const back = `/p/${p.id}`;
+  const back = postHref(p);
   const [body, setBody] = createSignal(p.body);
   const [mode, setMode] = createSignal<"write" | "preview">("write");
   const [chart, setChart] = createSignal<ChartChoice>("keep");

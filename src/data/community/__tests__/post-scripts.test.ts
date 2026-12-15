@@ -25,7 +25,7 @@ describe("code blocks of a post", () => {
     const text = body(v1) + "\n\n> ```\n> quoted\n> ```";
     expect(codeBlocks(text)).toEqual([v1, "not a script"]);
     const html = renderMarkdown(text);
-    expect(html).toContain('<pre data-block="0">');
+    expect(html).toContain('<pre data-block="0" data-lang="OakScript">');
     expect(html).toContain('<pre data-block="1">');
     expect(html).not.toContain('data-block="2"');
   });

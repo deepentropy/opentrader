@@ -13,6 +13,7 @@
 import { Env } from "./env";
 import { BOT } from "./bot";
 import { utcDate } from "../../../src/community-shared/dates";
+import { postIdOf, postPath } from "../../../src/community-shared/post-path";
 import { ANNOUNCEMENTS, BACKTESTS, SUGGESTIONS, THEME_RE, TICKER_RE, escapeHtml } from "./util";
 
 const SITE = "OpenTrader Community";
@@ -28,7 +29,8 @@ type Page = {
   /** Kept out of search engines' index. */
   noindex?: boolean;
   status?: number;
-  /** The page's own address, when this one differs (a member's name in other capitals). */
+  /** The page's own address, when this one differs (a member's name in other capitals; a post's address is always
+   *  given, and redirected to when the one asked differs). */
   redirect?: string;
 };
 
@@ -49,6 +51,13 @@ export async function page(env: Env, request: Request, url: URL): Promise<Respon
   }
   // /search, /tickers and /suggestions are API addresses too: only a browser gets the page.
   if (parts.length === 1 && ["search", "tickers", "suggestions"].includes(parts[0]) && !(request.headers.get("Accept") ?? "").includes("text/html")) return null;
+  // A post: its one address holds its community and title, which change (moved, edited) while its id doesn't.
+  const postId = postIdOf(parts);
+  if (postId) {
+    const p = await post(env, postId);
+    if (p.redirect && p.redirect !== path) return Response.redirect(`${env.PUBLIC_URL}${p.redirect}${url.search}`, 301);
+    return render(env, url, p, path);
+  }
   const moved = canonicalPath(parts);
   if (moved === null) return null;
   if (moved !== path) return Response.redirect(`${env.PUBLIC_URL}${moved}${url.search}`, 301);
@@ -95,9 +104,10 @@ export function canonicalPath(parts: string[]): string | null {
       // Former theme communities: General took them in.
       return `/c/general${c ? "/about" : ""}`;
     case "p":
+      // A post's edit page (its author's); the post's own address is postPath's.
+      return b && c === "edit" ? `/p/${enc(b)}/edit` : null;
     case "u":
-      // A post's edit page (its author's) is /p/<id>/edit.
-      return b && (c === undefined || (a === "p" && c === "edit")) ? `/${a}/${enc(b)}${c ? "/edit" : ""}` : null;
+      return b && c === undefined ? `/u/${enc(b)}` : null;
     case "suggestions":
       return c === undefined && (b === undefined || b === "new") ? `/suggestions${b ? "/new" : ""}` : null;
     case "backtests":
@@ -149,10 +159,10 @@ const h = escapeHtml;
 const INDEXABLE = `p.removed = 0 AND p.deleted = 0 AND (p.author_id IS NOT '${BOT}' OR EXISTS (
   SELECT 1 FROM comments k WHERE k.post_id = p.id AND k.removed = 0 AND k.deleted = 0 AND k.author_id IS NOT '${BOT}'))`;
 
-const LIST_SELECT = `SELECT p.id, p.title, p.body, p.created_at, p.comment_count, COALESCE(u.name, p.external_author) AS author, c.title AS community
+const LIST_SELECT = `SELECT p.id, p.title, p.body, p.created_at, p.comment_count, COALESCE(u.name, p.external_author) AS author, p.community_id, c.title AS community
   FROM posts p LEFT JOIN users u ON u.id = p.author_id JOIN communities c ON c.id = p.community_id`;
 
-type ListRow = { id: string; title: string; body: string; created_at: number; comment_count: number; author: string | null; community: string };
+type ListRow = { id: string; title: string; body: string; created_at: number; comment_count: number; author: string | null; community_id: string; community: string };
 
 const UTILITY: Record<string, string> = {
   search: "Search",
@@ -172,7 +182,7 @@ async function pageFor(env: Env, parts: string[]): Promise<Page> {
   if (a === "tickers") return tickers(env);
   if (a === "backtests") return community(env, BACKTESTS, "/backtests");
   if (a === "announcements") return community(env, ANNOUNCEMENTS, "/announcements");
-  if (a === "p") return c === "edit" ? { title: `Edit post · ${SITE}`, noindex: true } : post(env, b);
+  if (a === "p") return { title: `Edit post · ${SITE}`, noindex: true };
   if (a === "u") return member(env, b);
   if (a === "t") return ticker(env, b.toUpperCase());
   if (a === "c") return community(env, "c:general", "/c/general");
@@ -188,7 +198,7 @@ function postList(rows: ListRow[], empty: string): string {
   const items = rows.map((r) => {
     const by = r.author ? ` by ${h(r.author)}` : "";
     const replies = r.comment_count ? `, ${r.comment_count} ${r.comment_count === 1 ? "reply" : "replies"}` : "";
-    return `<li><a href="/p/${h(r.id)}">${h(r.title)}</a> <small>${h(r.community)}${by}, <time datetime="${new Date(r.created_at * 1000).toISOString()}">${utcDate(r.created_at)}</time>${replies}</small><p>${h(clip(plain(r.body), 240))}</p></li>`;
+    return `<li><a href="${h(postPath({ id: r.id, title: r.title, community: r.community_id }))}">${h(r.title)}</a> <small>${h(r.community)}${by}, <time datetime="${new Date(r.created_at * 1000).toISOString()}">${utcDate(r.created_at)}</time>${replies}</small><p>${h(clip(plain(r.body), 240))}</p></li>`;
   });
   return `<ul>${items.join("")}</ul>`;
 }
@@ -270,7 +280,8 @@ async function post(env: Env, id: string): Promise<Page> {
     .bind(id)
     .first<{ id: string; title: string; body: string; removed: number; deleted: number; created_at: number; community_id: string; community: string; author: string | null; indexed: number }>();
   if (!p) return { title: `Post not found · ${SITE}`, description: "This post doesn't exist.", content: `${nav()}<h1>Post not found</h1><p>This post doesn't exist.</p>`, noindex: true, status: 404 };
-  if (p.removed) return { title: `Removed post · ${p.community} · ${SITE}`, description: "This post was removed by the moderators.", noindex: true };
+  const redirect = postPath({ id: p.id, title: p.title, community: p.community_id });
+  if (p.removed) return { title: `Removed post · ${p.community} · ${SITE}`, description: "This post was removed by the moderators.", noindex: true, redirect };
   const where =
     p.community_id === SUGGESTIONS ? `<a href="/suggestions">Suggestions</a>` : p.community_id === BACKTESTS ? `<a href="/backtests">Backtests</a>` : p.community_id === ANNOUNCEMENTS ? `<a href="/announcements">Announcements</a>` : p.community_id.startsWith("t:") ? `<a href="/t/${h(encodeURIComponent(p.community_id.slice(2)))}">${h(p.community)}</a>` : `<a href="/c/general">${h(p.community)}</a>`;
   const { results: comments } = await env.DB.prepare(
@@ -290,6 +301,7 @@ async function post(env: Env, id: string): Promise<Page> {
       `${nav()}<article><h1>${h(p.title)}</h1><p><small>${where} · ${h(p.author ?? "Deleted account")}, <time datetime="${new Date(p.created_at * 1000).toISOString()}">${utcDate(p.created_at)}</time></small></p>${body}</article>` +
       (comments.length ? `<section><h2>Replies</h2>${replies}</section>` : ""),
     noindex: !p.indexed,
+    redirect,
   };
 }
 
@@ -314,8 +326,8 @@ async function sitemap(env: Env): Promise<Response> {
     `SELECT DISTINCT p.community_id AS id FROM posts p WHERE p.community_id LIKE 't:%' AND ${INDEXABLE}`,
   ).all<{ id: string }>();
   const { results: posts } = await env.DB.prepare(
-    `SELECT p.id, COALESCE(p.edited_at, p.created_at) AS at FROM posts p WHERE ${INDEXABLE} ORDER BY p.created_at DESC LIMIT 5000`,
-  ).all<{ id: string; at: number }>();
+    `SELECT p.id, p.title, p.community_id, COALESCE(p.edited_at, p.created_at) AS at FROM posts p WHERE ${INDEXABLE} ORDER BY p.created_at DESC LIMIT 5000`,
+  ).all<{ id: string; title: string; community_id: string; at: number }>();
   const url = (loc: string, at?: number) =>
     `<url><loc>${escapeHtml(env.PUBLIC_URL + loc)}</loc>${at ? `<lastmod>${new Date(at * 1000).toISOString().slice(0, 10)}</lastmod>` : ""}</url>`;
   const body = [
@@ -326,7 +338,7 @@ async function sitemap(env: Env): Promise<Response> {
     url("/announcements"),
     url("/suggestions"),
     ...communities.map((c) => url(`/t/${encodeURIComponent(c.id.slice(2))}`)),
-    ...posts.map((p) => url(`/p/${p.id}`, p.at)),
+    ...posts.map((p) => url(postPath({ id: p.id, title: p.title, community: p.community_id }), p.at)),
   ].join("");
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`, {
     headers: { "content-type": "application/xml" },

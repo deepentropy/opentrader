@@ -12,6 +12,7 @@ import { Env } from "./env";
 import { User } from "./auth";
 import { ensureCommunity, findCommunity, requireUser } from "./api";
 import { notifyStatement } from "./notify";
+import { postPath } from "../../../src/community-shared/post-path";
 import { HttpError, json, now, str } from "./util";
 
 // ── The bell ────────────────────────────────────────────────────────────
@@ -93,7 +94,7 @@ function projectAccount(env: Env, u: User): boolean {
 export async function mailAdmins(
   env: Env,
   author: User,
-  item: { kind: "post" | "reply"; postId: string; title: string; community: string; body: string },
+  item: { kind: "post" | "reply"; postId: string; title: string; community: string; communityId: string; body: string },
 ): Promise<void> {
   if (!env.EMAIL || !env.EMAIL_FROM || projectAccount(env, author)) return;
   const { results } = await env.DB.prepare("SELECT mail_alerts FROM users WHERE role = 'admin' AND mail_alerts IS NOT NULL AND id <> ?")
@@ -107,7 +108,7 @@ export async function mailAdmins(
     "",
     excerpt || "(no text)",
     "",
-    `${env.PUBLIC_URL}/p/${item.postId}`,
+    `${env.PUBLIC_URL}${postPath({ id: item.postId, title: item.title, community: item.communityId })}`,
     "",
     footer(env),
   ].join("\n");

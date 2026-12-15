@@ -16,6 +16,7 @@ import { SUGGESTION_STATUSES, type SuggestionStatus, type SuggestionsView } from
 import { POST_SELECT, createComment, createPost, getPost, postRow, postsOut, requireUser, writer } from "./api";
 import { notBannedIn } from "./members";
 import { notifyStatement } from "./notify";
+import { postPath } from "../../../src/community-shared/post-path";
 import { GITHUB_REPO, HttpError, LIMITS, SUGGESTIONS, hmacHex, hotRank, json, newId, now, str, timingSafeEqual } from "./util";
 
 /** A database row: the columns its query selects (the answers sent are typed by the API contract). */
@@ -184,7 +185,7 @@ export function statusOfIssue(issue: Row): SuggestionStatus {
 /** The issue's text: the suggestion, then where it came from and how many support it. */
 function issueBody(env: Env, row: Row): string {
   const n = row.useful_count ?? 0;
-  return `${str(row.body).trim()}\n\n---\nSuggested on the OpenTrader Community: ${env.PUBLIC_URL}/p/${row.id} (${n} supporter${n === 1 ? "" : "s"}).`;
+  return `${str(row.body).trim()}\n\n---\nSuggested on the OpenTrader Community: ${env.PUBLIC_URL}${postPath({ id: row.id, title: row.title, community: SUGGESTIONS })} (${n} supporter${n === 1 ? "" : "s"}).`;
 }
 
 /**

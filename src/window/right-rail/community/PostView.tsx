@@ -15,6 +15,7 @@ import { shortIntervalLabel } from "../../chart/interval-favorites";
 import { Age, Author, AuthorRecord, BanForm, BotBadge, ErrorBanner, ExternalLink, IdeaLevels, MarkdownBody, PostState, ReasonForm, ReportForm, Thumb, TypeBadges, copyCodeTool, errorText, growToText, type CodeTool } from "../../../community-shared/parts";
 import { openPostScript, scriptTitle } from "../../../data/community/post-scripts";
 import { KINDS, KIND_LABEL, createPostThread, type FormKind } from "../../../community-shared/post-thread";
+import { postPath } from "../../../community-shared/post-path";
 import { translate, translatePlural, translateWith } from "../../../i18n/translator";
 
 const THUMBS: Reason[] = ["up", "down"];
@@ -290,7 +291,7 @@ export function PostView(props: Props) {
                   <Show when={!p().idea}><div class="cm-meta"><PostState post={p()} /></div></Show>
                   <Show when={p().body}><MarkdownBody text={p().body} class="cm-post-body" codeTools={(code, i) => postCodeTools(p(), code, i)} /></Show>
                   <Show when={p().backtest}>
-                    <div class="cm-muted cm-origin"><ExternalLink href={`${COMMUNITY_URL}/p/${p().id}`}>Every stock, trade and chart on the website</ExternalLink></div>
+                    <div class="cm-muted cm-origin"><ExternalLink href={`${COMMUNITY_URL}${postPath({ id: p().id, title: p().title, community: p().community.id })}`}>Every stock, trade and chart on the website</ExternalLink></div>
                   </Show>
                   <Show when={p().image_url || p().chart}>
                     <SharedChartBlock imagePath={p().image_url} chart={p().chart} auto={props.openChart} />

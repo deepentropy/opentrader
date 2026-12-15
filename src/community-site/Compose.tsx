@@ -14,7 +14,7 @@ import { ErrorBanner, PostingCheckPrompt, errorText } from "../community-shared/
 import { ComposeBar } from "./TopBar";
 import { SNAPSHOT_HOWTO, SnapshotPicker } from "./SnapshotPicker";
 import { go, navigate } from "./router";
-import { DirTag, Pills, TYPE_LABEL, TYPES, TypeTag, day, price, signInPath } from "./ui";
+import { DirTag, Pills, TYPE_LABEL, TYPES, TypeTag, day, postHref, price, signInPath } from "./ui";
 
 const DRAFT_KEY = "ot:community:draft";
 
@@ -150,7 +150,7 @@ export function Compose(props: { to: string | null; type: string | null }) {
       );
       if (timer) clearTimeout(timer);
       kv.removeItem(DRAFT_KEY);
-      navigate(`/p/${r.post.id}`, { replace: true });
+      navigate(postHref(r.post), { replace: true });
     } catch (e) {
       setError(errorText(e));
     } finally {

@@ -10,6 +10,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { commands, events } from "../bindings";
 import { COMMUNITY_ENABLED, COMMUNITY_URL } from "./community/api";
 import { chartLinkOfUrl, type ChartLink } from "./chart-link";
+import { postIdOf } from "../community-shared/post-path";
 
 /** The post of a link: `opentrader://post/<id>`; null for anything else. */
 export function linkedPost(url: string): string | null {
@@ -17,17 +18,24 @@ export function linkedPost(url: string): string | null {
   return m ? m[1].toLowerCase() : null;
 }
 
-/** The post of a link the app opens: `opentrader://post/<id>` or the post's
- *  page on the Community website (`<site>/p/<id>`); null for anything else or
- *  when the Community is off. "Open link from clipboard" in the main menu. */
+/** The post of a link the app opens: `opentrader://post/<id>` or one of the post's addresses on the Community
+ *  website (`<site>/t/NVDA/comments/<id>/<words>`, `<site>/p/<id>`…, postIdOf); null for anything else or when the
+ *  Community is off. "Open link from clipboard" in the main menu. */
 export function postOfLink(url: string, site = COMMUNITY_URL): string | null {
   if (!COMMUNITY_ENABLED) return null;
   const text = url.trim();
   const deep = linkedPost(text);
   if (deep) return deep;
-  if (!text.toLowerCase().startsWith(`${site.toLowerCase()}/p/`)) return null;
-  const m = /^([a-z0-9]{4,20})\/?(?:[?#].*)?$/i.exec(text.slice(site.length + 3));
-  return m ? m[1].toLowerCase() : null;
+  if (!text.toLowerCase().startsWith(`${site.toLowerCase()}/`)) return null;
+  const path = text.slice(site.length).replace(/[?#].*$/, "");
+  let parts: string[];
+  try {
+    parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  } catch {
+    return null;
+  }
+  const id = postIdOf(parts);
+  return id && /^[a-z0-9]{4,20}$/i.test(id) ? id.toLowerCase() : null;
 }
 
 /** What a link the app opens is: a Community post or a chart; null for anything else. */

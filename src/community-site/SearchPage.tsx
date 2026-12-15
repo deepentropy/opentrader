@@ -9,7 +9,7 @@ import { api, type PostType, type SearchFilters, type SearchView } from "../data
 import { errorText } from "../community-shared/parts";
 import { plain } from "./Home";
 import { go, navigate, route } from "./router";
-import { SEARCH_ICON, TYPE_LABEL, TYPES, TickerTag, TypeTag, UserLink, age, date, postState } from "./ui";
+import { SEARCH_ICON, TYPE_LABEL, TYPES, TickerTag, TypeTag, UserLink, age, date, postHref, postState } from "./ui";
 
 const OUTCOMES: { id: string; label: string }[] = [
   { id: "target", label: "Target hit" },
@@ -112,7 +112,7 @@ export function SearchPage(props: { q: string }) {
                       <TickerTag id={r.community.id} />
                       <span><UserLink name={r.author} /> · {Date.now() / 1000 - r.created_at < 30 * 86_400 ? age(r.created_at) : date(r.created_at)}</span>
                     </div>
-                    <a class="cs-result-t" href={`/p/${r.id}`} onClick={go(`/p/${r.id}`)}>{r.title}</a>
+                    <a class="cs-result-t" href={postHref(r)} onClick={go(postHref(r))}>{r.title}</a>
                     <p class="cs-item-ex">
                       <For each={marks(plain(r.snippet), terms(props.q))}>{(m) => (m.on ? <mark>{m.t}</mark> : <>{m.t}</>)}</For>
                     </p>

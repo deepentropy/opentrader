@@ -12,7 +12,7 @@ import {
   BACKTESTS, api, type Backtest, type BacktestPeriod, type BacktestStats, type BacktestStock, type BacktestStockRow, type BacktestSummary, type BacktestTrade, type Post,
 } from "../data/community/api";
 import { errorText } from "../community-shared/parts";
-import { DOWN, FOG, INK, Pills, UP, UserLink, age, tfLong, tfShort } from "./ui";
+import { DOWN, FOG, INK, Pills, UP, UserLink, age, postHref, tfLong, tfShort } from "./ui";
 import { go } from "./router";
 import { BellButton } from "./Bell";
 
@@ -519,8 +519,8 @@ export function BacktestsPage() {
                     {(p) => {
                       const out = () => p.backtest?.summary.default.out;
                       return (
-                        <tr class="is-link" onClick={go(`/p/${p.id}`)}>
-                          <td><a href={`/p/${p.id}`} onClick={go(`/p/${p.id}`)} data-no-translate>{p.title}</a> <span class="cs-fog">by <span data-no-translate>{p.backtest?.strategy.author}</span></span></td>
+                        <tr class="is-link" onClick={go(postHref(p))}>
+                          <td><a href={postHref(p)} onClick={go(postHref(p))} data-no-translate>{p.title}</a> <span class="cs-fog">by <span data-no-translate>{p.backtest?.strategy.author}</span></span></td>
                           <td>{p.backtest ? tfLong(p.backtest.interval) : "—"}</td>
                           <td class="cs-num">{p.backtest?.universe.count ?? "—"}</td>
                           <td class="cs-num" style={{ color: tone(out()?.median.avg_trade) }}>{signed(out()?.median.avg_trade)}</td>

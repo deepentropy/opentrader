@@ -14,7 +14,7 @@ import { me, ready } from "../data/community/session";
 import { ErrorBanner, PostingCheckPrompt, errorText } from "../community-shared/parts";
 import { plain } from "./Home";
 import { go, navigate } from "./router";
-import { Pills, STATUS_LABEL, StatusTag, UserLink, age, signInPath } from "./ui";
+import { Pills, STATUS_LABEL, StatusTag, UserLink, age, postHref, signInPath } from "./ui";
 
 const FILTERS: { id: SuggestionFilter; label: string }[] = [
   { id: "open", label: "Open" },
@@ -70,10 +70,10 @@ function SuggestionItem(props: { post: Post; supported: boolean; onToggle: () =>
           <span>·</span>
           <span>{age(p().created_at)}</span>
         </div>
-        <h4 class="cs-item-title"><a href={`/p/${p().id}`} onClick={go(`/p/${p().id}`)}>{p().title}</a></h4>
+        <h4 class="cs-item-title"><a href={postHref(p())} onClick={go(postHref(p()))}>{p().title}</a></h4>
         <Show when={p().excerpt}><p class="cs-item-ex">{plain(p().excerpt)}</p></Show>
         <div class="cs-item-foot">
-          <a class="cs-replies" href={`/p/${p().id}`} onClick={go(`/p/${p().id}`)}>
+          <a class="cs-replies" href={postHref(p())} onClick={go(postHref(p()))}>
             {p().comment_count} {p().comment_count === 1 ? "reply" : "replies"}
           </a>
           <Show when={s().note}><span class="cs-fog">{s().note}</span></Show>
@@ -153,7 +153,7 @@ export function SuggestionsPage() {
     try {
       const { post } = await api.importIssue(n);
       setIssue("");
-      navigate(`/p/${post.id}`);
+      navigate(postHref(post));
     } catch (err) {
       setError(errorText(err));
     }
@@ -260,7 +260,7 @@ export function SuggestCompose() {
     setError(null);
     try {
       const { post } = await withPostingCheck(() => api.suggest(title().trim(), body().trim()));
-      navigate(`/p/${post.id}`, { replace: true });
+      navigate(postHref(post), { replace: true });
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -284,7 +284,7 @@ export function SuggestCompose() {
               {(p) => (
                 <div class="cs-sg-similar-row">
                   <SupportButton count={p.useful_count} on={supported().includes(p.id)} disabled={p.suggestion?.status === "shipped"} onToggle={() => void toggle(p)} />
-                  <a href={`/p/${p.id}`} onClick={go(`/p/${p.id}`)}>{p.title}</a>
+                  <a href={postHref(p)} onClick={go(postHref(p))}>{p.title}</a>
                   <Show when={p.suggestion}><StatusTag status={p.suggestion!.status} /></Show>
                 </div>
               )}

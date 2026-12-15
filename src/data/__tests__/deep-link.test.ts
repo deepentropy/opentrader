@@ -17,9 +17,11 @@ describe("links the main menu opens from the clipboard", () => {
   it("reads an app link or a post's page", () => {
     expect(postOfLink("opentrader://post/tkjs1al6fa", site)).toBe("tkjs1al6fa");
     expect(postOfLink(" https://community.opentrader.markets/p/TKJS1AL6FA/?x=1 ", site)).toBe("tkjs1al6fa");
+    expect(postOfLink("https://community.opentrader.markets/t/NVDA/comments/tkjs1al6fa/breakout_on_1m", site)).toBe("tkjs1al6fa");
+    expect(postOfLink("https://community.opentrader.markets/c/general/comments/tkjs1al6fa/?x=1#c", site)).toBe("tkjs1al6fa");
   });
   it("ignores anything else", () => {
-    for (const u of ["", "hello", "https://community.opentrader.markets/", "https://community.opentrader.markets/p/", "https://example.com/p/abc123", "https://community.opentrader.markets/p/abc123/extra"])
+    for (const u of ["", "hello", "https://community.opentrader.markets/", "https://community.opentrader.markets/p/", "https://example.com/p/abc123", "https://community.opentrader.markets/p/abc123/extra", "https://community.opentrader.markets/t/NVDA", "https://community.opentrader.markets/t/NVDA/comments/"])
       expect(postOfLink(u, site)).toBeNull();
   });
 });

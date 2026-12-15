@@ -1,10 +1,12 @@
 /*
  * Markdown of community posts and comments, to safe HTML. The text is escaped first, then a small subset is
  * rendered: paragraphs (a line break stays one), headings, bold / italic / strikethrough, inline code and code
- * blocks, quotes, lists, tables, rules, links (http and https only) and bare addresses. No raw HTML, no images.
+ * blocks (coloured, highlight.ts; `data-lang` names their language when known), quotes, lists, tables, rules, links (http and https only) and bare addresses. No raw HTML, no images.
  * Links carry `data-external`: the panel opens them in the browser. `$AAPL` mentions carry `data-ticker`: the
  * panel shows the symbol on the chart (the website opens its community).
  */
+
+import { codeLanguage, highlightCode } from "./highlight";
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c]);
@@ -39,6 +41,8 @@ export function renderInline(src: string): string {
 }
 
 const FENCE = /^\s*```/;
+/** The language a fence names (```pine). */
+const FENCE_NAME = /^\s*```\s*([^\s`]*)/;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const QUOTE = /^\s*>\s?/;
@@ -65,10 +69,14 @@ export function renderMarkdown(src: string, quoted = false): string {
       continue;
     }
     if (FENCE.test(line)) {
+      const fence = FENCE_NAME.exec(line)![1];
       const code: string[] = [];
       for (i++; i < lines.length && !FENCE.test(lines[i]); i++) code.push(lines[i]);
       i++;
-      out.push(`<pre${quoted ? "" : ` data-block="${block++}"`}><code>${esc(code.join("\n"))}</code></pre>`);
+      const text = code.join("\n");
+      const lang = codeLanguage(fence, text);
+      const attrs = (quoted ? "" : ` data-block="${block++}"`) + (lang.name ? ` data-lang="${esc(lang.name)}"` : "");
+      out.push(`<pre${attrs}><code>${highlightCode(text, lang.grammar, !quoted && code.length > 1)}</code></pre>`);
       continue;
     }
     const h = HEADING.exec(line);
