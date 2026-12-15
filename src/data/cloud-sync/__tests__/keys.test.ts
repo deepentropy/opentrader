@@ -13,7 +13,7 @@ const STAYS: Record<string, string[]> = {
   "windows, tabs and what they show": [
     "ot:tabs:", "ot:active-tab:", "ot:detach:", "ot:closed-stack", "ot:shell", "ot:tab-link", "ot:link-groups", "ot:replay-link", "ot:layout-sync",
     "ot:oakscript:currentScript", "ot:oakscript:detachedWindow", "ot:journal:active", "ot:journal:open", "ot:community:draft",
-    "ot:create-layout-new-tab",
+    "ot:create-layout-new-tab", "ot:new-build-reloaded",
   ],
   "floating toolbars and what the reference keeps on the computer": [
     "ot:watchlist:col-widths", "ot:drawing-toolbar-pos", "ot:favorite-tools-pos", "ot:favorite-tools-visible", "ot:oakscript:consoleOpen",

@@ -43,8 +43,28 @@ export function checkNewBuild(): Promise<boolean> {
   return asked;
 }
 
-/** Code loaded on demand that did not load (the bundler's `vite:preloadError`): maybe a new build. */
+/** A page this young has nothing of the user's to lose: on a new build it reloads by itself. */
+const FRESH_PAGE_MS = 20_000;
+const RELOADED_KEY = "ot:new-build-reloaded";
+
+/** Code loaded on demand that did not load (the bundler's `vite:preloadError`): maybe a new build. A page opened on
+ *  an old build (a tab the browser restored, a page left from before a deploy) fails as it starts: it reloads once on
+ *  its own; later the banner asks. */
 export function installNewBuildCheck(): void {
   if (!WEB) return;
-  window.addEventListener("vite:preloadError", () => void checkNewBuild());
+  window.addEventListener("vite:preloadError", () => {
+    const fresh = performance.now() < FRESH_PAGE_MS;
+    void checkNewBuild().then((changed) => {
+      if (!changed || !fresh) return;
+      // Once per tab (the session store is the tab's own): a page still on an old build after a reload stays put,
+      // and so does one whose store cannot be written (no way to tell it reloaded).
+      try {
+        if (sessionStorage.getItem(RELOADED_KEY) === entryScript()) return;
+        sessionStorage.setItem(RELOADED_KEY, entryScript() ?? "");
+      } catch {
+        return;
+      }
+      location.reload();
+    });
+  });
 }
