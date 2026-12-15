@@ -36,8 +36,8 @@ import { ALERTS_AVAILABLE } from "../../../data/alerts-available";
 import { requestShare } from "../../../data/community/share";
 import { type ChartCx } from "./context";
 import { emitAppEvent } from "../../../data/app-events";
-import { replayEnabled } from "../../../data/replay";
 import { tradingUi } from "../../../data/trading/trading-ui";
+import { tradeOrConnect } from "../../trading/connect-broker";
 import { sourceCodeMenuRows } from "./source-code-rows";
 import type { ScaleTarget } from "./scales";
 import { formatted, translatePlural, translateWith } from "../../../i18n/translator";
@@ -51,6 +51,8 @@ type ChartMenuCtx = {
   /** Right click in a study pane: the study title (the alert is on it, the
    *  trading rows are the price pane's only). */
   study?: string | null;
+  /** The price right-clicked is above the last price: Sell limit / Buy stop rows instead of Buy limit / Sell stop. */
+  aboveLast?: boolean;
   /** The alert row's label when it is the study's (studyAlertRow rules). */
   alertLabel?: string;
   /** A tick chart: no alert row (the reference app, #376). */
@@ -99,7 +101,12 @@ function buildChartContextMenu(ctx: ChartMenuCtx, a: ChartMenuActions): CtxNode[
     ...(ctx.noAlerts ? [] : [
       { kind: "item", id: "alert", label: ctx.alertLabel ?? translateWith("Add alert on {0} at {1}…", ctx.study ?? sym, p), shortcut: "Alt + A", icon: CtxIcons.alert, onSelect: a.addAlert } as CtxNode,
     ]),
-    ...(ctx.study ? [] : [
+    // Above the last price the limit order is a sale (first, with its hotkey) and the buy a stop; else the reverse.
+    ...(ctx.study ? [] : ctx.aboveLast ? [
+      { kind: "item", id: "sell", label: translateWith("Sell 1 {0} @ {1} limit", sym, p), shortcut: "Alt + Shift + S", icon: CtxIcons.sell, onSelect: a.sell },
+      { kind: "item", id: "buy", label: translateWith("Buy 1 {0} @ {1} stop", sym, p), icon: CtxIcons.buy, onSelect: a.buy },
+      { kind: "item", id: "order", label: translateWith("Add order on {0} at {1}…", sym, p), shortcut: "Shift + T", icon: CtxIcons.order, onSelect: a.addOrder },
+    ] as CtxNode[] : [
       { kind: "item", id: "buy", label: translateWith("Buy 1 {0} @ {1} limit", sym, p), shortcut: "Alt + Shift + B", icon: CtxIcons.buy, onSelect: a.buy },
       { kind: "item", id: "sell", label: translateWith("Sell 1 {0} @ {1} stop", sym, p), icon: CtxIcons.sell, onSelect: a.sell },
       { kind: "item", id: "order", label: translateWith("Add order on {0} at {1}…", sym, p), shortcut: "Shift + T", icon: CtxIcons.order, onSelect: a.addOrder },
@@ -735,12 +742,10 @@ export function createMenus(cx: ChartCx): MenusApi {
     const studyPane = paneIdx !== mainIdx ? cx.drawingPanes().find((p) => p.key && yRel >= p.top && yRel < p.top + p.height) : undefined;
     const studyId = studyPane?.key ?? null;
     const studyTitle = studyId ? cx.controller?.getLegend().find((r) => r.id === studyId)?.title ?? null : null;
-    const openTicket = (side: "buy" | "sell" | undefined) => {
-      if (!replayEnabled()) return;
-      const bars = cx.raw;
-      const last = bars.length ? bars[bars.length - 1].close : null;
-      tradingUi.openOrderTicket({ side, price: rawPrice ?? undefined, last });
-    };
+    const bars = cx.raw;
+    const last = bars.length ? bars[bars.length - 1].close : null;
+    const openTicket = (side: "buy" | "sell" | undefined) =>
+      tradeOrConnect(() => tradingUi.openOrderTicket({ side, price: rawPrice ?? undefined, last }));
     const rawPrice = (studyPane ? studyPane.coords.yToPrice(yRel - studyPane.top) : coords()?.yToPrice(yRel - mainTop)) ?? null;
     const a = Math.abs(rawPrice ?? 0);
     const decimals = a >= 1 ? 2 : a >= 0.01 ? 4 : 6;
@@ -754,6 +759,7 @@ export function createMenus(cx: ChartCx): MenusApi {
         // Shown in the interface language's marks; copied in English.
         price: localNumber(priceStr),
         study: studyTitle,
+        aboveLast: rawPrice != null && last != null && rawPrice > last,
         alertLabel: studyId && rawPrice != null ? studyAlertRow(studyId, rawPrice)?.label : undefined,
         noAlerts: noAlerts(),
         drawingCount: ds.length,
@@ -769,8 +775,8 @@ export function createMenus(cx: ChartCx): MenusApi {
         paste: pasteClipboard,
         addAlert: () =>
           emitAppEvent("chart-open-alert-dialog", { symbol: props.symbol ?? "", price: rawPrice ?? undefined, indicatorId: studyId ?? undefined }),
-        // Buy / Sell / Add order: the order ticket at this price while Bar
-        // Replay is on (paper trading); no broker otherwise.
+        // Buy / Sell / Add order: the order ticket at this price (Bar Replay or a broker connected), else the broker
+        // selection.
         buy: () => openTicket("buy"),
         sell: () => openTicket("sell"),
         addOrder: () => openTicket(undefined),

@@ -17,7 +17,7 @@ import { pluginBroker } from "../../data/trading/plugin-broker";
 import { tradingUi } from "../../data/trading/trading-ui";
 import { translate } from "../../i18n/translator";
 import { requestCloseReplay } from "../replay/ReplayHeaderButton";
-import { leaveReplayForBroker } from "./connect-broker";
+import { canTrade, leaveReplayForBroker } from "./connect-broker";
 
 export function TradeHeaderButton() {
   let chevron: HTMLButtonElement | undefined;
@@ -25,7 +25,7 @@ export function TradeHeaderButton() {
   const replay = () => replayEnabled();
   const account = () => pluginBroker.account()?.account ?? null;
   const onPill = () => {
-    if (!replay() && !pluginBroker.status()?.active) tradingUi.setBrokerPicker(true);
+    if (!canTrade()) tradingUi.setBrokerPicker(true);
     else tradingUi.toggleTicket();
   };
   const run = (fn: () => void) => () => {

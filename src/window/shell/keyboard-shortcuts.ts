@@ -23,8 +23,8 @@
 import { screenChartFocused } from "../screens/screen-charts";
 import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import { emitAppEvent } from "../../data/app-events";
-import { replayEnabled } from "../../data/replay";
 import { tradingUi } from "../../data/trading/trading-ui";
+import { canTrade, tradeOrConnect } from "../trading/connect-broker";
 import { isIntradayInterval, shownTicker, type SessionId } from "../../data/datafeed";
 import { requestDataWindow } from "../../data/data-window-store";
 import { requestOpenList, watchlistStore } from "../../data/watchlist-store";
@@ -277,15 +277,18 @@ export function installKeyboardShortcuts(a: ShortcutActions): () => void {
     // Trading hotkeys (reference app, bound whether or not a broker is
     // connected): Shift+B buy, Shift+S sell, Shift+T order ticket, Shift+D
     // DOM, and Alt+Shift+B / Alt+Shift+S limit orders (the Alt+Shift block
-    // below). In Bar Replay they open the order ticket (paper trading); with
-    // no broker otherwise they do nothing (no symbol search with that letter).
+    // below). With a broker (Bar Replay's or a plugin) they open the order
+    // ticket; without one they open the broker selection, except Shift+T,
+    // which does nothing (no symbol search with that letter either).
     if (e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyB" || e.code === "KeyS" || e.code === "KeyT" || e.code === "KeyD")) {
       if (blocked) return;
       e.preventDefault();
-      if (!replayEnabled()) return;
-      if (e.code === "KeyD" || e.code === "KeyT") tradingUi.setTicketTab(e.code === "KeyD" ? "dom" : "order");
-      if (e.code === "KeyB" || e.code === "KeyS") tradingUi.openOrderTicket({ side: e.code === "KeyS" ? "sell" : "buy" });
-      else if (!tradingUi.ticketOpen()) tradingUi.openOrderTicket();
+      if (e.code === "KeyT" && !canTrade()) return;
+      tradeOrConnect(() => {
+        if (e.code === "KeyD" || e.code === "KeyT") tradingUi.setTicketTab(e.code === "KeyD" ? "dom" : "order");
+        if (e.code === "KeyB" || e.code === "KeyS") tradingUi.openOrderTicket({ side: e.code === "KeyS" ? "sell" : "buy" });
+        else if (!tradingUi.ticketOpen()) tradingUi.openOrderTicket();
+      });
       return;
     }
     // Alt+Shift+→ / ← → jump to the most recent / the first bar on the focused
@@ -302,7 +305,7 @@ export function installKeyboardShortcuts(a: ShortcutActions): () => void {
       // Alt+Shift+B / Alt+Shift+S: trading hotkeys (see Shift+B above).
       if (e.code === "KeyB" || e.code === "KeyS") {
         e.preventDefault();
-        if (replayEnabled()) tradingUi.openOrderTicket({ side: e.code === "KeyS" ? "sell" : "buy" });
+        tradeOrConnect(() => tradingUi.openOrderTicket({ side: e.code === "KeyS" ? "sell" : "buy" }));
         return;
       }
       if (e.code === "KeyE") {

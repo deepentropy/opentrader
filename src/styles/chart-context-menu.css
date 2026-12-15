@@ -45,9 +45,11 @@
 }
 
 /* 36px icon cell — reserved even when an item has no leading icon, so labels
-   stay aligned. */
+   stay aligned. The width too: WebKit sizes the menu from the cell's content
+   (18px icon), not its flex basis, and the rows' shortcuts ran out of it. */
 .ot-chart-ctx-icon {
   flex: 0 0 36px;
+  width: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

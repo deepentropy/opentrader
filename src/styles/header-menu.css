@@ -130,6 +130,7 @@
  * dropdown. */
 .header-menu-star {
   flex: 0 0 18px;
+  width: 18px;
   height: 18px;
   display: inline-flex;
   align-items: center;
@@ -148,8 +149,11 @@
   color: var(--color-popup-element-text-hover);
 }
 
+/* Each fixed cell has its width too: WebKit sizes a menu from a cell's content, not its flex basis (the chart
+ * menu's rows ran out of it). */
 .header-menu-row .header-menu-icon {
   flex: 0 0 24px;
+  width: 24px;
   height: 24px;
   display: inline-flex;
   align-items: center;
@@ -164,6 +168,7 @@
 }
 .header-menu[data-menu-id="candles"] .header-menu-row .header-menu-icon {
   flex: 0 0 28px;
+  width: 28px;
   height: 28px;
 }
 
@@ -264,6 +269,7 @@
 }
 .header-menu[data-menu-id="chart-interval"] .header-menu-row .header-menu-icon {
   flex: 0 0 28px;
+  width: 28px;
   height: 28px;
 }
 .header-menu[data-menu-id="chart-interval"] .header-menu-row .header-menu-icon:empty {
@@ -275,6 +281,7 @@
 }
 .header-menu[data-menu-id="chart-interval"] .header-menu-star {
   flex: 0 0 24px;
+  width: 24px;
   height: 24px;
   margin-inline-end: 2px;
 }
