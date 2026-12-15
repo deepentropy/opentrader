@@ -112,5 +112,16 @@ where
         .buffered(concurrency)
         .try_collect()
         .await?;
-    Ok(pages.into_iter().flatten().collect())
+    Ok(join_pages(pages))
+}
+
+/// Pages of bars oldest-first as one series: in time order, one bar per time (the first kept). Pages next to each
+/// other can overlap (two chunks both reaching today's session); the chart takes no bar twice.
+pub(super) fn join_pages(pages: Vec<Vec<Candle>>) -> Vec<Candle> {
+    let mut bars: Vec<Candle> = pages.into_iter().flatten().collect();
+    if bars.windows(2).any(|w| w[1].time <= w[0].time) {
+        bars.sort_by(|a, b| a.time.total_cmp(&b.time));
+        bars.dedup_by(|b, a| b.time == a.time);
+    }
+    bars
 }

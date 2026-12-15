@@ -687,6 +687,8 @@ export function createHistory(cx: ChartCx): HistoryApi {
         }
         if (reqGen !== fetchGen || !cx.chart || !cx.series) return false;
         if (page === null) break; // transient error: frame what is loaded
+        // Other bars took the chart meanwhile (another prepend): the page would land out of place.
+        if ((cx.rawDaily[0]?.time as number | undefined) !== before) break;
         const olderDays = page.filter((r) => (r.time as number) < before);
         if (olderDays.length === 0) {
           historyExhausted = true;
@@ -714,6 +716,10 @@ export function createHistory(cx: ChartCx): HistoryApi {
       }
       if (reqGen !== fetchGen || !cx.chart || !cx.series) return false;
       if (rows === null) break; // transient error: frame what is loaded
+      // Other bars took the chart meanwhile (Bar Replay started on a window of bars around its time, or another
+      // prepend landed first): the page, older than the bars it was asked for, would land in front of newer or
+      // overlapping ones (reports of bars out of time order, then "Cannot update oldest data" in the replay).
+      if ((loaded()[0]?.time as number | undefined) !== beforeSec) break;
       const older = rows.filter((r) => (r.time as number) < beforeSec);
       if (older.length === 0) {
         historyExhausted = true;

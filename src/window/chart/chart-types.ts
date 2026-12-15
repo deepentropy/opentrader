@@ -411,19 +411,36 @@ function keepTransformBars(series: AnySeries, items: { time: Time; open: number;
   transformBarsBySeries.set(series, { bars, realTime });
 }
 
+/** Where a chart's bars are shown, told with a report of bars out of time order. */
+export type BarsContext = { interval: string; replay: boolean; sliced: boolean };
+
 /** Bars in ascending time order, one per time (the last one kept). The chart library checks the order only in its
  *  development build: bars out of order make it throw "Value is null" at paint. Reported once per chart type, with
  *  where the order broke, so their source can be found. */
-export function barsInTimeOrder(raw: OHLC[], type: string): OHLC[] {
+export function barsInTimeOrder(raw: OHLC[], type: string, context?: BarsContext): OHLC[] {
   for (let i = 1; i < raw.length; i++) {
     if ((raw[i].time as number) > (raw[i - 1].time as number)) continue;
     const byTime = new Map<number, OHLC>();
     for (const b of raw) byTime.set(b.time as number, b);
     const ordered = [...byTime.values()].sort((a, b) => (a.time as number) - (b.time as number));
-    reportUnorderedBars(type, { points: raw.length, dropped: raw.length - ordered.length, index: i, time: raw[i].time as number, previous: raw[i - 1].time as number });
+    reportUnorderedBars(type, { points: raw.length, dropped: raw.length - ordered.length, index: i, time: raw[i].time as number, previous: raw[i - 1].time as number }, context);
     return ordered;
   }
   return raw;
+}
+
+/** Time of the newest bar each series was given (its data, then live updates). */
+const lastTimeBySeries = new WeakMap<object, number>();
+/** Time of the newest bar `series` holds, undefined before its first data. A live update older than it makes the
+ *  chart throw "Cannot update oldest data": the bars given were put in order (barsInTimeOrder) while the caller's
+ *  list was not. */
+export function seriesLastTime(series: AnySeries): number | undefined {
+  return lastTimeBySeries.get(series);
+}
+/** A live update gave `series` a bar at `time`. */
+export function noteSeriesUpdate(series: AnySeries, time: number): void {
+  const last = lastTimeBySeries.get(series);
+  if (last === undefined || time > last) lastTimeBySeries.set(series, time);
 }
 
 /** Series data for a chart type. `lastForming`: the newest bar is still
@@ -433,9 +450,11 @@ export function setDataForType(
   type: ChartTypeId,
   bars: OHLC[],
   tokens: ChartTokens,
-  extras?: { footprint?: FootprintSource; lastForming?: boolean; sessions?: SymbolSessions | null },
+  extras?: { footprint?: FootprintSource; lastForming?: boolean; sessions?: SymbolSessions | null; context?: BarsContext },
 ): void {
-  const raw = barsInTimeOrder(bars, type);
+  const raw = barsInTimeOrder(bars, type, extras?.context);
+  if (raw.length > 0) lastTimeBySeries.set(series, raw[raw.length - 1].time as number);
+  else lastTimeBySeries.delete(series);
   const st = tokens.styles;
   const forming = !!extras?.lastForming;
   const custom = series as ISeriesApi<"Custom">;

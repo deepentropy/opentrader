@@ -216,8 +216,11 @@ export class ReplayFeed {
     return out;
   }
 
-  /** Older bars loaded in front (scroll-back during the replay). */
-  prepend(older: OHLC[]) {
+  /** Older bars loaded in front (scroll-back during the replay). Only those before the first loaded bar: a page
+   *  asked for other bars (the replay started on a window of bars meanwhile) must not put newer bars in front. */
+  prepend(page: OHLC[]) {
+    const first = this.full.length > 0 ? t(this.full[0]) : Infinity;
+    const older = page.length > 0 && t(page[page.length - 1]) < first ? page : page.filter((b) => t(b) < first);
     if (older.length === 0) return;
     prependAll(this.full, older);
     prependAll(this.shown, older);

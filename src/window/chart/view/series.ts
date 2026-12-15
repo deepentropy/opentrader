@@ -81,6 +81,8 @@ export function createSeries(cx: ChartCx): SeriesApi {
     footprint: cx.footprintSource(),
     lastForming: lastBarForming(),
     sessions: cachedSymbolSessions(props.symbol ?? ""),
+    // Told with a report of bars out of time order, to find where they came from.
+    context: { interval: props.interval ?? "1D", replay: !!cx.replayActive, sliced: cx.raw !== cx.allBars },
   });
 
   /** Style work that depends on the series data: the Baseline base level

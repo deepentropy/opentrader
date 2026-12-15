@@ -18,6 +18,12 @@ describe("live paint after the series changed (#361)", () => {
     expect(liveUpdateBar(bar(300), [bar(100), bar(200)])).toBeNull();
   });
 
+  it("sets the whole series when it holds a later bar than the list (bars put in order for it)", () => {
+    const bars = [bar(300), bar(100), bar(200)];
+    expect(liveUpdateBar(bar(200), bars, 300)).toBeNull();
+    expect(liveUpdateBar(bar(200), bars, 200)).toBe(bars[2]);
+  });
+
   it("keeps the full repaint when nothing was queued or the series is empty", () => {
     expect(liveUpdateBar(null, [bar(100)])).toBeNull();
     expect(liveUpdateBar(bar(100), [])).toBeNull();

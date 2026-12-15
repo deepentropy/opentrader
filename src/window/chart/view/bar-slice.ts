@@ -113,7 +113,10 @@ export function createBarSlice(cx: ChartCx): BarSliceApi {
     cut(a, b);
   }
 
-  function prependBars(older: OHLC[]): number {
+  function prependBars(page: OHLC[]): number {
+    // Only bars before every loaded one: a page asked for other bars must not put newer bars in front.
+    const first = cx.allBars.length > 0 ? (cx.allBars[0].time as number) : Infinity;
+    const older = page.length > 0 && (page[page.length - 1].time as number) < first ? page : page.filter((b) => (b.time as number) < first);
     const k = older.length;
     const end = from + cx.raw.length;
     cx.allBars = older.concat(cx.allBars);

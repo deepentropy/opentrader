@@ -19,7 +19,7 @@ import {
 import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
 import { nextTickBarTime } from "../../../data/tick-bars";
 import { cachedSymbolSessions } from "../../../data/session";
-import { setDataForType, type OHLC } from "../chart-types";
+import { noteSeriesUpdate, seriesLastTime, setDataForType, type OHLC } from "../chart-types";
 import { toOHLC } from "./helpers";
 import { type ChartCx } from "./context";
 import { serverNow } from "../../../data/server-clock";
@@ -32,9 +32,13 @@ const LIVE_PAINT_MS = 33;
  *  waits for the studies' results (up to LIVE_WAIT_MS): the series may have been given other bars
  *  meanwhile (another interval or symbol, a reload), whose newest bar can be later than the queued one, which the
  *  chart library refuses (#361). The bars' own newest bar is painted, the queued one only told which bar moved. */
-export function liveUpdateBar(queued: OHLC | null, bars: readonly OHLC[]): OHLC | null {
+export function liveUpdateBar(queued: OHLC | null, bars: readonly OHLC[], seriesLast?: number): OHLC | null {
   const last = bars[bars.length - 1];
-  return queued && last && last.time === queued.time ? last : null;
+  if (!queued || !last || last.time !== queued.time) return null;
+  // Older than a bar the series holds (the list given to it was put in order, `bars` was not): an update would throw
+  // "Cannot update oldest data", the whole series is set instead.
+  if (seriesLast !== undefined && (queued.time as number) < seriesLast) return null;
+  return last;
 }
 
 /** A live bar is left out while the series has no bars and its history is loading: the history has that bar. Once a
@@ -202,7 +206,7 @@ export function createLive(cx: ChartCx): LiveApi {
     const st = currentTokens().styles;
     // The chart given a slice of older bars (bar-slice.ts) keeps its series as it is; the studies update.
     const onChart = cx.sliceAtEnd();
-    const next = liveUpdateBar(queued, cx.raw);
+    const next = liveUpdateBar(queued, cx.raw, seriesLastTime(cx.series));
     if (
       onChart &&
       next &&
@@ -214,6 +218,7 @@ export function createLive(cx: ChartCx): LiveApi {
       // ISeriesApi<"Candlestick"|"Bar">.update accepts CandlestickData; our
       // OHLC is shape-compatible (time + o/h/l/c).
       (cx.series as { update: (d: OHLC) => void }).update(next);
+      noteSeriesUpdate(cx.series, next.time as number);
     } else if (onChart) {
       setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
       cx.afterSeriesData();

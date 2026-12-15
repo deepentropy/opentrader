@@ -553,6 +553,16 @@ fn second_windows_one_session_each() {
     assert_eq!(span::chunk_windows(&us(), d(8), d(8), 1), vec![(d(8), d(8))]);
 }
 
+/// Chunks that overlap (both reaching today's session) give each bar once, in time order.
+#[test]
+fn overlapping_chunks_join_once() {
+    let pages = vec![vec![bar(1), bar(2)], vec![bar(3), bar(4)], vec![bar(3), bar(4)]];
+    let joined = span::join_pages(pages);
+    assert_eq!(joined.iter().map(|b| b.time).collect::<Vec<_>>(), vec![bar(1).time, bar(2).time, bar(3).time, bar(4).time]);
+    let ordered = vec![vec![bar(1)], vec![bar(2)]];
+    assert_eq!(span::join_pages(ordered).len(), 2);
+}
+
 /// 10-second bars of the last `OT_SESSIONS` (10) sessions of `OT_TICKERS`
 /// (SPY): every session comes back whole (first bar before 14:00 UTC, last
 /// after 20:00 UTC: 09:00-10:00 and 15:00-16:00 New York), not only the newest

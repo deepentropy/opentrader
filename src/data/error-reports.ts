@@ -207,11 +207,14 @@ export function reportUnorderedData(
 export function reportUnorderedBars(
   chartType: string,
   info: { points: number; dropped: number; index: number; time: number; previous: number },
+  /** The chart's interval, in Bar Replay, given a slice of its loaded bars. */
+  context?: { interval: string; replay: boolean; sliced: boolean },
 ): void {
   const key = `bars|${chartType}`;
   if (unorderedSeen.has(key)) return;
   unorderedSeen.add(key);
-  submit("chart_data", "UnorderedData", "bars out of time order", "", { where: `chart ${chartType}` }, info);
+  const shown: Report = context ? { interval: context.interval, replay: context.replay ? 1 : 0, sliced: context.sliced ? 1 : 0 } : {};
+  submit("chart_data", "UnorderedData", "bars out of time order", "", { where: `chart ${chartType}` }, { ...info, ...shown });
 }
 
 /** Listen for uncaught errors and unhandled rejections, from page start. */

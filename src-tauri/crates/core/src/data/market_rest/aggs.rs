@@ -321,11 +321,35 @@ async fn fetch_aggs_cached(
     // is all dated < today and `live` all >= today, so concatenation stays
     // oldest-first with no overlap. Callers that have a live feed for today
     // (the daily family) skip this extra request and let the poller fill today.
-    if with_live_tail && to >= today {
+    if let Some((a, b)) = live_tail_window(from, to, today).filter(|_| with_live_tail) {
         let (live, _) =
-            fetch_aggs(&ticker, mult, timespan, &today.to_string(), &to.to_string(), adjusted)
-                .await?;
+            fetch_aggs(&ticker, mult, timespan, &a.to_string(), &b.to_string(), adjusted).await?;
         cached.extend(live);
     }
     Ok(cached)
+}
+
+/// The dates of `[from, to]` not closed yet (today on), fetched live; none when the window ended before today. A
+/// window that starts after today (a chunk of a window ending on the UTC date, past New York's today in its
+/// evening) asks from its own start: from today on, it asked today's session again, and a seconds chart split into
+/// one-session chunks got the session twice.
+pub(crate) fn live_tail_window(from: NaiveDate, to: NaiveDate, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
+    (to >= today).then(|| (from.max(today), to))
+}
+
+#[cfg(test)]
+mod live_tail_tests {
+    use super::live_tail_window;
+    use chrono::NaiveDate;
+
+    #[test]
+    fn a_chunk_after_today_does_not_ask_today_again() {
+        let d = |day| NaiveDate::from_ymd_opt(2026, 12, day).unwrap();
+        // New York's today is Monday 14/12; the window ends on the UTC date, Tuesday 15/12, cut into one-session
+        // chunks [12-14] and [15-15].
+        assert_eq!(live_tail_window(d(12), d(14), d(14)), Some((d(14), d(14))));
+        assert_eq!(live_tail_window(d(15), d(15), d(14)), Some((d(15), d(15))));
+        assert_eq!(live_tail_window(d(8), d(11), d(14)), None);
+        assert_eq!(live_tail_window(d(8), d(15), d(14)), Some((d(14), d(15))));
+    }
 }

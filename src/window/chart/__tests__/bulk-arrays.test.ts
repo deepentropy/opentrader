@@ -29,6 +29,18 @@ describe("bulk array helpers", () => {
     expect(a[MANY + 1]).toBe(MANY + 1);
   });
 
+  it("a replay takes only the bars of a page older than its first bar", () => {
+    const bar = (time: number): OHLC => ({ time, open: 1, high: 1, low: 1, close: 1 }) as OHLC;
+    // The replay started on a window of bars from 1000 while a page asked before 5000 was in flight.
+    const feed = new ReplayFeed([bar(1000), bar(1001), bar(1002)], 1001, false);
+    feed.prepend([bar(990), bar(4000), bar(4999)]);
+    expect(feed.full.map((b) => b.time)).toEqual([990, 1000, 1001, 1002]);
+    expect(feed.shown.map((b) => b.time)).toEqual([990, 1000, 1001]);
+    feed.prepend([bar(2000)]);
+    expect(feed.full).toHaveLength(4);
+    expect(feed.advanceTo(1002).map((c) => c.bar.time)).toEqual([1002]);
+  });
+
   it("a replay takes a long scroll-back of older bars", () => {
     const bar = (time: number): OHLC => ({ time, open: 1, high: 1, low: 1, close: 1 }) as OHLC;
     const loaded = Array.from({ length: 10 }, (_, i) => bar(MANY + i));

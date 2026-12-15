@@ -17,6 +17,8 @@ import {
   isTransformType,
   legendShowsSingleValue,
   libLineStyle,
+  noteSeriesUpdate,
+  seriesLastTime,
   setDataForType,
   type AnySeries,
   type ChartTypeId,
@@ -133,6 +135,19 @@ describe("bars in time order", () => {
     const out = barsInTimeOrder([raw[0], raw[2], raw[1], late], "candle");
     expect(out.map((b) => b.time)).toEqual([1000, 1060, 1120]);
     expect(out[1]).toBe(late);
-    expect(reported).toEqual([["candle", { points: 4, dropped: 1, index: 2, time: 1060, previous: 1120 }]]);
+    expect(reported).toEqual([["candle", { points: 4, dropped: 1, index: 2, time: 1060, previous: 1120 }, undefined]]);
+  });
+
+  it("tells where the chart's bars were shown, and the series keeps its newest time for live updates", () => {
+    reported.length = 0;
+    const f = fakeSeries();
+    const context = { interval: "1", replay: true, sliced: false };
+    setDataForType(f.series, "bar", [raw[2], raw[0], raw[1]], tokens(), { context });
+    expect(reported).toEqual([["bar", { points: 3, dropped: 0, index: 1, time: 1000, previous: 1120 }, context]]);
+    expect(seriesLastTime(f.series)).toBe(1120);
+    noteSeriesUpdate(f.series, 1100);
+    expect(seriesLastTime(f.series)).toBe(1120);
+    noteSeriesUpdate(f.series, 1180);
+    expect(seriesLastTime(f.series)).toBe(1180);
   });
 });
