@@ -21,6 +21,7 @@ use std::sync::Arc;
 
 mod adjustments;
 mod archive_join;
+mod closed;
 mod listing;
 mod span;
 mod symbol_chain;
@@ -49,6 +50,7 @@ const DIVIDEND_BASIS_DAYS: u32 = 7560;
 pub async fn clear_cache() -> Result<()> {
     DAILY_MEM.clear();
     crate::data::daily_archive::clear_memo();
+    crate::data::listings::clear_memo();
     crate::data::market_rest::clear_market_data_cache().await
 }
 
@@ -85,6 +87,12 @@ async fn economic_bars(sym: &SymbolRef) -> Result<Vec<Candle>> {
         .zip(&s.value)
         .map(|(&time, &v)| Candle { time, open: v, high: v, low: v, close: v, volume: 0.0 })
         .collect())
+}
+
+/// A symbol with daily bars only: an economic series, a closed listing
+/// (history/closed.rs).
+fn daily_only(sym: &SymbolRef) -> bool {
+    economic(sym) || sym.closed().is_some()
 }
 
 /// The error of an intraday request on a symbol with daily or coarser data.
@@ -176,6 +184,18 @@ pub async fn get_daily_history(
     if economic(&sym) {
         return Ok(History { bars: economic_bars(&sym).await?, partial: false });
     }
+    if sym.closed().is_some() {
+        // The whole listing at once (no scroll-back), without dividends (the
+        // symbol's dividend list is the current security's).
+        let key = (sym.full(), 0);
+        let today = crate::data::trading_calendar::ny_today();
+        if let Some(bars) = DAILY_MEM.get(&key, |as_of| *as_of == today) {
+            return Ok(History { bars: (*bars).clone(), partial: false });
+        }
+        let bars = closed::closed_daily(provider, &sym).await?;
+        DAILY_MEM.insert(key, today, Arc::new(bars.clone()));
+        return Ok(History { bars, partial: false });
+    }
     let cal = calendar_of(provider, &sym).await?;
     let (bars, partial) = daily_series_read(provider, &cal, &sym, days).await?;
     let bars = with_dividends(provider, &cal, &sym, (*bars).clone(), adjusted).await?;
@@ -195,7 +215,7 @@ pub async fn get_minute_history(
     adjusted: bool,
 ) -> Result<History> {
     let sym = SymbolRef::parse(&symbol);
-    if economic(&sym) {
+    if daily_only(&sym) {
         return Err(Error::invalid(DAILY_ONLY));
     }
     let cal = calendar_of(provider, &sym).await?;
@@ -224,7 +244,7 @@ pub async fn get_second_history(
     adjusted: bool,
 ) -> Result<History> {
     let sym = SymbolRef::parse(&symbol);
-    if economic(&sym) {
+    if daily_only(&sym) {
         return Err(Error::invalid(DAILY_ONLY));
     }
     let cal = calendar_of(provider, &sym).await?;
@@ -252,7 +272,7 @@ pub async fn get_second_history_tail(
     adjusted: bool,
 ) -> Result<Vec<Candle>> {
     let sym = SymbolRef::parse(&symbol);
-    if economic(&sym) {
+    if daily_only(&sym) {
         return Ok(Vec::new());
     }
     let bars = provider.second_tail(&sym, mult, since_sec, true).await?;
@@ -310,7 +330,7 @@ pub async fn get_aggregates_before(
     adjusted: bool,
 ) -> Result<Vec<Candle>> {
     let sym = SymbolRef::parse(&symbol);
-    if economic(&sym) {
+    if daily_only(&sym) {
         return Ok(Vec::new());
     }
     let cal = calendar_of(provider, &sym).await?;
@@ -358,7 +378,7 @@ pub async fn get_daily_history_before(
 ) -> Result<Vec<Candle>> {
     let sym = SymbolRef::parse(&symbol);
     // An economic series is loaded whole.
-    if economic(&sym) {
+    if daily_only(&sym) {
         return Ok(Vec::new());
     }
     let cal = calendar_of(provider, &sym).await?;

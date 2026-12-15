@@ -71,6 +71,7 @@
 @import "./styles/trading-lines.css";
 @import "./styles/community.css";
 @import "./styles/embed.css";
+@import "./styles/closed-badge.css";
 @import "./styles/rtl.css";
 
 :root {

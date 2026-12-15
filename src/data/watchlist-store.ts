@@ -21,7 +21,7 @@ import {
 import * as symbolFlags from "./symbol-flags";
 import * as kv from "./kv";
 import { MAX_LIST_ITEMS, listFull, listItemCount } from "./watchlist-limit";
-import { isFullSymbol, tickerOf, toFullSymbol } from "./datafeed";
+import { isFullSymbol, shownTicker, toFullSymbol } from "./datafeed";
 
 export type WatchList = {
   id: string;
@@ -255,7 +255,7 @@ createRoot(() => {
     const fix = (rows: Row[]) => {
       rows.forEach((r, i) => {
         const full = names.get(r.ticker);
-        if (full) rows[i] = { ...r, ticker: full, short: tickerOf(full) };
+        if (full) rows[i] = { ...r, ticker: full, short: shownTicker(full) };
       });
     };
     setState("lists", (l) => [...l.extras, ...l.groups.flatMap((g) => g.rows)].some((r) => names.has(r.ticker)), produce((l: WatchList) => {
@@ -355,7 +355,7 @@ const rowsOf = (l: WatchList) => [...l.extras, ...l.groups.flatMap((g) => g.rows
 /** Where a row appended to a list goes: its last section, or the rows with
  *  no section when it has no section. */
 const endOf = (l: WatchList): Row[] => (l.groups.length ? l.groups[l.groups.length - 1].rows : l.extras);
-export const newRow = (ticker: string): Row => ({ ticker, short: tickerOf(ticker), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null });
+export const newRow = (ticker: string): Row => ({ ticker, short: shownTicker(ticker), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null });
 
 // Every colour list exists (empty ones are hidden by the dialog).
 {
@@ -654,7 +654,7 @@ function freeName(used: readonly string[], base: string, first = false): string 
  *  `null` = end of the list (header button). */
 export type AddAnchor = { section: string | null; after?: undefined } | { section: string | null; after: string } | null;
 
-const shortOf = (name: string) => tickerOf(name);
+const shortOf = (name: string) => shownTicker(name);
 
 function uniqueName(base: string): string {
   let name = base;

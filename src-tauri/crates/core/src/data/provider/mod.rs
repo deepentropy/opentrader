@@ -61,6 +61,17 @@ pub trait HistoryProvider: Send + Sync {
     async fn listing_date(&self, _sym: &SymbolRef) -> Result<Option<NaiveDate>> {
         Ok(None)
     }
+    /// First session of the symbol's current listing when another security
+    /// used the symbol before it (its bars are under the symbol too): the
+    /// symbol's own bars before it are left out. `None` when unknown.
+    async fn current_listing_start(&self, _sym: &SymbolRef) -> Option<NaiveDate> {
+        None
+    }
+    /// First session of the closed listing of the symbol that ended on
+    /// `last` (`SymbolRef::closed`), when the provider knows it.
+    async fn closed_listing_start(&self, _sym: &SymbolRef, _last: NaiveDate) -> Option<NaiveDate> {
+        None
+    }
     /// Symbols of the company now behind the symbol, each with the date it
     /// took it (newest first), when the provider keeps that history. Empty
     /// when unknown; an error when the lookup failed.

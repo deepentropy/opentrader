@@ -6,7 +6,7 @@
 import { createSignal, onCleanup } from "solid-js";
 import { type Row } from "../../../data/watchlist";
 import { isSectionId, sectionId, sectionNameOf, watchlistStore } from "../../../data/watchlist-store";
-import { isFullSymbol, resolveSymbol, tickerOf } from "../../../data/datafeed";
+import { isFullSymbol, resolveSymbol, shownTicker } from "../../../data/datafeed";
 import { type WatchlistCx } from "./context";
 import type { Accessor } from "solid-js";
 
@@ -47,7 +47,7 @@ export function createAddSymbols(cx: WatchlistCx): AddSymbolsApi {
   // Add a symbol from the search dialog at the current anchor (deduped). The
   // chart symbol and the dialog stay as they are.
   const addSymbol = (name: string) => {
-    const short = tickerOf(name);
+    const short = shownTicker(name);
     afterAdd(watchlistStore.addSymbols(
       [{ ticker: name, short, last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null }],
       addAnchor(),
@@ -66,7 +66,7 @@ export function createAddSymbols(cx: WatchlistCx): AddSymbolsApi {
       afterAdd(watchlistStore.addSymbols(
         full.map((name) => ({
           ticker: isSectionId(name) ? sectionId(sectionNameOf(name).trim()) : name,
-          short: tickerOf(name), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null,
+          short: shownTicker(name), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null,
         })),
         anchor,
       ));

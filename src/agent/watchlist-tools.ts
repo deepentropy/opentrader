@@ -10,7 +10,7 @@ import { allFlags, FLAG_COLORS as FLAGS } from "../data/symbol-flags";
 import { MAX_LIST_ITEMS, listItemCount } from "../data/watchlist-limit";
 import { setActiveRailTab } from "../window/shell/app-dialogs";
 import { AgentError, type AgentTool } from "./mcp";
-import { tickerOf } from "../data/symbol-name";
+import { shownTicker } from "../data/symbol-name";
 
 const names = () => watchlistStore.shownLists().map((l) => l.name).join(", ");
 
@@ -59,7 +59,7 @@ const notPluginList = (l: WatchList): void => {
   if (isPluginList(l)) throw new AgentError(`"${l.name}" is a data plugin's list: the plugin keeps it up to date. Make a copy to change it.`);
 };
 
-const rowOf = (ticker: string): Row =>({ ticker, short: tickerOf(ticker), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null });
+const rowOf = (ticker: string): Row =>({ ticker, short: shownTicker(ticker), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null });
 
 /** Show a list in the watchlist panel. */
 function show(l: WatchList): void {

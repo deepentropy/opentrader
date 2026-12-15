@@ -5,6 +5,7 @@
 import { For, Show } from "solid-js";
 import type { FilteredRow } from "../../../data/symbol-search";
 import type { ComparePlacement } from "../../shell/tabs";
+import { ClosedBadge } from "../../../components/ClosedBadge";
 import { renderHighlighted, rowFlag } from "./parts";
 import type { SymbolSearch } from "./search-model";
 import type { SymbolSearchProps } from "./types";
@@ -38,7 +39,7 @@ const ICON_REMOVE =
 const ICON_GOTO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" fill="none"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M14 9.5a.5.5 0 0 0 1 0V7.02A6.5 6.5 0 0 1 20.98 13H18.5a.5.5 0 0 0 0 1h2.48A6.5 6.5 0 0 1 15 19.98V17.5a.5.5 0 0 0-1 0v2.48A6.5 6.5 0 0 1 8.02 14h2.48a.5.5 0 0 0 0-1H8.02A6.5 6.5 0 0 1 14 7.02V9.5zm1-3.48V4.5a.5.5 0 0 0-1 0v1.52A7.5 7.5 0 0 0 7.02 13H5.5a.5.5 0 0 0 0 1h1.52A7.5 7.5 0 0 0 14 20.98v1.52a.5.5 0 0 0 1 0v-1.52A7.5 7.5 0 0 0 21.98 14h1.52a.5.5 0 0 0 0-1h-1.52A7.5 7.5 0 0 0 15 6.02z"></path></svg>';
 
-export function compareInfo(ticker: string, description: string, logo?: string | null, tr?: [number, number] | null, dr?: [number, number] | null) {
+export function compareInfo(ticker: string, description: string, logo?: string | null, tr?: [number, number] | null, dr?: [number, number] | null, closed?: string) {
   return (
     <div class="symbol-search-cell cmp-search-info">
       <span class="symbol-search-logo" aria-hidden="true">
@@ -47,7 +48,10 @@ export function compareInfo(ticker: string, description: string, logo?: string |
         </Show>
       </span>
       <div class="cmp-search-titles">
-        <div class="cmp-search-ticker" data-name="list-item-title">{renderHighlighted(ticker, tr ?? null)}</div>
+        <div class="cmp-search-ticker" data-name="list-item-title">
+          {renderHighlighted(ticker, tr ?? null)}
+          <Show when={closed}>{(last) => <ClosedBadge last={last()} class="symbol-search-closed" />}</Show>
+        </div>
         <div class="cmp-search-desc">{renderHighlighted(description, dr ?? null)}</div>
       </div>
     </div>
@@ -69,7 +73,7 @@ export function compareRow(ctx: RowContext, row: FilteredRow, i: () => number) {
       onMouseMove={(e) => s.hoverRow(i(), e)}
       onClick={() => ctx.addCompare(row.symbolName, "percent")}
     >
-      {compareInfo(row.ticker, row.description, row.logoSrc, row.titleHighlight, row.descriptionHighlight)}
+      {compareInfo(row.ticker, row.description, row.logoSrc, row.titleHighlight, row.descriptionHighlight, row.closed)}
       <div class="cmp-search-buttons" data-name="compare-buttons-group">
         <For each={COMPARE_BUTTONS}>
           {(b) => (
@@ -149,6 +153,8 @@ export function ResultRow(props: { ctx: RowContext; row: FilteredRow; i: () => n
         <div class="symbol-search-title-cell" data-no-translate>
           {renderHighlighted(row.ticker, row.titleHighlight)}
         </div>
+        {/* A closed listing of the ticker: its own line, with the closed sign and its last session. */}
+        <Show when={row.closed}>{(last) => <ClosedBadge last={last()} class="symbol-search-closed" />}</Show>
       </div>
 
       <div class="symbol-search-cell symbol-search-desc-cell" data-no-translate>

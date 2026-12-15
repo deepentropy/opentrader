@@ -34,6 +34,39 @@ export function isFullSymbol(symbol: string): boolean {
   return symbol.includes(":");
 }
 
+/** A closed listing of a symbol: the security that used the ticker until its last session, written
+ *  "NASDAQ:DRAM~20170623" (Dataram Corp, DRAM until 23/06/2017; the backend's data/listings.rs). No lookup by ticker
+ *  finds it: it has its own daily bars only, no live data. */
+const CLOSED = /^(?:[^:,]+:)?([^:,~]+)~(\d{4})(\d{2})(\d{2})$/;
+
+/** The ticker and last session (`YYYY-MM-DD`) of a closed listing; null for any other symbol. */
+export function closedListingOf(symbol: string | null | undefined): { ticker: string; last: string } | null {
+  const m = CLOSED.exec((symbol ?? "").trim());
+  return m ? { ticker: m[1], last: `${m[2]}-${m[3]}-${m[4]}` } : null;
+}
+
+/** True for a closed listing ("NASDAQ:DRAM~20170623"). */
+export function isClosedSymbol(symbol: string | null | undefined): boolean {
+  return closedListingOf(symbol) !== null;
+}
+
+/** The symbol of the closed listing of `ticker` that ended on `last` (`YYYY-MM-DD`). */
+export function closedSymbol(exchange: string, ticker: string, last: string): string {
+  const name = `${ticker}~${last.replace(/-/g, "")}`;
+  return exchange ? `${exchange}:${name}` : name;
+}
+
+/** A last session (`YYYY-MM-DD`) as shown: dd/mm/yyyy. */
+export function closedDateText(last: string): string {
+  const [y, m, d] = last.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** The ticker as shown: a closed listing's without its last session ("DRAM"); the ticker part otherwise. */
+export function shownTicker(symbol: string): string {
+  return closedListingOf(symbol)?.ticker ?? tickerOf(symbol);
+}
+
 /** Ticker part of a symbol ("NASDAQ:AAPL" → "AAPL"; a bare ticker as is). */
 export function tickerOf(symbol: string): string {
   return splitSymbol(symbol).ticker;

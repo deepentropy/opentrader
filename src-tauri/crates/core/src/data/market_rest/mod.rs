@@ -55,7 +55,8 @@ pub use market_snapshot::{fetch_market_snapshot, fetch_market_snapshot_counted, 
 pub use news::{latest_news, NewsItem};
 pub use quotes::{fetch_snapshots, LiveTick, SnapQuote};
 pub use reference::{
-    fetch_icon, fetch_reference_tickers, fetch_reference_tickers_counted, fetch_ticker_info, listing_date, set_icon_proxy_base, ticker_changes, RefTicker, TickerInfo,
+    fetch_icon, fetch_reference_tickers, fetch_reference_tickers_counted, fetch_ticker_info, listing_date, script_symbol_type, set_icon_proxy_base, ticker_changes, RefTicker,
+    TickerInfo,
 };
 pub use search::{search_tickers, SymbolSearchResult};
 pub use segments::{fetch_revenue_breakdown, BreakdownGroup, BreakdownMember, BreakdownReport, BreakdownRole, RevenueBreakdown};

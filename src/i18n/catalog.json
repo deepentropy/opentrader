@@ -909,6 +909,7 @@
   "Close trade journal": {"at":["window/strategy-tester/StrategyTesterPanel.tsx:375","window/trade-journal/JournalMenu.tsx:70"]},
   "Close window": {"at":["window/desk/DeskWindowFrame.tsx:113"]},
   "Closed PnL": {"at":["run time: drawing library, labels translated by i18n/drawing-labels.ts"]},
+  "Closed on {0}": {"at":["components/ClosedBadge.tsx:12"],"values":["{0}"]},
   "Closest other theme": {"at":["window/themes/CompanyDetail.tsx:159"]},
   "Close|action": {"at":["components/Dialogs.tsx:305","window/assistant/AssistantPanel.tsx:103","window/oakscript/DiffZone.tsx:32"],"sense":"action","uses":11},
   "Cloud Fill": {"at":["studies: ichimoku fill"]},

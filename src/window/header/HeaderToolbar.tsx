@@ -16,6 +16,7 @@
 import { createSignal, For, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
+import { ClosedBadge } from "../../components/ClosedBadge";
 import { ScrollStrip } from "../../components/ScrollStrip";
 import { avatarHue, ProfileMenu } from "./ProfileMenu";
 import { SECTIONS, SLUG_TO_INTERVAL, type Item, type Section } from "../../data/header-toolbar";
@@ -33,6 +34,8 @@ import { favoriteLayouts } from "../../data/layout-store";
 type Props = {
   /** Active tab title fragment shown in the Symbol widget (e.g. "INTC"). */
   symbol?: string;
+  /** The chart shows a closed listing of the symbol: its last session (`YYYY-MM-DD`), shown with the closed sign. */
+  closedSymbol?: string;
   /** Active interval id (e.g. "60" for 1 hour). Drives which
    *  shortcut button in the 10s..1W strip is highlighted. */
   interval?: string;
@@ -159,6 +162,7 @@ export function HeaderToolbar(props: Props) {
               onClick={() => props.onSymbolSearch?.()}
             >
               {display()}
+              <Show when={props.closedSymbol}>{(last) => <ClosedBadge last={last()} class="header-toolbar-closed" />}</Show>
             </button>
           </Tooltip>
         );

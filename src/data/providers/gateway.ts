@@ -148,7 +148,10 @@ export function searchResultToRow(r: SymbolSearchResult): SymbolRow {
     (r.type && TYPE_LABELS[r.type]) ||
     (market === "other" ? (r.type ?? "") : market === "crypto" ? "crypto" : market === "fx" ? "forex" : market === "indices" ? "index" : "stock");
   return {
-    symbolName: code ? `${code}:${r.ticker}` : r.ticker,
+    // A closed listing is a symbol of its own: the ticker and its last session ("NASDAQ:DRAM~20170623").
+    // (symbol-name.ts closedSymbol, not imported: that module reads this one.)
+    symbolName: `${code ? `${code}:` : ""}${r.ticker}${r.closed ? `~${r.closed.replace(/-/g, "")}` : ""}`,
+    ...(r.closed ? { closed: r.closed } : {}),
     ticker: r.ticker,
     description: r.name ?? "",
     marketType,

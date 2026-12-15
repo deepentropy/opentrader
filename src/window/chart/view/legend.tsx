@@ -23,7 +23,7 @@ import { FlagColorPopup } from "../FlagColorPopup";
 import { ChartSyncMenu, SYNC_GROUPS } from "../ChartSyncMenu";
 import { FLAG_HEX } from "../../../data/watchlist";
 import { type PriceSource } from "../../header/chart-settings";
-import { economicCountry, intervalLabel, isEconomicSymbol, isLocalSymbol, splitSymbol } from "../../../data/datafeed";
+import { economicCountry, intervalLabel, isClosedSymbol, isEconomicSymbol, isLocalSymbol, shownTicker, splitSymbol } from "../../../data/datafeed";
 import { flagUrl } from "../../../data/country-flags";
 import { CHART_TYPE_ICON, isTransformType, transformBarsOf, type OHLC } from "../chart-types";
 import { ChartLegend } from "../ChartLegend";
@@ -166,7 +166,8 @@ export function createLegend(cx: ChartCx): LegendApi {
     const prevClose = idx > 0 ? bars[idx - 1].close : null;
     const changeAbs = prevClose == null ? 0 : bar.close - prevClose;
     const changePct = prevClose ? (changeAbs / prevClose) * 100 : 0;
-    const { ticker, exchange } = splitSymbol(props.symbol ?? "");
+    const { exchange } = splitSymbol(props.symbol ?? "");
+    const ticker = shownTicker(props.symbol ?? "");
     const iv = props.interval ?? "";
     const indicators: DataWindowState["indicators"] = (cx.controller?.getLegend(time) ?? []).map((r) => ({
       id: r.id,
@@ -211,7 +212,7 @@ export function createLegend(cx: ChartCx): LegendApi {
         <div class="ot-legend-pane" style={paneClip(mainBox())}>
           <div class="ot-legend-stack" style={{ top: `${LEGEND_TOP}px`, left: `${8 + cx.legendLeft()}px`, "max-width": legendMaxWidth() }}>
             <ChartLegend
-              ticker={splitSymbol(props.symbol ?? "").ticker}
+              ticker={shownTicker(props.symbol ?? "")}
               interval={intervalLabel(props.interval ?? "1D")}
               exchange={isEconomicSymbol(props.symbol) ? cx.legendSource() : splitSymbol(props.symbol ?? "").exchange}
               logoUrl={isEconomicSymbol(props.symbol) ? flagUrl(economicCountry(props.symbol!)) : undefined}
@@ -225,10 +226,10 @@ export function createLegend(cx: ChartCx): LegendApi {
               showBarChange={appearance().legendBarChange}
               showVolume={appearance().legendVolume}
               showLastDayChange={appearance().legendLastDayChange}
-              marketStatus={isEconomicSymbol(props.symbol) || isLocalSymbol(props.symbol) ? undefined : cx.marketSession()}
+              marketStatus={isEconomicSymbol(props.symbol) || isLocalSymbol(props.symbol) || isClosedSymbol(props.symbol) ? undefined : cx.marketSession()}
               showOpenStatus={appearance().legendMarketStatus ?? true}
               replayStatus={cx.replayStatus()}
-              statusSymbol={isEconomicSymbol(props.symbol) || isLocalSymbol(props.symbol) ? undefined : props.symbol}
+              statusSymbol={isEconomicSymbol(props.symbol) || isLocalSymbol(props.symbol) || isClosedSymbol(props.symbol) ? undefined : props.symbol}
               footprint={(() => {
                 const fp = cx.footprintStatus();
                 if (!fp || fp.unavailable || fp.loading) return null;

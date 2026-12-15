@@ -34,7 +34,7 @@ export type TokenType =
 export type Token = { type: TokenType; value: string; offset: number };
 
 /** A symbol, or a quoted name. A symbol runs over letters, digits and `_ . : ! & |` (an operator or a space ends it). */
-const SYMBOL = /'[^']*'?|[A-Za-z0-9_Ͱ-῿⺀-￿][A-Za-z0-9_Ͱ-῿⺀-￿!|:.&]*/y;
+const SYMBOL = /'[^']*'?|[A-Za-z0-9_Ͱ-῿⺀-￿][A-Za-z0-9_Ͱ-῿⺀-￿!|:.&~]*/y;
 /** A number, unless a symbol goes on after its digits ("4DS", "3M"). */
 const NUMBER = /\d+(?:\.\d*|(?![A-Za-z0-9_!:.&]))|\.\d+/y;
 const SPACE = /\s+/y;
@@ -86,8 +86,9 @@ export const NEEDS_QUOTES = /[+\-/*^()\s]/;
 const quoted = (name: string) => (NEEDS_QUOTES.test(name) ? `'${name}'` : name);
 
 /** A stored symbol that is one listing even with a `/` or `-` in its ticker: a share class ("NYSE:BAC/PB",
- *  "NYSE:BRK-B"), an imported series ("LOCAL:BTC-2") or an economic series. */
-const ONE_LISTING = /^(?:(?:LOCAL|ECONOMICS):[A-Z0-9._-]+|[A-Z0-9_]+:[A-Z0-9]+(?:[./-][A-Z]+)*)$/i;
+ *  "NYSE:BRK-B", a closed listing of one: "NYSE:BAC/PB~20120501"), an imported series ("LOCAL:BTC-2") or an economic
+ *  series. */
+const ONE_LISTING = /^(?:(?:LOCAL|ECONOMICS):[A-Z0-9._-]+|[A-Z0-9_]+:[A-Z0-9]+(?:[./-][A-Z]+)*(?:~\d{8})?)$/i;
 
 /** True for a formula: a symbol or a number combined by an operator with another. Read like the reference: an
  *  operator inside a name needs quotes, but a stored full name of one listing ({@link ONE_LISTING}) stays one. */

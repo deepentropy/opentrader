@@ -10,6 +10,7 @@ vi.mock("../../data/kv", () => ({
 vi.mock("../../data/datafeed", () => ({
   isFullSymbol: (s: string) => s.includes(":"),
   tickerOf: (s: string) => s.slice(s.indexOf(":") + 1),
+  shownTicker: (s: string) => s.slice(s.indexOf(":") + 1).replace(/~\d{8}$/, ""),
   toFullSymbol: (s: string) => Promise.resolve(`NASDAQ:${s}`),
   // ZZZZ is not a symbol.
   resolveSymbol: (s: string) => (s.endsWith("ZZZZ") ? Promise.reject(new Error("unknown")) : Promise.resolve({ fullName: s.includes(":") ? s : `NASDAQ:${s}` })),

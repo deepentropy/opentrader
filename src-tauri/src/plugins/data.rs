@@ -918,6 +918,7 @@ fn found_rows(
                 exchange: Some(exchange.to_string()),
                 // The plugin's own type: the row's label (cfd, forex, fund…).
                 r#type: Some(f.kind.clone()).filter(|k| !k.is_empty()),
+                closed: None,
             })
         })
         .take(50)

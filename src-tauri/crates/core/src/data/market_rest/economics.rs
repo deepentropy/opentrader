@@ -301,6 +301,7 @@ pub fn search_filtered(query: &str, filter: &Filter) -> Vec<SymbolSearchResult> 
             locale: Some(r.country.to_lowercase()),
             exchange: Some(source_short(&r.source)),
             r#type: Some("economic".into()),
+            closed: None,
         })
         .collect()
 }

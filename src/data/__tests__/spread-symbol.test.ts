@@ -95,3 +95,10 @@ describe("symbol search with a formula", () => {
     expect(insertOperator("", 0, "+")).toBeNull();
   });
 });
+
+describe("closed listings in formulas", () => {
+  it("takes a closed listing as one leg", () => {
+    expect(isSpreadSymbol("NASDAQ:DRAM~20170623")).toBe(false);
+    expect(isSpreadSymbol("NASDAQ:DRAM~20170623/NASDAQ:MU")).toBe(true);
+  });
+});

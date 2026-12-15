@@ -42,6 +42,8 @@ export type SymbolRow = {
   category: SymbolCategoryId;
   /** Initial-load "recent" list flag — these float to the top with no query. */
   recent?: boolean;
+  /** A closed listing of the ticker: its last session (`YYYY-MM-DD`). The row shows a closed sign and that date. */
+  closed?: string;
 };
 
 /** Category tabs of the dialog. */
@@ -269,7 +271,8 @@ export function liveResultsToRows(
   };
   return mapped
     .map((r, i) => ({ r, i }))
-    .sort((a, b) => matchRank(a.r) - matchRank(b.r) || listingRank(a.r) - listingRank(b.r) || a.i - b.i)
+    // A closed listing after the listed securities of its rank (DRAM the fund, then DRAM of Dataram Corp).
+    .sort((a, b) => matchRank(a.r) - matchRank(b.r) || Number(!!a.r.closed) - Number(!!b.r.closed) || listingRank(a.r) - listingRank(b.r) || a.i - b.i)
     .map(({ r }) => r)
     // A broad prefix (e.g. one letter) can match hundreds of tickers; cap the
     // rendered list after ranking so the dialog shows the best matches, not a

@@ -397,6 +397,7 @@ export async function localTickerInfo(symbol: string): Promise<TickerInfo> {
     currentContract: null,
     expiration: null,
     volumeType: null,
+    closed: null,
   };
 }
 

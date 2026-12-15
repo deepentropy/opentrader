@@ -100,16 +100,22 @@ pub(super) async fn chained_aggs(
     } else {
         (listing_of(provider.as_ref(), sym).await, None)
     };
+    // The symbol's own bars start with its current listing (another security used it before).
+    let own_from = listing.own_from_sec.and_then(day_of);
+    let mine = |c: &Candle| own_from.is_none_or(|start| cal.date_of(c.time as i64).is_some_and(|d| d >= start));
     let bars = match listing.taken_sec.and_then(day_of).filter(|taken| *taken > from) {
         None => match own {
-            Some(bars) => bars,
-            None => span_aggs(provider, cal, sym, span, from, to, adjusted).await?,
+            Some(bars) => bars.into_iter().filter(mine).collect(),
+            None if own_from.is_some_and(|start| start > to) => Vec::new(),
+            None => span_aggs(provider, cal, sym, span, from, to, adjusted).await?.into_iter().filter(mine).collect(),
         },
         Some(taken) => {
             let mut bars = earlier_bars(provider, cal, sym, &listing.earlier, span, from, to, adjusted, false).await?;
             match own {
-                Some(own) => bars.extend(own.into_iter().filter(|c| cal.date_of(c.time as i64).is_some_and(|d| d >= taken))),
-                None if to >= taken => bars.extend(span_aggs(provider, cal, sym, span, taken, to, adjusted).await?),
+                Some(own) => {
+                    bars.extend(own.into_iter().filter(|c| cal.date_of(c.time as i64).is_some_and(|d| d >= taken)).filter(mine))
+                }
+                None if to >= taken => bars.extend(span_aggs(provider, cal, sym, span, taken, to, adjusted).await?.into_iter().filter(mine)),
                 None => {}
             }
             bars

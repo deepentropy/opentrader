@@ -32,6 +32,10 @@ pub(super) struct Listing {
     /// The other symbols it traded under after it first held this one, before
     /// it came back to it, newest first: this symbol has no bar there.
     pub(super) between: Vec<Segment>,
+    /// Start of the current listing when another security used the symbol
+    /// before it: the symbol's own bars before it are that security's (its
+    /// own bars, if any, are under its earlier symbols).
+    pub(super) own_from_sec: Option<f64>,
     /// A lookup behind these facts could not reach the server: a part of the
     /// company's history may be missing until it is read again.
     pub(super) partial: bool,
@@ -91,6 +95,7 @@ impl Listing {
             taken_sec: taken.and_then(|i| midnight(changes[i].date)),
             earlier,
             between,
+            own_from_sec: None,
             partial: false,
         }
     }
@@ -136,11 +141,13 @@ pub(super) fn stretch_start(bars: &[Candle], end_sec: f64) -> f64 {
 /// its bars do (the date of its entry is not a listing date). The symbols
 /// used in between are checked one by one (see [`proven_between`]).
 pub(super) async fn listing_of<P: DataProvider + ?Sized>(provider: &P, sym: &SymbolRef) -> Listing {
-    let (listed, changes) = tokio::join!(provider.listing_date(sym), provider.symbol_changes(sym));
+    let (listed, changes, own_from) =
+        tokio::join!(provider.listing_date(sym), provider.symbol_changes(sym), provider.current_listing_start(sym));
     let mut partial = false;
     let listed = or_partial(listed, None, &mut partial);
     let changes = or_partial(changes, Vec::new(), &mut partial);
     let mut listing = Listing::new(&sym.ticker, listed, &changes);
+    listing.own_from_sec = own_from.and_then(midnight);
     listing.partial = partial;
     let (mut proven, mut oldest_start) = (0, f64::MIN);
     for segment in &listing.earlier {

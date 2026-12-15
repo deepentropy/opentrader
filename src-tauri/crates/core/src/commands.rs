@@ -222,9 +222,10 @@ fn is_economic_symbol(symbol: &str) -> bool {
     symbol.split_once(':').is_some_and(|(ex, _)| economics::is_economic(ex))
 }
 
-/// The symbol a chart streams: upper case, none for an economic series.
+/// The symbol a chart streams: upper case, none for an economic series or a
+/// closed listing (data/listings.rs).
 pub fn live_symbol(symbol: Option<String>) -> Option<String> {
-    symbol.map(|s| s.to_uppercase()).filter(|s| !is_economic_symbol(s))
+    symbol.map(|s| s.to_uppercase()).filter(|s| !is_economic_symbol(s) && SymbolRef::parse(s).closed().is_none())
 }
 
 /// The symbols a watchlist streams (see [`live_symbol`]).

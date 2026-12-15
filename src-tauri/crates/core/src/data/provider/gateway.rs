@@ -23,7 +23,7 @@ use crate::data::types::{
 use crate::data::session::{Subsession, SymbolSession};
 use crate::data::symbol::SymbolRef;
 use crate::data::market_rest::economics;
-use crate::data::{daily_archive, gateway, market_rest, market_stream, quote_poll, ticker_case, trading_calendar};
+use crate::data::{daily_archive, gateway, listings, market_rest, market_stream, quote_poll, ticker_case, trading_calendar};
 use anyhow::Result;
 use chrono::{Datelike, NaiveDate};
 use std::sync::OnceLock;
@@ -47,6 +47,12 @@ impl HistoryProvider for GatewayProvider {
     }
     async fn listing_date(&self, sym: &SymbolRef) -> Result<Option<NaiveDate>> {
         Ok(market_rest::listing_date(&ticker_case::to_source(&sym.ticker)).await?)
+    }
+    async fn current_listing_start(&self, sym: &SymbolRef) -> Option<NaiveDate> {
+        listings::current_start(&ticker_case::to_source(&sym.ticker)).await
+    }
+    async fn closed_listing_start(&self, sym: &SymbolRef, last: NaiveDate) -> Option<NaiveDate> {
+        listings::closed(&ticker_case::to_source(&sym.ticker), last).await.map(|c| c.first)
     }
     async fn symbol_changes(&self, sym: &SymbolRef) -> Result<Vec<SymbolChange>> {
         let changes = market_rest::ticker_changes(&ticker_case::to_source(&sym.ticker)).await?;
@@ -95,6 +101,9 @@ impl ReferenceProvider for GatewayProvider {
         if economics::is_economic(&sym.exchange) {
             return economic_info(sym).await;
         }
+        if let Some((base, last)) = sym.closed() {
+            return closed_info(sym, &base, last).await;
+        }
         ticker_shape(sym, "ticker details")?;
         // Answered under the app's name, not the source's spelling.
         let mut info = market_rest::fetch_ticker_info(&ticker_case::to_source(&sym.ticker)).await?;
@@ -114,6 +123,9 @@ impl ReferenceProvider for GatewayProvider {
     async fn ticker_snapshot(&self, sym: &SymbolRef) -> Result<Snapshot> {
         if economics::is_economic(&sym.exchange) {
             return economic_snapshot(sym).await;
+        }
+        if let Some((base, last)) = sym.closed() {
+            return closed_snapshot(sym, &base, last).await;
         }
         ticker_shape(sym, "snapshot")?;
         let mut snapshot = market_rest::fetch_ticker_snapshot(&ticker_case::to_source(&sym.ticker)).await?;
@@ -242,6 +254,57 @@ fn us_equity_session() -> SymbolSession {
             }
         })
         .clone()
+}
+
+// ── Closed listings ──────────────────────────────────────────────────────
+
+/// Reference data of a closed listing (data/listings.rs): its name, type and
+/// exchange as of its last session.
+async fn closed_info(sym: &SymbolRef, base: &SymbolRef, last: NaiveDate) -> Result<TickerInfo> {
+    let c = listings::closed(&ticker_case::to_source(&base.ticker), last)
+        .await
+        .ok_or_else(|| gateway::ApiError::unknown_symbol("ticker details"))?;
+    let some = |s: &str| (!s.is_empty()).then(|| s.to_string());
+    Ok(TickerInfo {
+        ticker: sym.ticker.clone(),
+        name: some(&c.name),
+        exchange: some(&c.exchange),
+        currency: Some("USD".into()),
+        symbol_type: market_rest::script_symbol_type(&c.kind).map(str::to_string),
+        security_type: some(&c.kind),
+        closed: Some(c.last.format("%Y-%m-%d").to_string()),
+        ..Default::default()
+    })
+}
+
+/// Last close of a closed listing and its change from the session before
+/// (unadjusted: a split inside the listing scales only older bars).
+async fn closed_snapshot(sym: &SymbolRef, base: &SymbolRef, last: NaiveDate) -> Result<Snapshot> {
+    let source = ticker_case::to_source(&base.ticker);
+    let upto = |c: &Candle| trading_calendar::ny_date(c.time as i64).is_some_and(|d| d <= last);
+    let mut bars: Vec<Candle> = daily_archive::daily_bars(&source, false).await?.into_iter().filter(upto).collect();
+    if bars.last().and_then(|b| trading_calendar::ny_date(b.time as i64)) != Some(last) {
+        // Ended after the archive's last session: its last bars from the recent source.
+        let recent = market_rest::fetch_daily_aggs(&source, last - chrono::Duration::days(10), last, false).await?;
+        let after = bars.last().map_or(f64::MIN, |b| b.time);
+        bars.extend(recent.into_iter().filter(|c| c.time > after).filter(upto));
+    }
+    let n = bars.len();
+    let bar = bars.last().ok_or_else(|| gateway::ApiError::unknown_symbol("snapshot"))?;
+    let prev = if n > 1 { bars[n - 2].close } else { bar.open };
+    let change = bar.close - prev;
+    Ok(Snapshot {
+        ticker: sym.ticker.clone(),
+        last: bar.close,
+        change,
+        change_percent: if prev != 0.0 { change / prev.abs() * 100.0 } else { 0.0 },
+        day_high: bar.high,
+        day_low: bar.low,
+        day_volume: bar.volume,
+        ext_change_percent: None,
+        source: "prev".into(),
+        updated_ms: bar.time * 1000.0,
+    })
 }
 
 // ── Economic series ──────────────────────────────────────────────────────

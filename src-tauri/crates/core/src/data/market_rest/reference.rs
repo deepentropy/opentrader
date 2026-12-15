@@ -51,6 +51,9 @@ pub struct TickerInfo {
     pub current_contract: Option<String>,
     pub expiration: Option<String>,
     pub volume_type: Option<String>,
+    /// Last session (`YYYY-MM-DD`) of a closed listing of a symbol
+    /// ("DRAM~20170623", data/listings.rs); none for a listed symbol.
+    pub closed: Option<String>,
 }
 
 /// A `tickers/<T>` answer. Missing values are `null`.
@@ -176,7 +179,7 @@ pub async fn ticker_changes(ticker: &str) -> Result<Arc<Vec<(NaiveDate, String)>
 /// ETFs, ETVs and closed-end funds are funds; ADRs are depositary
 /// receipts. Units are left out: the reference names a SPAC unit a fund and a
 /// partnership unit a stock.
-fn script_symbol_type(kind: &str) -> Option<&'static str> {
+pub fn script_symbol_type(kind: &str) -> Option<&'static str> {
     match kind {
         "stock" | "preferred" => Some("stock"),
         "etf" | "etv" | "fund" => Some("fund"),

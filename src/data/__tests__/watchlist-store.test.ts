@@ -11,6 +11,7 @@ vi.mock("../kv", () => ({
 vi.mock("../datafeed", () => ({
   isFullSymbol: (s: string) => s.includes(":"),
   tickerOf: (s: string) => s.slice(s.indexOf(":") + 1),
+  shownTicker: (s: string) => s.slice(s.indexOf(":") + 1).replace(/~\d{8}$/, ""),
   toFullSymbol: (s: string) => Promise.resolve(`NASDAQ:${s}`),
 }));
 

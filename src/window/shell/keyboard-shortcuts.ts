@@ -25,7 +25,7 @@ import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import { emitAppEvent } from "../../data/app-events";
 import { replayEnabled } from "../../data/replay";
 import { tradingUi } from "../../data/trading/trading-ui";
-import { isIntradayInterval, tickerOf, type SessionId } from "../../data/datafeed";
+import { isIntradayInterval, shownTicker, type SessionId } from "../../data/datafeed";
 import { requestDataWindow } from "../../data/data-window-store";
 import { requestOpenList, watchlistStore } from "../../data/watchlist-store";
 import { activeChartProbe } from "../chart/active-chart";
@@ -344,7 +344,7 @@ export function installKeyboardShortcuts(a: ShortcutActions): () => void {
         const full = symbol();
         if (full) {
           watchlistStore.addSymbols(
-            [{ ticker: full, short: tickerOf(full), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null }],
+            [{ ticker: full, short: shownTicker(full), last: "—", changePercent: "0.00%", prePostChange: "0.00%", flag: null }],
             null,
           );
         }

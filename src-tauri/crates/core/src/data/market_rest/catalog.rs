@@ -171,6 +171,7 @@ impl Catalog {
                 locale: Some("us".into()),
                 exchange: r.exchange.clone(),
                 r#type: r.kind.clone(),
+                closed: None,
             })
             .collect()
     }

@@ -251,6 +251,22 @@ fn archive_keeps_a_relisted_company_across_the_hole() {
     assert_eq!(days(&prepend_archive(vec![bar(2002)], archive, 0.0, &listing)), vec![2000, 2001, 2002]);
 }
 
+/// Another security used the symbol before the current listing (DRAM:
+/// Dataram until 2017, an ETF since 2026): its bars are left out of the live
+/// bars as of the archive, hole or not, unless that would leave none.
+#[test]
+fn series_starts_with_the_current_listing() {
+    let old_and_new: Vec<Candle> = [100, 101, 102, 3000, 3001].into_iter().map(bar).collect();
+    let listing = Listing { own_from_sec: Some((3000 * 86_400) as f64), ..Default::default() };
+    assert_eq!(days(&prepend_archive(old_and_new.clone(), old_and_new.clone(), 0.0, &listing)), vec![3000, 3001]);
+    // Live bars of the current listing only, the archive with both.
+    let live: Vec<Candle> = [3001, 3002].into_iter().map(bar).collect();
+    assert_eq!(days(&prepend_archive(live, old_and_new.clone(), 0.0, &listing)), vec![3000, 3001, 3002]);
+    // A start after every bar (an index older than the bars) cuts nothing.
+    let later = Listing { own_from_sec: Some((5000 * 86_400) as f64), ..Default::default() };
+    assert_eq!(days(&prepend_archive(old_and_new[..3].to_vec(), Vec::new(), 0.0, &later)), vec![100, 101, 102]);
+}
+
 /// A company that moved to the symbol from another one: the bars before
 /// that date are another company's, with or without a hole. A lone
 /// entry is no start (its date can be years after the first bar).
@@ -593,5 +609,39 @@ async fn second_window_live() {
             assert!(first.is_some_and(|m| m < 840) && last.is_some_and(|m| m > 1200), "{t} {d} not whole");
         }
         assert!(bars.windows(2).all(|w| w[0].time < w[1].time), "{t}: bars out of order or repeated");
+    }
+}
+
+/// A symbol used by two securities (network, the listings index published):
+/// the chart of the symbol starts with its current listing, the closed one is
+/// a symbol of its own with its bars only, daily only, found by the search.
+/// Run with:
+///   OT_TICKERS=DRAM~20170623,SN~20190219 cargo test --lib closed_listings_live -- --nocapture --ignored
+#[tokio::test]
+#[ignore = "hits the gateway; run explicitly"]
+async fn closed_listings_live() {
+    let provider: Provider = Arc::new(GatewayProvider);
+    let day = |s: f64| chrono::DateTime::from_timestamp(s as i64, 0).unwrap().date_naive();
+    for t in std::env::var("OT_TICKERS").unwrap_or_else(|_| "DRAM~20170623,SN~20190219,META~20220128".into()).split(',') {
+        let closed = SymbolRef::parse(&format!("NASDAQ:{t}"));
+        let (base, last) = closed.closed().unwrap();
+        let now = get_daily_history(&provider, base.full(), 20000, false).await.unwrap().bars;
+        let then = get_daily_history(&provider, closed.full(), 20000, false).await.unwrap().bars;
+        let start = crate::data::listings::current_start(&base.ticker).await.unwrap();
+        eprintln!(
+            "{base}: {} bars {}..{} (current listing from {start}); {closed}: {} bars {}..{}",
+            now.len(), day(now[0].time), day(now.last().unwrap().time), then.len(), day(then[0].time), day(then.last().unwrap().time),
+        );
+        assert!(now.iter().all(|b| day(b.time) >= start) || !base.ticker.eq("DRAM"));
+        assert_eq!(day(then.last().unwrap().time), last);
+        assert!(get_minute_history(&provider, closed.full(), 5, 5, false).await.is_err());
+        let info = provider.ticker_info(&closed).await.unwrap();
+        let snap = provider.ticker_snapshot(&closed).await.unwrap();
+        eprintln!("  {:?} {:?} {:?} closed {:?}; last {} ({:+.2}%)", info.name, info.security_type, info.exchange, info.closed, snap.last, snap.change_percent);
+        assert!((snap.last - then.last().unwrap().close).abs() < 1e-6);
+        let found = crate::data::market_rest::search_tickers(&base.ticker, None).await.unwrap();
+        let rows: Vec<String> = found.iter().filter(|r| r.ticker == base.ticker).map(|r| format!("{} {:?} {:?}", r.ticker, r.name, r.closed)).collect();
+        eprintln!("  search {}: {rows:?}", base.ticker);
+        assert!(found.iter().any(|r| r.ticker == base.ticker && r.closed.as_deref() == Some(&last.format("%Y-%m-%d").to_string())));
     }
 }

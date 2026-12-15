@@ -184,6 +184,7 @@ async function spreadTickerInfo(symbol: string): Promise<TickerInfo> {
     currentContract: null,
     expiration: null,
     volumeType: null,
+    closed: null,
   };
 }
 

@@ -16,7 +16,7 @@
  */
 import { createRoot, createEffect, createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
-import { getTickerSnapshot, isEconomicSymbol, isLocalSymbol, onTradeTick, type TradeTick } from "./datafeed";
+import { getTickerSnapshot, isClosedSymbol, isEconomicSymbol, isLocalSymbol, onTradeTick, type TradeTick } from "./datafeed";
 import { setSubscription } from "./subscriptions";
 import { onAppEvent } from "./app-events";
 import { localSymbol } from "./local-series";
@@ -159,11 +159,13 @@ createRoot(() => {
     const rows = a ? [...a.groups.flatMap((g) => g.rows), ...a.extras] : [];
     const symbols = [...new Set(rows.map((r) => r.ticker.toUpperCase()))];
     setSubscription("watchlist", symbols);
-    // Economic and imported series have no live feed: their last value, read
-    // when listed and again every half hour.
+    // Economic and imported series and closed listings have no live feed:
+    // their last value, read when listed and again every half hour.
     void economicTick();
     for (const sym of symbols) {
       if (isEconomicSymbol(sym) || isLocalSymbol(sym)) loadEconomic(sym);
+      // A closed listing: its last session, with its day fields.
+      else if (isClosedSymbol(sym)) loadEconomic(sym, true);
       // A formula's quote is made from its legs'.
       else if (!LIVE_FEED) for (const leg of isSpreadSymbol(sym) ? spreadLegs(sym) : [sym]) loadEconomic(leg, true);
     }

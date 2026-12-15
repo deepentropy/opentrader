@@ -38,7 +38,7 @@ import {
   type SecondAggregate,
 } from "./datafeed-live";
 import { exchangeCode, exchangeName } from "./providers";
-import { isFullSymbol, splitSymbol } from "./symbol-name";
+import { isClosedSymbol, isFullSymbol, splitSymbol } from "./symbol-name";
 import { providerCapabilities, providerServes } from "./providers/capabilities";
 import { getFundamentals, hasFundamentals, isoDaySec } from "./fundamentals";
 import { localDay, localToUtc, symbolSessions, cachedSymbolSessions, type SessionId, type SessionInterval, type SessionSpec, type SymbolSessions } from "./session";
@@ -265,7 +265,7 @@ export function setRealtimeData(read: () => boolean): void {
  *  data comes real-time (the gateway serves trades to real-time accounts only). True while its session is not known
  *  yet, so a restored tick chart keeps its interval. Reactive: reads the real-time state. */
 function servesTicks(symbol: string | null | undefined): boolean {
-  if (!symbol || isLocalSymbol(symbol) || isEconomicSymbol(symbol) || isSpreadSymbol(symbol)) return false;
+  if (!symbol || isLocalSymbol(symbol) || isEconomicSymbol(symbol) || isClosedSymbol(symbol) || isSpreadSymbol(symbol)) return false;
   const sessions = cachedSymbolSessions(symbol);
   if (!sessions) return true;
   if (sessions.intervals.length === 0) return realtimeData();
@@ -289,7 +289,8 @@ export function symbolServesResolution(symbol: string | null | undefined, resolu
   if (isLocalSymbol(symbol)) return localServesResolution(symbol!, resolution);
   if (tickCount(resolution) !== null) return servesTicks(symbol);
   if (!isSupportedResolution(resolution)) return false;
-  if (isEconomicSymbol(symbol)) return dailyFamily(resolution) !== null;
+  // An economic series, a closed listing (daily bars only).
+  if (isEconomicSymbol(symbol) || isClosedSymbol(symbol)) return dailyFamily(resolution) !== null;
   // A data plugin's symbol (served until its session is known, so a restored chart keeps its interval).
   const served = pluginIntervals(symbol);
   return !served || builtFromServed(served, resolution);
@@ -322,7 +323,7 @@ function servedAsIs(symbol: string, resolution: string): boolean {
  *  the symbol serves, 1 minute and 60 minutes, each finer than the chart interval and dividing it. Empty: nothing
  *  finer than the chart (the bars draw as candles). */
 export function footprintIntervals(symbol: string | null | undefined, resolution: string, tickCalc: boolean): string[] {
-  if (!symbol || isLocalSymbol(symbol) || isEconomicSymbol(symbol) || isSpreadSymbol(symbol)) return [];
+  if (!symbol || isLocalSymbol(symbol) || isEconomicSymbol(symbol) || isClosedSymbol(symbol) || isSpreadSymbol(symbol)) return [];
   if (tickCalc && footprintTicksSupported(symbol, resolution)) return ["1T"];
   const iv = parseInterval(resolution);
   if (!iv || tickCount(resolution) !== null) return [];
@@ -362,7 +363,7 @@ export function aggregateUnitFor(resolution: string): AggregatePeriod | null {
 
 // ── Symbol helpers ──────────────────────────────────────────────────────────
 
-export { splitSymbol, tickerOf, isFullSymbol } from "./symbol-name";
+export { splitSymbol, tickerOf, isFullSymbol, isClosedSymbol, closedListingOf, closedDateText, shownTicker } from "./symbol-name";
 
 // Exchange-code naming is the one vendor-specific presentation transform; it
 // lives in the active provider adapter (./providers) and is re-exported here so
@@ -800,8 +801,8 @@ async function getBarsOnce(symbol: string, resolution: string, session: SessionI
   if (!isSupportedResolution(resolution)) {
     throw new Error(`unsupported resolution: ${resolution}`);
   }
-  // An economic series below D: no bars (the chart shows the interval is not supported).
-  if (isEconomicSymbol(symbol) && !dailyFamily(resolution)) return { bars: [], daily: null, aggregate: null };
+  // An economic series or a closed listing below D: no bars (the chart shows the interval is not supported).
+  if ((isEconomicSymbol(symbol) || isClosedSymbol(symbol)) && !dailyFamily(resolution)) return { bars: [], daily: null, aggregate: null };
   const adjusted = isAdjusted();
   const second = SECOND_INTERVALS[resolution];
   if (second) {
@@ -844,7 +845,7 @@ const YEAR_DAYS = 400;
  *  30 years can cost it a request per year (#347). The others read the series the daily chart reads, kept once
  *  read. */
 export async function getLastYearDailyBars(symbol: string, wanted?: () => boolean): Promise<Candle[]> {
-  if (!isLocalSymbol(symbol) && !isSpreadSymbol(symbol) && !isEconomicSymbol(symbol) && (await symbolSessions(symbol)).intervals.length) {
+  if (!isLocalSymbol(symbol) && !isSpreadSymbol(symbol) && !isEconomicSymbol(symbol) && !isClosedSymbol(symbol) && (await symbolSessions(symbol)).intervals.length) {
     return retryTransient(async () => {
       const res = await commands.getDailyHistory(symbol, YEAR_DAYS, isAdjusted());
       if (res.status === "error") throw new Error(res.error);
@@ -916,8 +917,8 @@ export async function getBarsBefore(
    *  parallel). */
   spanDays?: number,
 ): Promise<Candle[]> {
-  // An economic series is loaded whole.
-  if (isEconomicSymbol(symbol)) return [];
+  // An economic series and a closed listing are loaded whole.
+  if (isEconomicSymbol(symbol) || isClosedSymbol(symbol)) return [];
   if (isSpreadSymbol(symbol)) {
     const tree = parseSpread(symbol);
     if (!tree || tickCount(resolution) !== null) return [];

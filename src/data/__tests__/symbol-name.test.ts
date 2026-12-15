@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../providers", () => ({ defaultExchange: () => "NASDAQ" }));
 
-import { isFullSymbol, splitSymbol, tickerOf } from "../symbol-name";
+import { closedDateText, closedListingOf, closedSymbol, isClosedSymbol, isFullSymbol, shownTicker, splitSymbol, tickerOf } from "../symbol-name";
 
 describe("splitSymbol", () => {
   it("splits a full name", () => {
@@ -32,5 +32,22 @@ describe("isFullSymbol / tickerOf", () => {
     expect(tickerOf("NASDAQ:AAPL")).toBe("AAPL");
     expect(tickerOf("AAPL")).toBe("AAPL");
     expect(tickerOf("")).toBe("");
+  });
+});
+
+describe("closed listings", () => {
+  it("reads the ticker and the last session from a closed listing's name", () => {
+    expect(closedListingOf("NASDAQ:DRAM~20170623")).toEqual({ ticker: "DRAM", last: "2017-06-23" });
+    expect(closedListingOf("DRAM~20170623")).toEqual({ ticker: "DRAM", last: "2017-06-23" });
+    expect(closedListingOf("NASDAQ:DRAM")).toBeNull();
+    expect(isClosedSymbol("NASDAQ:DRAM~20170623")).toBe(true);
+    expect(isClosedSymbol("NASDAQ:DRAM")).toBe(false);
+  });
+
+  it("shows the plain ticker and the closing date as dd/mm/yyyy", () => {
+    expect(shownTicker("NASDAQ:DRAM~20170623")).toBe("DRAM");
+    expect(shownTicker("NASDAQ:DRAM")).toBe("DRAM");
+    expect(closedDateText("2017-06-23")).toBe("23/06/2017");
+    expect(closedSymbol("NASDAQ", "DRAM", "2017-06-23")).toBe("NASDAQ:DRAM~20170623");
   });
 });

@@ -1,0 +1,32 @@
+/* A closed listing's sign and last session (components/ClosedBadge.tsx). */
+.ot-closed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 400;
+  text-transform: none;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ot-closed-badge__icon {
+  flex: none;
+}
+/* In the symbol search, after the ticker. */
+.symbol-search-closed {
+  margin-inline-start: 8px;
+}
+/* In a watchlist row, after the ticker. */
+.watchlist-closed {
+  margin-inline-start: 6px;
+}
+/* On the chart's symbol button, after the ticker. */
+.header-toolbar-closed {
+  margin-inline-start: 6px;
+}

@@ -25,6 +25,9 @@ pub struct SymbolSearchResult {
     /// Security type: stock, preferred, adr, etf, etn, etv, fund, warrant,
     /// right, unit, index, bond, structured, other.
     pub r#type: Option<String>,
+    /// A closed listing of the ticker (data/listings.rs): its last session
+    /// (`YYYY-MM-DD`). The row's symbol is then `<ticker>~<YYYYMMDD>`.
+    pub closed: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -64,10 +67,44 @@ pub async fn search_tickers(
         return Ok(super::economics::search(query));
     }
     let mut out = listings(query, type_filter).await?;
+    out.extend(closed_listings(query, type_filter).await);
     if economic {
         out.extend(super::economics::search(query));
     }
     Ok(out)
+}
+
+/// Closed listings shown after the listed securities, at most.
+const CLOSED_ROWS: usize = 100;
+
+/// The closed listings matching `query` (data/listings.rs), after the listed
+/// securities: ticker prefix, then a word of the name. Each row carries the
+/// listing's last session; its ticker is the symbol's (`DRAM`).
+async fn closed_listings(query: &str, type_filter: Option<&str>) -> Vec<SymbolSearchResult> {
+    let q = query.trim();
+    if q.is_empty() {
+        return Vec::new();
+    }
+    let Some(index) = crate::data::listings::index().await else {
+        return Vec::new();
+    };
+    let ticker_q = q.to_uppercase();
+    index
+        .search(ticker_q.trim_end_matches('/'), &q.to_lowercase(), type_filter, CLOSED_ROWS)
+        .into_iter()
+        .map(|c| {
+            let some = |s: &str| (!s.is_empty()).then(|| s.to_string());
+            SymbolSearchResult {
+                ticker: c.ticker.clone(),
+                name: some(&c.name),
+                market: Some("stocks".into()),
+                locale: Some("us".into()),
+                exchange: some(&c.exchange),
+                r#type: some(&c.kind),
+                closed: Some(c.last.format("%Y-%m-%d").to_string()),
+            }
+        })
+        .collect()
 }
 
 /// Searches that fell back to the gateway, counted to drop the superseded ones.
@@ -114,6 +151,7 @@ async fn listings(query: &str, type_filter: Option<&str>) -> Result<Vec<SymbolSe
                 locale: r.locale,
                 exchange: r.exchange,
                 r#type: r.kind,
+                closed: None,
             })
         })
         .collect())

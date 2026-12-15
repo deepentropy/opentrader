@@ -22,10 +22,19 @@ use chrono::NaiveDate;
 ///     it is no start of this series);
 ///   - the first hole longer than [`ARCHIVE_MAX_HOLE_SECS`], unless the
 ///     company already held the symbol before the hole (`held_since`: a
-///     company delisted and listed again under its symbol).
+///     company delisted and listed again under its symbol);
+///   - the start of the current listing when another security used the
+///     symbol before it (`own_from_sec`, data/listings.rs); the live bars
+///     before it are that security's too and are dropped.
 ///
 /// Both inputs oldest first.
 pub(super) fn prepend_archive(mut bars: Vec<Candle>, archive: Vec<Candle>, from_sec: f64, listing: &Listing) -> Vec<Candle> {
+    if let Some(own_from) = listing.own_from_sec {
+        // Never down to nothing: a start after every bar is no start.
+        if bars.last().is_some_and(|b| b.time >= own_from) {
+            bars.retain(|b| b.time >= own_from);
+        }
+    }
     if let Some(taken) = listing.taken_sec {
         // Never down to nothing: a date after every bar is not a start.
         if bars.last().is_some_and(|b| b.time >= taken) {
@@ -41,6 +50,9 @@ pub(super) fn prepend_archive(mut bars: Vec<Candle>, archive: Vec<Candle>, from_
     }
     if let Some(taken) = listing.taken_sec {
         from_sec = from_sec.max(taken);
+    }
+    if let Some(own_from) = listing.own_from_sec {
+        from_sec = from_sec.max(own_from);
     }
     let mut next = first;
     let mut older: Vec<Candle> = Vec::new();

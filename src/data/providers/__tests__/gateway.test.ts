@@ -9,6 +9,7 @@ const res = (over: Partial<SymbolSearchResult>): SymbolSearchResult => ({
   locale: "us",
   exchange: "XNAS",
   type: "stock",
+  closed: null,
   ...over,
 });
 
@@ -36,6 +37,13 @@ describe("exchange names and codes", () => {
 });
 
 describe("searchResultToRow", () => {
+  it("a closed listing gets its own name, with its last session", () => {
+    const row = searchResultToRow(res({ ticker: "DRAM", name: "Dataram Corp", closed: "2017-06-23" }));
+    expect(row.symbolName).toBe("NASDAQ:DRAM~20170623");
+    expect(row.ticker).toBe("DRAM");
+    expect(row.closed).toBe("2017-06-23");
+  });
+
   it("an OTC listing whose exchange is given by name (OTC Link): OTC:TCEHY", () => {
     const row = searchResultToRow(res({ ticker: "TCEHY", exchange: "OTC Link", market: "otc", type: "adr" }));
     expect(row.symbolName).toBe("OTC:TCEHY");

@@ -16,6 +16,7 @@ const res = (ticker: string, over: Partial<SymbolSearchResult> = {}): SymbolSear
   locale: "us",
   exchange: "XNAS",
   type: "stock",
+  closed: null,
   ...over,
 });
 
