@@ -9,7 +9,7 @@ import { numberFormat } from "../../i18n/format";
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
-import { Popover, PopItem } from "../screener/Popover";
+import { Popover, PopDivider, PopItem } from "../screener/Popover";
 import { requestShare } from "../../data/community/share";
 import { shareListSeed, shareTradeSeed } from "../../data/trade-journal-share";
 import { tradeJournal, type JournalTrade, type SortCol } from "../../data/trade-journal";
@@ -209,10 +209,10 @@ export function TradeJournalView(props: Props) {
     const s = prefs().sort;
     tradeJournal.setPrefs({ sort: { col, desc: s.col === col ? !s.desc : col !== "symbol" } });
   }
-  const allCollapsed = () => groups().length > 0 && groups().every((g) => collapsed().has(g.key));
-  function toggleAll() {
-    setCollapsed(allCollapsed() ? new Set<string>() : new Set(groups().map((g) => g.key)));
-  }
+  const grouped = () => prefs().groupBy !== "none" && groups().length > 0;
+  const anyExpanded = () => groups().some((g) => !collapsed().has(g.key));
+  const collapseAll = () => setCollapsed(new Set(groups().map((g) => g.key)));
+  const expandAll = () => setCollapsed(new Set<string>());
   function toggleGroup(key: string) {
     const next = new Set(collapsed());
     if (next.has(key)) next.delete(key);
@@ -239,13 +239,6 @@ export function TradeJournalView(props: Props) {
             onPick={(g) => tradeJournal.setPrefs({ groupBy: g as GroupBy })}
           />
         </div>
-        <Show when={journal() && prefs().groupBy !== "none"}>
-          <Tooltip text={allCollapsed() ? "Expand all" : "Collapse all"} side="top">
-            <button type="button" class="tj-fold-all" aria-label={allCollapsed() ? "Expand all" : "Collapse all"} onClick={toggleAll}>
-              <Icon name={allCollapsed() ? "glyph-expand-all-18" : "glyph-collapse-all-18"} size={18} />
-            </button>
-          </Tooltip>
-        </Show>
         <div class="tj-toolbar-label">
           Chart interval
           <SelectControl
@@ -277,7 +270,19 @@ export function TradeJournalView(props: Props) {
         </Show>
       </div>
 
-      <div class="tj-scroll" ref={scroller} tabIndex={0} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} onKeyDown={onKeyDown}>
+      <div
+        class="tj-scroll"
+        ref={scroller}
+        tabIndex={0}
+        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+        onKeyDown={onKeyDown}
+        onContextMenu={(e) => {
+          // Rows and groups open their own menu; the rest of the list, the grouping's.
+          if (!grouped() || (e.target as HTMLElement).closest(".tj-row, .tj-group")) return;
+          e.preventDefault();
+          setMenu({ x: e.clientX, y: e.clientY });
+        }}
+      >
         <Show
           when={journal()}
           fallback={
@@ -424,6 +429,13 @@ export function TradeJournalView(props: Props) {
                   <PopItem title={translateWith("Share {0} to Community…", tradesText(list.length))} onClick={run(() => shareList(list))} />
                 </Show>
                 <Show when={group}>{(g) => <PopItem title={translateWith("Share {0} to Community…", g().label)} onClick={run(() => shareList(g().trades, g().label))} />}</Show>
+                <Show when={grouped()}>
+                  <Show when={trade || group}>
+                    <PopDivider />
+                  </Show>
+                  <PopItem title="Collapse all" disabled={!anyExpanded()} onClick={run(collapseAll)} />
+                  <PopItem title="Expand all" disabled={collapsed().size === 0} onClick={run(expandAll)} />
+                </Show>
               </Popover>
             </>
           );

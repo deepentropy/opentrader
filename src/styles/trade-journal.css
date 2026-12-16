@@ -74,23 +74,6 @@
   width: 100%;
   min-width: 0;
 }
-.tj-fold-all {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ot-text-muted);
-}
-.tj-fold-all:hover {
-  background: var(--ot-surface-hover);
-  color: var(--ot-text);
-}
 .tj-summary {
   display: flex;
   gap: 14px;
