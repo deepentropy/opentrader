@@ -22,7 +22,7 @@ vi.mock("../../../bindings", () => ({
   },
 }));
 
-import { activeChat, answerConfirm, describeTool, newChat, rateAnswer, send, setAssistantHost } from "../session";
+import { activeChat, answerConfirm, codingAgentPrompt, describeTool, HANDOFF, newChat, rateAnswer, send, setAssistantHost, warmUp } from "../session";
 import { PROMPTS } from "../prompts";
 
 // No model installed in the tests: the window sends the prompt of the version this build offers (v2 until v3 ships).
@@ -145,4 +145,23 @@ describe("assistant agent loop", () => {
     expect(await d.run({ name: "set_symbol" })).toBe('{"name":"set_symbol","description":"Show a symbol.","inputSchema":{"type":"object","properties":{"symbol":{"type":"string"}}}}');
     expect(await d.run({ name: "nope" })).toBe('Unknown tool "nope"');
   });
+
+  it("hands a script request to a coding agent: the request ready to copy, with the script to change", async () => {
+    newChat();
+    server.script = [[call(HANDOFF, { request: "mark engulfing bars", scriptId: "s1" })], [say("A coding agent writes it: copy the request.")]];
+    await send("write an indicator that marks engulfing bars");
+    const step = activeChat()!.messages.flatMap((m) => (m.role === "assistant" ? (m.tools ?? []) : [])).find((t) => t.name === HANDOFF);
+    expect(step?.status).toBe("done");
+    expect(codingAgentPrompt("mark engulfing bars", "s1")).toBe(
+      "With the OpenTrader app's tools, write an OakScript script and add it to my chart: mark engulfing bars Change my script s1 (read it with read_script, save it with write_script).",
+    );
+    expect(codingAgentPrompt("  an RSI of the volume ")).toBe("With the OpenTrader app's tools, write an OakScript script and add it to my chart: an RSI of the volume");
+  });
+
+  it("does not start a model that is not downloaded", () => {
+    const before = server.bodies.length;
+    warmUp();
+    expect(server.bodies.length).toBe(before);
+  });
 });
+

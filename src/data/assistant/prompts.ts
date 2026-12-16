@@ -6,6 +6,7 @@
 import { localInfo } from "./local";
 import COMPACT_V1_RAW from "./compact-v1.txt?raw";
 import COMPACT_V2_RAW from "./compact-v2.txt?raw";
+import COMPACT_V3_RAW from "./compact-v3.txt?raw";
 
 export type TrainedPrompt = { name: string; text: string };
 
@@ -16,6 +17,7 @@ const lf = (s: string) => s.replace(/\r\n/g, "\n");
 export const PROMPTS: Record<number, TrainedPrompt> = {
   2: { name: "compact-v1", text: lf(COMPACT_V1_RAW) },
   3: { name: "compact-v2", text: lf(COMPACT_V2_RAW) },
+  4: { name: "compact-v3", text: lf(COMPACT_V3_RAW) },
 };
 
 /** The installed fine-tune's version: the one on disk, else the one this build offers. */

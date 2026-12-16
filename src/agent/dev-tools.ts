@@ -1,9 +1,11 @@
 /*
  * Tools of dev builds only (never in a release, the tests or the tool list exported for training): what the user does
  * by hand that a recorded example of the assistant needs, done over MCP. dev_attach_file attaches a file to the chat
- * as the assistant panel's Attach button does, so read_trade_file and import_trades read it by its id.
+ * as the assistant panel's Attach button does, so read_trade_file and import_trades read it by its id;
+ * hand_to_coding_agent is the assistant's own tool (the panel's script hand-off), served so that examples can call it.
  */
 import { attach, MAX_ATTACHMENT_BYTES } from "../data/assistant/attachments";
+import { handToCodingAgent } from "../data/assistant/session";
 import { AgentError, type AgentTool } from "./mcp";
 
 export const DEV_TOOLS = import.meta.env.DEV && import.meta.env.MODE !== "test";
@@ -28,5 +30,6 @@ export function createDevTools(): AgentTool[] {
         return { id: a.id, name: a.name };
       },
     },
+    handToCodingAgent(),
   ];
 }

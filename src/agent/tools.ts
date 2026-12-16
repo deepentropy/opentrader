@@ -2,7 +2,7 @@
  * The tools of Settings > Coding agents: what an agent can read and do on the chart the user focused last, through
  * the same store functions as the app's own menus and dialogs (so every change is an undo step, saved and shown).
  */
-import { emitAppEvent } from "../data/app-events";
+import { emitAppEvent, type AppEvents } from "../data/app-events";
 import { diagnosticsText } from "../data/diagnostics";
 import { chartBars, chartComparesFor } from "../data/chart-state-registry";
 import { isChartableResolution, supportedResolutions, toFullSymbol } from "../data/datafeed";
@@ -48,6 +48,7 @@ import { createFilingsTools } from "./filings-tools";
 import { createNotesTools } from "./notes-tools";
 import { DEV_TOOLS, createDevTools } from "./dev-tools";
 import { createLayoutTools, type LayoutHost } from "./layout-tools";
+import { createViewTools } from "./view-tools";
 
 /** What App hands the tools. */
 export type AgentHost = {
@@ -151,6 +152,37 @@ export function createAgentTools(host: AgentHost): AgentTool[] {
       throw new AgentError(`No study "${id}" on the focused chart. Its studies: ${pane().indicators.join(", ") || "none"}.`);
     }
   };
+
+  /** Throws when a drawing's prices are far from every price of the chart (a guess, not read from get_bars: the
+   *  drawing would be off screen); a vertical line has no price. Gives a note when no point is in view. */
+  function checkPlacement(kind: string, points: { time: number; price: number }[]): { note?: string } {
+    const p = pane();
+    const bars = chartBars(p.symbol, p.interval, p.session);
+    if (!bars?.length) return {};
+    if (kind !== "vertical-line") {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const b of bars) {
+        lo = Math.min(lo, b.low);
+        hi = Math.max(hi, b.high);
+      }
+      const margin = Math.max(hi - lo, hi * 0.05);
+      const off = points.find((q) => q.price < lo - margin || q.price > hi + margin);
+      if (off) {
+        throw new AgentError(
+          `Price ${off.price} is far from ${p.symbol}'s prices on this chart (${num(lo)} to ${num(hi)}): the drawing would be off screen. Read the prices with get_bars.`,
+        );
+      }
+    }
+    const q: AppEvents["chart-view-query"] = { ranges: {} };
+    emitAppEvent("chart-view-query", q);
+    const view = q.ranges[tab().activePane];
+    // A horizontal line spans every date.
+    if (view && kind !== "horizontal-line" && points.every((x) => x.time < view.from || x.time > view.to + (view.to - view.from))) {
+      return { note: `Not in view: the chart shows ${view.from} to ${view.to} (UNIX seconds); set_visible_range shows the drawing's dates.` };
+    }
+    return {};
+  }
 
   /** Compile a saved script and tell the charts and the editor (as a save in the editor does). */
   async function compile(scriptId: string) {
@@ -627,6 +659,7 @@ export function createAgentTools(host: AgentHost): AgentTool[] {
         if (!spec) throw new AgentError(`Unknown drawing kind "${kind}". See the opentrader://drawings/tools resource.`);
         const points = parsePoints(args.points);
         if (points.length < spec.pointCount) throw new AgentError(`"${kind}" needs ${spec.pointCount} point(s), got ${points.length}.`);
+        const placed = checkPlacement(kind, points);
         const style = obj(args, "style");
         const text = str(args, "text", false);
         const d = {
@@ -636,7 +669,7 @@ export function createAgentTools(host: AgentHost): AgentTool[] {
           ...(style ? { style: { ...defaultStyleFor(kind), ...style } } : {}),
         } as unknown as NewDrawing;
         const id = host.drawings.addDrawingToSymbol(drawingKey(), d);
-        return { drawingId: id };
+        return { drawingId: id, ...placed };
       },
     },
     {
@@ -662,6 +695,7 @@ export function createAgentTools(host: AgentHost): AgentTool[] {
         if (args.points !== undefined) {
           const points = parsePoints(args.points);
           if (points.length !== cur.points.length) throw new AgentError(`"${cur.kind}" has ${cur.points.length} point(s).`);
+          checkPlacement(cur.kind, points);
           (next as { points: unknown }).points = points;
         }
         if (typeof args.text === "string") next.text = args.text;
@@ -684,6 +718,8 @@ export function createAgentTools(host: AgentHost): AgentTool[] {
         return { removed: id };
       },
     },
+    // ── What the chart shows, the window's panels ──────────────────────
+    ...createViewTools({ studies: () => pane().indicators, isStrategy: (id) => isStrategyId(typeIdOf(id)), paneIndex: () => tab().activePane }),
     // ── Screener ───────────────────────────────────────────────────────
     ...createScreenerTools(),
     // ── Trade journal ──────────────────────────────────────────────────

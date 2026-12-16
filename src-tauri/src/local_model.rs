@@ -3,7 +3,8 @@
  * Three files: the llama.cpp server for this system (a pinned build: Vulkan where there is one, with a CPU build to
  * fall back on; Metal on Apple silicon), the open base model (Qwen3-4B-Instruct-2507, Q4_K_M) and OpenTrader's
  * fine-tune of it (a LoRA, the small file that changes with each version). Each is checked against its sha256; a
- * download stopped midway goes on from where it was.
+ * download stopped midway goes on from where it was, from OpenTrader's copy of the files when the first source refuses
+ * or keeps failing (MIRROR).
  *
  * Fine-tunes are versioned (ADAPTERS): the newest one on disk runs, and the window sends it the prompt it was trained
  * with (src/data/assistant/prompts.ts). A computer with an older one is offered the newest (Update in the assistant
@@ -292,18 +293,37 @@ async fn fetch(base: &Path, a: &Asset, on: &Channel<LocalProgress>, t: &mut Tall
     if have < a.size {
         // A connection that drops goes on from where it was, after a pause, without the user starting it again (on
         // a weak line a download of gigabytes drops many times).
+        // The first source, then the mirror when it refuses the file or keeps failing (and back, the other way).
+        let sources = [a.url.to_string(), mirror_url(a)];
+        let mut source = 0;
         let mut failures = 0;
+        let mut on_source = 0;
+        let mut refused = [false, false];
         loop {
-            match download(&part, a, &mut have, &send, stop).await {
+            match download(&sources[source], &part, a, &mut have, &send, stop).await {
                 Ok(()) => break,
                 Err(Dl::Fail(e)) => return Err(e),
+                Err(Dl::Refused(e)) => {
+                    refused[source] = true;
+                    if refused.iter().all(|r| *r) {
+                        return Err(e);
+                    }
+                    source = 1 - source;
+                    on_source = 0;
+                }
                 Err(Dl::Retry { error, progressed }) => {
                     if progressed {
                         failures = 0;
+                        on_source = 0;
                     }
                     failures += 1;
+                    on_source += 1;
                     if failures > RETRIES {
                         return Err(error);
+                    }
+                    if on_source >= SWITCH_AFTER && !refused[1 - source] {
+                        source = 1 - source;
+                        on_source = 0;
                     }
                     tokio::select! {
                         _ = tokio::time::sleep(retry_pause(failures)) => {}
@@ -336,6 +356,17 @@ async fn fetch(base: &Path, a: &Asset, on: &Channel<LocalProgress>, t: &mut Tall
 /// Failed tries in a row (none received a byte) before a download gives up.
 const RETRIES: u32 = 6;
 
+/// OpenTrader's copy of every file (same name, same bytes, checked by the same sha256): where a download goes when the
+/// first source refuses it or does not answer (some networks cannot reach it).
+const MIRROR: &str = "https://models.opentrader.markets/";
+
+fn mirror_url(a: &Asset) -> String {
+    format!("{MIRROR}{}", a.file)
+}
+
+/// Failed tries in a row on one source before the download moves to the other.
+const SWITCH_AFTER: u32 = 2;
+
 /// The pause before try `n` again: 2, 4, 8, 16, then 30 seconds.
 fn retry_pause(n: u32) -> Duration {
     Duration::from_secs((1u64 << n.min(5)).min(30))
@@ -344,13 +375,22 @@ fn retry_pause(n: u32) -> Duration {
 enum Dl {
     /// The connection failed or dropped, or the server was busy: try again.
     Retry { error: String, progressed: bool },
-    /// Stopped, refused, or the disk failed: trying again would not help.
+    /// The source refused the file (an HTTP error other than busy): the other source may serve it.
+    Refused(String),
+    /// Stopped, or the disk failed: trying again would not help.
     Fail(String),
 }
 
-/// One try at the rest of `a` into its `.part` file (`have` bytes already there, kept up to date).
-async fn download(part: &Path, a: &Asset, have: &mut u64, send: &(dyn Fn(String, u64) + Sync), stop: &mut oneshot::Receiver<()>) -> Result<(), Dl> {
-    let mut req = CLIENT.get().get(a.url);
+/// One try at the rest of `a` from `url` into its `.part` file (`have` bytes already there, kept up to date).
+async fn download(
+    url: &str,
+    part: &Path,
+    a: &Asset,
+    have: &mut u64,
+    send: &(dyn Fn(String, u64) + Sync),
+    stop: &mut oneshot::Receiver<()>,
+) -> Result<(), Dl> {
+    let mut req = CLIENT.get().get(url);
     if *have > 0 {
         req = req.header("Range", format!("bytes={have}-"));
     }
@@ -359,7 +399,7 @@ async fn download(part: &Path, a: &Asset, have: &mut u64, send: &(dyn Fn(String,
     let status = res.status();
     if !status.is_success() {
         let error = format!("Download of {} failed: HTTP {}", a.file, status.as_u16());
-        return Err(if status.is_server_error() || status.as_u16() == 429 { retry(error, false) } else { Dl::Fail(error) });
+        return Err(if status.is_server_error() || status.as_u16() == 429 { retry(error, false) } else { Dl::Refused(error) });
     }
     // A server that ignores the range sends the whole file again.
     if *have > 0 && status.as_u16() != 206 {
@@ -698,6 +738,15 @@ mod tests {
     fn retries_wait_longer_each_time_up_to_30_seconds() {
         let secs: Vec<u64> = (1..=RETRIES).map(|n| retry_pause(n).as_secs()).collect();
         assert_eq!(secs, [2, 4, 8, 16, 30, 30]);
+    }
+
+    #[test]
+    fn every_file_has_its_copy_on_the_mirror() {
+        let files: Vec<Asset> = runtimes().into_iter().chain([BASE]).chain(ADAPTERS.iter().map(|a| a.asset)).collect();
+        for a in files {
+            assert_eq!(mirror_url(&a), format!("https://models.opentrader.markets/{}", a.file));
+            assert!(!a.file.contains('/'), "a file name, not a path: {}", a.file);
+        }
     }
 
     #[test]

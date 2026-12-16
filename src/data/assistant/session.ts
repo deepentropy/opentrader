@@ -14,6 +14,7 @@ import type { AgentServerDef, AgentTool, ToolResult } from "../../agent/mcp";
 import { AgentError } from "../../agent/mcp";
 import * as kv from "../kv";
 import { attachmentLine } from "./attachments";
+import { localInfo } from "./local";
 import { modelVersion, promptFor } from "./prompts";
 import { newTraceId, trackFeedback, trackGeneration, trackToolSpan, trackTrace } from "./telemetry";
 import { applyEvent, finishedCalls, newTurn, shownText, StreamError, textToolCalls, type ToolCall, type Turn } from "./stream";
@@ -104,6 +105,35 @@ export function describeTool(tools: AgentTool[]): AgentTool {
   };
 }
 
+/** What a coding agent gets to write a script the user asked for (the assistant does not write scripts): the request,
+ *  with the script to change when there is one. */
+export function codingAgentPrompt(request: string, scriptId?: string): string {
+  const on = scriptId ? ` Change my script ${scriptId} (read it with read_script, save it with write_script).` : "";
+  return `With the OpenTrader app's tools, write an OakScript script and add it to my chart: ${request.trim()}${on}`;
+}
+
+/** Script requests go to a coding agent: the panel shows the request ready to copy, and the way to Settings > Coding
+ *  agents (the step's card, src/window/assistant). */
+export const HANDOFF = "hand_to_coding_agent";
+export function handToCodingAgent(): AgentTool {
+  return {
+    name: HANDOFF,
+    title: "Hand to a coding agent",
+    description:
+      "Write, convert or fix a script (indicator, strategy, Pine script): show the user the request ready for a coding agent (Settings > Coding agents). request: what the script must do, in the user's words; scriptId: the user's script to change, if any.",
+    inputSchema: {
+      type: "object",
+      properties: { request: { type: "string" }, scriptId: { type: "string" } },
+      required: ["request"],
+    },
+    annotations: { readOnlyHint: true },
+    run: async (args) => {
+      if (typeof args.request !== "string" || !args.request.trim()) throw new AgentError('"request" is required.');
+      return "Shown to the user: the request ready to copy for a coding agent, and a button to Settings > Coding agents.";
+    },
+  };
+}
+
 /** Tools the local model is not given: writing scripts is left to the coding agents of Settings > Coding agents (a
  *  small model can't hold the OakScript guide), so it answers such requests in words; dev builds' tools are for
  *  recording examples over MCP. */
@@ -113,7 +143,8 @@ async function toolList(): Promise<AgentTool[]> {
   // A message sent right after the window opened waits for the tools.
   await Promise.race([host, new Promise((r) => setTimeout(r, 30_000))]);
   if (!server) throw new Error("The app's tools are not ready: try again in a moment.");
-  const tools = server.tools.filter((t) => !NOT_LOCAL.has(t.name));
+  // Dev builds serve the hand-off over MCP too (agent/dev-tools.ts): one copy.
+  const tools = [...server.tools.filter((t) => !NOT_LOCAL.has(t.name) && t.name !== HANDOFF), handToCodingAgent()];
   return [...tools, describeTool(tools)];
 }
 
@@ -203,6 +234,32 @@ export function stop(): void {
     resolve(false);
     waiting.delete(id);
   }
+}
+
+/** The fine-tune version the model was last warmed up on (the server starts again on another one). */
+let warmed: number | null = null;
+
+/** Starts the model and has it read its prompt while the user writes the first question: the start (loading gigabytes)
+ *  and the prompt (thousands of tokens on a processor) would otherwise wait for that question. The prompt's work is
+ *  saved after it (local_model.rs save_prefix), so the next launch restores it. */
+export function warmUp(): void {
+  const i = localInfo();
+  const version = modelVersion();
+  if (!i?.installed || running() || warmed === version) return;
+  warmed = version;
+  const body = {
+    messages: [
+      { role: "system", content: promptFor(version).text },
+      { role: "user", content: "Hi" },
+    ],
+    stream: true,
+    temperature: 0,
+    max_tokens: 1,
+  };
+  void commands.assistantChat(++requestSeq, JSON.stringify(body), new Channel<string>()).then(
+    (r) => r.status === "error" && (warmed = null),
+    () => (warmed = null),
+  );
 }
 
 /** The chat as the model reads it. */

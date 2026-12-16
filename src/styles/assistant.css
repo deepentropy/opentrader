@@ -302,6 +302,29 @@
   margin-inline: 14px 0;
   color: var(--ot-text);
 }
+.asst-handoff {
+  margin-block: 6px 0;
+  margin-inline: 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ot-border);
+  border-radius: 6px;
+  color: var(--ot-text);
+}
+.asst-handoff-title {
+  font-weight: 600;
+  margin-block-end: 4px;
+}
+.asst-handoff-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ot-text-dim);
+}
+.asst-handoff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
 .asst-shot {
   margin-block: 6px 0;
   margin-inline: 14px 0;
