@@ -9,7 +9,8 @@ import { Tooltip } from "../../components/Tooltip";
 import { labEpoch, labProbe } from "../../data/script-lab";
 import { listItems, isSectionId, watchlistStore } from "../../data/watchlist-store";
 import { numberText } from "../../i18n/format";
-import { formatted, translatePlural, translateWith } from "../../i18n/translator";
+import { formatted, translate, translatePlural, translateWith } from "../../i18n/translator";
+import { SelectControl } from "../../components/form";
 import { tickerOf } from "../../data/symbol-name";
 import type { LabRunMetrics } from "../../data/lab-runs";
 import { batchSummary, parseSymbols, runSymbolList, stopSymbolRuns, symbolBatch, symbolLimit, type SymbolRow } from "./symbol-runs";
@@ -85,15 +86,17 @@ export function SymbolRunsView(props: Props) {
   return (
     <div class="lab-table" data-name="lab-symbol-runs">
       <div class="lab-table__bar">
-        <select class="lab-select" aria-label="Strategy" value={strategy()?.id ?? ""} onChange={(e) => setPicked(e.currentTarget.value)} disabled={!strategies().length}>
-          <For each={strategies()} fallback={<option value="">No strategy on the chart</option>}>
-            {(s) => (
-              <option value={s.id} data-no-translate>
-                {s.name}
-              </option>
-            )}
-          </For>
-        </select>
+        <SelectControl
+          class="lab-select"
+          ariaLabel="Strategy"
+          value={strategy()?.id ?? ""}
+          options={strategies().map((s) => s.id)}
+          disabled={!strategies().length}
+          data
+          display={strategies().length ? undefined : translate("No strategy on the chart")}
+          labelOf={(v) => strategies().find((s) => s.id === v)?.name ?? v}
+          onPick={setPicked}
+        />
         <input
           class="lab-table__search lab-symbols__input"
           type="text"
@@ -103,24 +106,16 @@ export function SymbolRunsView(props: Props) {
           onInput={(e) => setText(e.currentTarget.value)}
           onKeyDown={(e) => e.key === "Enter" && run()}
         />
-        <select
+        <SelectControl
           class="lab-select"
-          aria-label="Symbols of a watchlist"
+          ariaLabel="Symbols of a watchlist"
           value=""
-          onChange={(e) => {
-            fromList(e.currentTarget.value);
-            e.currentTarget.value = "";
-          }}
-        >
-          <option value="">From a watchlist…</option>
-          <For each={watchlistStore.shownLists()}>
-            {(l) => (
-              <option value={l.id} data-no-translate>
-                {l.name}
-              </option>
-            )}
-          </For>
-        </select>
+          options={watchlistStore.shownLists().map((l) => l.id)}
+          data
+          display={translate("From a watchlist…")}
+          labelOf={(v) => watchlistStore.shownLists().find((l) => l.id === v)?.name ?? v}
+          onPick={fromList}
+        />
         <Show
           when={symbolBatch()?.running}
           fallback={

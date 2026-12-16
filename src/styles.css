@@ -51,6 +51,7 @@
 @import "./styles/event-card.css";
 @import "./styles/dialogs.css";
 @import "./styles/indicators-dialog.css";
+@import "./styles/select.css";
 @import "./styles/chart-properties.css";
 @import "./styles/chart-context-menu.css";
 @import "./styles/chart-loading.css";

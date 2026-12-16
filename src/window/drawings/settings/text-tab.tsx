@@ -7,7 +7,7 @@ import { Show, type JSX } from "solid-js";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
 import { applyOpacity, parseColor } from "../ColorPanel";
 import { DialogRow, FontStyleToggles } from "./controls";
-import { CheckField, ColorButton, NativeSelect } from "../../../components/form";
+import { CheckField, ColorButton, OptionSelect } from "../../../components/form";
 import {
   capitalize,
   FONT_SIZES,
@@ -72,7 +72,7 @@ export function textTab(cx: SettingsCx): JSX.Element {
         <Show when={kind() !== "signpost"}>
           <ColorButton variant="drawing" color={textColorValue()} onColor={setTextColor} />
         </Show>
-        <NativeSelect class="drawing-settings-select"
+        <OptionSelect class="drawing-settings-select"
           value={String(textSize())}
           options={sizeOptions(FONT_SIZES, String(textSize()))}
           onChange={(v) => setTextSize(Number(v))}
@@ -94,12 +94,12 @@ export function textTab(cx: SettingsCx): JSX.Element {
           alignment options. */}
       <Show when={(LINE_LABEL_KINDS.has(kind()) && kind() !== "arrow-marker") || kind() === "price-note" || kind() === "rectangle"}>
         <DialogRow label="Text alignment">
-          <NativeSelect class="drawing-settings-select"
+          <OptionSelect class="drawing-settings-select"
             value={vertTitle(props.drawing.style.vertLabelsAlign ?? labelVertDefault(kind()), kind())}
             options={["Top", kind() === "rectangle" ? "Inside" : "Middle", "Bottom"]}
             onChange={(v) => patchStyle({ vertLabelsAlign: vertAlignFromTitle(v) })}
           />
-          <NativeSelect class="drawing-settings-select"
+          <OptionSelect class="drawing-settings-select"
             value={capitalize(props.drawing.style.horzLabelsAlign ?? "center")}
             options={["Left", "Center", "Right"]}
             onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })}
@@ -109,7 +109,7 @@ export function textTab(cx: SettingsCx): JSX.Element {
       {/* Vertical line "Text orientation" (factory Vertical). */}
       <Show when={kind() === "vertical-line"}>
         <DialogRow label="Text orientation">
-          <NativeSelect class="drawing-settings-select"
+          <OptionSelect class="drawing-settings-select"
             value={props.drawing.style.textOrientation === "horizontal" ? "Horizontal" : "Vertical"}
             options={["Vertical", "Horizontal"]}
             onChange={(v) => patchStyle({ textOrientation: v === "Horizontal" ? "horizontal" : "vertical" })}

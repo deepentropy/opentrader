@@ -10,6 +10,7 @@
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { translate, translateWith } from "../../i18n/translator";
+import { SelectControl } from "../../components/form";
 import { SymbolSearchDialog } from "../header/SymbolSearchDialog";
 import { isFullSymbol } from "../../data/symbol-name";
 import { toFullSymbol } from "../../data/datafeed";
@@ -264,23 +265,19 @@ export default function DeskScreen(props: DeskScreenProps) {
                     tools={
                       <>
                         <Show when={w().kind === "list"}>
-                          <select
+                          <SelectControl
                             class="desk-list-source"
                             title="Symbols of the list"
-                            aria-label="Symbols of the list"
-                            onChange={(e) => props.onChange(withWatchlist(props.state, id, e.currentTarget.value || undefined))}
-                          >
-                            <option value="" selected={!followed(w())}>
-                              Own symbols
-                            </option>
-                            <For each={watchlistStore.shownLists()}>
-                              {(l) => (
-                                <option value={l.id} selected={followed(w())?.id === l.id} data-no-translate>
-                                  {l.emoji ? `${l.emoji} ${l.name}` : l.name}
-                                </option>
-                              )}
-                            </For>
-                          </select>
+                            ariaLabel="Symbols of the list"
+                            value={followed(w())?.id ?? ""}
+                            options={["", ...watchlistStore.shownLists().map((l) => l.id)]}
+                            data
+                            labelOf={(v) => {
+                              const l = v ? watchlistStore.lists().find((x) => x.id === v) : undefined;
+                              return !l ? translate("Own symbols") : l.emoji ? `${l.emoji} ${l.name}` : l.name;
+                            }}
+                            onPick={(v) => props.onChange(withWatchlist(props.state, id, v || undefined))}
+                          />
                           <Show when={!followed(w())}>
                             <button type="button" class="desk-title-button" title="Add symbols" aria-label="Add symbols" onClick={() => setSearch({ id, seed: null })}>
                               <Icon name="desk-add" size={16} />

@@ -35,6 +35,7 @@ import { showNotice } from "../../components/Dialogs";
 import { isTauri } from "../shell/window-bridge";
 import { Dialog } from "../../components/Dialog";
 import { translatePlural, translateWith } from "../../i18n/translator";
+import { SelectControl } from "../../components/form";
 
 type SeedInfo = ReturnType<typeof parseSeedSymbolInfo>;
 /** A bar file to import: its text is read when needed. `text` is set for the
@@ -307,9 +308,14 @@ function ImportSeriesDialog(props: { picked: Picked; onClose: () => void }) {
             <Show when={props.picked.folder}>{(f) => <div class="ls-import-folder">{f()}</div>}</Show>
             <div class="tj-form">
               <label class="tj-form-label">Times without an offset are in</label>
-              <select class="tj-select" value={zone()} disabled={busy()} onChange={(e) => setZone(e.currentTarget.value)}>
-                <For each={ZONES}>{(z) => <option value={z.iana}>{z.label}</option>}</For>
-              </select>
+              <SelectControl
+                class="tj-select-ctl is-fill"
+                value={zone()}
+                options={ZONES.map((z) => z.iana)}
+                disabled={busy()}
+                labelOf={(v) => ZONES.find((z) => z.iana === v)?.label ?? v}
+                onPick={setZone}
+              />
               <label class="tj-form-label">Trading hours</label>
               <TradingHoursField value={hours()} disabled={busy()} onChange={setHours} />
             </div>

@@ -6,6 +6,7 @@
 import { For, Show, createRenderEffect, createSignal, untrack } from "solid-js";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Icon, IconSvg } from "../components/Icon";
+import { SelectControl } from "../components/form";
 import { codeBlocks, renderMarkdown } from "../data/community/markdown";
 import { chartBridge } from "../data/community/chart-share";
 import { cancelCheck, checkError, openCheck, pending as checkPending, waiting as checkWaiting } from "../data/community/posting-check";
@@ -418,9 +419,13 @@ export function BanForm(props: { name: string; communityTitle: string; onSubmit:
   return (
     <div class="cm-form" onClick={(e) => e.stopPropagation()}>
       <div class="cm-form-title">{translateWith("Ban {0} from {1}", props.name, props.communityTitle)}</div>
-      <select class="cm-input" value={String(days())} onChange={(e) => setDays(Number(e.currentTarget.value))}>
-        <For each={BAN_DAYS}>{(d) => <option value={String(d.days)}>{d.label}</option>}</For>
-      </select>
+      <SelectControl
+        class="cm-select"
+        value={String(days())}
+        options={BAN_DAYS.map((d) => String(d.days))}
+        labelOf={(v) => BAN_DAYS.find((d) => String(d.days) === v)?.label ?? v}
+        onPick={(v) => setDays(Number(v))}
+      />
       <input class="cm-input" placeholder="Reason, shown to the member" maxLength={500} value={reason()} onInput={(e) => setReason(e.currentTarget.value)} />
       <ErrorBanner text={error()} />
       <div class="cm-form-actions">

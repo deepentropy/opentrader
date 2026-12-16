@@ -88,12 +88,6 @@
   transform: scaleX(-1);
 }
 
-/* The native select's chevron (a background image) at the end side. */
-.drawing-settings-select:dir(rtl) {
-  padding: 0 8px 0 26px;
-  background-position: left 4px center;
-}
-
 /* A watchlist column's divider at its end edge (the drag follows: watchlist/columns.tsx). */
 .watchlist-col-resize:dir(rtl) {
   right: auto;

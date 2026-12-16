@@ -216,18 +216,20 @@
   color: var(--ot-text);
 }
 /* A quote list's source: its own symbols or a watchlist. */
-.desk-list-source {
+.cp3-select.desk-list-source {
   max-width: 160px;
   height: 22px;
   margin-inline-end: 2px;
-  padding-inline: 4px;
+  padding-inline: 4px 0;
   border: 1px solid var(--ot-line-rule, transparent);
   border-radius: 4px;
   background: var(--ot-surface-raised);
   color: var(--ot-text-muted);
-  font: inherit;
   font-size: 12px;
-  cursor: pointer;
+}
+.desk-list-source .cp3-select-caret {
+  width: 16px;
+  height: 20px;
 }
 .desk-window-body {
   position: relative;

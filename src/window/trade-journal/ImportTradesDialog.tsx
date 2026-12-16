@@ -147,7 +147,7 @@ export function ImportTradesDialog(props: Props) {
           <SelectControl
             value={dest()}
             options={["new", ...tradeJournal.journals().map((j) => j.id)]}
-            width={0}
+            class="tj-select-ctl is-fill"
             data
             labelOf={(v) => (v === "new" ? translate("New journal") : (tradeJournal.journals().find((j) => j.id === v)?.name ?? v))}
             onPick={setDest}
@@ -164,7 +164,7 @@ export function ImportTradesDialog(props: Props) {
           <SelectControl
             value={zone()}
             options={["exchange", "UTC", ...(props.chartTimeZone.iana !== "UTC" ? [props.chartTimeZone.iana] : [])]}
-            width={0}
+            class="tj-select-ctl is-fill"
             data
             labelOf={(v) =>
               v === "exchange" ? translate("Exchange time zone") : v === "UTC" ? "UTC" : translateWith("Chart time zone ({0})", props.chartTimeZone.label)
@@ -176,7 +176,7 @@ export function ImportTradesDialog(props: Props) {
             <SelectControl
               value={order()}
               options={["auto", ...Object.keys(ORDER_LABELS)]}
-              width={0}
+              class="tj-select-ctl is-fill"
               data
               labelOf={(v) => (v === "auto" ? translateWith("Detect ({0})", translate(ORDER_LABELS[detected()])) : translate(ORDER_LABELS[v as DateOrder]))}
               onPick={(v) => setOrder(v as DateOrder | "auto")}
@@ -185,7 +185,7 @@ export function ImportTradesDialog(props: Props) {
             <SelectControl
               value={decimalComma() ? "," : "."}
               options={[".", ","]}
-              width={0}
+              class="tj-select-ctl is-fill"
               data
               labelOf={(v) => translate(v === "," ? "Comma (1234,50)" : "Point (1234.50)")}
               onPick={(v) => setDecimalComma(v === ",")}
@@ -211,7 +211,7 @@ export function ImportTradesDialog(props: Props) {
                   <SelectControl
                     value={String(mapping()[f.id] ?? "")}
                     options={["", ...headers.map((_, i) => String(i))]}
-                    width={0}
+                    class="tj-select-ctl is-fill"
                     data
                     labelOf={(v) => (v === "" ? "—" : headers[Number(v)] || translateWith("Column {0}", Number(v) + 1))}
                     onPick={(v) => setField(f.id, v)}

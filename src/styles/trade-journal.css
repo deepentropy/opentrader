@@ -46,7 +46,6 @@
   gap: 6px;
   color: var(--ot-text-muted);
 }
-.tj-select,
 .tj-input {
   box-sizing: border-box;
   height: 28px;
@@ -58,27 +57,21 @@
   font: 400 13px/18px var(--st-font);
   outline: none;
 }
-.tj-select:focus,
 .tj-input:focus {
   border-color: var(--ot-accent);
 }
-.tj-select option {
-  background: var(--ot-surface-raised);
-}
 /* The app's select (SelectControl), at the 28 px height of the toolbar and the dialog's fields. */
-.tj-select-host .cp3-select,
-.tj-import .cp3-select {
+.cp3-select.tj-select-ctl {
   height: 28px;
   border-radius: 6px;
   font: 400 13px/18px var(--st-font);
 }
-.tj-select-host .cp3-select-caret,
-.tj-import .cp3-select-caret {
+.tj-select-ctl .cp3-select-caret {
   height: 24px;
 }
-/* The dialog's selects fill their grid cell (SelectControl sets a width of its own). */
-.tj-import .cp3-select {
-  width: 100% !important;
+/* The dialog's selects fill their grid cell. */
+.cp3-select.tj-select-ctl.is-fill {
+  width: 100%;
   min-width: 0;
 }
 .tj-fold-all {

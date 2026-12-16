@@ -726,77 +726,7 @@ html.theme-light .cp3-card { background: var(--ot-white); color: var(--ot-gray-9
 .cp3-checkbox.is-checked { background-color: var(--ot-surface-contrast); color: var(--ot-surface-hover); }
 .cp3-checkbox.is-disabled { opacity: 0.5; cursor: default; }
 
-/* Select (button: 34 px, r8, 1px #575757, text at 8 px, caret slot 20). */
-.cp3-select {
-  height: 34px;
-  box-sizing: border-box;
-  padding-block: 0;
-  padding-inline: 8px 1px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  border: 1px solid var(--ot-line-hover);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ot-text);
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 18px;
-  cursor: pointer;
-  text-align: start;
-}
-.cp3-select:hover, .cp3-select.is-open { border-color: var(--ot-line-mid); }
-.cp3-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp3-select-caret {
-  width: 20px;
-  height: 28px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ot-text-muted);
-  transition: transform 0.2s;
-}
-.cp3-select.is-open .cp3-select-caret { transform: rotate(180deg); }
-.cp3-select.is-disabled { color: var(--ot-text-off); border-color: var(--ot-line); cursor: default; }
-.cp3-select.is-disabled .cp3-select-caret { color: var(--ot-text-off); }
-
-/* Option menu (list: r10, padding 6, items 32 r6, selected #f2f2f2). */
-.cp3-menu {
-  position: fixed;
-  z-index: 300;
-  box-sizing: border-box;
-  padding: 6px;
-  background: var(--ot-surface-raised);
-  border-radius: 10px;
-  box-shadow: 0 2px 4px var(--ot-shadow-40);
-  max-height: 60vh;
-  overflow-y: auto;
-}
-.cp3-menu-item {
-  height: 32px;
-  box-sizing: border-box;
-  padding: 2px 4px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 6px;
-  color: var(--ot-text);
-  font-size: 14px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.cp3-menu-item:hover,
-.cp3-menu-check:focus-visible { background-color: var(--ot-surface-hover); outline: none; }
-.cp3-menu-item.is-selected { background-color: var(--ot-surface-contrast); color: var(--ot-text-inverse); }
-.cp3-menu-title { padding: 5px 4px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; }
-.cp3-menu-item.is-disabled { color: var(--ot-text-off); cursor: default; }
-.cp3-menu-item.is-disabled:hover { background-color: transparent; }
-.cp3-menu-tag { margin-inline-start: auto; padding-block: 0; padding-inline: 12px 4px; font-size: 12px; color: var(--ot-text-muted); }
-.cp3-menu-item.is-selected .cp3-menu-tag { color: var(--ot-text-inverse); }
 .cp3-suffix { flex: none; padding-inline-end: 8px; font-size: 14px; line-height: 18px; color: var(--ot-text-muted); }
-.cp3-menu-check { padding-inline-start: 8px; }
-.cp3-menu-check .cp3-menu-title { padding-inline-start: 2px; }
 
 /* Colour box (color-select 34×34) and colour + line (75×34). */
 .cp3-color {

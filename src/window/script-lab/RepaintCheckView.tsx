@@ -9,6 +9,7 @@ import { Tooltip } from "../../components/Tooltip";
 import { labEpoch, labProbe } from "../../data/script-lab";
 import { dateText, numberText } from "../../i18n/format";
 import { formatted, translate, translatePlural, translateWith } from "../../i18n/translator";
+import { SelectControl } from "../../components/form";
 import { CHECK_COUNTS, repaintCheck, runRepaintCheck, stopRepaintCheck, type CheckValue, type OrderMark } from "./repaint-check";
 import { inspectorValue } from "./LabPanel";
 
@@ -53,18 +54,26 @@ export function RepaintCheckView(props: Props) {
   return (
     <div class="lab-table" data-name="lab-repaint-check">
       <div class="lab-table__bar">
-        <select class="lab-select" aria-label="Script" value={script()?.id ?? ""} onChange={(e) => setPicked(e.currentTarget.value)} disabled={!scripts().length}>
-          <For each={scripts()} fallback={<option value="">No script on the chart</option>}>
-            {(s) => (
-              <option value={s.id} data-no-translate>
-                {s.name}
-              </option>
-            )}
-          </For>
-        </select>
-        <select class="lab-select" aria-label="Bars to check" value={String(count())} onChange={(e) => setCount(Number(e.currentTarget.value))}>
-          <For each={CHECK_COUNTS}>{(n) => <option value={String(n)}>{formatted(translatePlural(n, { one: "The newest {0} bar", other: "The newest {0} bars" }, numberText(n)))}</option>}</For>
-        </select>
+        <SelectControl
+          class="lab-select"
+          ariaLabel="Script"
+          value={script()?.id ?? ""}
+          options={scripts().map((s) => s.id)}
+          disabled={!scripts().length}
+          data
+          display={scripts().length ? undefined : translate("No script on the chart")}
+          labelOf={(v) => scripts().find((s) => s.id === v)?.name ?? v}
+          onPick={setPicked}
+        />
+        <SelectControl
+          class="lab-select"
+          ariaLabel="Bars to check"
+          value={String(count())}
+          options={CHECK_COUNTS.map(String)}
+          data
+          labelOf={(v) => formatted(translatePlural(Number(v), { one: "The newest {0} bar", other: "The newest {0} bars" }, numberText(Number(v))))}
+          onPick={(v) => setCount(Number(v))}
+        />
         <Show
           when={repaintCheck()?.running}
           fallback={

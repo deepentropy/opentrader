@@ -229,16 +229,15 @@ export function TradeJournalView(props: Props) {
         <Show when={journal()}>{(j) => <span class="tj-journal-name">{j().name}</span>}</Show>
         <div class="tj-toolbar-label">
           Group by
-          <span class="tj-select-host">
-            <SelectControl
-              value={prefs().groupBy}
-              options={GROUPS}
-              width={140}
-              data
-              labelOf={(g) => translate(GROUP_LABELS[g as GroupBy])}
-              onPick={(g) => tradeJournal.setPrefs({ groupBy: g as GroupBy })}
-            />
-          </span>
+          <SelectControl
+            class="tj-select-ctl"
+            value={prefs().groupBy}
+            options={GROUPS}
+            width={140}
+            data
+            labelOf={(g) => translate(GROUP_LABELS[g as GroupBy])}
+            onPick={(g) => tradeJournal.setPrefs({ groupBy: g as GroupBy })}
+          />
         </div>
         <Show when={journal() && prefs().groupBy !== "none"}>
           <Tooltip text={allCollapsed() ? "Expand all" : "Collapse all"} side="top">
@@ -249,16 +248,15 @@ export function TradeJournalView(props: Props) {
         </Show>
         <div class="tj-toolbar-label">
           Chart interval
-          <span class="tj-select-host">
-            <SelectControl
-              value={prefs().interval}
-              options={["auto", "keep"]}
-              width={150}
-              data
-              labelOf={(v) => translate(v === "auto" ? "Fit the trade" : "Keep the chart's")}
-              onPick={(v) => tradeJournal.setPrefs({ interval: v as "auto" | "keep" })}
-            />
-          </span>
+          <SelectControl
+            class="tj-select-ctl"
+            value={prefs().interval}
+            options={["auto", "keep"]}
+            width={150}
+            data
+            labelOf={(v) => translate(v === "auto" ? "Fit the trade" : "Keep the chart's")}
+            onPick={(v) => tradeJournal.setPrefs({ interval: v as "auto" | "keep" })}
+          />
         </div>
         <Show when={journal()}>
           <div class="tj-summary">

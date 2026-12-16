@@ -11,7 +11,7 @@ import { LineEndSelect, LineGlyphSelect } from "../LineEndSelect";
 import { positionStatOn, POSITION_STATS } from "lightweight-charts-drawing/core/kinds/position";
 import { TransparencySlider } from "../ImageDialog";
 import { DialogRow, FontStyleToggles, StatsMultiSelect } from "./controls";
-import { CheckField, ColorButton, NativeSelect } from "../../../components/form";
+import { CheckField, ColorButton, OptionSelect } from "../../../components/form";
 import { BackgroundColorRow, GannBoxStyleRows, GannStyleRows, ImageStyleRows, LevelGridRows, SpeedFanStyleRows } from "./style-sections";
 import { VolumeProfileStyleRows } from "./volume-profile";
 import {
@@ -130,7 +130,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
           <DialogRow label="Label">
             <div class="drawing-settings-text-format">
               <ColorButton variant="drawing" color={st().textColor ?? "#ffffff"} onColor={(c) => patchStyle({ textColor: c })} />
-              <NativeSelect class="drawing-settings-select" value={String(st().fontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 12))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
+              <OptionSelect class="drawing-settings-select" value={String(st().fontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 12))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
               <FontStyleToggles bold={!!st().bold} italic={!!st().italic} onBold={(v) => patchStyle({ bold: v })} onItalic={(v) => patchStyle({ italic: v })} />
             </div>
           </DialogRow>
@@ -155,7 +155,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
       case "thickness":
         return (
           <DialogRow label="Thickness">
-            <NativeSelect class="drawing-settings-select" value={`${st().width}px`} options={sizeOptions(HIGHLIGHTER_PX, `${st().width}px`)} onChange={(v) => patchStyle({ width: parseInt(v, 10) })} />
+            <OptionSelect class="drawing-settings-select" value={`${st().width}px`} options={sizeOptions(HIGHLIGHTER_PX, `${st().width}px`)} onChange={(v) => patchStyle({ width: parseInt(v, 10) })} />
           </DialogRow>
         );
       case "extend":
@@ -198,7 +198,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
               />
             </DialogRow>
             <DialogRow label="Stats position">
-              <NativeSelect
+              <OptionSelect
                 class="drawing-settings-select wide"
                 value={STATS_POSITIONS[st().statsPosition ?? (kind() === "info-line" ? 1 : 2)]}
                 options={[...STATS_POSITIONS]}
@@ -229,7 +229,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
       case "degree":
         return (
           <DialogRow label="Degree">
-            <NativeSelect
+            <OptionSelect
               class="drawing-settings-select mid"
               value={ELLIOTT_DEGREE_NAMES[st().elliottDegree ?? ELLIOTT_DEFAULT_DEGREE]}
               options={[...ELLIOTT_DEGREE_NAMES]}
@@ -316,10 +316,10 @@ export function styleTab(cx: SettingsCx): JSX.Element {
             </DialogRow>
             <DialogRow label="Text">
               <ColorButton variant="drawing" color={st().textColor ?? "#dbdbdb"} onColor={(c) => patchStyle({ textColor: c })} />
-              <NativeSelect class="drawing-settings-select" value={String(st().fontSize ?? 14)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 14))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
+              <OptionSelect class="drawing-settings-select" value={String(st().fontSize ?? 14)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 14))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
             </DialogRow>
             <DialogRow label="Text alignment">
-              <NativeSelect class="drawing-settings-select" value={capitalize(st().horzLabelsAlign ?? "left")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })} />
+              <OptionSelect class="drawing-settings-select" value={capitalize(st().horzLabelsAlign ?? "left")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })} />
             </DialogRow>
           </>
         );
@@ -369,15 +369,15 @@ export function styleTab(cx: SettingsCx): JSX.Element {
             <div class="drawing-settings-row">
               <CheckField variant="drawing" checked={st().showCoeffs !== false} onChange={(v) => patchStyle({ showCoeffs: v })} label="Levels" />
               <div class="drawing-settings-row-inputs">
-                <NativeSelect class="drawing-settings-select" value={st().fibLevelsAsPercents ? "Percents" : "Values"} options={["Values", "Percents"]} onChange={(v) => patchStyle({ fibLevelsAsPercents: v === "Percents" })} />
+                <OptionSelect class="drawing-settings-select" value={st().fibLevelsAsPercents ? "Percents" : "Values"} options={["Values", "Percents"]} onChange={(v) => patchStyle({ fibLevelsAsPercents: v === "Percents" })} />
               </div>
             </div>
             <DialogRow label="Labels">
-              <NativeSelect class="drawing-settings-select" value={capitalize(st().horzLabelsAlign ?? "left")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })} />
-              <NativeSelect class="drawing-settings-select" value={VERT_ALIGN_TITLE[st().vertLabelsAlign ?? "middle"]} options={["Top", "Middle", "Bottom"]} onChange={(v) => patchStyle({ vertLabelsAlign: vertAlignFromTitle(v) })} />
+              <OptionSelect class="drawing-settings-select" value={capitalize(st().horzLabelsAlign ?? "left")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })} />
+              <OptionSelect class="drawing-settings-select" value={VERT_ALIGN_TITLE[st().vertLabelsAlign ?? "middle"]} options={["Top", "Middle", "Bottom"]} onChange={(v) => patchStyle({ vertLabelsAlign: vertAlignFromTitle(v) })} />
             </DialogRow>
             <DialogRow label="Font size">
-              <NativeSelect class="drawing-settings-select" value={String(st().labelFontSize ?? 12)} options={["8", "10", "11", "12", "14", "16", "18", "20", "22", "24"]} onChange={(v) => patchStyle({ labelFontSize: Number(v) })} />
+              <OptionSelect class="drawing-settings-select" value={String(st().labelFontSize ?? 12)} options={["8", "10", "11", "12", "14", "16", "18", "20", "22", "24"]} onChange={(v) => patchStyle({ labelFontSize: Number(v) })} />
             </DialogRow>
           </>
         );
@@ -391,22 +391,22 @@ export function styleTab(cx: SettingsCx): JSX.Element {
             <div class="drawing-settings-row">
               <CheckField variant="drawing" checked={st().showCoeffs !== false} onChange={(v) => patchStyle({ showCoeffs: v })} label="Levels" />
               <div class="drawing-settings-row-inputs">
-                <NativeSelect class="drawing-settings-select" value={st().fibLevelsAsPercents ? "Percents" : "Values"} options={["Values", "Percents"]} onChange={(v) => patchStyle({ fibLevelsAsPercents: v === "Percents" })} />
+                <OptionSelect class="drawing-settings-select" value={st().fibLevelsAsPercents ? "Percents" : "Values"} options={["Values", "Percents"]} onChange={(v) => patchStyle({ fibLevelsAsPercents: v === "Percents" })} />
               </div>
             </div>
             <DialogRow label="Labels">
-              <NativeSelect class="drawing-settings-select" value={capitalize(st().horzLabelsAlign ?? "left")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })} />
-              <NativeSelect class="drawing-settings-select" value={VERT_ALIGN_TITLE[st().vertLabelsAlign ?? "middle"]} options={["Top", "Middle", "Bottom"]} onChange={(v) => patchStyle({ vertLabelsAlign: vertAlignFromTitle(v) })} />
+              <OptionSelect class="drawing-settings-select" value={capitalize(st().horzLabelsAlign ?? "left")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })} />
+              <OptionSelect class="drawing-settings-select" value={VERT_ALIGN_TITLE[st().vertLabelsAlign ?? "middle"]} options={["Top", "Middle", "Bottom"]} onChange={(v) => patchStyle({ vertLabelsAlign: vertAlignFromTitle(v) })} />
             </DialogRow>
             <div class="drawing-settings-row">
               <CheckField variant="drawing" checked={st().showText !== false} onChange={(v) => patchStyle({ showText: v })} label="Text" />
               <div class="drawing-settings-row-inputs">
-                <NativeSelect class="drawing-settings-select" value={capitalize(st().horzTextAlign ?? "center")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzTextAlign: v.toLowerCase() as "left" | "center" | "right" })} />
-                <NativeSelect class="drawing-settings-select" value={VERT_ALIGN_TITLE[st().vertTextAlign ?? "middle"]} options={["Top", "Middle", "Bottom"]} onChange={(v) => patchStyle({ vertTextAlign: vertAlignFromTitle(v) })} />
+                <OptionSelect class="drawing-settings-select" value={capitalize(st().horzTextAlign ?? "center")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzTextAlign: v.toLowerCase() as "left" | "center" | "right" })} />
+                <OptionSelect class="drawing-settings-select" value={VERT_ALIGN_TITLE[st().vertTextAlign ?? "middle"]} options={["Top", "Middle", "Bottom"]} onChange={(v) => patchStyle({ vertTextAlign: vertAlignFromTitle(v) })} />
               </div>
             </div>
             <DialogRow label="Font size">
-              <NativeSelect class="drawing-settings-select" value={String(st().labelFontSize ?? 12)} options={["8", "10", "11", "12", "14", "16", "18", "20", "22", "24"]} onChange={(v) => patchStyle({ labelFontSize: Number(v) })} />
+              <OptionSelect class="drawing-settings-select" value={String(st().labelFontSize ?? 12)} options={["8", "10", "11", "12", "14", "16", "18", "20", "22", "24"]} onChange={(v) => patchStyle({ labelFontSize: Number(v) })} />
             </DialogRow>
           </>
         );
@@ -431,7 +431,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
       case "pitchforkStyle":
         return (
           <DialogRow label="Style">
-            <NativeSelect class="drawing-settings-select"
+            <OptionSelect class="drawing-settings-select"
               value={PITCHFORK_STYLES.find(([k]) => k === kind())?.[1] ?? "Original"}
               options={PITCHFORK_STYLES.map(([, t]) => t)}
               onChange={(v) => {
@@ -475,7 +475,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
         return (
           <>
             <DialogRow label="Mode">
-              <NativeSelect class="drawing-settings-select"
+              <OptionSelect class="drawing-settings-select"
                 value={BAR_PATTERN_MODE_LABELS[Math.max(0, BAR_PATTERN_MODE_VALUES.indexOf((st().patternMode ?? "bars") as (typeof BAR_PATTERN_MODE_VALUES)[number]))]}
                 options={[...BAR_PATTERN_MODE_LABELS]}
                 onChange={(v) => {
@@ -525,8 +525,8 @@ export function styleTab(cx: SettingsCx): JSX.Element {
           <div class="drawing-settings-row">
             <CheckField variant="drawing" checked={st().showLabels !== false} onChange={(v) => patchStyle({ showLabels: v })} label="Labels" />
             <div class="drawing-settings-row-inputs">
-              <NativeSelect class="drawing-settings-select" value={capitalize(st().horzLabelsAlign ?? "right")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })} />
-              <NativeSelect class="drawing-settings-select" value={capitalize(st().vertLabelsAlign ?? "bottom")} options={["Top", "Middle", "Bottom"]} onChange={(v) => patchStyle({ vertLabelsAlign: v.toLowerCase() as "top" | "middle" | "bottom" })} />
+              <OptionSelect class="drawing-settings-select" value={capitalize(st().horzLabelsAlign ?? "right")} options={["Left", "Center", "Right"]} onChange={(v) => patchStyle({ horzLabelsAlign: v.toLowerCase() as "left" | "center" | "right" })} />
+              <OptionSelect class="drawing-settings-select" value={capitalize(st().vertLabelsAlign ?? "bottom")} options={["Top", "Middle", "Bottom"]} onChange={(v) => patchStyle({ vertLabelsAlign: v.toLowerCase() as "top" | "middle" | "bottom" })} />
             </div>
           </div>
         );
@@ -538,7 +538,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
             <DialogRow label="Label text">
               <div class="drawing-settings-text-format">
                 <ColorButton variant="drawing" color={st().priceLabelTextColor ?? "#ffffff"} onColor={(c) => patchStyle({ priceLabelTextColor: c })} />
-                <NativeSelect class="drawing-settings-select" value={String(st().priceLabelFontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().priceLabelFontSize ?? 12))} onChange={(v) => patchStyle({ priceLabelFontSize: Number(v) })} />
+                <OptionSelect class="drawing-settings-select" value={String(st().priceLabelFontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().priceLabelFontSize ?? 12))} onChange={(v) => patchStyle({ priceLabelFontSize: Number(v) })} />
                 <FontStyleToggles bold={!!st().priceLabelBold} italic={!!st().priceLabelItalic} onBold={(v) => patchStyle({ priceLabelBold: v })} onItalic={(v) => patchStyle({ priceLabelItalic: v })} />
               </div>
             </DialogRow>
@@ -577,7 +577,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
             <DialogRow label="Text">
               <div class="drawing-settings-text-format">
                 <ColorButton variant="drawing" color={st().textColor ?? "#ffffff"} onColor={(c) => patchStyle({ textColor: c })} />
-                <NativeSelect class="drawing-settings-select" value={String(st().fontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 12))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
+                <OptionSelect class="drawing-settings-select" value={String(st().fontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 12))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
               </div>
             </DialogRow>
             <CheckField variant="drawing" checked={st().showPriceLabels !== false} onChange={(v) => patchStyle({ showPriceLabels: v })} label="Price labels" />
@@ -601,7 +601,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
             <CheckField variant="drawing" checked={!!st().showPrices} onChange={(v) => patchStyle({ showPrices: v })} label="Prices" />
             <div class="drawing-settings-row-inputs drawing-settings-text-format">
               <ColorButton variant="drawing" color={st().priceLabelTextColor ?? st().color} onColor={(c) => patchStyle({ priceLabelTextColor: c })} />
-              <NativeSelect class="drawing-settings-select" value={String(st().priceLabelFontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().priceLabelFontSize ?? 12))} onChange={(v) => patchStyle({ priceLabelFontSize: Number(v) })} />
+              <OptionSelect class="drawing-settings-select" value={String(st().priceLabelFontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().priceLabelFontSize ?? 12))} onChange={(v) => patchStyle({ priceLabelFontSize: Number(v) })} />
               <FontStyleToggles bold={!!st().priceLabelBold} italic={!!st().priceLabelItalic} onBold={(v) => patchStyle({ priceLabelBold: v })} onItalic={(v) => patchStyle({ priceLabelItalic: v })} />
             </div>
           </div>
@@ -638,7 +638,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
           <>
             <DialogRow label="Label">
               <ColorButton variant="drawing" color={st().textColor ?? "#ffffff"} onColor={(c) => patchStyle({ textColor: c })} />
-              <NativeSelect class="drawing-settings-select" value={String(st().fontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 12))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
+              <OptionSelect class="drawing-settings-select" value={String(st().fontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 12))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
             </DialogRow>
             <div class="drawing-settings-row">
               <CheckField variant="drawing" checked={st().fillLabelBackground !== false} onChange={(v) => patchStyle({ fillLabelBackground: v })} label="Label background" />
@@ -699,7 +699,7 @@ export function styleTab(cx: SettingsCx): JSX.Element {
           <>
             <DialogRow label="Text">
               <ColorButton variant="drawing" color={st().textColor ?? "#ffffff"} onColor={(c) => patchStyle({ textColor: c })} />
-              <NativeSelect class="drawing-settings-select" value={String(st().fontSize ?? 14)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 14))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
+              <OptionSelect class="drawing-settings-select" value={String(st().fontSize ?? 14)} options={sizeOptions(FONT_SIZES, String(st().fontSize ?? 14))} onChange={(v) => patchStyle({ fontSize: Number(v) })} />
             </DialogRow>
             <DialogRow label="Background">
               <ColorButton variant="drawing"

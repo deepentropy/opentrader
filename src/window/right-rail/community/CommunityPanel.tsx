@@ -46,7 +46,8 @@ import { isSpreadSymbol } from "../../../data/spread-symbol";
 import { exchangeOwners, sourceOf } from "../../../data/plugin-exchanges";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Age, Author, AuthorRecord, BotBadge, CONTACT_URL, ErrorBanner, ExternalLink, MarkdownBody, PostState, PostingCheckPrompt, RULES_URL, SignInBox, TypeBadges, errorText } from "../../../community-shared/parts";
-import { translatePlural, translateWith } from "../../../i18n/translator";
+import { translate, translatePlural, translateWith } from "../../../i18n/translator";
+import { SelectControl } from "../../../components/form";
 
 /** "chart" (follows the chart), "following" (my tickers), "all", "private" (my private ideas), or a community id. */
 type Source = string;
@@ -670,9 +671,14 @@ export function CommunityPanel(props: Props) {
             <label class="cm-label">Kind of post</label>
             <SegmentedControl items={types.map((t) => ({ id: t, label: TYPE_LABEL[t] }))} value={type()} onChange={setType} ariaLabel="Kind of post" />
             <label class="cm-label">Ticker</label>
-            <select class="cm-input" value={target()} onChange={(e) => setTarget(e.currentTarget.value)}>
-              <For each={targets()}>{(t) => <option value={t.id}>{t.title}</option>}</For>
-            </select>
+            <SelectControl
+              class="cm-select"
+              value={target()}
+              options={targets().map((t) => t.id)}
+              data
+              labelOf={(v) => (v === GENERAL ? translate("General") : (targets().find((t) => t.id === v)?.title ?? v))}
+              onPick={setTarget}
+            />
           </Show>
           <label class="cm-label">Title</label>
           <input class="cm-input" maxLength={300} placeholder={isIdea() ? "State the setup, not the hype" : ""} value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />

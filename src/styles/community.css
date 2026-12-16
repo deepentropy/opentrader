@@ -315,7 +315,8 @@ html.theme-light .cm-markdown { --cm-hl-com: #6e7781; --cm-hl-kw: #00857a; --cm-
 }
 .cm-input { height: 32px; }
 .cm-input:focus, .cm-textarea:focus { border-color: var(--ot-accent); box-shadow: 0 0 0 1px var(--ot-accent); }
-select.cm-input option { background: var(--ot-surface-raised); }
+/* The app's select (SelectControl) in a form: a field's width and height. */
+.cp3-select.cm-select { width: 100%; height: 32px; border-radius: 6px; font-size: 13px; }
 .cm-textarea { min-height: 80px; resize: vertical; line-height: 18px; }
 .cm-textarea.is-small { min-height: 54px; }
 .cm-textarea.is-tall { min-height: 200px; }

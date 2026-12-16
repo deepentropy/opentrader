@@ -5,7 +5,8 @@
  */
 import { Show } from "solid-js";
 import { ALL_DAY } from "../../data/local-series";
-import { translateWith } from "../../i18n/translator";
+import { translate, translateWith } from "../../i18n/translator";
+import { SelectControl } from "../../components/form";
 
 /** "09:15" of "0915". */
 const clock = (hhmm: string) => `${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}`;
@@ -24,7 +25,11 @@ export function TradingHoursField(props: {
   onChange: (hours: string | null) => void;
 }) {
   const fromBarsText = () =>
-    props.found === undefined ? "From the bars" : props.found === null ? "From the bars (all day)" : translateWith("From the bars ({0})", hoursText(props.found));
+    props.found === undefined
+      ? translate("From the bars")
+      : props.found === null
+        ? translate("From the bars (all day)")
+        : translateWith("From the bars ({0})", hoursText(props.found));
   /** One end ("HH:MM" from the input) changed: the hours with it. */
   const setEnd = (end: 0 | 1, time: string) => {
     const m = /^(\d\d):(\d\d)/.exec(time);
@@ -35,15 +40,15 @@ export function TradingHoursField(props: {
   };
   return (
     <div class="ls-hours" data-name="trading-hours-field">
-      <select
-        class="tj-select"
+      <SelectControl
+        class="tj-select-ctl"
         value={props.value === null ? "bars" : "set"}
+        options={["bars", "set"]}
         disabled={props.disabled}
-        onChange={(e) => props.onChange(e.currentTarget.value === "bars" ? null : (props.found ?? ALL_DAY))}
-      >
-        <option value="bars">{fromBarsText()}</option>
-        <option value="set">Custom</option>
-      </select>
+        data
+        labelOf={(v) => (v === "bars" ? fromBarsText() : translate("Custom"))}
+        onPick={(v) => props.onChange(v === "bars" ? null : (props.found ?? ALL_DAY))}
+      />
       <Show when={props.value}>
         {(v) => (
           <span class="ls-hours-times">

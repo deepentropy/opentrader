@@ -9,6 +9,7 @@ import { Tooltip } from "../../components/Tooltip";
 import { labEpoch, labProbe } from "../../data/script-lab";
 import { numberText, shownNumber, typedNumber } from "../../i18n/format";
 import { formatted, translate, translatePlural, translateWith } from "../../i18n/translator";
+import { SelectControl } from "../../components/form";
 import {
   KEPT_RUNS,
   MAX_COMBINATIONS,
@@ -105,28 +106,31 @@ export function OptimisationView(props: Props) {
   return (
     <div class="lab-table" data-name="lab-optimisation">
       <div class="lab-table__bar">
-        <select class="lab-select" aria-label="Strategy" value={strategy()?.id ?? ""} onChange={(e) => setPicked(e.currentTarget.value)} disabled={!strategies().length}>
-          <For each={strategies()} fallback={<option value="">No strategy on the chart</option>}>
-            {(s) => (
-              <option value={s.id} data-no-translate>
-                {s.name}
-              </option>
-            )}
-          </For>
-        </select>
+        <SelectControl
+          class="lab-select"
+          ariaLabel="Strategy"
+          value={strategy()?.id ?? ""}
+          options={strategies().map((s) => s.id)}
+          disabled={!strategies().length}
+          data
+          display={strategies().length ? undefined : translate("No strategy on the chart")}
+          labelOf={(v) => strategies().find((s) => s.id === v)?.name ?? v}
+          onPick={setPicked}
+        />
         <label class="lab-opt__metric">
           <span>Rank on</span>
-          <select
+          <SelectControl
             class="lab-select"
             value={metric()}
-            onChange={(e) => {
-              const m = e.currentTarget.value as OptimisationMetric;
+            options={METRICS.map((m) => m.id)}
+            data
+            labelOf={(v) => translate(METRICS.find((m) => m.id === v)?.title ?? v)}
+            onPick={(v) => {
+              const m = v as OptimisationMetric;
               setMetric(m);
               setOptimisationMetric(m);
             }}
-          >
-            <For each={METRICS}>{(m) => <option value={m.id}>{translate(m.title)}</option>}</For>
-          </select>
+          />
         </label>
         <Show
           when={optimisation()?.running}

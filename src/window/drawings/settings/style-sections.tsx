@@ -12,7 +12,7 @@ import { ImageDialog, TransparencySlider } from "../ImageDialog";
 import { drawingImage, imageInitialSize } from "lightweight-charts-drawing/core/kinds/images";
 import { imagesVersion } from "../image-store";
 import { DialogRow } from "./controls";
-import { CheckField, ColorButton, DecimalInput, NativeSelect } from "../../../components/form";
+import { CheckField, ColorButton, DecimalInput, OptionSelect } from "../../../components/form";
 import { FONT_SIZES, LEVEL_FRAGMENT_KINDS, LEVELS_LINE_KINDS, sizeOptions } from "./kind-config";
 
 /** Gann square / Gann square fixed Style page: LEVELS / FANS / ARCS grids (checkbox, title,
@@ -118,7 +118,7 @@ export function GannStyleRows(props: {
         <div class="drawing-settings-row">
           <CheckField variant="drawing" checked={st().showLabels !== false} onChange={(v) => props.patchStyle({ showLabels: v })} label="Ranges and ratio" />
           <div class="drawing-settings-row-inputs drawing-settings-text-format">
-            <NativeSelect class="drawing-settings-select" value={String(st().labelFontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().labelFontSize ?? 12))} onChange={(v) => props.patchStyle({ labelFontSize: Number(v) })} />
+            <OptionSelect class="drawing-settings-select" value={String(st().labelFontSize ?? 12)} options={sizeOptions(FONT_SIZES, String(st().labelFontSize ?? 12))} onChange={(v) => props.patchStyle({ labelFontSize: Number(v) })} />
             <button type="button" class={"drawing-settings-text-toggle is-bold" + (st().bold ? " active" : "")} aria-pressed={!!st().bold} title="Bold" onClick={() => props.patchStyle({ bold: !st().bold })}>
               B
             </button>

@@ -415,35 +415,17 @@
 
 .drawing-settings-width-select,
 .drawing-settings-style-select,
-.drawing-settings-select {
-  appearance: none;
-  background-color: var(--ot-surface-raised);
-  color: inherit;
-  border: 1px solid var(--ot-line-hover);
-  border-radius: 6px;
-  padding: 0 8px;
-  height: 34px;
-  box-sizing: border-box;
-  font: inherit;
-  cursor: pointer;
-  font-size: 14px;
-}
-/* Select: 100 px; Extend / Stats / Stats position 180 px. Long values
+/* Select (OptionSelect: the app's select): 100 px; Extend / Stats / Stats position 180 px. Long values
  * are cut with an ellipsis ("Standar..."). */
-.drawing-settings-select {
+.cp3-select.drawing-settings-select {
   width: 100px;
-  text-overflow: ellipsis;
-  /* Chevron: 18 px, #8c8c8c, 4 px from the right edge; text 8 px in. */
-  padding: 0 26px 0 8px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' width='18' height='18'%3E%3Cg fill='%238c8c8c' transform='translate(1.396 1.417) scale(0.059)'%3E%3Cpath d='M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z'/%3E%3C/g%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 4px center;
-  background-size: 18px 18px;
+  border-radius: 6px;
+  background-color: var(--ot-surface-raised);
 }
-.drawing-settings-select.wide {
+.cp3-select.drawing-settings-select.wide {
   width: 180px;
 }
-.drawing-settings-select.mid {
+.cp3-select.drawing-settings-select.mid {
   width: 150px;
 }
 

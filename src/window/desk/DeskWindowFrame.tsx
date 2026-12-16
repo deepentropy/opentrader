@@ -10,6 +10,9 @@ import { tickerOf } from "../../data/symbol-name";
 import { LINK_PALETTE, linkColorHex, type LinkColor } from "../shell/tab-linking";
 import type { Edges, Rect } from "./desk-geometry";
 
+/** What a press on the title bar leaves to itself: its controls and the menu of its select (drawn in the bar). */
+const BAR_CONTROLS = "button, input, .cp3-menu";
+
 /** The eight edges and corners that resize. */
 const HANDLES: { name: string; edges: Edges }[] = [
   { name: "n", edges: { x: 0, y: -1 } },
@@ -82,12 +85,12 @@ export function DeskWindowFrame(props: FrameProps) {
       <div
         class="desk-window-title"
         onPointerDown={(e) => {
-          // A press on a control of the bar is that control's.
-          if ((e.target as HTMLElement).closest("button, select, input")) return;
+          // A press on a control of the bar, or on a select's open menu, is that control's.
+          if ((e.target as HTMLElement).closest(BAR_CONTROLS)) return;
           track(e, props.onMove, props.onGestureEnd);
         }}
         onDblClick={(e) => {
-          if (!(e.target as HTMLElement).closest("button, select, input")) props.onPickSymbol?.();
+          if (!(e.target as HTMLElement).closest(BAR_CONTROLS)) props.onPickSymbol?.();
         }}
       >
         <button

@@ -587,15 +587,18 @@
 .lab-tests__warn {
   color: var(--ot-warn);
 }
-.lab-select {
+.cp3-select.lab-select {
   height: 28px;
   max-width: 220px;
-  padding: 0 6px;
+  padding-inline: 6px 0;
   border: 1px solid var(--ot-line);
   border-radius: 6px;
   background: var(--ot-surface-raised);
   color: inherit;
   font: inherit;
+}
+.lab-select .cp3-select-caret {
+  height: 24px;
 }
 .lab-symbols__input {
   flex: 1 1 240px;

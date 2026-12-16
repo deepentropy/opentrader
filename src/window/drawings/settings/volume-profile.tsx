@@ -6,7 +6,7 @@ import { Show } from "solid-js";
 import type { DrawingKind, DrawingStyle, VolumeProfileStyle } from "lightweight-charts-drawing/core/types";
 import { volumeProfileStyle } from "lightweight-charts-drawing/core/specs";
 import { DialogRow } from "./controls";
-import { CheckField, ColorButton, DecimalInput, NativeSelect } from "../../../components/form";
+import { CheckField, ColorButton, DecimalInput, OptionSelect } from "../../../components/form";
 
 // ── Volume profile tools (reference VbPFixed / VbPAnchored study) ──────────
 
@@ -24,7 +24,7 @@ export function VolumeProfileInputRows(props: { kind: DrawingKind; style: Drawin
   return (
     <>
       <DialogRow label="Rows Layout">
-        <NativeSelect
+        <OptionSelect
           class="drawing-settings-select mid"
           value={labelOf(VP_ROWS_LAYOUTS, vp().rowsLayout)}
           options={VP_ROWS_LAYOUTS.map(([, l]) => l)}
@@ -35,7 +35,7 @@ export function VolumeProfileInputRows(props: { kind: DrawingKind; style: Drawin
         <DecimalInput value={vp().rows} onCommit={(v) => patch({ rows: int(v, 1, 1000000) })} />
       </DialogRow>
       <DialogRow label="Volume">
-        <NativeSelect class="drawing-settings-select"
+        <OptionSelect class="drawing-settings-select"
           value={labelOf(VP_VOLUMES, vp().volume)}
           options={VP_VOLUMES.map(([, l]) => l)}
           onChange={(l) => { const v = valueOf(VP_VOLUMES, l); if (v) patch({ volume: v }); }}
@@ -99,7 +99,7 @@ export function VolumeProfileStyleRows(props: { kind: DrawingKind; style: Drawin
       <div class="drawing-settings-row is-child">
         <div class="drawing-settings-row-label">Placement</div>
         <div class="drawing-settings-row-inputs">
-          <NativeSelect class="drawing-settings-select"
+          <OptionSelect class="drawing-settings-select"
             value={vp().placement === "right" ? "Right" : "Left"}
             options={["Right", "Left"]}
             onChange={(v) => patch({ placement: v === "Right" ? "right" : "left" })}

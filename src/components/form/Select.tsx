@@ -3,8 +3,8 @@
  *
  * `SelectControl`: the Settings dialogs' select — a 34 px transparent r8 button with the 18 px chevron and an r10
  * option menu flush under it, trigger-wide, flipped above without room below. `MultiCheckSelect` is the same button
- * over a check list that stays open while options are toggled, `MenuSelect` over the caller's own rows. `NativeSelect` is a plain <select> (drawing
- * Settings), styled by its class.
+ * over a check list that stays open while options are toggled, `MenuSelect` over the caller's own rows. `OptionSelect` is `SelectControl` sized by
+ * its class (drawing Settings). No native <select>: its menu is drawn by the system (light text on white on Linux).
  */
 import { For, Show, createSignal, onMount, type JSX } from "solid-js";
 import { createPopover } from "../popover";
@@ -55,7 +55,13 @@ function OptionsMenu(props: {
 export function SelectControl(props: {
   value: string;
   options: string[];
-  width: number;
+  /** Button width in px; without it the caller's `class` sizes it. */
+  width?: number;
+  /** Extra class of the button (a smaller or wider select of a panel). */
+  class?: string;
+  ariaLabel?: string;
+  /** Tooltip of the button. */
+  title?: string;
   disabled?: boolean;
   /** Options shown but not selectable. */
   disabledOptions?: string[];
@@ -76,8 +82,10 @@ export function SelectControl(props: {
       <button
         ref={btn}
         type="button"
-        class={`cp3-select${props.disabled ? " is-disabled" : ""}${anchor() ? " is-open" : ""}`}
-        style={{ width: `${props.width}px` }}
+        class={`cp3-select${props.class ? ` ${props.class}` : ""}${props.disabled ? " is-disabled" : ""}${anchor() ? " is-open" : ""}`}
+        style={props.width === undefined ? undefined : { width: `${props.width}px` }}
+        aria-label={props.ariaLabel}
+        title={props.title}
         aria-haspopup="listbox"
         aria-expanded={!!anchor()}
         disabled={props.disabled}
@@ -207,11 +215,7 @@ export function MultiCheckSelect(props: { options: string[]; on: string[]; width
   );
 }
 
-/** A plain <select> of string options. */
-export function NativeSelect(props: { value: string; options: string[]; onChange: (v: string) => void; class: string }) {
-  return (
-    <select class={props.class} value={props.value} onChange={(e) => props.onChange(e.currentTarget.value)}>
-      <For each={props.options}>{(o) => <option value={o}>{o}</option>}</For>
-    </select>
-  );
+/** A select of string options, each its own label, sized by its class (drawing Settings). */
+export function OptionSelect(props: { value: string; options: string[]; onChange: (v: string) => void; class: string }) {
+  return <SelectControl class={props.class} value={props.value} options={props.options} onPick={props.onChange} />;
 }
