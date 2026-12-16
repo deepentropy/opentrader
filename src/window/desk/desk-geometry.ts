@@ -1,6 +1,6 @@
 /*
  * Where the Scalping Desk's windows go: a move or a resize snaps to the grid and to the other windows' edges, and
- * "Tile" lays every window out in the room at hand.
+ * "Tile" lays every window out in the room at hand. Windows selected together move together.
  */
 import { DESK_GRID, DESK_MIN_H, DESK_MIN_W, type DeskWindow } from "./desk-state";
 
@@ -49,6 +49,22 @@ export function snapMove(rect: Rect, x: number, y: number, others: readonly Rect
     return Math.max(0, pick);
   };
   return { ...rect, x: axis(x, rect.w, xs), y: axis(y, rect.h, ys) };
+}
+
+/** Several windows moved together by (dx, dy): their bounding box snaps as one window does, and every window takes
+ *  the same move. */
+export function snapMoveGroup(rects: readonly Rect[], dx: number, dy: number, others: readonly Rect[]): Rect[] {
+  if (!rects.length) return [];
+  const x0 = Math.min(...rects.map((r) => r.x));
+  const y0 = Math.min(...rects.map((r) => r.y));
+  const box = { x: x0, y: y0, w: Math.max(...rects.map((r) => r.x + r.w)) - x0, h: Math.max(...rects.map((r) => r.y + r.h)) - y0 };
+  const to = snapMove(box, x0 + dx, y0 + dy, others);
+  return rects.map((r) => ({ ...r, x: r.x + to.x - x0, y: r.y + to.y - y0 }));
+}
+
+/** The windows a rectangle drawn on the desk touches. */
+export function touchedBy<T extends Rect>(area: Rect, windows: readonly T[]): T[] {
+  return windows.filter((w) => w.x < area.x + area.w && area.x < w.x + w.w && w.y < area.y + area.h && area.y < w.y + w.h);
 }
 
 /** A window resized by dragging `edges` by (dx, dy) from `rect`: the dragged edges snap, the size keeps its

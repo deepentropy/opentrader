@@ -5,11 +5,17 @@
  * Window kinds:
  *  - "quote"  level 1 of one symbol: last, change, bid and ask with their sizes, the day's figures;
  *  - "tape"   time and sales of one symbol;
- *  - "chart"  a chart of one symbol, a chart tab's chart (intervals, chart types, indicators, drawings);
+ *  - "chart"  charts of one symbol, a chart tab's charts (intervals, chart types, indicators, drawings), one or several
+ *             in a layout of the chart tabs' templates;
  *  - "list"   level 1 of several symbols, one per row (a click sends the row's symbol to the windows of its colour):
- *             its own rows, or the symbols of one of the user's watchlists.
+ *             its own rows, or the symbols of one of the user's watchlists, with its sections.
+ *
+ * The desk's own colour (`link`, picked in its bar) is the colour its actions go to: a new window joins it, and a
+ * quote list without a colour of its own sends its rows' symbols to it.
  */
 import { LINK_PALETTE, type LinkColor } from "../shell/tab-linking";
+import { LAYOUT_SPECS, paneCount, type LayoutId } from "../chart/layouts";
+import { sizingFits, type Sizing } from "../chart/layout-sizes";
 
 export type DeskWindowKind = "quote" | "tape" | "chart" | "list";
 
@@ -29,15 +35,23 @@ export type DeskWindow = {
   watchlist?: string;
   /** Interval a new chart window starts on (the chart's own then lives in its pane). */
   interval?: string;
-  /** Id of the chart window's chart in the tab's panes (screens/screen-charts.ts). */
-  pane?: string;
+  /** Ids of the chart window's charts in the tab's panes, one per cell of its layout (screens/screen-charts.ts). */
+  panes?: string[];
+  /** The chart window's layout template (absent: one chart). Its charts all show the window's symbol. */
+  layout?: LayoutId;
+  /** The chart window's splitter sizes for its layout (absent: equal sizes). */
+  sizes?: Sizing;
   /** The chart window's drawing panel is collapsed. */
   drawingsClosed?: boolean;
   /** Colour link: the windows of one colour show the same symbol, with the tabs linked to that colour. */
   link?: LinkColor;
 };
 
-export type DeskState = { windows: DeskWindow[] };
+export type DeskState = {
+  windows: DeskWindow[];
+  /** The desk's colour: new windows join it, a quote list without a colour sends its symbols to it. */
+  link?: LinkColor;
+};
 
 /** Windows snap to this grid, and to each other's edges. */
 export const DESK_GRID = 8;
@@ -64,6 +78,7 @@ export function newDesk(): DeskState {
   const link: LinkColor = "Red";
   const symbol = STARTER_LIST[0];
   return {
+    link,
     windows: [
       { id: newDeskWindowId(), kind: "list", x: 8, y: 8, ...DESK_SIZES.list, symbols: [...STARTER_LIST], link },
       { id: newDeskWindowId(), kind: "quote", x: 536, y: 8, ...DESK_SIZES.quote, symbol, link },
@@ -94,7 +109,14 @@ function reviveWindow(raw: unknown): DeskWindow | null {
   if (kind === "list" && typeof r.watchlist === "string" && r.watchlist) out.watchlist = r.watchlist;
   if (kind === "chart") {
     out.interval = typeof r.interval === "string" && r.interval ? r.interval : "1";
-    if (typeof r.pane === "string" && r.pane) out.pane = r.pane;
+    const layout = typeof r.layout === "string" && Object.prototype.hasOwnProperty.call(LAYOUT_SPECS, r.layout) && r.layout !== "s" ? (r.layout as LayoutId) : undefined;
+    if (layout) out.layout = layout;
+    // A desk saved before layouts kept one chart, as `pane`.
+    const legacy = (r as { pane?: unknown }).pane;
+    const panes = Array.isArray(r.panes) ? r.panes : typeof legacy === "string" ? [legacy] : [];
+    const ids = panes.filter((p): p is string => typeof p === "string" && !!p);
+    if (ids.length) out.panes = ids.slice(0, paneCount(layout ?? "s"));
+    if (layout && sizingFits(LAYOUT_SPECS[layout].expr, r.sizes)) out.sizes = r.sizes;
     if (r.drawingsClosed === true) out.drawingsClosed = true;
   }
   if (LINK_PALETTE.some((p) => p.color === r.link)) out.link = r.link;
@@ -103,7 +125,8 @@ function reviveWindow(raw: unknown): DeskWindow | null {
 
 /** A stored desk read back; malformed windows are dropped, two windows never share an id. */
 export function reviveDesk(raw: unknown): DeskState {
-  const list = (raw as { windows?: unknown } | null | undefined)?.windows;
+  const r = raw as { windows?: unknown; link?: unknown } | null | undefined;
+  const list = r?.windows;
   if (!Array.isArray(list)) return newDesk();
   const seen = new Set<string>();
   const windows: DeskWindow[] = [];
@@ -114,5 +137,6 @@ export function reviveDesk(raw: unknown): DeskState {
     seen.add(w.id);
     windows.push(w);
   }
-  return { windows };
+  const link = LINK_PALETTE.find((p) => p.color === r?.link)?.color;
+  return link ? { windows, link } : { windows };
 }

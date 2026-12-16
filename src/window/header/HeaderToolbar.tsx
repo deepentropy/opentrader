@@ -106,9 +106,17 @@ type Props = {
 /** The toolbar of an embedded chart: symbol search (when the site allows a
  *  symbol change), compare, intervals, chart type, indicators, snapshot (unless
  *  hidden) and the popup button (when on). A chart of a screen tab takes it too. */
-export type EmbedToolbar = { symbolSearch: boolean; snapshot: boolean; onPopup?: () => void; /** Compare (default on). */ compare?: boolean };
+export type EmbedToolbar = {
+  symbolSearch: boolean;
+  snapshot: boolean;
+  onPopup?: () => void;
+  /** Compare (default on). */
+  compare?: boolean;
+  /** The layout setup button (default off: a Scalping Desk chart window has it). */
+  layout?: boolean;
+};
 
-const EMBED_ITEMS = new Set(["symbol-search", "compare-symbols", "chart-interval", "candles", "open-indicators-dialog", "take-a-snapshot"]);
+const EMBED_ITEMS = new Set(["symbol-search", "compare-symbols", "chart-interval", "candles", "open-indicators-dialog", "take-a-snapshot", "layout-setup"]);
 
 /** The sections an embedded chart shows, each with its embed buttons only. */
 function embedSections(e: EmbedToolbar): Section[] {
@@ -116,7 +124,8 @@ function embedSections(e: EmbedToolbar): Section[] {
     EMBED_ITEMS.has(id) &&
     (id !== "symbol-search" || e.symbolSearch) &&
     (id !== "take-a-snapshot" || e.snapshot) &&
-    (id !== "compare-symbols" || e.compare !== false);
+    (id !== "compare-symbols" || e.compare !== false) &&
+    (id !== "layout-setup" || !!e.layout);
   return SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => shown(i.id) || SLUG_TO_INTERVAL[i.id]) })).filter(
     (s) => s.items.length > 0,
   );

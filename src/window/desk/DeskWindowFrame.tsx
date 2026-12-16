@@ -1,7 +1,8 @@
 /*
  * The frame of a Scalping Desk window: its title bar (colour link, symbol, the kind's own controls, close), its body,
- * and the edges that resize it. A drag of the title moves it. The frame only reports the gestures: the desk snaps
- * and keeps the place.
+ * and the edges that resize it. A drag of the title moves it (with the windows selected with it); Ctrl, Cmd or Shift
+ * with a press on the title adds it to the selection or takes it out. The frame only reports the gestures: the desk
+ * snaps and keeps the places.
  */
 import { For, Show, createSignal, type JSX } from "solid-js";
 import { Icon } from "../../components/Icon";
@@ -29,6 +30,8 @@ export type FrameProps = {
   rect: Rect;
   z: number;
   active: boolean;
+  /** Selected with other windows: they move together. */
+  selected: boolean;
   /** Name of the window kind, shown when it has no symbol of its own (a list). */
   title: string;
   /** The symbol shown, when the window has one: the title is its ticker and opens the symbol search. */
@@ -38,6 +41,8 @@ export type FrameProps = {
   tools?: JSX.Element;
   children: JSX.Element;
   onActivate: () => void;
+  /** Ctrl, Cmd or Shift + press on the title: in or out of the selection. */
+  onToggleSelect: () => void;
   onPickSymbol?: () => void;
   onLink: (color: LinkColor | undefined) => void;
   onDuplicate: () => void;
@@ -70,15 +75,46 @@ function track(e: PointerEvent, step: (dx: number, dy: number) => void, end: (co
   el.addEventListener("pointercancel", cancel);
 }
 
+/** The colours to pick from, under the button `anchor`: `current` is marked, "No link" picks none. */
+export function DeskLinkMenu(props: { anchor: () => HTMLElement | undefined; title: string; current: LinkColor | undefined; onPick: (color: LinkColor | undefined) => void; onClose: () => void }) {
+  const popover = createPopover(props.anchor, { onClose: props.onClose, placement: { gap: 4 } });
+  const pick = (color: LinkColor | undefined) => {
+    props.onPick(color);
+    props.onClose();
+  };
+  return (
+    <div ref={popover} class="desk-link-menu ot-popover" role="menu">
+      <div class="desk-link-menu-title">{props.title}</div>
+      <div class="desk-link-colors">
+        <For each={LINK_PALETTE}>
+          {(p) => (
+            <button
+              type="button"
+              class="desk-link-color"
+              classList={{ "is-current": props.current === p.color }}
+              style={{ "background-color": p.backgroundColor }}
+              title={p.color}
+              aria-label={p.color}
+              onClick={() => pick(p.color)}
+            />
+          )}
+        </For>
+      </div>
+      <button type="button" class="desk-link-none" disabled={!props.current} onClick={() => pick(undefined)}>
+        No link
+      </button>
+    </div>
+  );
+}
+
 export function DeskWindowFrame(props: FrameProps) {
   const [linkMenu, setLinkMenu] = createSignal(false);
   let linkButton: HTMLButtonElement | undefined;
-  const popover = createPopover(() => linkButton, { onClose: () => setLinkMenu(false), placement: { gap: 4 } });
 
   return (
     <div
       class="desk-window"
-      classList={{ "is-active": props.active }}
+      classList={{ "is-active": props.active, "is-selected": props.selected }}
       style={{ left: `${props.rect.x}px`, top: `${props.rect.y}px`, width: `${props.rect.w}px`, height: `${props.rect.h}px`, "z-index": props.z }}
       onPointerDown={() => props.onActivate()}
     >
@@ -87,6 +123,12 @@ export function DeskWindowFrame(props: FrameProps) {
         onPointerDown={(e) => {
           // A press on a control of the bar, or on a select's open menu, is that control's.
           if ((e.target as HTMLElement).closest(BAR_CONTROLS)) return;
+          if (e.ctrlKey || e.metaKey || e.shiftKey) {
+            // Not a plain press: the window's own activation would leave only it selected.
+            e.stopPropagation();
+            props.onToggleSelect();
+            return;
+          }
           track(e, props.onMove, props.onGestureEnd);
         }}
         onDblClick={(e) => {
@@ -131,38 +173,13 @@ export function DeskWindowFrame(props: FrameProps) {
         )}
       </For>
       <Show when={linkMenu()}>
-        <div ref={popover} class="desk-link-menu ot-popover" role="menu">
-          <div class="desk-link-menu-title">Windows of one colour show the same symbol</div>
-          <div class="desk-link-colors">
-            <For each={LINK_PALETTE}>
-              {(p) => (
-                <button
-                  type="button"
-                  class="desk-link-color"
-                  classList={{ "is-current": props.link === p.color }}
-                  style={{ "background-color": p.backgroundColor }}
-                  title={p.color}
-                  aria-label={p.color}
-                  onClick={() => {
-                    props.onLink(p.color);
-                    setLinkMenu(false);
-                  }}
-                />
-              )}
-            </For>
-          </div>
-          <button
-            type="button"
-            class="desk-link-none"
-            disabled={!props.link}
-            onClick={() => {
-              props.onLink(undefined);
-              setLinkMenu(false);
-            }}
-          >
-            No link
-          </button>
-        </div>
+        <DeskLinkMenu
+          anchor={() => linkButton}
+          title="Windows of one colour show the same symbol"
+          current={props.link}
+          onPick={(color) => props.onLink(color)}
+          onClose={() => setLinkMenu(false)}
+        />
       </Show>
     </div>
   );

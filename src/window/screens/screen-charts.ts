@@ -1,6 +1,6 @@
 /*
  * The charts of a screen tab (the Scalping Desk's chart windows) are charts of the tab itself: one entry of the tab's
- * `panes` per chart window. A chart there is then a chart tab's chart (its intervals, chart types, indicators and
+ * `panes` per chart of a chart window (one per cell of its layout). A chart there is then a chart tab's chart (its intervals, chart types, indicators and
  * drawings, saved and undone the same way), and the app's chart actions (the interval and chart type menus, the
  * indicators dialog, the symbol search) act on the one in focus, the tab's active pane. The app hands the screen its
  * chart tools; the screen says which panes it keeps.
@@ -10,6 +10,7 @@ import type { PaneChart, TabChart } from "../shell/tabs";
 import type { ChartEdits } from "../shell/chart-edits";
 import type { DrawingStore } from "../drawings/drawing-store";
 import type { CursorMode } from "../../data/drawing-toolbar";
+import type { LayoutId } from "../chart/layouts";
 
 /** What the app gives every chart it draws, a chart tab's or a screen's. */
 export type ScreenChartTools = {
@@ -41,8 +42,9 @@ export type ScreenChartTools = {
 
 export type ScreenCharts = {
   tools: ScreenChartTools;
-  /** A chart's toolbar: the chart tabs' intervals, chart types and indicators button, for `pane` (focused first). */
-  Toolbar: Component<{ pane: PaneChart }>;
+  /** A chart's toolbar: the chart tabs' intervals, chart types and indicators button, for `pane` (focused first), and
+   *  the layout setup of the window's charts (`layout`, picked: `onLayout`). */
+  Toolbar: Component<{ pane: PaneChart; layout: LayoutId; onLayout: (layout: LayoutId) => void }>;
   /** The chart tabs' drawing panel. */
   DrawingBar: Component<{ collapsed: boolean }>;
   /** Change a screen tab's charts, which of them is in focus, and its screen, in one step. */

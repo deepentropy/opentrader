@@ -79,6 +79,9 @@ type Props = {
   panes: PaneChart[];
   /** Index of the focused/interactive pane. */
   activePane: number;
+  /** The tab's index of the cell's pane, when the grid shows some of the tab's panes (a Scalping Desk chart window);
+   *  absent: the cell's own index. */
+  paneIndexOf?: (cell: number) => number;
   /** Focus a pane (clicking a cell). */
   setActivePane: (i: number) => void;
   /** When true, the focused pane fills the layout and the others are hidden
@@ -392,7 +395,7 @@ export function ChartGrid(props: Props) {
                 active={isActive()}
                 shown={live()}
                 tabId={props.tabId}
-                paneIndex={i}
+                paneIndex={props.paneIndexOf?.(i) ?? i}
                 chartEdits={props.chartEdits}
                 drawingStore={props.drawingStore}
                 drawingKey={drawingKey()}

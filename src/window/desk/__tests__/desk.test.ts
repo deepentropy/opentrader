@@ -1,7 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { DESK_GRID, DESK_MIN_H, DESK_MIN_W, newDesk, reviveDesk, type DeskState, type DeskWindow } from "../desk-state";
-import { freeSpot, snapMove, snapResize, tile } from "../desk-geometry";
-import { added, closed, deskSymbols, duplicated, placed, raised, tiled, withLink, withRow, withSymbol, withWatchlist, withoutRow } from "../desk-actions";
+import { freeSpot, snapMove, snapMoveGroup, snapResize, tile, touchedBy } from "../desk-geometry";
+import {
+  added,
+  cellClaimId,
+  closed,
+  deskSymbols,
+  duplicated,
+  placed,
+  placedMany,
+  raised,
+  tiled,
+  withDeskLink,
+  withLayout,
+  withLink,
+  withPanes,
+  withRow,
+  withSizes,
+  withSymbol,
+  withWatchlist,
+  withoutRow,
+} from "../desk-actions";
 
 const win = (id: string, over: Partial<DeskWindow> = {}): DeskWindow => ({ id, kind: "quote", x: 0, y: 0, w: 200, h: 120, symbol: "NASDAQ:AAPL", ...over });
 
@@ -122,5 +141,81 @@ describe("desk actions", () => {
     expect(withWatchlist(following, "b", undefined).windows[1]).not.toHaveProperty("watchlist");
     // Only a list follows a watchlist.
     expect(reviveDesk({ windows: [{ ...following.windows[0], watchlist: "wl-1" }] }).windows[0]).not.toHaveProperty("watchlist");
+  });
+});
+
+describe("desk groups, colour and chart layouts", () => {
+  it("moves selected windows together, the group snapping as one", () => {
+    const group = [
+      { x: 0, y: 0, w: 200, h: 120 },
+      { x: 208, y: 40, w: 200, h: 120 },
+    ];
+    const moved = snapMoveGroup(group, 101, 43, []);
+    expect(moved).toEqual([
+      { x: 104, y: 40, w: 200, h: 120 },
+      { x: 312, y: 80, w: 200, h: 120 },
+    ]);
+    // The group's end edge takes a window's start edge; never before the desk's start.
+    expect(snapMoveGroup(group, 190, 0, [{ x: 600, y: 0, w: 100, h: 100 }])[1].x + 200).toBe(600);
+    expect(snapMoveGroup(group, -500, -500, []).map((r) => [r.x, r.y])).toEqual([
+      [0, 0],
+      [208, 40],
+    ]);
+    const desk: DeskState = { windows: [win("a"), win("b"), win("c")] };
+    const next = placedMany(desk, { a: { x: 8, y: 8, w: 200, h: 120 }, c: { x: 400, y: 8, w: 200, h: 120 } });
+    expect(next.windows.map((w) => [w.x, w.y])).toEqual([
+      [8, 8],
+      [0, 0],
+      [400, 8],
+    ]);
+  });
+
+  it("selects the windows a rectangle touches", () => {
+    const wins = [win("a"), win("b", { x: 300 }), win("c", { x: 0, y: 400 })];
+    expect(touchedBy({ x: 150, y: 50, w: 200, h: 10 }, wins).map((w) => w.id)).toEqual(["a", "b"]);
+    expect(touchedBy({ x: 600, y: 600, w: 5, h: 5 }, wins)).toEqual([]);
+  });
+
+  it("keeps the desk's colour, which new windows join", () => {
+    const desk: DeskState = { windows: [win("a", { link: "Red" })], link: "Blue" };
+    expect(placed(desk, "a", { x: 8, y: 8, w: 200, h: 120 }).link).toBe("Blue");
+    const next = added(desk, "quote", 1200, desk.windows[0], "NYSE:IBM");
+    expect(next.windows[1].link).toBe("Blue");
+    expect(next.link).toBe("Blue");
+    // No desk colour: the window in use's.
+    expect(added(withDeskLink(desk, undefined), "quote", 1200, desk.windows[0], "NYSE:IBM").windows[1].link).toBe("Red");
+    expect(withDeskLink(desk, undefined)).not.toHaveProperty("link");
+    expect(reviveDesk(JSON.parse(JSON.stringify(desk))).link).toBe("Blue");
+    expect(reviveDesk({ windows: [], link: "Mauve" })).not.toHaveProperty("link");
+    expect(newDesk().link).toBe("Red");
+  });
+
+  it("gives a chart window one chart per cell of its layout", () => {
+    const chart = win("k", { kind: "chart", interval: "1", panes: ["p1"] });
+    const desk: DeskState = { windows: [chart] };
+    const four = withLayout(desk, "k", "4");
+    expect(four.windows[0]).toMatchObject({ layout: "4", panes: ["p1"] });
+    const filled = withPanes(four, { [cellClaimId("k", 1)]: "p2", [cellClaimId("k", 2)]: "p3", [cellClaimId("k", 3)]: "p4" });
+    expect(filled.windows[0].panes).toEqual(["p1", "p2", "p3", "p4"]);
+    // Sizes belong to one layout; a smaller layout keeps the first charts.
+    const sized = withSizes(filled, "k", [{ percent: 0.5 }, { percent: 0.5 }]);
+    expect(sized.windows[0].sizes).toBeDefined();
+    const two = withLayout(sized, "k", "2h");
+    expect(two.windows[0]).toMatchObject({ layout: "2h", panes: ["p1", "p2"] });
+    expect(two.windows[0]).not.toHaveProperty("sizes");
+    const one = withLayout(two, "k", "s");
+    expect(one.windows[0]).not.toHaveProperty("layout");
+    expect(one.windows[0].panes).toEqual(["p1"]);
+    expect(withLayout(one, "k", "s")).toEqual(one);
+    // A copy names the same charts (it is given copies of them).
+    expect(duplicated(filled, "k", 1200).windows[1].panes).toEqual(["p1", "p2", "p3", "p4"]);
+  });
+
+  it("reads a chart window's layout back, and a desk saved with one chart", () => {
+    const stored = { windows: [{ ...win("k", { kind: "chart" }), layout: "2h", panes: ["p1", "p2", "p3"] }, { ...win("m", { kind: "chart" }), pane: "p9" }, { ...win("n", { kind: "chart" }), layout: "nope" }] };
+    const d = reviveDesk(stored);
+    expect(d.windows[0]).toMatchObject({ layout: "2h", panes: ["p1", "p2"] });
+    expect(d.windows[1].panes).toEqual(["p9"]);
+    expect(d.windows[2]).not.toHaveProperty("layout");
   });
 });

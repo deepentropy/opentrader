@@ -63,6 +63,20 @@
 .desk-toolbar-spacer {
   flex: 1 1 0;
 }
+/* The desk's colour: a swatch (a ring when none) and the colour's symbol. */
+.desk-toolbar-swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid var(--ot-text-off);
+  border-radius: 50%;
+}
+.desk-toolbar-swatch.is-linked {
+  border-color: transparent;
+}
+.desk-toolbar-symbol {
+  font-weight: 600;
+}
 .desk-tier {
   padding: 3px 8px;
   border-radius: 10px;
@@ -131,6 +145,22 @@
 }
 .desk-window.is-active {
   border-color: var(--ot-accent, #2962ff);
+}
+/* Selected with others: they move together. */
+.desk-window.is-selected {
+  border-color: var(--ot-accent, #2962ff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ot-accent, #2962ff) 45%, transparent), 0 1px 3px var(--ot-shadow-40, rgba(0, 0, 0, 0.25));
+}
+.desk-window.is-selected .desk-window-title {
+  background: color-mix(in srgb, var(--ot-accent, #2962ff) 14%, var(--desk-title-bg));
+}
+/* The rectangle drawn on the desk to select the windows it touches. */
+.desk-marquee {
+  position: absolute;
+  z-index: 10000;
+  border: 1px solid var(--ot-accent, #2962ff);
+  background: color-mix(in srgb, var(--ot-accent, #2962ff) 12%, transparent);
+  pointer-events: none;
 }
 .desk-window-title {
   display: flex;
@@ -497,6 +527,31 @@
 }
 .desk-list-table tbody tr.is-current {
   background: var(--ot-surface-hover);
+}
+/* A watchlist section's title row: it folds the section. */
+.desk-list-table tbody tr.desk-list-section td {
+  height: 24px;
+  text-align: start;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ot-text-muted);
+  background: color-mix(in srgb, var(--ot-surface-hover) 50%, transparent);
+}
+.desk-list-section-caret {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+  transition: transform 0.12s;
+}
+.desk-list-section.is-folded .desk-list-section-caret {
+  transform: rotate(-90deg);
+}
+:root[dir="rtl"] .desk-list-section.is-folded .desk-list-section-caret {
+  transform: rotate(90deg);
 }
 .desk-list-table td.is-bid { color: var(--desk-up); }
 .desk-list-table td.is-ask { color: var(--desk-down); }

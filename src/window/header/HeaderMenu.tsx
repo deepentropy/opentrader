@@ -55,6 +55,9 @@ type Props = {
   selectedRowId?: string;
   /** Fires before onClose when a row is clicked. */
   onSelect?: (rowId: string) => void;
+  /** The layout picker's "Sync in layout" switches (default shown; a Scalping Desk chart window's charts always
+   *  show its symbol and have none). */
+  layoutSync?: boolean;
 };
 
 function StarIcon(props: { filled: boolean }) {
@@ -391,7 +394,7 @@ export function HeaderMenu(props: Props) {
             aspect (symbol / interval / crosshair / time / date range) across
             every pane of the active multi-chart layout. Clicking flips the
             switch without closing the menu. */}
-        <Show when={props.menuId === "layout-setup"}>
+        <Show when={props.menuId === "layout-setup" && props.layoutSync !== false}>
           <div class="header-menu-divider" role="separator" />
           {/* Sentence-case "Sync in layout" title. */}
           <div class="header-menu-section-title is-sync-title">Sync in layout</div>

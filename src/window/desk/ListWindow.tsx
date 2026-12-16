@@ -1,8 +1,11 @@
 /*
  * A quote list window: level 1 of several symbols, one per row. A click on a row sends its symbol to the windows of
  * the list's colour; a double click opens it on a chart tab. Rows of a watchlist are not removed here.
+ *
+ * A watchlist's sections are kept: each starts with its title row, which folds it (here only, starting as the
+ * watchlist has them); a sort orders the rows inside each section.
  */
-import { For, Show, createMemo, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
 import { quoteFor } from "../../data/quotes";
 import { level1For } from "../../data/level1";
 import { tickerOf } from "../../data/symbol-name";
@@ -55,8 +58,15 @@ function valueOf(symbol: string, col: ColumnId): number | string | null {
   }
 }
 
+/** Rows under a section title (`name` null: the rows before the first section, or a list's own rows). */
+export type ListSection = { name: string | null; symbols: readonly string[] };
+
 export function ListWindow(props: {
-  symbols: readonly string[];
+  sections: readonly ListSection[];
+  /** What the rows come from (a watchlist's id, "" for the own rows): another source folds its sections anew. */
+  source: string;
+  /** The sections folded when the source is picked. */
+  folded?: readonly string[];
   /** The rows are a watchlist's: no remove button. */
   readOnly?: boolean;
   /** The symbol the list's colour shows: its row is marked. */
@@ -67,22 +77,38 @@ export function ListWindow(props: {
 }) {
   // A click on a header sorts by it, a second one the other way, a third one puts the rows back in their order.
   const [sort, setSort] = createSignal<{ col: ColumnId; dir: 1 | -1 } | null>(null);
-  const rows = createMemo(() => {
+  const sorted = (symbols: readonly string[]) => {
     const s = sort();
-    if (!s) return [...props.symbols];
-    return [...props.symbols].sort((a, b) => {
+    if (!s) return [...symbols];
+    return [...symbols].sort((a, b) => {
       const [x, y] = [valueOf(a, s.col), valueOf(b, s.col)];
       if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
       return (typeof x === "string" ? x.localeCompare(y as string) : x - (y as number)) * s.dir;
     });
-  });
+  };
+  const [folded, setFolded] = createSignal<ReadonlySet<string>>(new Set());
+  createEffect(on(() => props.source, () => setFolded(new Set(props.folded ?? []))));
+  const toggleFold = (name: string) =>
+    setFolded((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
+  /** The table's rows: each section's title (when it has a name), then its rows unless it is folded. */
+  const rows = createMemo(() =>
+    props.sections.flatMap((sec): ({ section: string } | { symbol: string })[] => [
+      ...(sec.name !== null ? [{ section: sec.name }] : []),
+      ...(sec.name !== null && folded().has(sec.name) ? [] : sorted(sec.symbols).map((symbol) => ({ symbol }))),
+    ]),
+  );
+  const count = () => props.sections.reduce((n, sec) => n + sec.symbols.length, 0);
   const nextSort = (col: ColumnId) =>
     setSort((s) => (s?.col !== col ? { col, dir: col === "symbol" ? 1 : -1 } : s.dir === (col === "symbol" ? 1 : -1) ? { col, dir: s.dir === 1 ? -1 : 1 } : null));
 
   return (
     <div class="desk-list">
       <Show
-        when={props.symbols.length}
+        when={count() || props.sections.some((sec) => sec.name !== null)}
         fallback={<div class="desk-empty">{props.readOnly ? "This watchlist is empty" : "Add symbols with the + button, or type a ticker"}</div>}
       >
         <table class="desk-list-table">
@@ -103,7 +129,19 @@ export function ListWindow(props: {
           </thead>
           <tbody>
             <For each={rows()}>
-              {(symbol) => {
+              {(row) => {
+                if ("section" in row) {
+                  const open = () => !folded().has(row.section);
+                  return (
+                    <tr class="desk-list-section" classList={{ "is-folded": !open() }} aria-expanded={open()} onClick={() => toggleFold(row.section)}>
+                      <td colSpan={COLUMNS.length + 1}>
+                        <Icon name="glyph-caret-down-fill-12" size={12} class="desk-list-section-caret" />
+                        <span data-no-translate>{row.section}</span>
+                      </td>
+                    </tr>
+                  );
+                }
+                const symbol = row.symbol;
                 const q = () => quoteFor(symbol);
                 const l1 = () => level1For(symbol);
                 return (

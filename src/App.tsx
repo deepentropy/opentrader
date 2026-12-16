@@ -986,22 +986,42 @@ function App() {
         openSymbolSearch(null);
       },
     },
-    Toolbar: (p) => (
-      <HeaderToolbar
-        embed={{ symbolSearch: false, snapshot: false, compare: false }}
-        interval={p.pane.interval}
-        chartType={p.pane.chartType}
-        onChartTypeChange={setChartType}
-        chartTypeAvailable={(id) => chartTypeAllowed(id, isEconomicSymbol(p.pane.symbol), tickCount(p.pane.interval))}
-        onIntervalChange={setInterval}
-        intervalAvailable={(id) => symbolServesResolution(p.pane.symbol, id)}
-        onMenuOpen={openMenuAt}
-        onOpenIndicators={() => {
-          setIndicatorsParent(null);
-          setIndicatorsDialogOpen(true);
-        }}
-      />
-    ),
+    Toolbar: (p) => {
+      // The layout picker is the window's own: its templates are those of a chart tab, for the window's charts.
+      const [layoutMenu, setLayoutMenu] = createSignal<DOMRect | null>(null);
+      return (
+        <>
+          <HeaderToolbar
+            embed={{ symbolSearch: false, snapshot: false, compare: false, layout: true }}
+            interval={p.pane.interval}
+            chartType={p.pane.chartType}
+            layout={p.layout}
+            onChartTypeChange={setChartType}
+            chartTypeAvailable={(id) => chartTypeAllowed(id, isEconomicSymbol(p.pane.symbol), tickCount(p.pane.interval))}
+            onIntervalChange={setInterval}
+            intervalAvailable={(id) => symbolServesResolution(p.pane.symbol, id)}
+            onMenuOpen={(id, anchor) => (id === "layout-setup" ? setLayoutMenu((open) => (open ? null : anchor)) : openMenuAt(id, anchor))}
+            onOpenIndicators={() => {
+              setIndicatorsParent(null);
+              setIndicatorsDialogOpen(true);
+            }}
+          />
+          <Show when={layoutMenu()}>
+            {(anchor) => (
+              <HeaderMenu
+                menu={HEADER_MENUS["layout-setup"]}
+                menuId="layout-setup"
+                anchor={anchor()}
+                selectedRowId={variantIdForLayout(p.layout)}
+                layoutSync={false}
+                onSelect={(rowId) => p.onLayout(layoutFromVariantId(rowId))}
+                onClose={() => setLayoutMenu(null)}
+              />
+            )}
+          </Show>
+        </>
+      );
+    },
     DrawingBar: (p) => <AppDrawingToolbar collapsed={p.collapsed} hotkeys={false} />,
     update: (tabId, patch) => appTabs.patchTab(tabId, patch),
   };
