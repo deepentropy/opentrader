@@ -65,6 +65,39 @@
 .tj-select option {
   background: var(--ot-surface-raised);
 }
+/* The app's select (SelectControl), at the 28 px height of the toolbar and the dialog's fields. */
+.tj-select-host .cp3-select,
+.tj-import .cp3-select {
+  height: 28px;
+  border-radius: 6px;
+  font: 400 13px/18px var(--st-font);
+}
+.tj-select-host .cp3-select-caret,
+.tj-import .cp3-select-caret {
+  height: 24px;
+}
+/* The dialog's selects fill their grid cell (SelectControl sets a width of its own). */
+.tj-import .cp3-select {
+  width: 100% !important;
+  min-width: 0;
+}
+.tj-fold-all {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ot-text-muted);
+}
+.tj-fold-all:hover {
+  background: var(--ot-surface-hover);
+  color: var(--ot-text);
+}
 .tj-summary {
   display: flex;
   gap: 14px;
@@ -195,8 +228,19 @@
 .tj-group .is-negative {
   font-weight: 400;
 }
+/* As the watchlist's section arrow: an 18 px caret in a 22 px box. */
 .tj-group-caret {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ot-gray-500);
+}
+.tj-group-caret svg {
+  display: block;
+  transition: transform 0.12s ease;
 }
 .tj-group-caret.is-collapsed svg {
   transform: rotate(-90deg);

@@ -10,13 +10,14 @@
 import { createRoot, createSignal } from "solid-js";
 import * as kv from "./kv";
 import { getBarsBefore, toFullSymbol } from "./datafeed";
-import { localToUtc, symbolSessions } from "./session";
-import type { ParsedTrade, Stamp } from "./trade-journal-csv";
+import { symbolSessions, type SessionSpec } from "./session";
+import type { ParsedTrade } from "./trade-journal-csv";
 import {
   chartInterval,
   intervalSec,
   metricsInterval,
   tradeMetrics,
+  tradeTimes,
   tradingDays,
   type Bar,
   type GroupBy,
@@ -85,13 +86,6 @@ function readJson<T>(key: string, fallback: T): T {
 
 let seq = 0;
 const newId = () => `${Date.now().toString(36)}${(seq++).toString(36)}`;
-
-/** UTC seconds of a stamp; wall-clock stamps read in `zone`. */
-export function stampToUtc(st: Stamp, zone: string): number {
-  if (st.kind === "utc") return st.sec;
-  const day = Date.UTC(st.y, st.m, st.d) / 86400000;
-  return localToUtc(zone, day, st.h * 60 + st.mi) + st.s;
-}
 
 export const tradeJournal = createRoot(() => {
   const [journals, setJournals] = createSignal<Journal[]>(readJson(LISTS_KEY, []));
@@ -203,32 +197,31 @@ export const tradeJournal = createRoot(() => {
   // ── Import ───────────────────────────────────────────────────────────
   /** Add parsed trades to a new journal `name` (or to journal `into`).
    *  `zone`: "exchange" (each symbol's exchange zone) or an IANA zone the
-   *  file's times are written in; date-only trades always take the exchange
-   *  zone (their bars are stamped there). Returns the journal id and the
-   *  symbols that could not be found. */
+   *  file's times are written in; dates without a time always take the
+   *  exchange zone (their bars are stamped there). Returns the journal id,
+   *  the symbols that could not be found and the trades left out (exit before
+   *  entry). */
   async function importTrades(
     parsed: ParsedTrade[],
     opts: { name: string; zone: string; into?: string },
   ): Promise<{ id: string; added: number; unknown: string[]; dropped: number }> {
     const symbols = [...new Set(parsed.map((p) => p.symbol))];
     const full = new Map<string, string | null>();
-    const zones = new Map<string, string>();
+    const sessions = new Map<string, { zone: string; regular: SessionSpec | null }>();
     await Promise.all(
       symbols.map(async (s) => {
         const f = await toFullSymbol(s).catch(() => null);
         full.set(s, f);
-        zones.set(s, f ? ((await symbolSessions(f).catch(() => null))?.timeZone ?? DEFAULT_ZONE) : DEFAULT_ZONE);
+        const ss = f ? await symbolSessions(f).catch(() => null) : null;
+        sessions.set(s, { zone: ss?.timeZone ?? DEFAULT_ZONE, regular: ss?.regular ?? null });
       }),
     );
     let dropped = 0;
     const trades: JournalTrade[] = [];
     for (const p of parsed) {
-      const zone = zones.get(p.symbol) ?? DEFAULT_ZONE;
-      const dateOnly = p.entry.dateOnly && p.exit.dateOnly;
-      const at = (st: Stamp) => stampToUtc(st, dateOnly || opts.zone === "exchange" ? zone : opts.zone);
-      const entryTime = at(p.entry);
-      const exitTime = at(p.exit);
-      if (exitTime < entryTime) {
+      const { zone, regular } = sessions.get(p.symbol) ?? { zone: DEFAULT_ZONE, regular: null };
+      const times = tradeTimes(p.entry, p.exit, opts.zone === "exchange" ? zone : opts.zone, zone, regular);
+      if (!times) {
         dropped++;
         continue;
       }
@@ -239,9 +232,7 @@ export const tradeJournal = createRoot(() => {
         fullSymbol: f,
         zone,
         side: p.side,
-        entryTime,
-        exitTime,
-        dateOnly,
+        ...times,
         qty: p.qty,
         entryPrice: p.entryPrice,
         exitPrice: p.exitPrice,

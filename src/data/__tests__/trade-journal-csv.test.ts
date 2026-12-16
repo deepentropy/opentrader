@@ -30,6 +30,11 @@ describe("parseCsv", () => {
 });
 
 describe("guessMapping", () => {
+  it("reads Opened / Exited headers as the dates", () => {
+    const m = guessMapping(["Symbol", "Entered", "Exited", "Exit price"]);
+    expect(m.entry).toBe(1);
+    expect(m.exit).toBe(2);
+  });
   it("maps common broker headers", () => {
     const m = guessMapping(["Ticker", "Side", "Open Date", "Close Date", "Shares", "Entry Price", "Exit Price", "Commission", "Notes"]);
     expect(m).toEqual({ symbol: 0, side: 1, entry: 2, exit: 3, qty: 4, entryPrice: 5, exitPrice: 6, fees: 7, notes: 8 });

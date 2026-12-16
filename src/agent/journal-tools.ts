@@ -135,8 +135,12 @@ function fileTrades(args: Record<string, unknown>): { name: string; parsed: Pars
 }
 
 /** The journal once no trade is pending (up to 60 s), else as it is then. */
+/** Longest wait for a journal's values: under the usual tool-call limit of agents (60 s), so a long reading still
+ *  answers, with its pending count, instead of the call failing. */
+const SETTLE_MS = 25_000;
+
 async function settled(j: Journal): Promise<Journal> {
-  const end = Date.now() + 60_000;
+  const end = Date.now() + SETTLE_MS;
   while (j.trades.some((t) => t.status === "pending") && Date.now() < end) {
     await sleep(250);
     j = tradeJournal.journals().find((x) => x.id === j.id) ?? j;
@@ -215,6 +219,7 @@ export function createJournalTools(): AgentTool[] {
       description:
         "Add a list of trades to the trade journal (a new journal, or `into` an existing one by name) and open the Trade journal tab. " +
         "Each trade needs symbol, entry and exit; side (long/short), qty, entryPrice, exitPrice, fees and notes are optional. " +
+        "An entry or exit given as a date only, when the other has a time, is read at the day's regular open (entry) or close (exit). " +
         "Missing prices are read on the bars; P&L, run-up and drawdown are computed in the background (see list_journal_trades). " +
         "A file of trades: file (an attached file's id) or csv (its text) instead of trades, read by the app with mapping " +
         "(field -> column name, over the columns it guessed: read_trade_file first), and dateOrder / decimalComma / symbol when needed.",
@@ -331,12 +336,13 @@ export function createJournalTools(): AgentTool[] {
       title: "List journal trades",
       description:
         "The journals (names, trade counts) and the trades of one (default: the one shown), with the values read on the bars: " +
-        "entry/exit price (estimated when not imported), pnl, pnlPct, runUpPct, drawdownPct (fractions). status: ok, pending (still reading), unknown (symbol), nodata.",
+        "entry/exit price (estimated when not imported), pnl, pnlPct, runUpPct, drawdownPct (fractions). status: ok, pending (still reading), unknown (symbol), nodata. " +
+        "entryDateOnly / exitDateOnly: that side was given as a date (read at the regular open / close).",
       inputSchema: {
         type: "object",
         properties: {
           name: { type: "string", description: "Journal name (default: the one shown)." },
-          wait: { type: "boolean", description: "Wait (up to 60 s) until no trade is pending." },
+          wait: { type: "boolean", description: "Wait (up to 25 s) until no trade is pending: call again while some are." },
         },
       },
       annotations: { readOnlyHint: true },
@@ -354,6 +360,8 @@ export function createJournalTools(): AgentTool[] {
             entryTime: t.entryTime,
             exitTime: t.exitTime,
             dateOnly: t.dateOnly,
+            ...(t.entryDateOnly ? { entryDateOnly: true } : {}),
+            ...(t.exitDateOnly ? { exitDateOnly: true } : {}),
             qty: t.qty,
             status: t.status,
             ...(t.calc
@@ -378,7 +386,8 @@ export function createJournalTools(): AgentTool[] {
       description:
         "The totals of a journal (default: the one shown), computed by the app: trades, winners and losers (net of fees), winRate, netPnl, " +
         "averagePnlPct, averageWinPct, averageLossPct, profitFactor, average run-up and drawdown, the best and worst trade (*Pct and winRate are fractions). " +
-        "by: also the same totals per symbol, side, day, week, month or year of entry (exchange time). Waits until the trades are computed. " +
+        "by: also the same totals per symbol, side, day, week, month or year of entry (exchange time). Waits up to 25 s for the trades to be computed; " +
+        "pending: trades still being read (call again for the final figures). " +
         "Quote these figures; don't add up list_journal_trades yourself.",
       inputSchema: {
         type: "object",

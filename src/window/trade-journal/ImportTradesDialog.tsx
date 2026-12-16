@@ -9,6 +9,7 @@ import { translate, translatePlural, translateWith } from "../../i18n/translator
  */
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { Dialog } from "../../components/Dialog";
+import { SelectControl } from "../../components/form";
 import {
   FIELDS,
   buildStrategyTesterTrades,
@@ -143,10 +144,14 @@ export function ImportTradesDialog(props: Props) {
       <div class="ot-dlg-content tj-import-body">
         <div class="tj-form">
           <label class="tj-form-label">Add to</label>
-          <select class="tj-select" value={dest()} onChange={(e) => setDest(e.currentTarget.value)}>
-            <option value="new">New journal</option>
-            <For each={tradeJournal.journals()}>{(j) => <option value={j.id}>{j.name}</option>}</For>
-          </select>
+          <SelectControl
+            value={dest()}
+            options={["new", ...tradeJournal.journals().map((j) => j.id)]}
+            width={0}
+            data
+            labelOf={(v) => (v === "new" ? translate("New journal") : (tradeJournal.journals().find((j) => j.id === v)?.name ?? v))}
+            onPick={setDest}
+          />
           <Show when={dest() === "new"}>
             <label class="tj-form-label">Name</label>
             <input class="tj-input" type="text" value={name()} maxLength={64} onInput={(e) => setName(e.currentTarget.value)} />
@@ -156,24 +161,35 @@ export function ImportTradesDialog(props: Props) {
             <input class="tj-input" type="text" value={symbol()} onInput={(e) => setSymbol(e.currentTarget.value.toUpperCase())} />
           </Show>
           <label class="tj-form-label">Times are in</label>
-          <select class="tj-select" value={zone()} onChange={(e) => setZone(e.currentTarget.value)}>
-            <option value="exchange">Exchange time zone</option>
-            <option value="UTC">UTC</option>
-            <Show when={props.chartTimeZone.iana !== "UTC"}>
-              <option value={props.chartTimeZone.iana}>{translateWith("Chart time zone ({0})", props.chartTimeZone.label)}</option>
-            </Show>
-          </select>
+          <SelectControl
+            value={zone()}
+            options={["exchange", "UTC", ...(props.chartTimeZone.iana !== "UTC" ? [props.chartTimeZone.iana] : [])]}
+            width={0}
+            data
+            labelOf={(v) =>
+              v === "exchange" ? translate("Exchange time zone") : v === "UTC" ? "UTC" : translateWith("Chart time zone ({0})", props.chartTimeZone.label)
+            }
+            onPick={setZone}
+          />
           <Show when={!stExport}>
             <label class="tj-form-label">Dates</label>
-            <select class="tj-select" value={order()} onChange={(e) => setOrder(e.currentTarget.value as DateOrder | "auto")}>
-              <option value="auto">{translateWith("Detect ({0})", translate(ORDER_LABELS[detected()]))}</option>
-              <For each={Object.keys(ORDER_LABELS) as DateOrder[]}>{(o) => <option value={o}>{ORDER_LABELS[o]}</option>}</For>
-            </select>
+            <SelectControl
+              value={order()}
+              options={["auto", ...Object.keys(ORDER_LABELS)]}
+              width={0}
+              data
+              labelOf={(v) => (v === "auto" ? translateWith("Detect ({0})", translate(ORDER_LABELS[detected()])) : translate(ORDER_LABELS[v as DateOrder]))}
+              onPick={(v) => setOrder(v as DateOrder | "auto")}
+            />
             <label class="tj-form-label">Decimal separator</label>
-            <select class="tj-select" value={decimalComma() ? "," : "."} onChange={(e) => setDecimalComma(e.currentTarget.value === ",")}>
-              <option value=".">Point (1234.50)</option>
-              <option value=",">Comma (1234,50)</option>
-            </select>
+            <SelectControl
+              value={decimalComma() ? "," : "."}
+              options={[".", ","]}
+              width={0}
+              data
+              labelOf={(v) => translate(v === "," ? "Comma (1234,50)" : "Point (1234.50)")}
+              onPick={(v) => setDecimalComma(v === ",")}
+            />
           </Show>
         </div>
 
@@ -192,10 +208,14 @@ export function ImportTradesDialog(props: Props) {
                       <span class="tj-required">*</span>
                     </Show>
                   </label>
-                  <select class="tj-select" value={mapping()[f.id] ?? ""} onChange={(e) => setField(f.id, e.currentTarget.value)}>
-                    <option value="">—</option>
-                    <For each={headers}>{(h, i) => <option value={i()}>{h || translateWith("Column {0}", i() + 1)}</option>}</For>
-                  </select>
+                  <SelectControl
+                    value={String(mapping()[f.id] ?? "")}
+                    options={["", ...headers.map((_, i) => String(i))]}
+                    width={0}
+                    data
+                    labelOf={(v) => (v === "" ? "—" : headers[Number(v)] || translateWith("Column {0}", Number(v) + 1))}
+                    onPick={(v) => setField(f.id, v)}
+                  />
                 </>
               )}
             </For>

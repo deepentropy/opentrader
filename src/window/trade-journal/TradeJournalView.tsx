@@ -13,9 +13,10 @@ import { Popover, PopItem } from "../screener/Popover";
 import { requestShare } from "../../data/community/share";
 import { shareListSeed, shareTradeSeed } from "../../data/trade-journal-share";
 import { tradeJournal, type JournalTrade, type SortCol } from "../../data/trade-journal";
-import { GROUP_LABELS, durationText, groupTrades, tradeDateText, type GroupBy } from "../../data/trade-journal-calc";
+import { GROUP_LABELS, durationText, groupTrades, groupsReversed, tradeDatesText, type GroupBy } from "../../data/trade-journal-calc";
+import { SelectControl } from "../../components/form";
 import { pickTradeFile } from "./ImportTradesDialog";
-import { translatePlural, translateWith } from "../../i18n/translator";
+import { translate, translatePlural, translateWith } from "../../i18n/translator";
 
 type Props = {
   /** Chart time zone (IANA): times and day groups are read in it. */
@@ -109,7 +110,8 @@ export function TradeJournalView(props: Props) {
     });
     return list;
   });
-  const groups = createMemo(() => groupTrades(sorted(), prefs().groupBy, props.timeZone));
+  // Sorting on the grouped column (Entry for dates) orders the groups too.
+  const groups = createMemo(() => groupTrades(sorted(), prefs().groupBy, props.timeZone, groupsReversed(prefs().groupBy, prefs().sort)));
   const items = createMemo<Item[]>(() => {
     const out: Item[] = [];
     const nums = numbers();
@@ -207,6 +209,10 @@ export function TradeJournalView(props: Props) {
     const s = prefs().sort;
     tradeJournal.setPrefs({ sort: { col, desc: s.col === col ? !s.desc : col !== "symbol" } });
   }
+  const allCollapsed = () => groups().length > 0 && groups().every((g) => collapsed().has(g.key));
+  function toggleAll() {
+    setCollapsed(allCollapsed() ? new Set<string>() : new Set(groups().map((g) => g.key)));
+  }
   function toggleGroup(key: string) {
     const next = new Set(collapsed());
     if (next.has(key)) next.delete(key);
@@ -221,19 +227,39 @@ export function TradeJournalView(props: Props) {
     <div class="tj-view" data-name="trade-journal">
       <div class="tj-toolbar">
         <Show when={journal()}>{(j) => <span class="tj-journal-name">{j().name}</span>}</Show>
-        <label class="tj-toolbar-label">
+        <div class="tj-toolbar-label">
           Group by
-          <select class="tj-select" value={prefs().groupBy} onChange={(e) => tradeJournal.setPrefs({ groupBy: e.currentTarget.value as GroupBy })}>
-            <For each={GROUPS}>{(g) => <option value={g}>{GROUP_LABELS[g]}</option>}</For>
-          </select>
-        </label>
-        <label class="tj-toolbar-label">
+          <span class="tj-select-host">
+            <SelectControl
+              value={prefs().groupBy}
+              options={GROUPS}
+              width={140}
+              data
+              labelOf={(g) => translate(GROUP_LABELS[g as GroupBy])}
+              onPick={(g) => tradeJournal.setPrefs({ groupBy: g as GroupBy })}
+            />
+          </span>
+        </div>
+        <Show when={journal() && prefs().groupBy !== "none"}>
+          <Tooltip text={allCollapsed() ? "Expand all" : "Collapse all"} side="top">
+            <button type="button" class="tj-fold-all" aria-label={allCollapsed() ? "Expand all" : "Collapse all"} onClick={toggleAll}>
+              <Icon name={allCollapsed() ? "glyph-expand-all-18" : "glyph-collapse-all-18"} size={18} />
+            </button>
+          </Tooltip>
+        </Show>
+        <div class="tj-toolbar-label">
           Chart interval
-          <select class="tj-select" value={prefs().interval} onChange={(e) => tradeJournal.setPrefs({ interval: e.currentTarget.value as "auto" | "keep" })}>
-            <option value="auto">Fit the trade</option>
-            <option value="keep">Keep the chart's</option>
-          </select>
-        </label>
+          <span class="tj-select-host">
+            <SelectControl
+              value={prefs().interval}
+              options={["auto", "keep"]}
+              width={150}
+              data
+              labelOf={(v) => translate(v === "auto" ? "Fit the trade" : "Keep the chart's")}
+              onPick={(v) => tradeJournal.setPrefs({ interval: v as "auto" | "keep" })}
+            />
+          </span>
+        </div>
         <Show when={journal()}>
           <div class="tj-summary">
             <span>{tradesText(summary().count)}</span>
@@ -302,7 +328,7 @@ export function TradeJournalView(props: Props) {
                       }}
                     >
                       <span class="tj-group-caret" classList={{ "is-collapsed": collapsed().has(item.key) }}>
-                        <Icon name="st-footer-tab-caret" />
+                        <Icon name="glyph-caret-down-18" size={18} />
                       </span>
                       <span class="tj-group-label">{item.label}</span>
                       <span class="tj-muted">{tradesText(item.count)}</span>
@@ -315,7 +341,7 @@ export function TradeJournalView(props: Props) {
                 }
                 const t = item.t;
                 const c = t.calc;
-                const zone = t.dateOnly ? t.zone : props.timeZone;
+                const dates = tradeDatesText(t, props.timeZone);
                 return (
                   <div
                     class="tj-row"
@@ -337,8 +363,8 @@ export function TradeJournalView(props: Props) {
                       {t.symbol}
                       <span class={t.side === "long" ? "st-side-long" : "st-side-short"}>{t.side === "long" ? "Long" : "Short"}</span>
                     </span>
-                    <span class="tj-td">{tradeDateText(t.entryTime, zone, t.dateOnly)}</span>
-                    <span class="tj-td">{tradeDateText(t.exitTime, zone, t.dateOnly)}</span>
+                    <span class="tj-td">{dates.entry}</span>
+                    <span class="tj-td">{dates.exit}</span>
                     <span class="tj-td is-end">{durationText(t)}</span>
                     <span class="tj-td is-end">{t.qty !== undefined ? qtyFmt().format(t.qty) : "—"}</span>
                     <span class="tj-td is-end" classList={{ "tj-estimated": !!c?.entryEstimated }} title={c?.entryEstimated ? "Read on the bars (not in the file)" : undefined}>

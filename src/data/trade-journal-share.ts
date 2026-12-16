@@ -9,7 +9,7 @@ import { translatePlural, translateWith } from "../i18n/translator";
 import { tickerCommunityId, GENERAL } from "./community/api";
 import type { ShareSeed } from "./community/share";
 import type { JournalTrade } from "./trade-journal";
-import { durationText, tradeDateText } from "./trade-journal-calc";
+import { durationText, tradeDateText, tradeDatesText } from "./trade-journal-calc";
 
 /** A shared list keeps this many rows; its summary counts every trade. */
 export const MAX_SHARED_ROWS = 50;
@@ -24,8 +24,9 @@ const money = (v: number) => `${v > 0 ? "+" : v < 0 ? MINUS : ""}${num.format(Ma
 const tradesText = (n: number) => translatePlural(n, { one: "{0} trade", other: "{0} trades" });
 const sideText = (t: JournalTrade) => (t.side === "long" ? "Long" : "Short");
 
-/** Dates are read in the chart's zone, a date-only trade in its exchange's (as in the journal). */
-const zoneOf = (t: JournalTrade, timeZone: string) => (t.dateOnly ? t.zone : timeZone);
+/** Dates are read in the chart's zone, a side given as a date in its exchange's (as in the journal). */
+const entryZone = (t: JournalTrade, timeZone: string) => (t.dateOnly || t.entryDateOnly ? t.zone : timeZone);
+const exitZone = (t: JournalTrade, timeZone: string) => (t.dateOnly || t.exitDateOnly ? t.zone : timeZone);
 
 type TableOpts = { timeZone: string; amounts: boolean; symbol: boolean };
 
@@ -38,13 +39,13 @@ export function tradeTable(trades: JournalTrade[], o: TableOpts): string {
   ];
   const rows = trades.map((t) => {
     const c = t.calc;
-    const zone = zoneOf(t, o.timeZone);
+    const dates = tradeDatesText(t, o.timeZone);
     return [
       ...(o.symbol ? [t.symbol] : []),
       sideText(t),
-      tradeDateText(t.entryTime, zone, t.dateOnly),
+      dates.entry,
       price(c?.entryPrice ?? t.entryPrice),
-      tradeDateText(t.exitTime, zone, t.dateOnly),
+      dates.exit,
       price(c?.exitPrice ?? t.exitPrice),
       c ? signedPct(c.pnlPct) : "—",
       c ? plainPct(c.runUpPct) : "—",
@@ -89,9 +90,8 @@ function listBody(trades: JournalTrade[], timeZone: string, amounts: boolean): s
 
 /** One trade: a post-mortem in its ticker's community, with the chart (framed on the trade by the caller). */
 export function shareTradeSeed(t: JournalTrade, timeZone: string): Omit<ShareSeed, "at"> {
-  const zone = zoneOf(t, timeZone);
-  const from = tradeDateText(t.entryTime, zone, true);
-  const to = tradeDateText(t.exitTime, zone, true);
+  const from = tradeDateText(t.entryTime, entryZone(t, timeZone), true);
+  const to = tradeDateText(t.exitTime, exitZone(t, timeZone), true);
   return {
     type: "postmortem",
     to: tickerCommunityId(t.symbol) ?? GENERAL,

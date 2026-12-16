@@ -9,8 +9,9 @@ import { dateText } from "../i18n/format";
  * the excursions are measured in percent on the bars and applied to the
  * trade's own entry price.
  */
-import { localDay } from "./session";
+import { localDay, localToUtc } from "./session";
 import { intervalSeconds } from "./interval";
+import type { Stamp } from "./trade-journal-csv";
 
 export type Side = "long" | "short";
 
@@ -25,6 +26,11 @@ export type TradeInput = {
   entryTime: number;
   exitTime: number;
   dateOnly: boolean;
+  /** One side only had a date (the other a time): that side holds the
+   *  regular open (entry) or the last second before the regular close (exit)
+   *  of its day, and is shown as a date. */
+  entryDateOnly?: boolean;
+  exitDateOnly?: boolean;
   qty?: number;
   entryPrice?: number;
   exitPrice?: number;
@@ -68,8 +74,10 @@ function barAt(bars: Bar[], sec: number): Bar | undefined {
 
 /** A trade's values on `bars` (ascending, `barSec` long, read at `interval`);
  *  null when the bars do not cover its entry and exit. Estimated prices: the
- *  open of the bar of the time on intraday bars, the close of the day on
- *  daily ones. */
+ *  open of the bar of the time on intraday bars (the close of the last bar of
+ *  the day for an exit given as a date), the close of the day on daily ones.
+ *  With only one price in the file, the other one is that price moved as the
+ *  bars moved (the bars are split-adjusted, the file's prices are not). */
 export function tradeMetrics(t: TradeInput, bars: Bar[], barSec: number, interval: string): TradeCalc | null {
   const span = barsOf(t, bars, barSec);
   if (span.length === 0) return null;
@@ -80,12 +88,11 @@ export function tradeMetrics(t: TradeInput, bars: Bar[], barSec: number, interva
     if (bars[bars.length - 1].time + barSec <= t.exitTime) return null;
   }
   const daily = barSec >= 86400;
-  const priceOf = (b: Bar) => (daily ? b.close : b.open);
-  const refEntry = priceOf(entryBar);
-  const refExit = priceOf(exitBar);
-  if (!(refEntry > 0)) return null;
+  const refEntry = daily ? entryBar.close : entryBar.open;
+  const refExit = daily || t.exitDateOnly ? exitBar.close : exitBar.open;
+  if (!(refEntry > 0) || !(refExit > 0)) return null;
   const dir = t.side === "long" ? 1 : -1;
-  const entryPrice = t.entryPrice ?? refEntry;
+  const entryPrice = t.entryPrice ?? (t.exitPrice !== undefined ? t.exitPrice * (refEntry / refExit) : refEntry);
   const exitPrice = t.exitPrice ?? (t.entryPrice !== undefined ? t.entryPrice * (refExit / refEntry) : refExit);
   let hi = -Infinity;
   let lo = Infinity;
@@ -110,6 +117,57 @@ export function tradeMetrics(t: TradeInput, bars: Bar[], barSec: number, interva
     drawdown: ddPct * entryPrice * qty,
     drawdownPct: ddPct,
     interval,
+  };
+}
+
+// ── Times of an imported trade ───────────────────────────────────────────────
+
+/** UTC seconds of a stamp; wall-clock stamps read in `zone`. */
+export function stampToUtc(st: Stamp, zone: string): number {
+  if (st.kind === "utc") return st.sec;
+  const day = Date.UTC(st.y, st.m, st.d) / 86400000;
+  return localToUtc(zone, day, st.h * 60 + st.mi) + st.s;
+}
+
+/** A trade's times from the file's stamps: `zone` is the zone its times are
+ *  written in, `exchangeZone` the one its dates are (a day of bars). Both
+ *  sides given as dates: their midnights, a date-only trade. One side only: it
+ *  takes the regular open (entry) or the last second before the regular close
+ *  (exit) of its day, the whole day when the market does not trade then, so a
+ *  same-day trade keeps its exit after its entry. Null when the exit comes
+ *  before the entry. */
+export function tradeTimes(
+  entry: Stamp,
+  exit: Stamp,
+  zone: string,
+  exchangeZone: string,
+  regular: { dayBounds(day: number): { start: number; end: number } | null } | null,
+): Pick<TradeInput, "entryTime" | "exitTime" | "dateOnly" | "entryDateOnly" | "exitDateOnly"> | null {
+  const dateOnly = entry.dateOnly && exit.dateOnly;
+  // A stamp given as a date is a wall-clock one (UTC stamps always hold a time).
+  const dayOf = (st: Stamp & { kind: "wall" }) => Date.UTC(st.y, st.m, st.d) / 86400000;
+  let entryTime: number;
+  let exitTime: number;
+  if (dateOnly) {
+    entryTime = stampToUtc(entry, exchangeZone);
+    exitTime = stampToUtc(exit, exchangeZone);
+  } else {
+    entryTime = entry.dateOnly
+      ? (regular?.dayBounds(dayOf(entry))?.start ?? localToUtc(exchangeZone, dayOf(entry), 0))
+      : stampToUtc(entry, zone);
+    exitTime = exit.dateOnly
+      ? (regular?.dayBounds(dayOf(exit))?.end ?? localToUtc(exchangeZone, dayOf(exit) + 1, 0)) - 1
+      : stampToUtc(exit, zone);
+    // An exit given as the date of an entry made after the close.
+    if (exit.dateOnly && exitTime < entryTime && localDay(exchangeZone, entryTime) === dayOf(exit)) exitTime = entryTime;
+  }
+  if (exitTime < entryTime) return null;
+  return {
+    entryTime,
+    exitTime,
+    dateOnly,
+    ...(!dateOnly && entry.dateOnly ? { entryDateOnly: true } : {}),
+    ...(!dateOnly && exit.dateOnly ? { exitDateOnly: true } : {}),
   };
 }
 
@@ -215,6 +273,15 @@ export function dayLabel(day: number): string {
   const d = new Date(day * 86400000);
   return `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 }
+/** Entry and exit as shown: "dd/mm/yyyy hh:mm" in `timeZone`, or the date
+ *  alone in the exchange zone for a side the file gave as a date. */
+export function tradeDatesText(
+  t: Pick<TradeInput, "entryTime" | "exitTime" | "dateOnly" | "entryDateOnly" | "exitDateOnly"> & { zone: string },
+  timeZone: string,
+): { entry: string; exit: string } {
+  const side = (sec: number, dateOnly: boolean) => tradeDateText(sec, dateOnly ? t.zone : timeZone, dateOnly);
+  return { entry: side(t.entryTime, t.dateOnly || !!t.entryDateOnly), exit: side(t.exitTime, t.dateOnly || !!t.exitDateOnly) };
+}
 /** "dd/mm/yyyy hh:mm" of a time in `zone` ("dd/mm/yyyy" when `dateOnly`). */
 export function tradeDateText(sec: number, zone: string, dateOnly: boolean): string {
   const p = Object.fromEntries(
@@ -242,12 +309,12 @@ export function durationText(t: Pick<TradeInput, "entryTime" | "exitTime" | "dat
 
 /** What grouping reads of a trade; `zone`: its exchange zone (a date-only
  *  trade's dates are read there). */
-export type Groupable = { symbol: string; entryTime: number; dateOnly: boolean; zone?: string; calc?: TradeCalc | null };
+export type Groupable = { symbol: string; entryTime: number; dateOnly: boolean; entryDateOnly?: boolean; zone?: string; calc?: TradeCalc | null };
 
-/** Group of a trade. Dates: the entry date in `timeZone` (date-only trades:
- *  their own date). Trades with no values go last in profit / drawdown. */
+/** Group of a trade. Dates: the entry date in `timeZone` (an entry given as a
+ *  date: its own date). Trades with no values go last in profit / drawdown. */
 export function groupOf(t: Groupable, by: GroupBy, timeZone: string): GroupKey {
-  const day = localDay(t.dateOnly && t.zone ? t.zone : timeZone, t.entryTime);
+  const day = localDay((t.dateOnly || t.entryDateOnly) && t.zone ? t.zone : timeZone, t.entryTime);
   switch (by) {
     case "none":
       return { key: "", label: "", order: 0 };
@@ -285,12 +352,34 @@ export function groupOf(t: Groupable, by: GroupBy, timeZone: string): GroupKey {
 
 export type Group<T> = { key: string; label: string; trades: T[]; pnl: number; wins: number; computed: number };
 
-/** Trades in groups (in group order; by symbol: alphabetical), each with its
- *  total P&L and its winners among the computed trades. Trade order is kept. */
+/** The header column whose sort also orders the groups, and the direction of
+ *  their own order: dates newest first, symbols A to Z, profit best first,
+ *  drawdown smallest first. */
+const GROUP_SORT: Partial<Record<GroupBy, { cols: string[]; desc: boolean }>> = {
+  day: { cols: ["entry"], desc: true },
+  week: { cols: ["entry"], desc: true },
+  month: { cols: ["entry"], desc: true },
+  year: { cols: ["entry"], desc: true },
+  symbol: { cols: ["symbol"], desc: false },
+  profit: { cols: ["pnl", "pnlPct"], desc: true },
+  drawdown: { cols: ["drawdownPct"], desc: false },
+};
+
+/** The groups go in reverse order: the list is sorted on the grouped column,
+ *  the other way round from the groups' own order. */
+export function groupsReversed(by: GroupBy, sort: { col: string; desc: boolean }): boolean {
+  const g = GROUP_SORT[by];
+  return !!g && g.cols.includes(sort.col) && g.desc !== sort.desc;
+}
+
+/** Trades in groups (in group order, or reversed with "Not computed" kept
+ *  last), each with its total P&L and its winners among the computed trades.
+ *  Trade order is kept. */
 export function groupTrades<T extends Groupable>(
   trades: T[],
   by: GroupBy,
   timeZone: string,
+  reversed = false,
 ): Group<T>[] {
   const map = new Map<string, Group<T> & { order: number }>();
   for (const t of trades) {
@@ -304,5 +393,7 @@ export function groupTrades<T extends Groupable>(
       if (t.calc.pnl > 0) e.wins++;
     }
   }
-  return [...map.values()].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
+  const dir = reversed ? -1 : 1;
+  const last = (g: { key: string }) => (g.key === "na" ? 1 : 0);
+  return [...map.values()].sort((a, b) => last(a) - last(b) || dir * (a.order - b.order || a.label.localeCompare(b.label)));
 }

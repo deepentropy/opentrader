@@ -121,11 +121,11 @@ const norm = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, "");
 const NAMES: Record<Field, { exact: string[]; contains: string[] }> = {
   symbol: { exact: ["symbol", "ticker", "instrument", "underlying", "stock", "security", "contract", "asset", "market"], contains: ["symbol", "ticker"] },
   entry: {
-    exact: ["entry", "entrytime", "entrydate", "entrydatetime", "opentime", "opendate", "opendatetime", "opened", "dateopened", "timeopened", "buydate", "timein", "datein", "start", "starttime", "startdate"],
+    exact: ["entry", "entrytime", "entrydate", "entrydatetime", "opentime", "opendate", "opendatetime", "opened", "dateopened", "timeopened", "entered", "dateentered", "timeentered", "buydate", "timein", "datein", "start", "starttime", "startdate"],
     contains: ["entrydate", "entrytime", "opendate", "opentime", "opened"],
   },
   exit: {
-    exact: ["exit", "exittime", "exitdate", "exitdatetime", "closetime", "closedate", "closedatetime", "closed", "dateclosed", "timeclosed", "selldate", "timeout", "dateout", "end", "endtime", "enddate"],
+    exact: ["exit", "exittime", "exitdate", "exitdatetime", "closetime", "closedate", "closedatetime", "closed", "dateclosed", "timeclosed", "exited", "dateexited", "timeexited", "selldate", "timeout", "dateout", "end", "endtime", "enddate"],
     contains: ["exitdate", "exittime", "closedate", "closetime", "closed"],
   },
   entryClock: { exact: ["entryclock", "entryhour", "opentimeofday"], contains: [] },
