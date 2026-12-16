@@ -1,5 +1,5 @@
 /*
- * "Lock vertical cursor line by time" (chart menu): the crosshair's vertical
+ * "Pin the vertical cursor line to a time" (chart menu): the crosshair's vertical
  * line stays on one bar while the horizontal line follows the mouse; the
  * legend shows that bar. One lock for every chart of the window (the
  * reference keeps it in the global drawing state). Toggling the row again

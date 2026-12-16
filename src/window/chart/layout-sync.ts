@@ -26,11 +26,11 @@ export type LayoutSyncState = Record<LayoutSyncKey, boolean>;
 
 /** Display order + labels + info-icon tooltips of the toggles. */
 export const LAYOUT_SYNC_ITEMS: { key: LayoutSyncKey; label: string; tip: string }[] = [
-  { key: "symbol", label: "Symbol", tip: "Symbol changes on all charts within the layout" },
-  { key: "interval", label: "Interval", tip: "Interval changes on all charts within the layout" },
-  { key: "crosshair", label: "Crosshair", tip: "Crosshair is synced across all charts within the layout" },
-  { key: "time", label: "Time", tip: "When a chart is clicked, all charts within the layout display the same point of time" },
-  { key: "dateRange", label: "Date range", tip: "Date range changes on all charts within the layout" },
+  { key: "symbol", label: "Symbol", tip: "Every chart of the layout shows the same symbol" },
+  { key: "interval", label: "Interval", tip: "Every chart of the layout uses the same interval" },
+  { key: "crosshair", label: "Crosshair", tip: "The crosshair shows on every chart of the layout" },
+  { key: "time", label: "Time", tip: "Clicking a chart moves every chart of the layout to the same time" },
+  { key: "dateRange", label: "Date range", tip: "Every chart of the layout shows the same date range" },
 ];
 
 /** Global crosshair default for new layouts (chart.syncCrosshair). */

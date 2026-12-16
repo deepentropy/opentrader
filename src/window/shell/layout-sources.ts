@@ -1,13 +1,13 @@
 import { translate, translateWith } from "../../i18n/translator";
 /*
  * Layout-wide edits of the charts' sources, asked by the chart menus:
- *   - "Add this indicator / strategy / symbol to entire layout" (study and
+ *   - "Add this indicator / strategy / symbol to every chart of the layout" (study and
  *     compared-symbol menus): a copy of the source on every other chart of
  *     the layout, in the price pane when it is there, else in a new pane at
  *     the same position (the last one when the chart has fewer panes); a
  *     compared symbol on the main scale in percent stays a "same % scale"
  *     symbol;
- *   - "Apply these indicators to entire layout" (chart menu): every other
+ *   - "Use these indicators on every chart of the layout" (chart menu): every other
  *     chart takes this chart's studies and compared symbols in place of its
  *     own (the drawings of its studies go with them);
  *   - "Move chart" > Forward / Back (chart menu): the focused chart swaps its
@@ -165,8 +165,8 @@ const isOverlayType = (typeId: string) => !!getIndicatorEntry(typeId)?.overlay;
 
 /** Undo label of an "entire layout" add. */
 function addLabel(src: ClipboardSource): string {
-  if (src.kind === "compare") return "add this symbol to entire layout";
-  return isStrategyId(src.typeId) ? "add this strategy to entire layout" : "add this indicator to entire layout";
+  if (src.kind === "compare") return "add this symbol to every chart of the layout";
+  return isStrategyId(src.typeId) ? "add this strategy to every chart of the layout" : "add this indicator to every chart of the layout";
 }
 
 export function installLayoutSources(
@@ -191,7 +191,7 @@ export function installLayoutSources(
     const entry: LayoutSourcesUndoEntry = { kind: "layout-sources", tabId, before, after, slices, label, at: Date.now() };
     undo.commit(entry);
   }
-  /** Study menu "Add this … to entire layout". */
+  /** Study menu "Add this … to every chart of the layout". */
   function addToLayout(detail: AddToLayoutDetail) {
     const tab = t.activeTab();
     const after: Record<number, ChartSources> = {};
@@ -201,7 +201,7 @@ export function installLayoutSources(
     });
     commit(tab.id, after, [], addLabel(detail.source));
   }
-  /** Chart menu "Apply these indicators to entire layout". */
+  /** Chart menu "Use these indicators on every chart of the layout". */
   function applyToLayout() {
     const tab = t.activeTab();
     const from = tab.panes[tab.activePane];
@@ -224,7 +224,7 @@ export function installLayoutSources(
       const kept = list.filter((x) => !x.owner);
       if (kept.length !== list.length) slices.push(...d.splitView(key, kept).filter((s) => !fromScopes.has(s.key)));
     });
-    commit(tab.id, after, slices, "apply indicators to entire layout");
+    commit(tab.id, after, slices, "use indicators on every chart of the layout");
   }
   /** Chart menu "Paste" / Ctrl+V of a copied source. */
   function paste() {
@@ -240,7 +240,7 @@ export function installLayoutSources(
     const tab = t.activeTab();
     const other = swapTarget(tab.layout, tab.panes.length, tab.activePane, back);
     if (other === null) return;
-    undo.commit({ kind: "chart-swap", tabId: tab.id, a: tab.activePane, b: other, activeBefore: tab.activePane, activeAfter: other, label: translate("swap charts in the Layout"), at: Date.now() });
+    undo.commit({ kind: "chart-swap", tabId: tab.id, a: tab.activePane, b: other, activeBefore: tab.activePane, activeAfter: other, label: translate("swap two charts of the layout"), at: Date.now() });
   }
   const offs = [
     onAppEvent("chart-add-to-layout", (detail) => addToLayout(detail)),

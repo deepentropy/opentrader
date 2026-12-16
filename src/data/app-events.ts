@@ -32,7 +32,7 @@ export type OpenAlertDialogDetail = {
 };
 
 /** Payload of "chart-add-to-layout": the source and where it sits on its
- *  chart (study / compared-symbol menu "Add this … to entire layout"). */
+ *  chart (study / compared-symbol menu "Add this … to every chart of the layout"). */
 export type AddToLayoutDetail = {
   source: ClipboardSource;
   place: { main: boolean; paneIndex?: number; asCompare?: boolean };
@@ -68,10 +68,10 @@ export interface AppEvents {
   "chart-open-indicators": { parent?: ChildStudyParent } | undefined;
   /** Main series / compared symbol menu "Symbol info…": the dialog on that symbol. */
   "chart-open-symbol-info": { symbol: string };
-  /** Study / compared-symbol menu "Add this … to entire layout" (the
+  /** Study / compared-symbol menu "Add this … to every chart of the layout" (the
    *  focused chart's source to every other chart of the layout). */
   "chart-add-to-layout": AddToLayoutDetail;
-  /** Chart menu "Apply these indicators to entire layout". */
+  /** Chart menu "Use these indicators on every chart of the layout". */
   "chart-apply-studies-to-layout": undefined;
   /** Chart menu "Paste" / Ctrl+V of a copied study or compared symbol. */
   "chart-paste-source": undefined;

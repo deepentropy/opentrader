@@ -39,13 +39,13 @@ export function pillStatus(symbol: string | undefined, status: "open" | "pre" | 
   return s ? marketStatusAt(s, sec) : status;
 }
 
-/** Popup title, title colour (theme variable) and description per status (reference strings). */
+/** Popup title, title colour (theme variable) and description per status. */
 export const MARKET_STATUS_TEXT: Record<MarketStatusKind, { title: string; color: string; description: string }> = {
-  open: { title: "Market open", color: "var(--ot-good-text-strong)", description: "All's well — market is open." },
-  pre: { title: "Pre-market", color: "var(--ot-warn-text-strong)", description: "Morning. Market is open for pre-market trading." },
-  post: { title: "Post-market", color: "var(--ot-accent-text-deep)", description: "Evening. Market is open for post-market trading." },
-  closed: { title: "Market closed", color: "var(--ot-text-soft)", description: "Time for a walk — this market is closed." },
-  holiday: { title: "Holiday", color: "var(--ot-text-soft)", description: "Market is currently on holiday. Lucky them." },
+  open: { title: "Market open", color: "var(--ot-good-text-strong)", description: "The market is open." },
+  pre: { title: "Pre-market", color: "var(--ot-warn-text-strong)", description: "Pre-market trading is open." },
+  post: { title: "Post-market", color: "var(--ot-accent-text-deep)", description: "Post-market trading is open." },
+  closed: { title: "Market closed", color: "var(--ot-text-soft)", description: "This market is closed." },
+  holiday: { title: "Holiday", color: "var(--ot-text-soft)", description: "This market is closed for a holiday." },
 };
 
 /** Replay sections: the title is "Replay mode" in every state. */
@@ -65,7 +65,7 @@ export function marketStatusAt(s: SymbolSessions, sec: number): MarketStatusKind
   return "closed";
 }
 
-/** The bold countdown of the market status ("It'll close in 3 hours and 12
+/** The bold countdown of the market status ("Closes in 3 hours and 12
  *  minutes."), null when no next change is known. */
 export function countdownText(s: SymbolSessions, sec: number): string | null {
   const kind = marketStatusAt(s, sec);
@@ -74,20 +74,20 @@ export function countdownText(s: SymbolSessions, sec: number): string | null {
     const end = s.regular.at(sec)?.end;
     if (end == null) return null;
     const toPost = s.postmarket?.contains(end) ?? false;
-    return translateWith(toPost ? "It'll go to post-market trading in {0}." : "It'll close in {0}.", left(end) as string);
+    return translateWith(toPost ? "Post-market trading starts in {0}." : "Closes in {0}.", left(end) as string);
   }
   if (kind === "pre") {
     const next = s.regular.currentOrNext(sec)?.start;
-    return next == null ? null : translateWith("It’ll open fully in {0}.", left(next) as string);
+    return next == null ? null : translateWith("Regular trading starts in {0}.", left(next) as string);
   }
   if (kind === "post") {
     const end = s.postmarket?.at(sec)?.end;
-    return end == null ? null : translateWith("It'll close in {0}.", left(end) as string);
+    return end == null ? null : translateWith("Closes in {0}.", left(end) as string);
   }
   const reg = s.regular.currentOrNext(sec)?.start ?? null;
   const pre = s.premarket?.currentOrNext(sec)?.start ?? null;
-  if (pre !== null && (reg === null || pre <= reg)) return translateWith("It'll open for pre-market trading in {0}.", left(pre) as string);
-  return reg === null ? null : translateWith("It'll open in {0}.", left(reg) as string);
+  if (pre !== null && (reg === null || pre <= reg)) return translateWith("Pre-market trading starts in {0}.", left(pre) as string);
+  return reg === null ? null : translateWith("Opens in {0}.", left(reg) as string);
 }
 
 
@@ -295,7 +295,7 @@ export const FOOTPRINT_ICON = "glyph-footprint-18";
 /** Warning status icon (incomplete data): a triangle with an exclamation mark. */
 export const WARNING_ICON = "glyph-warning-fill-18";
 
-/** Footprint status popup texts (reference strings): the side of the volume from bar or tick price moves. */
+/** Footprint status popup texts: the side of the volume from bar or tick price moves. */
 export const FOOTPRINT_STATUS_TEXT = {
   title: "Up/down price volume",
   bars: "Volume direction is based on price movement. Bars closing above the open count as buys, below — as sells. If the close equals the open, the bar is compared to the previous close. If those are equal too, it keeps the previous bar's direction. The first bar counts as a buy.",

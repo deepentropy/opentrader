@@ -84,8 +84,8 @@ const SELL_COLOR = "#f23645";
 /** A P&L text's colour, over the line's: green in profit, red in loss. */
 const toneClass = (tone: ReturnType<typeof plTone> | undefined) => ({ "is-profit": tone === "profit", "is-loss": tone === "loss" });
 /** The replay broker projects no market order (reference app: none on the
- *  chart while the ticket is on Market, whatever "Project order for market
- *  orders" says; the setting adds Market to the project order's types). */
+ *  chart while the ticket is on Market, whatever "Draft order for market
+ *  orders" says; the setting adds Market to the draft order's types). */
 const MARKET_PROJECT = false;
 
 export interface TradingLinesApi {
@@ -590,7 +590,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       );
     }
 
-    // ── Project order: the open ticket's new order on the focused chart ──
+    // ── Draft order: the open ticket's new order on the focused chart ──
     /** The ticket's order, its lines (the stop of a stop-limit, its limit
      *  dotted) and exits; null when the ticket is closed, sent, modifies an
      *  order or is on another chart. A market order is not projected (the
@@ -661,11 +661,11 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
     // keyboard press (detail 0) has no pointer press before it.
     const toggleQtyCalc = (el: HTMLElement) => setQtyCalc(qtyCalc() ? null : el);
     const toggleTypeMenu = (el: HTMLElement) => setTypeMenu(typeMenu() ? null : el);
-    /** Types the project order can switch to: Market only with "Project
+    /** Types the draft order can switch to: Market only with "Draft
      *  order for market orders". */
     const projectTypes = (): TradingOrder["type"][] => caps().orderTypes.filter((t) => t !== "market" || ta().projectMarket);
 
-    /** Default exit of the project order: the ticket's distance from its entry. */
+    /** Default exit of the draft order: the ticket's distance from its entry. */
     const defaultProjectExit = (kind: "tp" | "sl"): number | null => {
       const pr = project();
       if (!pr || pr.main === null) return null;
@@ -674,7 +674,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       return snapToTick(entry + sgn * (kind === "tp" ? TP_TICKS : SL_TICKS) * tick(), tick());
     };
 
-    /** The project order's main line: the send button (Buy / Sell), dotted
+    /** The draft order's main line: the send button (Buy / Sell), dotted
      *  TP / SL chips while its exits are off, and its chip (quantity: the
      *  calculator; type: the type menu; x: cancel), half transparent. */
     function ProjectRow(p: { g: Geom }) {
@@ -719,8 +719,8 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
                   {orderTypeText(pr().type)}
                 </button>
               </Tooltip>
-              <Tooltip text="Cancel project order" side="top">
-                <button type="button" class="ot-trd-chip__part is-close" aria-label="Cancel project order" onPointerDown={stop} onMouseDown={stop} onClick={() => tradingUi.closeTicket()}>
+              <Tooltip text="Cancel draft order" side="top">
+                <button type="button" class="ot-trd-chip__part is-close" aria-label="Cancel draft order" onPointerDown={stop} onMouseDown={stop} onClick={() => tradingUi.closeTicket()}>
                   <CloseIcon />
                 </button>
               </Tooltip>
@@ -731,7 +731,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       );
     }
 
-    /** A take profit / stop loss of the project order, or the limit line of
+    /** A take profit / stop loss of the draft order, or the limit line of
      *  a stop-limit (dotted): dragged, the ticket follows; x turns it off. */
     function ProjectSideRow(p: { g: Geom; k: "limit" | "tp" | "sl" }) {
       const y = () => yOf(projectPrice(p.k), p.g);
@@ -982,9 +982,9 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
               <Show when={projectMenu()}>
                 {(anchor) => (
                   <Popover anchor={anchor()} onClose={() => setProjectMenu(null)} class="ot-trd-menu" offset={{ x: 0, y: 4 }}>
-                    <PopItem title="Edit project order" onClick={() => setProjectMenu(null)} />
+                    <PopItem title="Edit draft order" onClick={() => setProjectMenu(null)} />
                     <PopItem
-                      title="Cancel project order"
+                      title="Cancel draft order"
                       onClick={() => {
                         setProjectMenu(null);
                         tradingUi.closeTicket();

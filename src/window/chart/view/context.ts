@@ -239,7 +239,7 @@ export interface ChartCore {
   hoveredStudy: string | null;
   indLegend: () => IndicatorLegendRow[];
   lastLegendTime: number | undefined;
-  /** "Lock vertical cursor line by time" views (crosshair-lock.ts): the time label on the main series, the line
+  /** "Pin the vertical cursor line to a time" views (crosshair-lock.ts): the time label on the main series, the line
    *  and padlock in every pane (created with the chart). */
   lockViews: CrosshairLockViews | null;
   lockAxis: CrosshairLockAxisPrimitive | null;

@@ -6,7 +6,7 @@
  * Every row is wired to the multi-list store via props: the recently-used list,
  * Create / Make a copy / Rename / Add section / Clear / Upload, plus Add alert
  * (local price-move alert) and Open list
- * (picker). "Add alert on the list…" is the only row with no real backend
+ * (picker). "Create an alert for the list…" is the only row with no real backend
  * equivalent beyond the local stand-in.
  */
 import { For, Show } from "solid-js";
@@ -35,7 +35,7 @@ type Props = {
   onCopyList?: () => void;
   /** "Upload list…" — import symbols from a text file. */
   onUploadList?: () => void;
-  /** "Add alert on the list…" — open the alert-threshold dialog. */
+  /** "Create an alert for the list…" — open the alert-threshold dialog. */
   onAddAlert?: () => void;
   /** "Open list…" — open the list picker. */
   onOpenList?: () => void;

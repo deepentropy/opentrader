@@ -140,11 +140,11 @@ export const GROUPS: Group[] = [
       {
         header: "Elliott waves",
         tools: [
-          { id: "elliott-impulse", title: "Elliott impulse wave (1·2·3·4·5)", iconName: "draw-elliott-impulse-wave-1-2-3-4-5" },
-          { id: "elliott-correction", title: "Elliott correction wave (A·B·C)", iconName: "draw-elliott-correction-wave-a-b-c" },
-          { id: "elliott-triangle", title: "Elliott triangle wave (A·B·C·D·E)", iconName: "draw-elliott-triangle-wave-a-b-c-d-e" },
-          { id: "elliott-double-combo", title: "Elliott double combo wave (W·X·Y)", iconName: "draw-elliott-double-combo-wave-w-x-y" },
-          { id: "elliott-triple-combo", title: "Elliott triple combo wave (W·X·Y·X·Z)", iconName: "draw-elliott-triple-combo-wave-w-x-y-x-z" },
+          { id: "elliott-impulse", title: "Elliott impulse (1·2·3·4·5)", iconName: "draw-elliott-impulse-wave-1-2-3-4-5" },
+          { id: "elliott-correction", title: "Elliott correction (A·B·C)", iconName: "draw-elliott-correction-wave-a-b-c" },
+          { id: "elliott-triangle", title: "Elliott triangle (A·B·C·D·E)", iconName: "draw-elliott-triangle-wave-a-b-c-d-e" },
+          { id: "elliott-double-combo", title: "Elliott double combination (W·X·Y)", iconName: "draw-elliott-double-combo-wave-w-x-y" },
+          { id: "elliott-triple-combo", title: "Elliott triple combination (W·X·Y·X·Z)", iconName: "draw-elliott-triple-combo-wave-w-x-y-x-z" },
         ],
       },
       {

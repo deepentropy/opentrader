@@ -64,7 +64,7 @@ type ChartMenuCtx = {
   canPaste: boolean;
   /** "Move chart" (a chart of a multi-chart layout). */
   canMoveChart: boolean;
-  /** "Apply these indicators to entire layout" (a multi-chart layout). */
+  /** "Use these indicators on every chart of the layout" (a multi-chart layout). */
   canApplyToLayout: boolean;
 };
 type ChartMenuActions = {
@@ -120,7 +120,7 @@ function buildChartContextMenu(ctx: ChartMenuCtx, a: ChartMenuActions): CtxNode[
       ] },
       { kind: "separator" },
     ] as CtxNode[] : []),
-    { kind: "item", id: "lock-cursor", label: "Lock vertical cursor line by time", checked: ctx.cursorLockByTime, onSelect: a.toggleCursorLock },
+    { kind: "item", id: "lock-cursor", label: "Pin the vertical cursor line to a time", checked: ctx.cursorLockByTime, onSelect: a.toggleCursorLock },
     { kind: "separator" },
     { kind: "item", id: "table-view", label: "Table view", onSelect: a.tableView },
     { kind: "item", id: "object-tree", label: "Object tree", onSelect: a.objectTree },
@@ -145,7 +145,7 @@ function buildChartContextMenu(ctx: ChartMenuCtx, a: ChartMenuActions): CtxNode[
     },
   ];
   if (ctx.canApplyToLayout) {
-    nodes.push({ kind: "separator" }, { kind: "item", id: "apply-to-layout", label: "Apply these indicators to entire layout", onSelect: a.applyToLayout });
+    nodes.push({ kind: "separator" }, { kind: "item", id: "apply-to-layout", label: "Use these indicators on every chart of the layout", onSelect: a.applyToLayout });
   }
   const removeRows: CtxNode[] = [];
   if (ctx.drawingCount > 0) removeRows.push({ kind: "item", id: "remove-drawings", label: translatePlural(ctx.drawingCount, { one: "Remove {0} drawing", other: "Remove {0} drawings" }, ctx.drawingCount), onSelect: a.removeDrawings });
@@ -251,13 +251,13 @@ export function createMenus(cx: ChartCx): MenusApi {
           checked: t.prevCloseLabel, onSelect: () => patch({ prevCloseLabel: !t.prevCloseLabel }) },
         { kind: "item", id: "lbl-prepost", label: "Pre/post/night market price label",
           checked: t.prePostLabel, onSelect: () => patch({ prePostLabel: !t.prePostLabel }) },
-        { kind: "item", id: "lbl-hilo", label: "High and low price labels",
+        { kind: "item", id: "lbl-hilo", label: "Labels of the high and low prices",
           checked: t.highLowLabels, onSelect: () => patch({ highLowLabels: !t.highLowLabels }) },
         { kind: "item", id: "lbl-bidask", label: "Bid and ask labels",
           checked: t.bidAskLabels, onSelect: () => patch({ bidAskLabels: !t.bidAskLabels }) },
-        { kind: "item", id: "lbl-ind-name", label: "Indicators and financials name labels",
+        { kind: "item", id: "lbl-ind-name", label: "Name labels of indicators and financials",
           checked: t.indNameLabel, onSelect: () => patch({ indNameLabel: !t.indNameLabel }) },
-        { kind: "item", id: "lbl-ind", label: "Indicators and financials value labels",
+        { kind: "item", id: "lbl-ind", label: "Value labels of indicators and financials",
           checked: t.indLastValue, onSelect: () => patch({ indLastValue: !t.indLastValue }) },
         { kind: "item", id: "lbl-countdown", label: "Countdown to bar close",
           checked: t.countdownVisible, onSelect: () => patch({ countdown: !t.countdownVisible }) },
@@ -269,7 +269,7 @@ export function createMenus(cx: ChartCx): MenusApi {
           checked: t.prevCloseLine, onSelect: () => patch({ prevCloseLine: !t.prevCloseLine }) },
         { kind: "item", id: "line-prepost", label: "Pre/post/night market price line",
           checked: t.prePostLine, onSelect: () => patch({ prePostLine: !t.prePostLine }) },
-        { kind: "item", id: "line-hilo", label: "High and low price lines",
+        { kind: "item", id: "line-hilo", label: "Lines at the high and low prices",
           checked: t.highLowLines, onSelect: () => patch({ highLowLines: !t.highLowLines }) },
         { kind: "item", id: "line-bidask", label: "Bid and ask lines",
           checked: t.bidAskLines, onSelect: () => patch({ bidAskLines: !t.bidAskLines }) },

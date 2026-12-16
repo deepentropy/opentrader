@@ -124,14 +124,14 @@ type Props = {
 };
 
 /** Exchange full names of the legend exchange piece (its title, e.g.
- *  "Arca — NYSE Arca", as in the symbol search). Other exchanges get no
+ *  "NYSE Arca (Arca)", as in the symbol search). Other exchanges get no
  *  tooltip. */
 const EXCHANGE_TITLES: Record<string, string> = {
-  NASDAQ: "NASDAQ — NASDAQ Stock Market",
-  NYSE: "NYSE — New York Stock Exchange",
-  "NYSE ARCA": "Arca — NYSE Arca",
-  ARCA: "Arca — NYSE Arca",
-  AMEX: "AMEX — NYSE American",
+  NASDAQ: "Nasdaq Stock Market (NASDAQ)",
+  NYSE: "New York Stock Exchange (NYSE)",
+  "NYSE ARCA": "NYSE Arca (Arca)",
+  ARCA: "NYSE Arca (Arca)",
+  AMEX: "NYSE American (AMEX)",
 };
 
 /** Compact volume ("1.23 M"), mirroring the studies legend. */

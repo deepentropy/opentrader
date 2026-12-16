@@ -1,5 +1,5 @@
 /*
- * AddAlertDialog — the watchlist menu's "Add alert on the list…" action. A small
+ * AddAlertDialog — the watchlist menu's "Create an alert for the list…" action. A small
  * modal to set a local price-move alert for the active list: notify when any
  * symbol's absolute change% crosses the threshold. Evaluated against the live
  * tick stream in Watchlist.tsx. Local alerts (no server side).

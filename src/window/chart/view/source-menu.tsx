@@ -2,7 +2,7 @@ import { translateWith } from "../../../i18n/translator";
 /*
  * Rows of the study and compared-symbol menus (legend "More", right click on
  * a plot) that act on the source itself:
- *   "Add this indicator / strategy / symbol to entire layout" (charts of a
+ *   "Add this indicator / strategy / symbol to every chart of the layout" (charts of a
  *   multi-chart layout), "Visual order" > (front / back / one step among the
  *   objects of its pane), "Visibility on intervals" > (the four quick
  *   settings of its Visibility tab), "Move to" > (pane above / below, new
@@ -39,7 +39,7 @@ import { MAIN_SOURCE_ID } from "../object-tree-sources";
 export interface SourceMenuApi {
   /** Copy a study / compared symbol to the clipboard (menu "Copy", Ctrl+C). */
   copySourceOf: (id: string) => void;
-  /** "Add this … to entire layout" row; null in a single-chart layout. */
+  /** "Add this … to every chart of the layout" row; null in a single-chart layout. */
   sourceLayoutRow: (id: string) => CtxNode | null;
   /** Visual order, Visibility on intervals, Move to, Pin to scale rows. */
   sourceArrangeRows: (id: string) => CtxNode[];
@@ -118,7 +118,7 @@ export function createSourceMenu(cx: ChartCx): SourceMenuApi {
     // Not for a study calculated on another source (reference).
     if (cx.controller?.parentsOfStudy(id).length) return null;
     const cmp = cx.compareEntry(id);
-    const label = cmp ? "Add this symbol to entire layout" : isStrategyId(id) ? "Add this strategy to entire layout" : "Add this indicator to entire layout";
+    const label = cmp ? "Add this symbol to every chart of the layout" : isStrategyId(id) ? "Add this strategy to every chart of the layout" : "Add this indicator to every chart of the layout";
     return {
       kind: "item", id: "entire-layout", label,
       onSelect: () => {

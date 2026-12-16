@@ -177,8 +177,8 @@ const modeOn = (m: ObjectsMode, st: { drawings: boolean; indicators: boolean }) 
   m === "all" ? st.drawings && st.indicators : st[m];
 const SYNC_LABELS: Record<SyncMode, string> = {
   none: "No sync",
-  layout: "New drawings sync in layout",
-  global: "New drawings sync globally",
+  layout: "Sync new drawings in the layout",
+  global: "Sync new drawings everywhere",
 };
 /** Sync button tooltip per mode (`drawingSyncMode-button` title). */
 const SYNC_TOOLTIPS: Record<SyncMode, string> = {
@@ -243,7 +243,7 @@ export function DrawingToolbar(props: Props) {
   // button is a split control: the icon toggles magnet, the caret opens this.
   const [magnetMenuOpen, setMagnetMenuOpen] = createSignal(false);
   // Right-click context menu on the toolbar background — its single item is the
-  // "Show / Hide Favorite Drawing Tools Toolbar" toggle (inverse of the
+  // "Show / Hide the favorite drawing tools bar" toggle (inverse of the
   // favorites bar's own "Hide …" menu). Null when closed; else the {x,y} anchor.
   const [toolbarMenu, setToolbarMenu] = createSignal<{ x: number; y: number } | null>(null);
   let root!: HTMLElement;
@@ -695,7 +695,7 @@ export function DrawingToolbar(props: Props) {
            *  opens a Weak/Strong strength menu + a "Snap to indicator" checkbox. */}
           <div class={"drawing-tool-group" + (magnetMenuOpen() ? " open" : "")}>
             <Tooltip
-              text="Magnet mode snaps drawings placed near price bars to the closest OHLC value"
+              text="With the magnet on, a point placed near a bar snaps to its nearest open, high, low or close"
               hotkey="Ctrl"
               side="right"
               width="narrow"
@@ -962,14 +962,14 @@ export function DrawingToolbar(props: Props) {
         <div class="drawing-toolbar-section">
           {/* Static title, whatever the bar's state; the
            *  button's active state shows whether the bar is visible. */}
-          <Tooltip text="Show Favorite Drawing Tools Toolbar" side="right">
+          <Tooltip text="Show the favorite drawing tools bar" side="right">
             <button
               type="button"
               class={
                 "ot-toolbar-button drawing-tool-btn drawing-fav-toggle" +
                 (favoritesToolbarVisible() ? " active" : "")
               }
-              aria-label="Show Favorite Drawing Tools Toolbar"
+              aria-label="Show the favorite drawing tools bar"
               aria-pressed={favoritesToolbarVisible()}
               onClick={() => setFavoritesToolbarVisible(!favoritesToolbarVisible())}
             >
@@ -1003,7 +1003,7 @@ export function DrawingToolbar(props: Props) {
               }}
             >
               <span class="drawing-tool-submenu-label">
-                {favoritesToolbarVisible() ? "Hide Favorite Drawing Tools Toolbar" : "Show Favorite Drawing Tools Toolbar"}
+                {favoritesToolbarVisible() ? "Hide the favorite drawing tools bar" : "Show the favorite drawing tools bar"}
               </span>
             </button>
           </div>

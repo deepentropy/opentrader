@@ -275,14 +275,30 @@ function reviveCtrl(raw: unknown, def: CtrlValue): CtrlValue {
  *  buttons) are live with the reference factory values; earlier drafts stored
  *  them while they were inert, so they go back to the factory values. Rev 8
  *  (11/11/2026): Canvas → Watermark gained "Replay mode", on by default;
- *  earlier drafts stored the list without it. */
-export const SETTINGS_REV = 8;
+ *  earlier drafts stored the list without it. Rev 9 (16/12/2026): three rows
+ *  took a new label (Scales → weekday and left edge, Trading → draft order);
+ *  their stored values move to the new keys. */
+export const SETTINGS_REV = 9;
 /** The up colour drafts before rev 6 stored as the alert-line factory colour. */
 const UP_DEFAULT = '#089981';
 
+/** Rows that took a new label at rev 9, by the start of their former draft key. */
+const RELABELLED: [string, string][] = [
+  ['scales:Day of week', 'scales:Weekday on date labels'],
+  ['scales:Save chart left edge', 'scales:Keep the left edge of the chart when the interval changes'],
+  ['trading:Project order', 'trading:Draft order for market orders'],
+];
+
 function migrateValues(rows: Record<string, StoredRow>, rev: number): Record<string, StoredRow> {
-  if (rev >= 8) return rows;
+  if (rev >= 9) return rows;
   const out = { ...rows };
+  for (const key of Object.keys(out)) {
+    const to = RELABELLED.find(([from]) => key.startsWith(from))?.[1];
+    if (!to) continue;
+    out[to] = out[key];
+    delete out[key];
+  }
+  if (rev >= 8) return out;
   const wm = out['canvas:Watermark'];
   const wmList = wm && Array.isArray(wm.controls) ? asObj((wm.controls as unknown[])[0]) : undefined;
   if (wm && wmList && Array.isArray(wmList.on) && !wmList.on.includes('Replay mode')) {
@@ -354,9 +370,9 @@ function mergeRows(stored: Record<string, StoredRow>): Draft {
 const LEGACY_LAYOUT: Record<string, (string | null)[]> = {
   symbol: ['#', 'Color bars based on previous close', 'Body', 'Borders', 'Wick', '#', 'Adjust data for dividends', 'Precision', 'Timezone'],
   legend: ['#', 'Logo', 'Title', 'Chart values', 'Bar change values', 'Volume', 'Last day change values', '#', 'Titles', 'Inputs', 'Values', 'Background'],
-  scales: ['#', 'Currency and Unit', 'Scale modes (A and L)', 'Lock price to bar ratio', 'Scales placement', '#', 'No overlapping labels', 'Plus button', 'Countdown to bar close', 'Symbol', null, 'Previous day close', 'Indicators and financials', 'Pre/post/night market', 'High and low', 'Bid and ask', '#', 'Day of week on labels', 'Date format', 'Time hours format', 'Save chart left edge position when changing interval'],
+  scales: ['#', 'Currency and Unit', 'Scale modes (A and L)', 'Lock price to bar ratio', 'Scales placement', '#', 'No overlapping labels', 'Plus button', 'Countdown to bar close', 'Symbol', null, 'Previous day close', 'Indicators and financials', 'Pre/post/night market', 'High and low', 'Bid and ask', '#', 'Weekday on date labels', 'Date format', 'Time hours format', 'Keep the left edge of the chart when the interval changes'],
   canvas: ['#', 'Background', 'Vertical grid lines', 'Horizontal grid lines', 'Crosshair', 'Watermark', 'Symbol ticker', 'Interval', 'Symbol description', '#', 'Text', 'Lines', '#', 'Navigation', 'Pane', '#', 'Top', 'Bottom', 'Right'],
-  trading: ['#', 'Buy/sell buttons', 'One-click trading', 'Execution sound', null, 'Show only rejection notifications', '#', 'Positions and orders', 'Reverse position button', 'Project order for market orders', 'Profit and loss value', 'Positions', 'Brackets', 'Execution marks', 'Execution labels', 'Extended price lines across the entire chart width', 'Order and position alignment', 'Orders, executions, and positions in chart snapshots'],
+  trading: ['#', 'Buy/sell buttons', 'One-click trading', 'Execution sound', null, 'Show only rejection notifications', '#', 'Positions and orders', 'Reverse position button', 'Draft order for market orders', 'Profit and loss value', 'Positions', 'Brackets', 'Execution marks', 'Execution labels', 'Extended price lines across the entire chart width', 'Order and position alignment', 'Orders, executions, and positions in chart snapshots'],
   alerts: ['#', 'Alert lines', 'Only active alerts', '#', 'Automatically hide toasts'],
   events: ['#', 'Ideas', 'Dividends', 'Splits', 'Session breaks', 'Latest news', 'News notification'],
 };
@@ -911,7 +927,7 @@ export type TradingAppearance = {
   /** Positions and orders on the chart. */
   positions: boolean;
   reverseButton: boolean;
-  /** Project order for market orders (a broker that projects them). */
+  /** Draft order for market orders (a broker that projects them). */
   projectMarket: boolean;
   /** P&L of the position / brackets on their chips (null = off). */
   plPositions: PlDisplay | null;
@@ -949,7 +965,7 @@ export function tradingAppearance(d: Draft | undefined): TradingAppearance {
     rejectionOnly: T.checked('Show only rejection notifications'),
     positions,
     reverseButton: positions && T.checked('Reverse position button'),
-    projectMarket: T.checked('Project order for market orders'),
+    projectMarket: T.checked('Draft order for market orders'),
     plPositions: pl && T.checked('Positions') ? PL_IDS[T.sel('Positions') ?? ''] ?? 'money' : null,
     plBrackets: pl && T.checked('Brackets') ? PL_IDS[T.sel('Brackets') ?? ''] ?? 'money' : null,
     executions: marks,
@@ -1033,8 +1049,8 @@ export function appearanceFrom(d: Draft | undefined): ChartAppearance {
     legendIndBgOpacity: L.checked('Background') ? 100 - (bgTransparency ?? 50) : 0,
     dateFormat: Sc.sel('Date format'),
     timeFormat: Sc.sel('Time hours format'),
-    dayOfWeek: Sc.checked('Day of week on labels'),
-    saveLeftEdge: Sc.checked('Save chart left edge position when changing interval'),
+    dayOfWeek: Sc.checked('Weekday on date labels'),
+    saveLeftEdge: Sc.checked('Keep the left edge of the chart when the interval changes'),
     sessionBreaksVisible: E.checked('Session breaks'),
     sessionBreaksColor: sess?.color,
     sessionBreaksStyle: sess?.style,

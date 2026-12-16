@@ -25,7 +25,7 @@ export const TOP_TABS: Tab[] = [
   },
   {
     "id": "object_tree",
-    "label": "Object tree and data window",
+    "label": "Chart objects and data window",
     "iconName": "rr-object_tree"
   },
   {

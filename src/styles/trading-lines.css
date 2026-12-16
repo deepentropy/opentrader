@@ -109,7 +109,7 @@
   background: color-mix(in srgb, var(--c) 34%, var(--ot-chart-bg));
 }
 
-/* Project order (the open ticket's order): half transparent but its send
+/* Draft order (the open ticket's order): half transparent but its send
    button (reference app 3.4.1: chips, lines and labels at 50 %). */
 .ot-trd-row.is-project > :not(.is-send) { opacity: 0.5; }
 .ot-trd-chip.is-send {

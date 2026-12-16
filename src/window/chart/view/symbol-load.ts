@@ -61,7 +61,7 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
   // Both are kept across an interval change and the dates move, e.g.
   // 1D scrolled back 300 bars → 60 still 300 bars back at the same spacing, and
   // back to 1D on the exact previous dates. Null for symbol changes / first load.
-  // With Scales → "Save chart left edge position when changing interval" on,
+  // With Scales → "Keep the left edge of the chart when the interval changes" on,
   // `leftTime` (the left edge's bar time) is kept instead of the right offset.
   // A symbol change keeps them too (`symbol`): same bar spacing, same number of
   // bars back from the last bar, at most SYMBOL_CHANGE_MAX_BACK; and the price

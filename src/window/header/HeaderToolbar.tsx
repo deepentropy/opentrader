@@ -183,7 +183,7 @@ export function HeaderToolbar(props: Props) {
       const dirty = () => !!props.layoutDirty;
       const name = () => props.layoutName ?? item.text ?? "Unnamed";
       // The dirty tooltip carries the Ctrl+S hotkey; "All changes saved" has none.
-      const tip = () => (dirty() ? "Save all charts for all symbols and intervals on your layout" : "All changes saved");
+      const tip = () => (dirty() ? "Save every chart of your layout, with its symbols and intervals" : "All changes saved");
       return (
         <Tooltip text={tip()} hotkey={dirty() ? "Ctrl + S" : undefined} side="bottom">
           <button

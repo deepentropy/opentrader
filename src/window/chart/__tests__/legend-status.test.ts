@@ -38,14 +38,14 @@ describe("legend status texts", () => {
   });
 
   it("counts down to the next change of each status (EDT, Wednesday 21/10/2026)", () => {
-    // Pre-market 07:02 → regular open at 09:30 (reference: "It’ll open fully in 2 hours and 28 minutes.").
-    expect(countdownText(stock, utc(2026, 10, 21, 11, 2))).toBe("It’ll open fully in 2 hours and 28 minutes.");
+    // Pre-market 07:02 → regular open at 09:30 (reference: "Regular trading starts in 2 hours and 28 minutes.").
+    expect(countdownText(stock, utc(2026, 10, 21, 11, 2))).toBe("Regular trading starts in 2 hours and 28 minutes.");
     // Regular 15:00 → post-market at 16:00.
-    expect(countdownText(stock, utc(2026, 10, 21, 19))).toBe("It'll go to post-market trading in 1 hour and 0 minutes.");
+    expect(countdownText(stock, utc(2026, 10, 21, 19))).toBe("Post-market trading starts in 1 hour and 0 minutes.");
     // Post-market 19:30 → close at 20:00.
-    expect(countdownText(stock, utc(2026, 10, 21, 23, 30))).toBe("It'll close in 30 minutes.");
+    expect(countdownText(stock, utc(2026, 10, 21, 23, 30))).toBe("Closes in 30 minutes.");
     // Closed 02:00 → pre-market at 04:00.
-    expect(countdownText(stock, utc(2026, 10, 21, 6))).toBe("It'll open for pre-market trading in 2 hours and 0 minutes.");
+    expect(countdownText(stock, utc(2026, 10, 21, 6))).toBe("Pre-market trading starts in 2 hours and 0 minutes.");
   });
 
   it("tells a holiday from a plain close", () => {

@@ -314,7 +314,7 @@
 }
 
 /* ── Drawing-toolbar / favorites-bar right-click context menu ───────────── *
- * Single-item "Show / Hide Favorite Drawing Tools Toolbar" toggle. Shell
+ * Single-item "Show / Hide the favorite drawing tools bar" toggle. Shell
  * (bg / radius / shadow / padding) is the shared `.ot-popover`; rows reuse
  * `.drawing-tool-submenu-item`. Positioned `fixed` at the click point inline. */
 .drawing-toolbar-context-menu {

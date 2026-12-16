@@ -133,7 +133,7 @@ export function createListActions(cx: WatchlistCx): ListActionsApi {
   createEffect(() => {
     if (consumeOpenListRequest()) setOpenListOpen(true);
   });
-  // "Add alert on the list…": the threshold dialog.
+  // "Create an alert for the list…": the threshold dialog.
   const addAlert = () => setAlertOpen(true);
   const saveAlert = (threshold: number) => {
     const listId = watchlistStore.activeId();

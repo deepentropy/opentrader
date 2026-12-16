@@ -33,7 +33,7 @@
     "url": "https://github.com/deepentropy/opentrader.git"
   },
   "config": {
-    "drawingRef": "v0.12.0"
+    "drawingRef": "v0.12.1"
   },
   "overrides": {
     "lightweight-charts-indicators": {

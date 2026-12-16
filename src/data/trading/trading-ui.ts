@@ -67,7 +67,7 @@ export type TicketDraft = {
 const draftLevels = (list: { qty: number; takeProfit: number | null; stopLoss: number | null }[] | undefined) =>
   list?.length ? list.map((l) => ({ qty: String(l.qty), tp: l.takeProfit != null ? String(l.takeProfit) : "", sl: l.stopLoss != null ? String(l.stopLoss) : "" })) : undefined;
 
-/** What the open order ticket offers the chart's project order line. */
+/** What the open order ticket offers the chart's draft order line. */
 export type TicketActions = {
   /** The draft as the order uses it (offsets, risk, exits resolved). */
   resolved: () => TicketDraft;
@@ -223,7 +223,7 @@ export const tradingUi = createRoot(() => {
 
   /** The order preset of the chart Buy / Sell buttons (presets menu). */
   const [activePreset, setActivePreset] = createSignal<string | null>(null);
-  /** The open ticket's actions (project order line). */
+  /** The open ticket's actions (draft order line). */
   const [ticketActions, setTicketActionsRaw] = createSignal<TicketActions | null>(null);
 
   // DOM tab: the Order / DOM switch, the price the pointer is on (a dashed

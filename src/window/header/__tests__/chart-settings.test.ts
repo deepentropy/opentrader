@@ -223,6 +223,21 @@ describe("reviveDraft / persistence", () => {
     expect(ctrl(cur, "alerts", "Alert lines")).toEqual({ kind: "color", color: "#089981" });
   });
 
+  it("rows that took a new label keep their stored value", () => {
+    // Rev < 9 keyed these rows by their former labels: the values move to the new keys.
+    const stored = {
+      "scales:Day of week (former label)": { checked: false },
+      "scales:Save chart left edge (former label)": { checked: true },
+      "trading:Project order (former label)": { checked: false },
+    };
+    const old = reviveDraft(stored, SETTINGS_FINGERPRINT, 8)!;
+    expect([appearanceFrom(old).dayOfWeek, appearanceFrom(old).saveLeftEdge]).toEqual([false, true]);
+    expect(old[keyOf("trading", "Draft order for market orders")].checked).toBe(false);
+    // The current revision has no such keys to move: the factory values stay.
+    const cur = reviveDraft(stored, SETTINGS_FINGERPRINT, SETTINGS_REV)!;
+    expect([appearanceFrom(cur).dayOfWeek, appearanceFrom(cur).saveLeftEdge]).toEqual([true, false]);
+  });
+
   it("the watermark's Replay mode is on by default and can be turned off", () => {
     expect(appearanceFrom(makeDefaultDraft("dark")).watermarkReplay).toBe(true);
     const wm = (on: string[]) => ({ "canvas:Watermark": { checked: null, controls: [{ kind: "multicheck", on }] } });

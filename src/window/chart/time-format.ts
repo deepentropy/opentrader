@@ -2,7 +2,7 @@
  * Chart date / time label text:
  *   intraday → "[Wed ]<date format>   <time>" (3-space separator)
  *   daily+   → "[Wed ]<date format>"
- * The weekday prefix follows Scales → "Day of week on labels"; the date
+ * The weekday prefix follows Scales → "Weekday on date labels"; the date
  * format follows Scales → "Date format". Used by the crosshair time label and
  * by the drawings' time-axis labels (vertical line, cross line).
  */
@@ -46,7 +46,7 @@ export type ChartTimeFormat = {
   dateFormat?: string;
   /** "24-hours" | "12-hours" (Scales → Time hours format). */
   timeFormat?: string;
-  /** Scales → Day of week on labels (default on). */
+  /** Scales → Weekday on date labels (default on). */
   dayOfWeek?: boolean;
 };
 

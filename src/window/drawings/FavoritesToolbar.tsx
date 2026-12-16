@@ -16,7 +16,7 @@
  * `select-drawing-tool` app event, so cursor-mode / arming behaviour
  * stays in one place.
  *
- * Show/hide: right-click → "Hide Favorite Drawing Tools Toolbar" (the inverse
+ * Show/hide: right-click → "Hide the favorite drawing tools bar" (the inverse
  * "Show …" lives on the left toolbar's context menu — see DrawingToolbar).
  */
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
@@ -168,7 +168,7 @@ export function FavoritesToolbar() {
                 class="drawing-tool-submenu-item"
                 onClick={() => { setFavoritesToolbarVisible(false); setMenu(null); }}
               >
-                <span class="drawing-tool-submenu-label">Hide Favorite Drawing Tools Toolbar</span>
+                <span class="drawing-tool-submenu-label">Hide the favorite drawing tools bar</span>
               </button>
             </div>
           )}

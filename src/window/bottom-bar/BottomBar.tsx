@@ -34,15 +34,15 @@ export const DATE_RANGES: {
   /** Interval id this tab sets. */
   interval: string;
 }[] = [
-  { id: "1D",  label: "1D",  tooltip: "1 day in 1 minute intervals",     interval: "1"   },
-  { id: "5D",  label: "5D",  tooltip: "5 days in 5 minutes intervals",   interval: "5"   },
-  { id: "1M",  label: "1M",  tooltip: "1 month in 30 minutes intervals", interval: "30"  },
-  { id: "3M",  label: "3M",  tooltip: "3 months in 1 hour intervals",    interval: "60"  },
-  { id: "6M",  label: "6M",  tooltip: "6 months in 2 hours intervals",   interval: "120" },
-  { id: "YTD", label: "YTD", tooltip: "Year to day in 1 day intervals",  interval: "1D"  },
-  { id: "1Y",  label: "1Y",  tooltip: "1 year in 1 day intervals",       interval: "1D"  },
-  { id: "5Y",  label: "5Y",  tooltip: "5 years in 1 week intervals",     interval: "1W"  },
-  { id: "All", label: "All", tooltip: "All data in 1 month intervals",   interval: "1M"  },
+  { id: "1D",  label: "1D",  tooltip: "1 day of 1-minute bars",     interval: "1"   },
+  { id: "5D",  label: "5D",  tooltip: "5 days of 5-minute bars",   interval: "5"   },
+  { id: "1M",  label: "1M",  tooltip: "1 month of 30-minute bars", interval: "30"  },
+  { id: "3M",  label: "3M",  tooltip: "3 months of 1-hour bars",    interval: "60"  },
+  { id: "6M",  label: "6M",  tooltip: "6 months of 2-hour bars",   interval: "120" },
+  { id: "YTD", label: "YTD", tooltip: "Year to date, daily bars",  interval: "1D"  },
+  { id: "1Y",  label: "1Y",  tooltip: "1 year of daily bars",       interval: "1D"  },
+  { id: "5Y",  label: "5Y",  tooltip: "5 years of weekly bars",     interval: "1W"  },
+  { id: "All", label: "All", tooltip: "All data, monthly bars",   interval: "1M"  },
 ];
 
 const GoToIcon = () => (

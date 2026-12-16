@@ -574,7 +574,7 @@ export function createTicketModel() {
     });
   });
 
-  // The chart's project order line reads and edits the ticket.
+  // The chart's draft order line reads and edits the ticket.
   tradingUi.setTicketActions({
     resolved: () => r(),
     submit,
