@@ -20,6 +20,7 @@ import {
   type Mapping,
   type ParsedTrade,
 } from "../data/trade-journal-csv";
+import { netByCurrency } from "../data/trade-journal-calc";
 import { attachment } from "../data/assistant/attachments";
 import { AgentError, type AgentTool } from "./mcp";
 
@@ -182,6 +183,13 @@ function groupKey(t: JournalTrade, by: SummaryBy): string {
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 
 /** The totals of some trades: counts, winners (net of fees), P&L and moves (fractions), the best and the worst. */
+/** The currency of netPnl; trades in several currencies give their totals per currency too. */
+function currencyOf(done: { t: JournalTrade }[]) {
+  const nets = netByCurrency(done.map((x) => x.t));
+  if (nets.length <= 1) return { currency: nets[0]?.currency ?? null };
+  return { currency: null, netPnlByCurrency: nets.map((n) => ({ currency: n.currency, netPnl: round(n.pnl, 2), trades: n.count })) };
+}
+
 function stats(trades: { t: JournalTrade; number: number }[]) {
   const done = trades.filter((x) => x.t.calc);
   const pct = done.map((x) => x.t.calc!.pnlPct);
@@ -200,6 +208,7 @@ function stats(trades: { t: JournalTrade; number: number }[]) {
     losers: losses.length,
     winRate: done.length ? round(wins.length / done.length, 4) : null,
     netPnl: round(done.reduce((a, x) => a + x.t.calc!.pnl, 0), 2),
+    ...currencyOf(done),
     averagePnlPct: mean(pct),
     averageWinPct: mean(wins.map((x) => x.t.calc!.pnlPct)),
     averageLossPct: mean(losses.map((x) => x.t.calc!.pnlPct)),
@@ -363,6 +372,7 @@ export function createJournalTools(): AgentTool[] {
             ...(t.entryDateOnly ? { entryDateOnly: true } : {}),
             ...(t.exitDateOnly ? { exitDateOnly: true } : {}),
             qty: t.qty,
+            currency: t.currency ?? null,
             status: t.status,
             ...(t.calc
               ? {
@@ -384,7 +394,7 @@ export function createJournalTools(): AgentTool[] {
       name: "journal_summary",
       title: "Journal summary",
       description:
-        "The totals of a journal (default: the one shown), computed by the app: trades, winners and losers (net of fees), winRate, netPnl, " +
+        "The totals of a journal (default: the one shown), computed by the app: trades, winners and losers (net of fees), winRate, netPnl and its currency (netPnlByCurrency when the trades are in several), " +
         "averagePnlPct, averageWinPct, averageLossPct, profitFactor, average run-up and drawdown, the best and worst trade (*Pct and winRate are fractions). " +
         "by: also the same totals per symbol, side, day, week, month or year of entry (exchange time). Waits up to 25 s for the trades to be computed; " +
         "pending: trades still being read (call again for the final figures). " +

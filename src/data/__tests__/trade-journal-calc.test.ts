@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartFrame, chartInterval, groupTrades, groupsReversed, intervalSec, metricsInterval, tradeDatesText, tradeMetrics, tradeTimes, type Bar } from "../trade-journal-calc";
+import { chartFrame, chartInterval, groupTrades, groupsReversed, intervalSec, metricsInterval, netByCurrency, tradeDatesText, tradeMetrics, tradeTimes, type Bar } from "../trade-journal-calc";
 import { SessionSpec } from "../session";
 import type { Stamp } from "../trade-journal-csv";
 
@@ -157,5 +157,25 @@ describe("tradeTimes", () => {
   it("shows a side given as a date without a time", () => {
     const d = tradeDatesText({ entryTime: at(2024, 1, 8, 11, 39), exitTime: at(2024, 1, 8, 16, 0) - 1, dateOnly: false, exitDateOnly: true, zone: NY }, NY);
     expect(d).toEqual({ entry: "08/01/2024 11:39", exit: "08/01/2024" });
+  });
+});
+
+describe("netByCurrency", () => {
+  it("keeps one total per currency, the most traded first, and skips trades not computed", () => {
+    const trades = [
+      { currency: "EUR", calc: { pnl: 5 } },
+      { currency: "USD", calc: { pnl: 10 } },
+      { currency: "USD", calc: { pnl: -4 } },
+      { currency: "USD", calc: null },
+      { calc: { pnl: 1 } },
+    ];
+    expect(netByCurrency(trades)).toEqual([
+      { currency: "USD", pnl: 6, count: 2 },
+      { currency: "EUR", pnl: 5, count: 1 },
+      { currency: null, pnl: 1, count: 1 },
+    ]);
+  });
+  it("gives nothing for no computed trade", () => {
+    expect(netByCurrency([{ currency: "USD", calc: undefined }])).toEqual([]);
   });
 });

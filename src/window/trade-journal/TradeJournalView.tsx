@@ -13,7 +13,7 @@ import { Popover, PopDivider, PopItem } from "../screener/Popover";
 import { requestShare } from "../../data/community/share";
 import { shareListSeed, shareTradeSeed } from "../../data/trade-journal-share";
 import { tradeJournal, type JournalTrade, type SortCol } from "../../data/trade-journal";
-import { GROUP_LABELS, durationText, groupTrades, groupsReversed, tradeDatesText, type GroupBy } from "../../data/trade-journal-calc";
+import { GROUP_LABELS, durationText, groupTrades, groupsReversed, netByCurrency, tradeDatesText, type GroupBy } from "../../data/trade-journal-calc";
 import { SelectControl } from "../../components/form";
 import { pickTradeFile } from "./ImportTradesDialog";
 import { translate, translatePlural, translateWith } from "../../i18n/translator";
@@ -26,7 +26,7 @@ type Props = {
 const ROW = 32;
 const OVERSCAN = 10;
 
-type Item = { kind: "group"; key: string; label: string; count: number; computed: number; wins: number; pnl: number } | { kind: "trade"; t: JournalTrade; n: number };
+type Item = { kind: "group"; key: string; label: string; count: number; computed: number; wins: number; nets: Net[] } | { kind: "trade"; t: JournalTrade; n: number };
 
 const COLUMNS: { id: SortCol | null; label: string; width: string; end?: boolean; title?: string }[] = [
   { id: null, label: "#", width: "56px" },
@@ -56,6 +56,27 @@ const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${num().format
 const pct = (v: number, sign = true) => `${sign && v > 0 ? "+" : v < 0 ? "−" : ""}${(Math.abs(v) * 100).toFixed(2)}%`;
 const tradesText = (n: number) => translatePlural(n, { one: "{0} trade", other: "{0} trades" }, n);
 const tone = (v: number) => (v > 0 ? "is-positive" : v < 0 ? "is-negative" : "");
+
+type Net = ReturnType<typeof netByCurrency>[number];
+
+/** Net P&L with its currency; one total per currency when the trades are in several. */
+function NetPnl(props: { nets: Net[] }) {
+  return (
+    <For each={props.nets.length ? props.nets : [{ currency: null, pnl: 0, count: 0 }]}>
+      {(n, i) => (
+        <>
+          {i() > 0 ? " · " : ""}
+          <span class={`ot-value ${tone(n.pnl)}`}>
+            {signed(n.pnl)}
+            <Show when={n.currency}>
+              {(c) => <span data-no-translate> {c()}</span>}
+            </Show>
+          </span>
+        </>
+      )}
+    </For>
+  );
+}
 
 function sortValue(t: JournalTrade, col: SortCol): number | string {
   switch (col) {
@@ -117,7 +138,7 @@ export function TradeJournalView(props: Props) {
     const nums = numbers();
     const grouped = prefs().groupBy !== "none";
     for (const g of groups()) {
-      if (grouped) out.push({ kind: "group", key: g.key, label: g.label, count: g.trades.length, computed: g.computed, wins: g.wins, pnl: g.pnl });
+      if (grouped) out.push({ kind: "group", key: g.key, label: g.label, count: g.trades.length, computed: g.computed, wins: g.wins, nets: netByCurrency(g.trades) });
       if (grouped && collapsed().has(g.key)) continue;
       for (const t of g.trades) out.push({ kind: "trade", t, n: nums.get(t.id) ?? 0 });
     }
@@ -136,14 +157,15 @@ export function TradeJournalView(props: Props) {
     const ts = journal()?.trades ?? [];
     const done = ts.filter((t) => t.calc);
     const wins = done.filter((t) => t.calc!.pnl > 0).length;
-    const pnl = done.reduce((s, t) => s + t.calc!.pnl, 0);
+    const nets = netByCurrency(done);
     const pending = ts.filter((t) => t.status === "pending").length;
     const failed = ts.filter((t) => t.status === "unknown" || t.status === "nodata").length;
-    return { count: ts.length, done: done.length, wins, pnl, pending, failed };
+    return { count: ts.length, done: done.length, wins, nets, pending, failed };
   });
 
   // Collapsed groups belong to one grouping; picked trades to one journal.
-  createEffect(on(() => [prefs().groupBy, journal()?.id], () => setCollapsed(new Set<string>()), { defer: true }));
+  const grouping = createMemo(() => `${prefs().groupBy}|${journal()?.id ?? ""}`);
+  createEffect(on(grouping, () => setCollapsed(new Set<string>()), { defer: true }));
   createEffect(on(() => journal()?.id, () => setPicked(new Set<string>()), { defer: true }));
 
   function show(t: JournalTrade, replay = false) {
@@ -257,7 +279,7 @@ export function TradeJournalView(props: Props) {
             <Show when={summary().done > 0}>
               <span>{translateWith("Win rate {0}%", ((summary().wins / summary().done) * 100).toFixed(1))}</span>
               <span>
-                Net P&L <span class={tone(summary().pnl)}>{signed(summary().pnl)}</span>
+                Net P&L <NetPnl nets={summary().nets} />
               </span>
             </Show>
             <Show when={summary().pending > 0}>
@@ -337,7 +359,7 @@ export function TradeJournalView(props: Props) {
                       <span class="tj-muted">{tradesText(item.count)}</span>
                       <Show when={item.computed > 0}>
                         <span class="tj-muted">{translateWith("Win rate {0}%", ((item.wins / item.computed) * 100).toFixed(1))}</span>
-                        <span class={tone(item.pnl)}>{signed(item.pnl)}</span>
+                        <NetPnl nets={item.nets} />
                       </Show>
                     </div>
                   );

@@ -9,7 +9,7 @@
  */
 import { createRoot, createSignal } from "solid-js";
 import * as kv from "./kv";
-import { getBarsBefore, toFullSymbol } from "./datafeed";
+import { getBarsBefore, getTickerInfo, toFullSymbol } from "./datafeed";
 import { symbolSessions, type SessionSpec } from "./session";
 import type { ParsedTrade } from "./trade-journal-csv";
 import {
@@ -25,6 +25,14 @@ import {
   type TradeInput,
 } from "./trade-journal-calc";
 
+/** Currency of a symbol's prices; null when the reference data does not say,
+ *  undefined when it could not be read (asked again at the next start). */
+const currencyOf = (fullSymbol: string): Promise<string | null | undefined> =>
+  getTickerInfo(fullSymbol).then(
+    (i) => i.currency?.toUpperCase() || null,
+    () => undefined,
+  );
+
 export type TradeStatus = "pending" | "ok" | "unknown" | "nodata";
 
 export type JournalTrade = TradeInput & {
@@ -35,6 +43,8 @@ export type JournalTrade = TradeInput & {
   fullSymbol: string | null;
   /** Exchange time zone (date-only trades are read there). */
   zone: string;
+  /** Currency of its prices ("USD"); null when unknown, undefined when not read yet. */
+  currency?: string | null;
   notes?: string;
   calc?: TradeCalc | null;
   status: TradeStatus;
@@ -208,12 +218,14 @@ export const tradeJournal = createRoot(() => {
     const symbols = [...new Set(parsed.map((p) => p.symbol))];
     const full = new Map<string, string | null>();
     const sessions = new Map<string, { zone: string; regular: SessionSpec | null }>();
+    const currencies = new Map<string, string | null | undefined>();
     await Promise.all(
       symbols.map(async (s) => {
         const f = await toFullSymbol(s).catch(() => null);
         full.set(s, f);
         const ss = f ? await symbolSessions(f).catch(() => null) : null;
         sessions.set(s, { zone: ss?.timeZone ?? DEFAULT_ZONE, regular: ss?.regular ?? null });
+        if (f) currencies.set(f, await currencyOf(f));
       }),
     );
     let dropped = 0;
@@ -231,6 +243,7 @@ export const tradeJournal = createRoot(() => {
         symbol: f ? f.split(":").pop()! : p.symbol,
         fullSymbol: f,
         zone,
+        currency: f ? currencies.get(f) : null,
         side: p.side,
         ...times,
         qty: p.qty,
@@ -302,9 +315,21 @@ export const tradeJournal = createRoot(() => {
   /** Trades of the active journal on `fullSymbol`: the chart's trade marks. */
   const marksFor = (fullSymbol: string) => (open() ? (active()?.trades.filter((t) => t.fullSymbol === fullSymbol) ?? []) : []);
 
+  /** Journals kept before trades had a currency get it once. */
+  async function fillCurrencies() {
+    const symbols = new Set(journals().flatMap((j) => j.trades.filter((t) => t.currency === undefined && t.fullSymbol).map((t) => t.fullSymbol!)));
+    if (symbols.size === 0) return;
+    const found = new Map(await Promise.all([...symbols].map(async (s) => [s, await currencyOf(s)] as const)));
+    setJournals((js) =>
+      js.map((j) => ({ ...j, trades: j.trades.map((t) => (t.currency === undefined && t.fullSymbol && found.get(t.fullSymbol) !== undefined ? { ...t, currency: found.get(t.fullSymbol) } : t)) })),
+    );
+    save();
+  }
+
   // Trades left pending by a previous run are read again.
   queueMicrotask(() => {
     for (const j of journals()) enrich(j.id);
+    void fillCurrencies();
   });
 
   return {

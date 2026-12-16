@@ -229,6 +229,22 @@ export function chartFrame(t: Pick<TradeInput, "entryTime" | "exitTime">, interv
   return { from: Math.floor(t.entryTime - pad), to: Math.ceil(t.exitTime + pad) };
 }
 
+/** Net P&L of trades per currency, the most traded first: trades in two
+ *  currencies are not added together. Trades not computed yet count for none;
+ *  a currency unknown is null. */
+export function netByCurrency(trades: { currency?: string | null; calc?: { pnl: number } | null }[]): { currency: string | null; pnl: number; count: number }[] {
+  const by = new Map<string | null, { currency: string | null; pnl: number; count: number }>();
+  for (const t of trades) {
+    if (!t.calc) continue;
+    const c = t.currency ?? null;
+    const e = by.get(c) ?? { currency: c, pnl: 0, count: 0 };
+    e.pnl += t.calc.pnl;
+    e.count++;
+    by.set(c, e);
+  }
+  return [...by.values()].sort((x, y) => y.count - x.count);
+}
+
 // ── Groups ───────────────────────────────────────────────────────────────────
 
 export type GroupBy = "none" | "symbol" | "day" | "week" | "month" | "year" | "profit" | "drawdown";
