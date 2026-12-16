@@ -482,3 +482,67 @@
   color: var(--ot-text);
   background: var(--ot-surface-hover);
 }
+
+/* Tags and micro-tags under the sector / industry: a muted label, then the groups with their purity, wrapping. */
+.watchlist-detail-themes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.watchlist-detail-themes-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.watchlist-detail-themes-label {
+  flex: 0 0 64px;
+  color: var(--ot-text-muted);
+}
+
+.watchlist-detail-themes-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.watchlist-detail-theme,
+.watchlist-detail-theme-more {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
+  line-height: 18px;
+}
+
+.watchlist-detail-theme-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watchlist-detail-theme-share {
+  flex-shrink: 0;
+  color: var(--ot-text-muted);
+}
+
+.watchlist-detail-theme-more {
+  border: none;
+  font: inherit;
+  color: var(--ot-text-muted);
+  cursor: pointer;
+}
+
+.watchlist-detail-theme-more:hover {
+  color: var(--ot-text);
+}

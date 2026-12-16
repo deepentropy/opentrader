@@ -44,6 +44,7 @@ import { titleCase } from "../../data/title-case";
 import { AllNotesPage, NotesCard, SymbolNotesPage } from "./notes/SymbolNotes";
 import { serverNow } from "../../data/server-clock";
 import { tickerOf } from "../../data/symbol-name";
+import { DetailThemes } from "./DetailThemes";
 
 const DASH = "—";
 
@@ -502,6 +503,7 @@ export function WatchlistDetail(props: Props) {
           <span class="watchlist-detail-link watchlist-detail-link--disabled" aria-disabled="true" title="Sector screener not available"><span data-no-translate>{toTitleCase(i()?.sector)}</span></span>
           <span class="watchlist-detail-link watchlist-detail-link--disabled" aria-disabled="true" title="Industry screener not available"><span data-no-translate>{toTitleCase(i()?.industry)}</span></span>
         </div>
+        <DetailThemes ticker={short()} />
 
         {/* Price line — big 28px price, then currency, ±change and ±change% all
             inline and left-packed at the price's baseline. (No realtime "R"
