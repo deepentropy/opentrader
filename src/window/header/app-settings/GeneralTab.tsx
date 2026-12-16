@@ -1,14 +1,32 @@
 /*
- * Settings > General: crosshair sync, theme, downloads (folder, ask each time).
+ * Settings > General: crosshair sync, chart mouse wheel speeds, theme, downloads (folder, ask each time).
  */
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { commands } from "../../../bindings";
 import { downloadsFolder } from "../../../data/save-file";
 import { isTauri } from "../../shell/window-bridge";
-import { CheckField } from "../../../components/form";
+import { CheckField, SelectControl } from "../../../components/form";
 import type { ThemeSetting } from "../../shell/app-theme";
 import { Section } from "./parts";
-import { settings, setSettings } from "./store";
+import { settings, setSettings, WHEEL_SPEEDS } from "./store";
+
+/** A labelled speed select of the Mouse wheel section. */
+function WheelSpeed(props: { label: string; name: string; value: number; onPick: (v: number) => void }) {
+  return (
+    <div class="app-settings-field" data-name={props.name}>
+      <span class="app-settings-field-label">{props.label}</span>
+      <SelectControl
+        value={String(props.value)}
+        options={WHEEL_SPEEDS.map(String)}
+        labelOf={(o) => `${o}×`}
+        data
+        width={200}
+        ariaLabel={props.label}
+        onPick={(v) => props.onPick(Number(v))}
+      />
+    </div>
+  );
+}
 
 const THEME_OPTIONS: { id: ThemeSetting; label: string }[] = [
   { id: "system", label: "System" },
@@ -89,6 +107,10 @@ export function GeneralTab(props: { themeSetting: ThemeSetting; onThemeChange: (
     <>
       <Section label="CROSSHAIR">
         <CheckField variant="settings" label="Sync crosshair across windows" checked={settings.crosshairSync} onChange={() => setSettings("crosshairSync", !settings.crosshairSync)} />
+      </Section>
+      <Section label="MOUSE WHEEL">
+        <WheelSpeed label="Chart scroll speed" name="wheel-scroll-speed" value={settings.wheelScrollSpeed} onPick={(v) => setSettings("wheelScrollSpeed", v)} />
+        <WheelSpeed label="Chart zoom speed" name="wheel-zoom-speed" value={settings.wheelZoomSpeed} onPick={(v) => setSettings("wheelZoomSpeed", v)} />
       </Section>
       <Section label="THEME"><ThemePicker setting={props.themeSetting} onChange={props.onThemeChange} /></Section>
       <Show when={isTauri()}>

@@ -15,6 +15,7 @@ import { HISTORY_END_ID } from "../history-end-marker";
 import { layoutSync } from "../layout-sync";
 import { activeLink, crossWindowCrosshairOn, postLinkTime } from "../../../data/tab-link-bus";
 import { WheelHelper } from "../wheel-helper";
+import { settings as appSettings } from "../../header/app-settings/store";
 import { cursorForMode } from "../../drawings/cursors";
 import { MEASURE_START_EVENT } from "../../drawings/overlay/region-tools";
 import { roundedPrice } from "./helpers";
@@ -45,6 +46,8 @@ export function createPointer(cx: ChartCx): PointerApi {
     // stays put; horizontal (and Shift + vertical, swapped by the helper) →
     // scrollChart(-80 x deltaX) px. The library's own wheel scroll is replaced,
     // so the event stops here. Capture phase: we run before the canvas listener.
+    // Settings > General > Mouse wheel multiplies the scroll distance and
+    // raises the zoom step to its zoom speed.
     const wheel = new WheelHelper();
     const axisWheel = new WheelHelper();
     const onWheel = (e: WheelEvent) => {
@@ -63,7 +66,7 @@ export function createPointer(cx: ChartCx): PointerApi {
       if (w.deltaX !== 0) {
         // Scroll by -80 · deltaX: the content moves that many pixels
         // (positive = to the right, i.e. toward older bars).
-        const px = -80 * w.deltaX;
+        const px = -80 * w.deltaX * appSettings.wheelScrollSpeed;
         const shift = px / (ts.width() / span);
         ts.setVisibleLogicalRange({ from: range.from - shift, to: range.to - shift });
         range = ts.getVisibleLogicalRange() ?? range;
@@ -73,7 +76,7 @@ export function createPointer(cx: ChartCx): PointerApi {
       const t = Math.sign(zoom) * Math.min(1, Math.abs(zoom));
       props.onWheelZoom?.(e.ctrlKey || e.metaKey);
       // Wheel up (t > 0) → zoom in (smaller span); down → zoom out.
-      const newSpan = Math.max(5, span / (1 + t / 10));
+      const newSpan = Math.max(5, span / Math.pow(1 + t / 10, appSettings.wheelZoomSpeed));
       if (e.ctrlKey || e.metaKey) {
         // Focused zoom: the logical index under the cursor keeps its screen
         // position. x clamped to [1, width - 2].

@@ -17,13 +17,24 @@ type AppSettings = {
    *  files" (the Save dialog each time instead). */
   downloadFolder: string;
   downloadAsk: boolean;
+  /** Settings > General > Mouse wheel: multipliers of the chart's wheel
+   *  scroll (horizontal wheel, Shift + wheel, touchpad swipe) and wheel zoom
+   *  (view/pointer.ts), one of WHEEL_SPEEDS. */
+  wheelScrollSpeed: number;
+  wheelZoomSpeed: number;
 };
+
+/** The speeds offered, shown as multipliers (1× = the chart's own). */
+export const WHEEL_SPEEDS = [0.25, 0.5, 1, 2, 4];
+const wheelSpeed = (v: unknown): number => (typeof v === "number" && WHEEL_SPEEDS.includes(v) ? v : 1);
 
 const SETTINGS_DEFAULTS: AppSettings = {
   // ON by default.
   crosshairSync: true,
   downloadFolder: "",
   downloadAsk: false,
+  wheelScrollSpeed: 1,
+  wheelZoomSpeed: 1,
 };
 
 function loadSettings(): AppSettings {
@@ -37,6 +48,8 @@ function loadSettings(): AppSettings {
           crosshairSync: typeof parsed.crosshairSync === "boolean" ? parsed.crosshairSync : SETTINGS_DEFAULTS.crosshairSync,
           downloadFolder: typeof parsed.downloadFolder === "string" ? parsed.downloadFolder : SETTINGS_DEFAULTS.downloadFolder,
           downloadAsk: typeof parsed.downloadAsk === "boolean" ? parsed.downloadAsk : SETTINGS_DEFAULTS.downloadAsk,
+          wheelScrollSpeed: wheelSpeed(parsed.wheelScrollSpeed),
+          wheelZoomSpeed: wheelSpeed(parsed.wheelZoomSpeed),
         };
         // One-time migration (_v 2): older builds auto-persisted the blob
         // with crosshairSync:false while the checkbox was INERT — a stored
