@@ -24,8 +24,8 @@ import { isTransformType, setDataForType } from "../chart-types";
 import { type ChartCx } from "./context";
 import { toOHLC, barsSpan, MIN_VISIBLE_BARS, SYMBOL_CHANGE_MAX_BACK } from "./helpers";
 import type { Accessor, Setter } from "solid-js";
-import { lowerBound } from "../time-search";
 import { chartLoadStarted } from "../../shell/startup-splash";
+import { intervalSeconds, isDailyInterval } from "../../../data/interval";
 
 /** What createSymbolLoad adds to the chart context. */
 export interface SymbolLoadApi {
@@ -58,15 +58,16 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
 
   // Pre-switch bar spacing + right offset (bars between the last bar and the
   // right edge), captured when the interval/session changes on the SAME symbol.
-  // Both are kept across an interval change and the dates move, e.g.
-  // 1D scrolled back 300 bars → 60 still 300 bars back at the same spacing, and
-  // back to 1D on the exact previous dates. Null for symbol changes / first load.
+  // The bar spacing is kept; so is the date at the right edge (`rightTime`) when
+  // the latest bar is out of view: 1D scrolled back to March → 60 shows March
+  // at the same spacing. With the latest bar in view the right offset is kept
+  // instead (the new interval opens on its latest bars). Null for symbol changes / first load.
   // With Scales → "Keep the left edge of the chart when the interval changes" on,
-  // `leftTime` (the left edge's bar time) is kept instead of the right offset.
+  // `leftTime` (the left edge's bar time) is kept instead.
   // A symbol change keeps them too (`symbol`): same bar spacing, same number of
   // bars back from the last bar, at most SYMBOL_CHANGE_MAX_BACK; and the price
   // scale is fitted once to the new symbol, also with auto scale off.
-  let pendingScaleKeep: { barSpacing: number; rightOffset: number; leftTime?: number; symbol?: boolean } | null = null;
+  let pendingScaleKeep: { barSpacing: number; rightOffset: number; leftTime?: number; rightTime?: number; symbol?: boolean } | null = null;
   // A chart a larger template added (no view of its own yet): the active
   // chart's bar spacing and right offset (reference app), like a symbol change.
   {
@@ -74,6 +75,32 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
     if (init) pendingScaleKeep = { barSpacing: init.barSpacing, rightOffset: init.rightOffset, symbol: true };
   }
 
+
+  /** The date an interval switch keeps (see pendingScaleKeep), read on the
+   *  bars still shown, of interval `shown`. `inWindow`: a window of past bars,
+   *  whose last bar is not the latest one. */
+  function keptDate(shown: string | undefined, inWindow: boolean): { leftTime?: number; rightTime?: number } {
+    // Price-based types have no time of their own; Bar Replay frames its own cut.
+    if (!cx.chart || cx.raw.length === 0 || isTransformType(cx.activeType) || cx.replayActive) return {};
+    const ts = cx.chart.timeScale();
+    if (currentTokens().saveLeftEdge) return { leftTime: ts.getVisibleRange()?.from as number | undefined };
+    const r = ts.getVisibleLogicalRange();
+    if (!r) return {};
+    const last = cx.raw.length - 1;
+    // The last bar whose centre is in view (the frame below puts its right edge there).
+    const i = Math.floor(r.to);
+    if (!inWindow && cx.sliceAtEnd() && i >= last) return {};
+    // The end of the bar at the right edge: the new interval's bar holding it
+    // goes there, e.g. a daily bar → its last minutes. An intraday bar ends with
+    // its length, not at the next bar (the next morning, a day later on daily
+    // bars); a day, week or month bar just before the next one.
+    const at = Math.min(Math.max(i, 0), last);
+    const t = cx.raw[at].time as number;
+    const next = cx.raw[at + 1]?.time as number | undefined;
+    const len = shown && !isDailyInterval(shown) ? intervalSeconds(shown) : null;
+    const end = len ? t + len - 1 : (next ?? t + 1) - 1;
+    return { rightTime: next !== undefined ? Math.min(end, next - 1) : end };
+  }
 
   createEffect(() => {
     const sym = props.symbol;
@@ -100,12 +127,13 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
       // A window of past bars: its distance to the last bar is not one to the
       // latest bar. The new series opens on its latest bars at the same spacing.
       const bs = cx.raw.length > 0 ? liveBarSpacing(cx.chart) : null;
-      pendingScaleKeep = bs ? { barSpacing: bs, rightOffset: currentTokens().rightOffset, symbol: sym !== lastClearedSym } : null;
+      // Same symbol: its dates are kept like any interval switch.
+      const same = sym === lastClearedSym;
+      pendingScaleKeep = bs ? { barSpacing: bs, rightOffset: currentTokens().rightOffset, symbol: !same, ...(same ? keptDate(lastClearedInt, true) : {}) } : null;
       if (sym !== lastClearedSym) cx.pendingRangeSpan = null;
     } else if (cx.chart && sym === lastClearedSym && (int !== lastClearedInt || sess !== lastClearedSess)) {
       const bs = liveBarSpacing(cx.chart);
-      const leftTime = currentTokens().saveLeftEdge ? (cx.chart.timeScale().getVisibleRange()?.from as number | undefined) : undefined;
-      pendingScaleKeep = bs ? { barSpacing: bs, rightOffset: cx.chart.timeScale().scrollPosition(), leftTime } : null;
+      pendingScaleKeep = bs ? { barSpacing: bs, rightOffset: cx.chart.timeScale().scrollPosition(), ...keptDate(lastClearedInt, false) } : null;
     } else {
       // Symbol change: the new symbol opens at the same bar spacing and the
       // same distance from its last bar (no farther back than
@@ -268,12 +296,16 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
         const to = (cx.mainLastIndex() ?? cx.raw.length - 1) + keep.rightOffset;
         ts.setVisibleLogicalRange({ from: to - barsSpan(ts.width(), keep.barSpacing), to });
         framed = `keep bs=${keep.barSpacing.toFixed(2)} ro=${keep.rightOffset.toFixed(1)}`;
-      } else if (keep.leftTime !== undefined) {
-        // Left edge kept: the first bar at / after the old left-edge time
-        // stays at the left edge, same bar spacing.
-        const from = lowerBound(cx.raw, keep.leftTime);
-        ts.setVisibleLogicalRange({ from, to: from + barsSpan(ts.width(), keep.barSpacing) });
-        framed = `keep-left bs=${keep.barSpacing.toFixed(2)} left=${keep.leftTime}`;
+      } else if (keep.leftTime !== undefined || keep.rightTime !== undefined) {
+        // A date kept at an edge, same bar spacing: framed as a Go to, which
+        // loads the bars back to it first when they are not loaded (intraday).
+        // Until then the latest bars show at that spacing.
+        const to = cx.raw.length - 1 + currentTokens().rightOffset;
+        ts.setVisibleLogicalRange({ from: to - barsSpan(ts.width(), keep.barSpacing), to });
+        const side = keep.leftTime !== undefined ? "left" : "right";
+        const time = (keep.leftTime ?? keep.rightTime)!;
+        void cx.goToTime(time, { alignIfVisible: true, driver: true, edge: { side, barSpacing: keep.barSpacing } });
+        framed = `keep-${side} bs=${keep.barSpacing.toFixed(2)} at=${time}`;
       } else {
         // A shorter history than the kept distance: its first bars stay in view.
         const ro = keep.symbol ? Math.max(keep.rightOffset, -(cx.raw.length - MIN_VISIBLE_BARS)) : keep.rightOffset;

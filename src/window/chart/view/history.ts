@@ -36,6 +36,7 @@ import {
   GOTO_WINDOW_PAGES,
   INDICATOR_RENDER_DEBOUNCE_MS,
   SYNC_LOAD_QUIET_MS,
+  barsSpan,
 } from "./helpers";
 import { type ChartCx } from "./context";
 import { emitAppEvent } from "../../../data/app-events";
@@ -54,6 +55,9 @@ export type GotoOpts = {
   driver?: boolean;
   /** Bar index of the target (default: the sync rule). */
   index?: (sec: number) => number;
+  /** Put the target bar at this edge of the view at `barSpacing` instead of
+   *  centring it at the current one (an interval switch keeping its date). */
+  edge?: { side: "left" | "right"; barSpacing: number };
 };
 
 /** What createHistory adds to the chart context. */
@@ -1052,7 +1056,8 @@ export function createHistory(cx: ChartCx): HistoryApi {
   async function goToTime(targetSec: number, opts: GotoOpts = {}) {
     if (!cx.chart || !cx.series || cx.raw.length === 0) return;
     const ts = cx.chart.timeScale();
-    const indexOf = opts.index ?? syncIndex;
+    // An edge takes the bar holding the time at the right, the first bar from it at the left.
+    const indexOf = opts.index ?? (opts.edge ? (opts.edge.side === "right" ? indexAtOrBefore : indexAtOrAfter) : syncIndex);
     const isLoaded = (loaded()[0].time as number) <= targetSec || dailyWhole() || historyExhausted;
     const cur = viewRange();
     const onChart = targetSec >= (cx.raw[0].time as number) && targetSec <= (cx.raw[cx.raw.length - 1].time as number);
@@ -1077,10 +1082,18 @@ export function createHistory(cx: ChartCx): HistoryApi {
       if (myGoto !== gotoGen || !cx.chart) return;
       // The chart is given the loaded bars around the date (a slice elsewhere: bar-slice.ts).
       cx.sliceAround(targetSec);
-      const r = viewRange();
-      const span = r ? r.to - r.from : 120;
       const idx = indexOf(targetSec);
       if (!opts.driver) holdSyncGuard();
+      if (opts.edge) {
+        const span = barsSpan(ts.width(), opts.edge.barSpacing);
+        // A right edge older than the history (its floor): the oldest bars show from the left.
+        const before = opts.edge.side === "right" && targetSec < (cx.raw[0].time as number);
+        const from = opts.edge.side === "left" || before ? (before ? 0 : idx) - 0.5 : idx + 0.5 - span;
+        ts.setVisibleLogicalRange({ from, to: from + span });
+        return;
+      }
+      const r = viewRange();
+      const span = r ? r.to - r.from : 120;
       ts.setVisibleLogicalRange({ from: idx - span / 2, to: idx + span / 2 });
     } finally {
       if (!opts.driver) inboundLoads--;
