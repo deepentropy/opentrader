@@ -676,12 +676,12 @@ state("trade journal", {
   close: () => closeRail("trade-journal-button", '[data-name="trade-journal"]'),
 });
 state("script editor", {
-  open: async () => (await openRail("pine-dialog-button", "section.oak-panel"), ["section.oak-panel"]),
-  close: () => closeRail("pine-dialog-button", "section.oak-panel"),
+  open: async () => (await openRail("script-editor-button", "section.oak-panel"), ["section.oak-panel"]),
+  close: () => closeRail("script-editor-button", "section.oak-panel"),
 });
 popover("script editor › script menu", ".oak-panel__name-btn", ".oak-script-menu", {
-  before: () => openRail("pine-dialog-button", "section.oak-panel"),
-  after: () => closeRail("pine-dialog-button", "section.oak-panel"),
+  before: () => openRail("script-editor-button", "section.oak-panel"),
+  after: () => closeRail("script-editor-button", "section.oak-panel"),
 });
 
 const TESTER = 'section[data-name="strategy-tester"]';

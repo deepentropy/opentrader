@@ -372,7 +372,7 @@ export function IndicatorLegend(props: Props) {
                   </Show>
                   <ActionButton qa="legend-settings-action" title="Settings" onClick={() => props.onSettings(row.id)}>{ICON_SETTINGS()}</ActionButton>
                   <Show when={!row.compare && props.hasSource?.(row.id)}>
-                    <ActionButton qa="legend-pine-action" title="Source code" onClick={() => props.onSource?.(row.id)}>{ICON_SOURCE()}</ActionButton>
+                    <ActionButton qa="legend-source-action" title="Source code" onClick={() => props.onSource?.(row.id)}>{ICON_SOURCE()}</ActionButton>
                   </Show>
                   <ActionButton qa="legend-delete-action" title="Remove" onClick={() => props.onRemove(row.id)}>{ICON_DELETE()}</ActionButton>
                   <ActionButton qa="legend-more-action" title="More"

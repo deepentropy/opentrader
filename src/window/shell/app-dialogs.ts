@@ -132,7 +132,7 @@ export const setOakPanelOpen = (open: boolean): void => {
 /** A right-rail button: a page of the rail, or a toggle of the OakScript
  *  drawer / the screener split view / the trade journal tab / the AI assistant. */
 export const onRailTabSelect = (id: string | null): void => {
-  if (id === "pine-dialog-button") {
+  if (id === "script-editor-button") {
     setOakPanelOpen(!oakPanelOpen());
     return;
   }

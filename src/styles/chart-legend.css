@@ -653,7 +653,7 @@ html.theme-light .ot-study-error-title.is-error { color: var(--ot-red-800); }
    available width). Medium (< 222 px): no Settings / Source code; small
    (< 205 px): the eye and More only. */
 .ot-ind-legend.is-medium .ot-ind-legend-action[data-qa-id="legend-settings-action"],
-.ot-ind-legend.is-medium .ot-ind-legend-action[data-qa-id="legend-pine-action"],
+.ot-ind-legend.is-medium .ot-ind-legend-action[data-qa-id="legend-source-action"],
 .ot-ind-legend.is-small .ot-ind-legend-action:not([data-qa-id="legend-show-hide-action"]):not([data-qa-id="legend-interval-show-hide-action"]):not([data-qa-id="legend-more-action"]) {
   display: none;
 }

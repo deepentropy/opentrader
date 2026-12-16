@@ -253,8 +253,8 @@ function withGaps(data: PlotPoint[], bars: Bar[]): PlotPoint[] {
   return out;
 }
 
-/** Plot type of the Style tab (its ids) as a PineScript plot style. */
-function pineStyle(plotType: string | undefined): PlotStyle | undefined {
+/** Plot type of the Style tab (its ids) as a script plot style. */
+function plotStyleOf(plotType: string | undefined): PlotStyle | undefined {
   if (plotType === undefined) return undefined;
   return (plotType === 'steplinediamond' ? 'stepline_diamond' : plotType) as PlotStyle;
 }
@@ -974,7 +974,7 @@ export class IndicatorLayer {
     const columns = new Map<string, { points: ColumnPoint[]; base: number }>();
     for (const def of this.plotDefs()) {
       const ov = styles[def.id];
-      const style = pineStyle(ov?.plotType);
+      const style = plotStyleOf(ov?.plotType);
       const palette = plotPaletteOverride(def as PlotConfig & PlotPalette, ov);
       const shown = plotShown(def as PlotDefaultVisible, ov);
       overrides[def.id] = {

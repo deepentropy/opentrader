@@ -13,8 +13,10 @@ export type RailGroup = "top" | "bottom";
 
 const KEY = "ot:right-rail:layout";
 
+const EDITOR_BUTTON = "script-editor-button";
+
 /** Buttons that start in the bottom group. */
-const BOTTOM_DEFAULT = new Set(["assistant-button", "pine-dialog-button"]);
+const BOTTOM_DEFAULT = new Set(["assistant-button", EDITOR_BUTTON]);
 
 /** Default layout of `ids` (toolbar order). */
 export function defaultLayout(ids: string[]): RailLayout {
@@ -26,12 +28,14 @@ export function defaultLayout(ids: string[]): RailLayout {
 export function normalizeLayout(saved: Partial<RailLayout> | null | undefined, ids: string[]): RailLayout {
   const known = new Set(ids);
   const seen = new Set<string>();
+  // The script editor button had another id until 16/12/2026: a layout saved with it keeps the button's place.
+  const current = (id: unknown) => (typeof id === "string" && !known.has(id) && id.endsWith("-dialog-button") ? EDITOR_BUTTON : id);
   const keep = (list: unknown) =>
-    (Array.isArray(list) ? list : []).filter((id): id is string => typeof id === "string" && known.has(id) && !seen.has(id) && !!seen.add(id));
+    (Array.isArray(list) ? list.map(current) : []).filter((id): id is string => typeof id === "string" && known.has(id) && !seen.has(id) && !!seen.add(id));
   const out: RailLayout = { top: keep(saved?.top), bottom: keep(saved?.bottom) };
   const def = defaultLayout(ids);
   for (const g of ["top", "bottom"] as const) for (const id of def[g]) if (!seen.has(id)) out[g].push(id);
-  const hidden = Array.isArray(saved?.hidden) ? [...new Set(saved.hidden.filter((id) => known.has(id)))] : [];
+  const hidden = Array.isArray(saved?.hidden) ? [...new Set(saved.hidden.map(current).filter((id): id is string => typeof id === "string" && known.has(id)))] : [];
   // One button at least stays on the toolbar (the place of its context menu).
   if (hidden.length > 0 && hidden.length < ids.length) out.hidden = hidden;
   return out;
