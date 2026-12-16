@@ -8,7 +8,9 @@
  *  - "chart"  charts of one symbol, a chart tab's charts (intervals, chart types, indicators, drawings), one or several
  *             in a layout of the chart tabs' templates;
  *  - "list"   level 1 of several symbols, one per row (a click sends the row's symbol to the windows of its colour):
- *             its own rows, or the symbols of one of the user's watchlists, with its sections.
+ *             its own rows, or the symbols of one of the user's watchlists, with its sections;
+ *  - "positions", "orders", "trades"   the connected broker's open positions, working orders and past trades (its
+ *             fills), as the account manager's tables: a click on a row sends its symbol to the windows of its colour.
  *
  * The desk's own colour (`link`, picked in its bar) is the colour its actions go to: a new window joins it, and a
  * quote list without a colour of its own sends its rows' symbols to it.
@@ -17,7 +19,10 @@ import { LINK_PALETTE, type LinkColor } from "../shell/tab-linking";
 import { LAYOUT_SPECS, paneCount, type LayoutId } from "../chart/layouts";
 import { sizingFits, type Sizing } from "../chart/layout-sizes";
 
-export type DeskWindowKind = "quote" | "tape" | "chart" | "list";
+export type DeskWindowKind = "quote" | "tape" | "chart" | "list" | "positions" | "orders" | "trades";
+
+/** The kinds that show one symbol (the others show rows, each with its own). */
+export const hasSymbol = (kind: DeskWindowKind): boolean => kind === "quote" || kind === "tape" || kind === "chart";
 
 export type DeskWindow = {
   id: string;
@@ -64,6 +69,9 @@ export const DESK_SIZES: Record<DeskWindowKind, { w: number; h: number }> = {
   tape: { w: 232, h: 360 },
   chart: { w: 440, h: 288 },
   list: { w: 520, h: 360 },
+  positions: { w: 640, h: 200 },
+  orders: { w: 640, h: 200 },
+  trades: { w: 640, h: 240 },
 };
 
 let seq = 0;
@@ -88,12 +96,12 @@ export function newDesk(): DeskState {
   };
 }
 
-const KINDS: readonly DeskWindowKind[] = ["quote", "tape", "chart", "list"];
+export const DESK_KINDS: readonly DeskWindowKind[] = ["quote", "tape", "chart", "list", "positions", "orders", "trades"];
 const num = (v: unknown, min: number, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.round(v)) : fallback);
 
 function reviveWindow(raw: unknown): DeskWindow | null {
   const r = raw as Partial<DeskWindow> | null | undefined;
-  if (!r || typeof r !== "object" || !KINDS.includes(r.kind as DeskWindowKind)) return null;
+  if (!r || typeof r !== "object" || !DESK_KINDS.includes(r.kind as DeskWindowKind)) return null;
   const kind = r.kind as DeskWindowKind;
   const size = DESK_SIZES[kind];
   const out: DeskWindow = {
@@ -104,7 +112,7 @@ function reviveWindow(raw: unknown): DeskWindow | null {
     w: num(r.w, DESK_MIN_W, size.w),
     h: num(r.h, DESK_MIN_H, size.h),
   };
-  if (typeof r.symbol === "string" && r.symbol) out.symbol = r.symbol;
+  if (hasSymbol(kind) && typeof r.symbol === "string" && r.symbol) out.symbol = r.symbol;
   if (kind === "list") out.symbols = Array.isArray(r.symbols) ? r.symbols.filter((s): s is string => typeof s === "string" && !!s) : [];
   if (kind === "list" && typeof r.watchlist === "string" && r.watchlist) out.watchlist = r.watchlist;
   if (kind === "chart") {

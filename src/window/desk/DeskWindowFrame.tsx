@@ -39,6 +39,8 @@ export type FrameProps = {
   link?: LinkColor;
   /** The kind's own controls, in the title bar after the symbol. */
   tools?: JSX.Element;
+  /** The controls are a whole toolbar (a chart's): the bar is taller, the kind's name left out. */
+  toolbar?: boolean;
   children: JSX.Element;
   onActivate: () => void;
   /** Ctrl, Cmd or Shift + press on the title: in or out of the selection. */
@@ -120,6 +122,7 @@ export function DeskWindowFrame(props: FrameProps) {
     >
       <div
         class="desk-window-title"
+        classList={{ "has-toolbar": props.toolbar }}
         onPointerDown={(e) => {
           // A press on a control of the bar, or on a select's open menu, is that control's.
           if ((e.target as HTMLElement).closest(BAR_CONTROLS)) return;

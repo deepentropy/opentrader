@@ -77,6 +77,34 @@
 .desk-toolbar-symbol {
   font-weight: 600;
 }
+/* The colours, side by side: the desk's own is framed; a colour shown on the desk carries its ticker. */
+.desk-toolbar-colors {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.desk-toolbar-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  min-width: 26px;
+  justify-content: center;
+  padding-inline: 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--ot-text);
+  font: inherit;
+  cursor: pointer;
+}
+.desk-toolbar-color:hover {
+  background: var(--ot-surface-hover);
+}
+.desk-toolbar-color.is-current {
+  border-color: var(--ot-text-muted);
+  background: var(--ot-surface-hover);
+}
 .desk-tier {
   padding: 3px 8px;
   border-radius: 10px;
@@ -144,22 +172,22 @@
   direction: rtl;
 }
 .desk-window.is-active {
-  border-color: var(--ot-accent, #2962ff);
+  border-color: var(--ot-accent);
 }
 /* Selected with others: they move together. */
 .desk-window.is-selected {
-  border-color: var(--ot-accent, #2962ff);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ot-accent, #2962ff) 45%, transparent), 0 1px 3px var(--ot-shadow-40, rgba(0, 0, 0, 0.25));
+  border-color: var(--ot-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ot-accent) 45%, transparent), 0 1px 3px var(--ot-shadow-40, rgba(0, 0, 0, 0.25));
 }
 .desk-window.is-selected .desk-window-title {
-  background: color-mix(in srgb, var(--ot-accent, #2962ff) 14%, var(--desk-title-bg));
+  background: color-mix(in srgb, var(--ot-accent) 14%, var(--desk-title-bg));
 }
 /* The rectangle drawn on the desk to select the windows it touches. */
 .desk-marquee {
   position: absolute;
   z-index: 10000;
-  border: 1px solid var(--ot-accent, #2962ff);
-  background: color-mix(in srgb, var(--ot-accent, #2962ff) 12%, transparent);
+  border: 1px solid var(--ot-accent);
+  background: color-mix(in srgb, var(--ot-accent) 12%, transparent);
   pointer-events: none;
 }
 .desk-window-title {
@@ -472,6 +500,67 @@
   color: var(--ot-text-muted);
 }
 
+/* ── Positions, orders, trades: the account manager's tables, made compact ── */
+.desk-account {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.desk-account .trd-table {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.desk-account .trd-table th {
+  height: 24px;
+  padding: 0 6px;
+  background: var(--desk-window-bg);
+  font-size: 11px;
+}
+.desk-account .trd-table th.trd-actions-col {
+  padding-inline: 2px 4px;
+}
+.desk-account .trd-table td {
+  height: 26px;
+  padding: 0 6px;
+}
+.desk-account .trd-table td.is-fixed {
+  background: var(--desk-window-bg);
+}
+.desk-account .trd-table tbody tr:hover td {
+  background: var(--ot-surface-hover);
+}
+.desk-account .trd-row-actions {
+  gap: 2px;
+  padding: 0;
+}
+.desk-account .trd-symbol-pill {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 11px;
+}
+.desk-account .trd-row-btn {
+  width: 20px;
+  height: 20px;
+}
+.desk-account .trd-empty {
+  width: auto;
+  padding: 12px;
+}
+.desk-account .trd-empty-title {
+  font-size: 13px;
+  line-height: 18px;
+}
+.desk-account .trd-empty-text {
+  font-size: 12px;
+  line-height: 16px;
+}
+.desk-account-pnl {
+  margin-inline-end: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* ── Quote list ──────────────────────────────────────────────────────────── */
 .desk-list {
   height: 100%;
@@ -527,6 +616,16 @@
 }
 .desk-list-table tbody tr.is-current {
   background: var(--ot-surface-hover);
+}
+/* A row dragged to another place, and the line where it lands. */
+.desk-list-table tbody tr.is-dragged {
+  opacity: 0.4;
+}
+.desk-list-table tbody tr.is-drop-before td {
+  box-shadow: inset 0 2px var(--ot-accent);
+}
+.desk-list-table tbody tr.is-drop-after td {
+  box-shadow: inset 0 -2px var(--ot-accent);
 }
 /* A watchlist section's title row: it folds the section. */
 .desk-list-table tbody tr.desk-list-section td {
@@ -586,13 +685,61 @@
   flex-direction: column;
   background: var(--ot-chart-bg);
 }
+/* A chart window's toolbar, in its title bar after the symbol: one bar. */
+.desk-window-title.has-toolbar {
+  height: 34px;
+}
+.desk-window-title.has-toolbar .desk-window-kind {
+  display: none;
+}
+/* The picked interval on the title bar's grey: a light pill, as the session's. */
+.desk-window-title.has-toolbar .ot-toolbar-button.header-toolbar-btn.active::before,
+.desk-window-title.has-toolbar .ot-toolbar-button.header-toolbar-btn.active:hover:not(.is-disabled)::before {
+  background-color: var(--ot-chart-bg);
+  box-shadow: 0 0 0 1px var(--desk-line);
+}
 .desk-chart-toolbar {
-  flex: none;
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
   min-width: 0;
-  border-bottom: 1px solid var(--desk-line);
+  height: 100%;
 }
 .desk-chart-toolbar .header-toolbar {
-  height: 34px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  background: none;
+}
+/* RTH / ETH of the chart in focus. */
+.desk-session {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-inline: 4px 6px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--ot-surface-hover);
+}
+.desk-session-button {
+  height: 22px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ot-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.desk-session-button:hover {
+  color: var(--ot-text);
+}
+.desk-session-button.is-current {
+  background: var(--ot-chart-bg);
+  color: var(--ot-text);
+  box-shadow: 0 0 0 1px var(--desk-line);
 }
 .desk-chart-body {
   display: flex;

@@ -26,11 +26,14 @@ import { IconSvg } from "../../components/Icon";
 type Page = "positions" | "orders" | "history" | "summary" | "notifications" | `broker:${string}`;
 type PageTab = { id: Page; title: () => string; broker?: AccountPage };
 type Filter = "all" | "working" | "inactive" | "filled" | "cancelled" | "rejected";
+/** The orders a table shows: a filter's, or the active ones (the Scalping Desk's Orders window). */
+type OrderRows = Filter | "active";
 
 const isActiveOrder = (o: BrokerOrder) => o.status === "placing" || o.status === "working" || o.status === "inactive" || !o.status;
 
-function matches(o: BrokerOrder, f: Filter): boolean {
+function matches(o: BrokerOrder, f: OrderRows): boolean {
   if (f === "all") return true;
+  if (f === "active") return isActiveOrder(o);
   if (f === "working") return o.status === "working" || o.status === "placing" || !o.status;
   return o.status === f;
 }
@@ -174,19 +177,7 @@ export function AccountManager(props: { onSymbol: (symbol: string) => void; heig
   ];
   return (
     <div class="trd-am" style={{ height: Number.isFinite(props.height) ? `${props.height}px` : "100%" }} data-name="account-manager">
-      <Show
-        when={pluginBroker.connected()}
-        fallback={
-          <div class="trd-empty">
-            <div class="trd-empty-title">{pluginBroker.status()?.activeName ?? translate("Broker")}</div>
-            <div class="trd-empty-text">
-              {pluginBroker.status()?.pluginConnected
-                ? translate("The plugin is not connected to its broker.")
-                : translate("The broker plugin is not connected. Check it in Settings > Plugins.")}
-            </div>
-          </div>
-        }
-      >
+      <Show when={pluginBroker.connected()} fallback={<BrokerOffline />}>
         <AccountHeader />
         <div class="trd-am-tabs" role="tablist">
           <For each={pages().map((p) => p.id)}>
@@ -263,6 +254,20 @@ export function AccountManager(props: { onSymbol: (symbol: string) => void; heig
           </Show>
         </div>
       </Show>
+    </div>
+  );
+}
+
+/** What shows while no broker is connected. */
+export function BrokerOffline() {
+  return (
+    <div class="trd-empty">
+      <div class="trd-empty-title">{pluginBroker.status()?.activeName ?? translate("Broker")}</div>
+      <div class="trd-empty-text">
+        {pluginBroker.status()?.pluginConnected
+          ? translate("The plugin is not connected to its broker.")
+          : translate("The broker plugin is not connected. Check it in Settings > Plugins.")}
+      </div>
     </div>
   );
 }
@@ -482,7 +487,7 @@ const NOTICE_COLUMNS: Column<BrokerNotice>[] = [
 
 /** The rows of each page (trade history newest first). */
 const positionRows = () => pluginBroker.account()?.positions ?? [];
-const orderRows = (f: Filter) => (pluginBroker.account()?.orders ?? []).filter((o) => matches(o, f));
+const orderRows = (f: OrderRows) => (pluginBroker.account()?.orders ?? []).filter((o) => matches(o, f));
 const fillRows = () => [...(pluginBroker.account()?.executions ?? [])].sort((a, b) => b.timeMs - a.timeMs);
 const summaryRows = (): SummaryRow[] => {
   const a = pluginBroker.account()?.account;
@@ -518,7 +523,7 @@ function pageCsv(page: Page): string {
   }
 }
 
-function PositionsTable(props: { onRow: (ticker: string) => void }) {
+export function PositionsTable(props: { onRow: (ticker: string) => void }) {
   return (
     <AccountTable<BrokerPosition>
       id="positions"
@@ -550,7 +555,7 @@ function PositionsTable(props: { onRow: (ticker: string) => void }) {
   );
 }
 
-function OrdersTable(props: { filter: Filter; onRow: (ticker: string) => void }) {
+export function OrdersTable(props: { filter: OrderRows; onRow: (ticker: string) => void }) {
   return (
     <AccountTable<BrokerOrder>
       id="orders"
@@ -583,7 +588,7 @@ function OrdersTable(props: { filter: Filter; onRow: (ticker: string) => void })
   );
 }
 
-function HistoryTable(props: { onRow: (ticker: string) => void }) {
+export function HistoryTable(props: { onRow: (ticker: string) => void }) {
   return (
     <AccountTable<BrokerFill>
       id="history"

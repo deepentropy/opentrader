@@ -1,6 +1,6 @@
 /*
  * The Scalping Desk: level 1 windows placed freely on a desk. Each window is a quote, a time and sales tape, a small
- * chart or a quote list; windows of one colour show the same symbol, with the chart tabs linked to that colour (in
+ * chart, a quote list, or the connected broker's positions, orders or past trades; windows of one colour show the same symbol, with the chart tabs linked to that colour (in
  * every window of the app). The tab keeps the windows; a move or a resize is kept when the gesture ends.
  *
  * A typed letter opens the symbol search for the window in use (as a chart does), so a ticker and Enter changes its
@@ -25,11 +25,11 @@ import { clearSubscription, setSubscription } from "../../data/subscriptions";
 import { realtimeActive } from "../../data/paid/plan";
 import type { ScreenHost } from "../screens/ScreenTabView";
 import { claimPanes, setScreenChartFocused } from "../screens/screen-charts";
-import { linkColorHex, type LinkColor } from "../shell/tab-linking";
+import { LINK_PALETTE, type LinkColor } from "../shell/tab-linking";
 import { DEFAULT_SYMBOL, makeTab, newPaneId, type PaneChart } from "../shell/tabs";
 import { paneCount } from "../chart/layouts";
 import { tickerOf } from "../../data/symbol-name";
-import type { DeskState, DeskWindow, DeskWindowKind } from "./desk-state";
+import { DESK_KINDS, hasSymbol, type DeskState, type DeskWindow, type DeskWindowKind } from "./desk-state";
 import {
   added,
   cellClaimId,
@@ -49,14 +49,16 @@ import {
   withSymbol,
   withWatchlist,
   withoutRow,
+  withRowOrder,
 } from "./desk-actions";
 import { watchlistStore } from "../../data/watchlist-store";
 import { snapMoveGroup, snapResize, touchedBy, type Edges, type Rect } from "./desk-geometry";
-import { DeskLinkMenu, DeskWindowFrame } from "./DeskWindowFrame";
+import { DeskWindowFrame } from "./DeskWindowFrame";
 import { QuoteWindow } from "./QuoteWindow";
 import { TapeWindow } from "./TapeWindow";
-import { DeskChartWindow } from "./DeskChartWindow";
+import { DeskChartToolbar, DeskChartWindow } from "./DeskChartWindow";
 import { ListWindow, type ListSection } from "./ListWindow";
+import { AccountPnl, AccountWindow, type AccountKind } from "./AccountWindow";
 import "../../styles/desk.css";
 import { trackScreenAction } from "../../data/screen-telemetry";
 
@@ -69,7 +71,16 @@ export type DeskScreenProps = ScreenHost & {
   onChange: (next: DeskState) => void;
 };
 
-const KIND_TITLE: Record<DeskWindowKind, string> = { quote: "Quote", tape: "Time and sales", chart: "Chart", list: "Quote list" };
+const KIND_TITLE: Record<DeskWindowKind, string> = {
+  quote: "Quote",
+  tape: "Time and sales",
+  chart: "Chart",
+  list: "Quote list",
+  positions: "Positions",
+  orders: "Orders",
+  trades: "Trades",
+};
+const isAccount = (kind: DeskWindowKind): kind is AccountKind => kind === "positions" || kind === "orders" || kind === "trades";
 /** Height of a window's title bar (styles/desk.css): a tape draws the rows that fit under it. */
 const TITLE_H = 28;
 
@@ -85,8 +96,6 @@ export default function DeskScreen(props: DeskScreenProps) {
   const [gesture, setGesture] = createSignal<{ from: Record<string, Rect>; rects: Record<string, Rect> } | null>(null);
   /** The rectangle drawn on the desk to select windows, in desk pixels. */
   const [marquee, setMarquee] = createSignal<Rect | null>(null);
-  const [deskLinkMenu, setDeskLinkMenu] = createSignal(false);
-  let deskLinkButton: HTMLButtonElement | undefined;
   /** The symbol search, for the window `id`; `seed` is the letter that opened it. */
   const [search, setSearch] = createSignal<{ id: string; seed: string | null } | null>(null);
   const [room, setRoom] = createSignal({ w: 1280, h: 720 });
@@ -105,7 +114,7 @@ export default function DeskScreen(props: DeskScreenProps) {
     return [...head, ...list.groups.map((g) => ({ name: g.name, symbols: g.rows.map((r) => r.ticker) }))];
   };
   const rowsOf = (w: DeskWindow): readonly string[] => sectionsOf(w).flatMap((sec) => sec.symbols);
-  /** The colour a list's row goes to: its own, else the desk's. */
+  /** The colour a list's or an account window's row goes to: its own, else the desk's. */
   const listColor = (w: DeskWindow): LinkColor | undefined => w.link ?? props.state.link;
 
   // One window = one view, whatever changes in it: the list is its ids, in a steady order (the stacking order is
@@ -185,7 +194,7 @@ export default function DeskScreen(props: DeskScreenProps) {
       const id = active();
       const w = id ? windowOf(id) : undefined;
       // A list showing a watchlist takes its rows from there; a chart takes the app's symbol search, as on a chart tab.
-      if (!id || !w || (w.kind === "list" && followed(w)) || (w.kind === "chart" && props.charts)) return;
+      if (!id || !w || (w.kind === "list" && followed(w)) || (w.kind === "chart" && props.charts) || isAccount(w.kind)) return;
       e.preventDefault();
       setSearch({ id, seed: e.key });
     };
@@ -193,6 +202,11 @@ export default function DeskScreen(props: DeskScreenProps) {
     onCleanup(() => document.removeEventListener("keydown", onKey));
   });
 
+  /** Put the chart of a chart window's `cell` in focus, the window being the one in use. */
+  const focusCell = (w: DeskWindow) => (cell: number) => {
+    if (active() !== w.id) activate(w.id);
+    focusChart(w, cell);
+  };
   /** A plain press on a window: it is the one in use, on top; a press outside the selection ends it. */
   const activate = (id: string) => {
     setActive(id);
@@ -303,6 +317,10 @@ export default function DeskScreen(props: DeskScreenProps) {
     }
     props.onChange(next);
   };
+  const deskColorHint = () =>
+    selected().length
+      ? translate("Colour of the desk: new windows and the selected ones take it; picked again, the desk has none")
+      : translate("Colour of the desk: new windows take it; picked again, the desk has none");
   const add = (kind: DeskWindowKind) => {
     const like = active() ? windowOf(active()!) : undefined;
     // A new window of the desk's colour shows its symbol.
@@ -331,12 +349,17 @@ export default function DeskScreen(props: DeskScreenProps) {
     <div class="desk">
       <div class="desk-toolbar">
         <span class="desk-toolbar-label">Add window</span>
-        <For each={["quote", "tape", "chart", "list"] as DeskWindowKind[]}>
+        <For each={DESK_KINDS}>
           {(kind) => (
-            <button type="button" class="desk-toolbar-button" title={translateWith("Add a {0} window", translate(KIND_TITLE[kind]))} onClick={() => add(kind)}>
-              <Icon name={`desk-kind-${kind}`} size={18} />
-              <span>{KIND_TITLE[kind]}</span>
-            </button>
+            <>
+              <Show when={kind === "positions"}>
+                <span class="desk-toolbar-gap" />
+              </Show>
+              <button type="button" class="desk-toolbar-button" title={translateWith("Add a {0} window", translate(KIND_TITLE[kind]))} onClick={() => add(kind)}>
+                <Icon name={`desk-kind-${kind}`} size={18} />
+                <span>{KIND_TITLE[kind]}</span>
+              </button>
+            </>
           )}
         </For>
         <span class="desk-toolbar-gap" />
@@ -351,36 +374,41 @@ export default function DeskScreen(props: DeskScreenProps) {
           <span>Tile windows</span>
         </button>
         <span class="desk-toolbar-gap" />
-        <button
-          ref={deskLinkButton}
-          type="button"
-          class="desk-toolbar-button"
-          title="Colour of the desk: new windows join it, the selected windows take it"
-          aria-haspopup="menu"
-          onClick={() => setDeskLinkMenu((open) => !open)}
-        >
-          <span
-            class="desk-toolbar-swatch"
-            classList={{ "is-linked": !!props.state.link }}
-            style={props.state.link ? { "background-color": linkColorHex(props.state.link) } : undefined}
-          />
-          <Show when={props.state.link && linkGroup(props.state.link)?.symbol} fallback={<span>Colour</span>}>
-            {(sym) => (
-              <span class="desk-toolbar-symbol" data-no-translate>
-                {tickerOf(sym())}
-              </span>
-            )}
-          </Show>
-        </button>
-        <Show when={deskLinkMenu()}>
-          <DeskLinkMenu
-            anchor={() => deskLinkButton}
-            title={selected().length ? translate("New windows and the selected ones take this colour") : translate("New windows take this colour")}
-            current={props.state.link}
-            onPick={setDeskLink}
-            onClose={() => setDeskLinkMenu(false)}
-          />
-        </Show>
+        <div class="desk-toolbar-colors" role="radiogroup" aria-label="Colour of the desk" title={deskColorHint()}>
+          <span class="desk-toolbar-label">Colour</span>
+          <For each={LINK_PALETTE}>
+            {(p) => {
+              const on = () => props.state.link === p.color;
+              // The symbol the desk's windows of this colour show (the colour's, else their own), and the desk's colour's.
+              const sym = () => {
+                const own = props.state.windows.find((w) => w.link === p.color && hasSymbol(w.kind) && w.symbol)?.symbol;
+                return on() || own ? (linkGroup(p.color)?.symbol ?? own) : undefined;
+              };
+              return (
+                <button
+                  type="button"
+                  role="radio"
+                  class="desk-toolbar-color"
+                  classList={{ "is-current": on() }}
+                  aria-checked={on()}
+                  aria-label={p.color}
+                  title={sym() ? `${p.color} · ${tickerOf(sym()!)}` : p.color}
+                  // The colour in use, picked again: the desk has none.
+                  onClick={() => setDeskLink(on() ? undefined : p.color)}
+                >
+                  <span class="desk-toolbar-swatch is-linked" style={{ "background-color": p.backgroundColor }} />
+                  <Show when={sym()}>
+                    {(s) => (
+                      <span class="desk-toolbar-symbol" data-no-translate>
+                        {tickerOf(s())}
+                      </span>
+                    )}
+                  </Show>
+                </button>
+              );
+            }}
+          </For>
+        </div>
         <span class="desk-toolbar-spacer" />
         <span class="desk-tier" classList={{ "is-live": realtimeActive() }}>
           {realtimeActive() ? "Real-time data" : "Data delayed by 15 minutes"}
@@ -397,6 +425,10 @@ export default function DeskScreen(props: DeskScreenProps) {
             const rect = () => (win() ? placeOf(win()!) : { x: 0, y: 0, w: 0, h: 0 });
             const symbol = () => (win() ? shown(win()!) : undefined);
             const slot = `desk-${props.tabId}-${id}`;
+            // A chart window's charts, and the one of them in focus (-1: none, its window is not the one in use).
+            const panes = createMemo(() => (win()?.kind === "chart" ? panesOf(win()!) : []));
+            const activeCell = () => (active() === id ? panes().findIndex((p) => p.id === props.panes[props.activePane]?.id) : -1);
+            const hasCharts = () => win()?.kind === "chart" && !!props.charts && panes().length > 0;
             return (
               <Show when={win()}>
                 {(w) => (
@@ -406,11 +438,11 @@ export default function DeskScreen(props: DeskScreenProps) {
                     active={active() === id}
                     selected={isSelected(id)}
                     title={KIND_TITLE[w().kind]}
-                    symbol={w().kind === "list" ? undefined : (symbol() ?? "")}
+                    symbol={hasSymbol(w().kind) ? (symbol() ?? "") : undefined}
                     link={w().link}
                     onActivate={() => activate(id)}
                     onToggleSelect={() => toggleSelect(id)}
-                    onPickSymbol={() => setSearch({ id, seed: null })}
+                    onPickSymbol={isAccount(w().kind) ? undefined : () => setSearch({ id, seed: null })}
                     onLink={(color) => setLink(id, color)}
                     onDuplicate={() => props.onChange(duplicated(props.state, id, room().w))}
                     onClose={() => {
@@ -420,8 +452,26 @@ export default function DeskScreen(props: DeskScreenProps) {
                     onMove={move(id)}
                     onResize={resize(id)}
                     onGestureEnd={endGesture}
+                    toolbar={hasCharts()}
                     tools={
                       <>
+                        <Show when={hasCharts()}>
+                          <DeskChartToolbar
+                            charts={props.charts!}
+                            layout={w().layout ?? "s"}
+                            panes={panes()}
+                            activeCell={activeCell()}
+                            onLayout={(layout) => {
+                              props.onChange(withLayout(props.state, id, layout));
+                              trackScreenAction("desk", "chart_layout", { layout });
+                            }}
+                            onSession={(paneId, session) => {
+                              props.charts!.update(props.tabId, { panes: props.panes.map((x) => (x.id === paneId ? { ...x, session } : x)) });
+                              trackScreenAction("desk", "chart_session", { session });
+                            }}
+                            onFocus={focusCell(w())}
+                          />
+                        </Show>
                         <Show when={w().kind === "list"}>
                           <SelectControl
                             class="desk-list-source"
@@ -442,7 +492,10 @@ export default function DeskScreen(props: DeskScreenProps) {
                             </button>
                           </Show>
                         </Show>
-                        <Show when={w().kind !== "list" && symbol()}>
+                        <Show when={isAccount(w().kind) && (w().kind as AccountKind)}>
+                          {(kind) => <AccountPnl kind={kind()} />}
+                        </Show>
+                        <Show when={hasSymbol(w().kind) && symbol()}>
                           <button
                             type="button"
                             class="desk-title-button"
@@ -463,9 +516,8 @@ export default function DeskScreen(props: DeskScreenProps) {
                       <Match when={w().kind === "tape"}>
                         <TapeWindow symbol={symbol()} slot={slot} height={rect().h - TITLE_H} />
                       </Match>
-                      <Match when={w().kind === "chart" && props.charts && panesOf(w()).length > 0}>
+                      <Match when={hasCharts()}>
                         {(_) => {
-                          const panes = createMemo(() => panesOf(w()));
                           // The charts follow the window's symbol (its colour's), and the window a chart's (a symbol
                           // picked on one of them: legend, search, watchlist), which the others then take.
                           createEffect(
@@ -485,7 +537,6 @@ export default function DeskScreen(props: DeskScreenProps) {
                               { defer: true },
                             ),
                           );
-                          const activeCell = () => (active() === id ? panes().findIndex((p) => p.id === props.panes[props.activePane]?.id) : -1);
                           return (
                             <DeskChartWindow
                               charts={props.charts!}
@@ -496,16 +547,9 @@ export default function DeskScreen(props: DeskScreenProps) {
                               activeCell={activeCell()}
                               sizes={w().sizes}
                               onSizes={(sizes) => props.onChange(withSizes(props.state, id, sizes))}
-                              onLayout={(layout) => {
-                                props.onChange(withLayout(props.state, id, layout));
-                                trackScreenAction("desk", "chart_layout", { layout });
-                              }}
                               drawingsOpen={!w().drawingsClosed}
                               onToggleDrawings={() => props.onChange(withDrawingsClosed(props.state, id, !w().drawingsClosed))}
-                              onFocus={(cell) => {
-                                if (active() !== id) activate(id);
-                                focusChart(w(), cell);
-                              }}
+                              onFocus={focusCell(w())}
                             />
                           );
                         }}
@@ -523,7 +567,19 @@ export default function DeskScreen(props: DeskScreenProps) {
                           }}
                           onOpenChart={props.onOpenChart}
                           onRemove={(s) => props.onChange(withoutRow(props.state, id, s))}
+                          onReorder={(order) => props.onChange(withRowOrder(props.state, id, order))}
                         />
+                      </Match>
+                      <Match when={isAccount(w().kind) && (w().kind as AccountKind)}>
+                        {(kind) => (
+                          <AccountWindow
+                            kind={kind()}
+                            onPick={(s) => {
+                              const color = listColor(w());
+                              if (color) props.onLinkSymbol(color, s);
+                            }}
+                          />
+                        )}
                       </Match>
                     </Switch>
                   </DeskWindowFrame>

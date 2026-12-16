@@ -1,7 +1,7 @@
 /*
  * The changes a Scalping Desk's windows take, each as a new state (the tab keeps it).
  */
-import { DESK_SIZES, newDeskWindowId, type DeskState, type DeskWindow, type DeskWindowKind } from "./desk-state";
+import { DESK_SIZES, hasSymbol, newDeskWindowId, type DeskState, type DeskWindow, type DeskWindowKind } from "./desk-state";
 import { freeSpot, tile, type Rect } from "./desk-geometry";
 import type { LinkColor } from "../shell/tab-linking";
 import { paneCount, type LayoutId } from "../chart/layouts";
@@ -45,7 +45,7 @@ export function added(s: DeskState, kind: DeskWindowKind, width: number, like: D
   const link = s.link ?? like?.link;
   if (link) win.link = link;
   if (kind === "list") win.symbols = like?.kind === "list" ? [...(like.symbols ?? [])] : [symbol];
-  else win.symbol = symbol;
+  else if (hasSymbol(kind)) win.symbol = symbol;
   if (kind === "chart") win.interval = "1";
   return { ...s, windows: [...s.windows, win] };
 }
@@ -117,7 +117,10 @@ export function withDrawingsClosed(s: DeskState, id: string, closed: boolean): D
 /** A window's colour link (undefined: none). Leaving a colour keeps the symbol it showed (`shown`). */
 export function withLink(s: DeskState, id: string, link: LinkColor | undefined, shown: string | undefined): DeskState {
   return patch(s, id, (w) => {
-    const next: DeskWindow = { ...w, symbol: w.kind === "list" ? w.symbol : (shown ?? w.symbol) };
+    const next: DeskWindow = { ...w };
+    const symbol = hasSymbol(w.kind) ? (shown ?? w.symbol) : w.symbol;
+    if (symbol) next.symbol = symbol;
+    else delete next.symbol;
     if (link) next.link = link;
     else delete next.link;
     return next;
@@ -139,6 +142,15 @@ export function withWatchlist(s: DeskState, id: string, listId: string | undefin
   });
 }
 
+/** A list's own rows put in the order `order`: the same rows, each once, or nothing changes. */
+export function withRowOrder(s: DeskState, id: string, order: readonly string[]): DeskState {
+  return patch(s, id, (w) => {
+    const rows = w.symbols ?? [];
+    const same = order.length === rows.length && new Set(order).size === order.length && rows.every((x) => order.includes(x));
+    return same && order.some((x, i) => x !== rows[i]) ? { ...w, symbols: [...order] } : w;
+  });
+}
+
 export function withoutRow(s: DeskState, id: string, symbol: string): DeskState {
   return patch(s, id, (w) => ({ ...w, symbols: (w.symbols ?? []).filter((x) => x !== symbol) }));
 }
@@ -149,12 +161,12 @@ export function tiled(s: DeskState, width: number, height: number): DeskState {
 }
 
 /** Every symbol the desk shows level 1 of: each window's shown symbol and the lists' rows (`rows`: a list's rows,
- *  its watchlist's when it shows one). */
+ *  its watchlist's when it shows one). The account windows' rows carry the broker's own prices. */
 export function deskSymbols(s: DeskState, shown: (w: DeskWindow) => string | undefined, rows: (w: DeskWindow) => readonly string[] = (w) => w.symbols ?? []): string[] {
   const out = new Set<string>();
   for (const w of s.windows) {
     if (w.kind === "list") for (const x of rows(w)) out.add(x);
-    else {
+    else if (hasSymbol(w.kind)) {
       const sym = shown(w);
       if (sym) out.add(sym);
     }

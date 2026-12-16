@@ -20,6 +20,7 @@ import {
   withSymbol,
   withWatchlist,
   withoutRow,
+  withRowOrder,
 } from "../desk-actions";
 
 const win = (id: string, over: Partial<DeskWindow> = {}): DeskWindow => ({ id, kind: "quote", x: 0, y: 0, w: 200, h: 120, symbol: "NASDAQ:AAPL", ...over });
@@ -130,6 +131,25 @@ describe("desk actions", () => {
     const shown = (w: DeskWindow) => (w.link === "Red" ? "NASDAQ:TSLA" : w.symbol);
     expect(deskSymbols(desk, shown).sort()).toEqual(["NASDAQ:AAPL", "NASDAQ:TSLA"]);
     expect(tiled(desk, 1200, 700).windows).toHaveLength(3);
+  });
+
+  it("puts a list's own rows in a new order, the same rows only", () => {
+    const list: DeskState = { windows: [win("l", { kind: "list", symbol: undefined, symbols: ["A:X", "B:Y", "C:Z"] })] };
+    expect(withRowOrder(list, "l", ["C:Z", "A:X", "B:Y"]).windows[0].symbols).toEqual(["C:Z", "A:X", "B:Y"]);
+    for (const bad of [["A:X", "B:Y"], ["A:X", "A:X", "B:Y"], ["A:X", "B:Y", "D:W"]]) expect(withRowOrder(list, "l", bad).windows[0].symbols).toEqual(["A:X", "B:Y", "C:Z"]);
+  });
+
+  it("adds account windows without a symbol of their own; their rows are not quoted", () => {
+    for (const kind of ["positions", "orders", "trades"] as const) {
+      const next = added(desk, kind, 1200, desk.windows[2], "NYSE:IBM");
+      const top = next.windows[next.windows.length - 1];
+      expect(top).toMatchObject({ kind, link: "Red" });
+      expect(top).not.toHaveProperty("symbol");
+      expect(reviveDesk(JSON.parse(JSON.stringify({ windows: [{ ...top, symbol: "NYSE:F" }] }))).windows[0]).toEqual({ ...top });
+      // A linked account window shows no symbol: the desk quotes the same symbols as before.
+      expect(deskSymbols(next, (w) => (w.link === "Red" ? "NASDAQ:TSLA" : w.symbol)).sort()).toEqual(["NASDAQ:AAPL", "NASDAQ:TSLA"]);
+      expect(withLink(next, top.id, undefined, "NASDAQ:TSLA").windows[3]).not.toHaveProperty("symbol");
+    }
   });
 
   it("shows a watchlist in a list window, its own rows kept for later", () => {
