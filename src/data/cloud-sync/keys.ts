@@ -155,6 +155,7 @@ const EXACT: Record<string, Rule> = {
   "ot:replay-mode-change-hide-confirm": {},
   "ot:replay-trading:defaults": {},
   "ot:journal:prefs": {},
+  "ot:journal:folded": {},
   // Chart and study defaults, templates and favourites.
   "ot:chart-settings-defaults": {},
   "ot:chart-settings-templates": {},

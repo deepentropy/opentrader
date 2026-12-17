@@ -114,6 +114,7 @@ export const tradeJournal = createRoot(() => {
 
   // Folded groups outlive the panel: "<journal id>|<grouping>" → group keys.
   const [foldedMap, setFoldedMap] = createSignal<Record<string, string[]>>(readJson(FOLDED_KEY, {}));
+  kv.onExternalChange(FOLDED_KEY, () => setFoldedMap(readJson<Record<string, string[]>>(FOLDED_KEY, {})));
   const foldKey = (jid: string, by: GroupBy) => `${jid}|${by}`;
   function setFoldedRaw(next: Record<string, string[]>) {
     setFoldedMap(next);

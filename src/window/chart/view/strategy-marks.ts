@@ -105,8 +105,13 @@ export function createStrategyMarks(cx: ChartCx): StrategyMarksApi {
 
   // Trade journal: the active journal's trades on this symbol, the selected
   // one labelled. A mark sits on the bar holding its time (a date-only trade:
-  // the first bar of its day), so it moves with the interval.
-  const journalTrades = () => tradeJournal.marksFor(props.symbol ?? "");
+  // the first bar of its day), so it moves with the interval. None while the
+  // chart still shows the bars of the symbol or interval it leaves: the marks
+  // would sit on another chart.
+  const journalTrades = () => {
+    const shown = cx.shownSeries();
+    return shown?.symbol && shown.symbol === props.symbol && shown.interval === props.interval ? tradeJournal.marksFor(shown.symbol) : [];
+  };
   /** Bar time holding `sec`: the last bar at or before it, or (`after`) the first at or after it. */
   function barTimeAt(sec: number, after: boolean): number | null {
     const raw = cx.raw;

@@ -565,15 +565,24 @@ function App() {
     return s && isFullSymbol(s) ? s : undefined;
   };
 
-  // Trade journal: a trade goes to the active chart (its symbol, the interval
-  // that fits it when asked), then the chart frames it once loaded.
+  // Trade journal: a trade goes to every chart of the tab (its symbol; the
+  // interval that fits it, when asked, on the active chart), then each chart
+  // frames it at its own interval once its bars are in.
   tradeJournal.setNavigator((r) => {
     batch(() => {
-      if (symbol() !== r.symbol) setSymbol(r.symbol);
+      if (activeTab().panes.some((p) => p.symbol !== r.symbol)) {
+        undoablePaneChange("symbol", "change symbol", () => patchAllPanes({ symbol: r.symbol }));
+        broadcastLink("symbol", r.symbol);
+      }
       if (r.interval && r.interval !== interval() && symbolServesResolution(r.symbol, r.interval)) setInterval(r.interval);
     });
-    const { from, to } = chartFrame(r, interval());
-    emitAppEvent("chart-show-range", { from, to, replayAt: r.replayAt, done: r.onFramed });
+    const tab = activeTab();
+    tab.panes.forEach((p, i) => {
+      const { from, to } = chartFrame(r, p.interval);
+      // Bar Replay and the caller's wait belong to the active chart.
+      const own = i === tab.activePane ? { replayAt: r.replayAt, done: r.onFramed } : {};
+      emitAppEvent("chart-show-range", { from, to, paneIndex: i, series: `${p.symbol}|${p.interval}`, ...own });
+    });
   });
   onCleanup(() => tradeJournal.setNavigator(null));
 
