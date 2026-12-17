@@ -100,6 +100,17 @@ const ADAPTERS: &[Adapter] = &[
             size: 66_095_200,
         },
     },
+    // v4: says what it is, hands script requests to a coding agent, shows dates and panels, checks its drawings;
+    // trained with src/data/assistant/compact-v3.txt.
+    Adapter {
+        version: 4,
+        asset: Asset {
+            file: "opentrader-assistant-v4-lora-f16.gguf",
+            url: "https://github.com/deepentropy/opentrader/releases/download/assistant-model-v4/opentrader-assistant-v4-lora-f16.gguf",
+            sha256: "0b351ccd7ef4591216dccef923bd17f2ce9b63f094a16a3b5094e168210e8eec",
+            size: 66_095_360,
+        },
+    },
 ];
 
 fn latest() -> &'static Adapter {
