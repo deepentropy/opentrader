@@ -9,7 +9,7 @@ import { translatePlural, translateWith } from "../i18n/translator";
 import { tickerCommunityId, GENERAL } from "./community/api";
 import type { ShareSeed } from "./community/share";
 import type { JournalTrade } from "./trade-journal";
-import { durationText, tradeDateText, tradeDatesText } from "./trade-journal-calc";
+import { durationText, netByCurrency, tradeDateText, tradeDatesText } from "./trade-journal-calc";
 
 /** A shared list keeps this many rows; its summary counts every trade. */
 export const MAX_SHARED_ROWS = 50;
@@ -20,7 +20,7 @@ const qtyFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 const price = (v: number | undefined) => (v === undefined ? "—" : Math.abs(v) < 1 ? v.toFixed(4) : num.format(v));
 const signedPct = (v: number) => `${v > 0 ? "+" : v < 0 ? MINUS : ""}${(Math.abs(v) * 100).toFixed(2)}%`;
 const plainPct = (v: number) => `${(Math.abs(v) * 100).toFixed(2)}%`;
-const money = (v: number) => `${v > 0 ? "+" : v < 0 ? MINUS : ""}${num.format(Math.abs(v))}`;
+const money = (v: number, currency?: string | null) => `${v > 0 ? "+" : v < 0 ? MINUS : ""}${num.format(Math.abs(v))}${currency ? ` ${currency}` : ""}`;
 const tradesText = (n: number) => translatePlural(n, { one: "{0} trade", other: "{0} trades" });
 const sideText = (t: JournalTrade) => (t.side === "long" ? "Long" : "Short");
 
@@ -51,7 +51,7 @@ export function tradeTable(trades: JournalTrade[], o: TableOpts): string {
       c ? plainPct(c.runUpPct) : "—",
       c ? plainPct(c.drawdownPct) : "—",
       durationText(t),
-      ...(o.amounts ? [t.qty === undefined ? "—" : qtyFmt.format(t.qty), c ? money(c.pnl) : "—", t.fees === undefined ? "—" : num.format(t.fees)] : []),
+      ...(o.amounts ? [t.qty === undefined ? "—" : qtyFmt.format(t.qty), c ? money(c.pnl, t.currency) : "—", t.fees === undefined ? "—" : num.format(t.fees)] : []),
     ];
   });
   const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
@@ -73,7 +73,8 @@ export function tradeSummary(trades: JournalTrade[], amounts: boolean): string {
     parts.push(`${((wins / done.length) * 100).toFixed(1)}% winners`);
     parts.push(`profit factor ${losses > 0 ? (gains / losses).toFixed(2) : "—"}`);
     parts.push(`average ${signedPct(moves.reduce((s, m) => s + m, 0) / moves.length)}`);
-    if (amounts) parts.push(`net P&L ${money(done.reduce((s, t) => s + t.calc!.pnl, 0))}`);
+    // One total per currency: amounts in two currencies are not added together.
+    if (amounts) parts.push(`net P&L ${netByCurrency(done).map((n) => money(n.pnl, n.currency)).join(", ")}`);
   }
   return parts.join(" · ");
 }

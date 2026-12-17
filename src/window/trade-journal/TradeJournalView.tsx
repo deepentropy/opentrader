@@ -37,7 +37,7 @@ const COLUMNS: { id: SortCol | null; label: string; width: string; end?: boolean
   { id: null, label: "Qty", width: "70px", end: true },
   { id: null, label: "Entry price", width: "100px", end: true },
   { id: null, label: "Exit price", width: "100px", end: true },
-  { id: "pnl", label: "P&L", width: "110px", end: true },
+  { id: "pnl", label: "P&L", width: "130px", end: true },
   { id: "pnlPct", label: "P&L %", width: "90px", end: true },
   { id: "runUpPct", label: "Run-up %", width: "90px", end: true, title: "Largest move in the trade's favour, from the entry price" },
   { id: "drawdownPct", label: "Drawdown %", width: "100px", end: true, title: "Largest move against the trade, from the entry price" },
@@ -103,7 +103,6 @@ export function TradeJournalView(props: Props) {
   let scroller!: HTMLDivElement;
   const [scrollTop, setScrollTop] = createSignal(0);
   const [viewH, setViewH] = createSignal(300);
-  const [collapsed, setCollapsed] = createSignal<Set<string>>(new Set());
   /** Trades picked with Ctrl / Shift + click (a list to share). */
   const [picked, setPicked] = createSignal<Set<string>>(new Set());
   /** Context menu at the pointer: a trade's, or a group's. */
@@ -117,6 +116,15 @@ export function TradeJournalView(props: Props) {
 
   const journal = () => tradeJournal.active();
   const prefs = () => tradeJournal.prefs();
+  /** Folded groups, kept by the journal store: closing the panel keeps them. */
+  const collapsed = createMemo(() => {
+    const j = journal();
+    return j ? tradeJournal.folded(j.id, prefs().groupBy) : new Set<string>();
+  });
+  const setCollapsed = (keys: Set<string>) => {
+    const j = journal();
+    if (j) tradeJournal.setFolded(j.id, prefs().groupBy, keys);
+  };
 
   /** Trade numbers: entry order in the journal. */
   const numbers = createMemo(() => new Map((journal()?.trades ?? []).map((t, i) => [t.id, i + 1])));
@@ -163,9 +171,7 @@ export function TradeJournalView(props: Props) {
     return { count: ts.length, done: done.length, wins, nets, pending, failed };
   });
 
-  // Collapsed groups belong to one grouping; picked trades to one journal.
-  const grouping = createMemo(() => `${prefs().groupBy}|${journal()?.id ?? ""}`);
-  createEffect(on(grouping, () => setCollapsed(new Set<string>()), { defer: true }));
+  // Picked trades belong to one journal.
   createEffect(on(() => journal()?.id, () => setPicked(new Set<string>()), { defer: true }));
 
   function show(t: JournalTrade, replay = false) {
@@ -398,7 +404,16 @@ export function TradeJournalView(props: Props) {
                     <span class="tj-td is-end" classList={{ "tj-estimated": !!c?.exitEstimated }} title={c?.exitEstimated ? "Read on the bars (not in the file)" : undefined}>
                       {c ? price(c.exitPrice) : t.exitPrice !== undefined ? price(t.exitPrice) : "—"}
                     </span>
-                    <span class={`tj-td is-end ${c ? tone(c.pnl) : ""}`}>{c ? signed(c.pnl) : "—"}</span>
+                    <span class={`tj-td is-end ${c ? tone(c.pnl) : ""}`}>
+                      {c ? (
+                        <span class="ot-value">
+                          {signed(c.pnl)}
+                          <Show when={t.currency}>{(cur) => <span data-no-translate> {cur()}</span>}</Show>
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </span>
                     <span class={`tj-td is-end ${c ? tone(c.pnlPct) : ""}`}>{c ? pct(c.pnlPct) : "—"}</span>
                     <span class="tj-td is-end">{c ? pct(c.runUpPct, false) : "—"}</span>
                     <span class="tj-td is-end">{c ? pct(c.drawdownPct, false) : "—"}</span>

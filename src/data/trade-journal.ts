@@ -78,6 +78,8 @@ const LISTS_KEY = "ot:journal:lists";
 const ACTIVE_KEY = "ot:journal:active";
 const PREFS_KEY = "ot:journal:prefs";
 const OPEN_KEY = "ot:journal:open";
+/** Folded groups, per journal and grouping. */
+const FOLDED_KEY = "ot:journal:folded";
 const DEFAULT_ZONE = "America/New_York";
 const DEFAULT_PREFS: JournalPrefs = { groupBy: "none", interval: "auto", sort: { col: "entry", desc: true } };
 /** Bar requests running at once while values are read. */
@@ -109,6 +111,22 @@ export const tradeJournal = createRoot(() => {
   }
 
   const save = () => kv.setItem(LISTS_KEY, JSON.stringify(journals()));
+
+  // Folded groups outlive the panel: "<journal id>|<grouping>" → group keys.
+  const [foldedMap, setFoldedMap] = createSignal<Record<string, string[]>>(readJson(FOLDED_KEY, {}));
+  const foldKey = (jid: string, by: GroupBy) => `${jid}|${by}`;
+  function setFoldedRaw(next: Record<string, string[]>) {
+    setFoldedMap(next);
+    kv.setItem(FOLDED_KEY, JSON.stringify(next));
+  }
+  /** Keys of the groups folded in journal `jid` grouped by `by`. */
+  const folded = (jid: string, by: GroupBy) => new Set(foldedMap()[foldKey(jid, by)] ?? []);
+  function setFolded(jid: string, by: GroupBy, keys: Set<string>) {
+    const next = { ...foldedMap() };
+    if (keys.size) next[foldKey(jid, by)] = [...keys];
+    else delete next[foldKey(jid, by)];
+    setFoldedRaw(next);
+  }
   // Another window, or the account's sync, changed them.
   kv.onExternalChange(LISTS_KEY, () => setJournals(readJson<Journal[]>(LISTS_KEY, [])));
   kv.onExternalChange(PREFS_KEY, () => setPrefsRaw({ ...DEFAULT_PREFS, ...readJson<Partial<JournalPrefs>>(PREFS_KEY, {}) }));
@@ -276,6 +294,7 @@ export const tradeJournal = createRoot(() => {
     setJournals((js) => js.filter((j) => j.id !== id));
     if (activeId() === id) setActiveId(journals()[0]?.id ?? null);
     save();
+    setFoldedRaw(Object.fromEntries(Object.entries(foldedMap()).filter(([k]) => !k.startsWith(`${id}|`))));
   }
   function removeTrade(jid: string, tid: string) {
     setJournals((js) => js.map((j) => (j.id !== jid ? j : { ...j, trades: j.trades.filter((t) => t.id !== tid) })));
@@ -338,6 +357,8 @@ export const tradeJournal = createRoot(() => {
     setActiveId,
     prefs,
     setPrefs,
+    folded,
+    setFolded,
     selectedId,
     setSelectedId,
     open,

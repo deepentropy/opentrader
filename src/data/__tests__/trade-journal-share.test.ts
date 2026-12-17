@@ -71,6 +71,11 @@ describe("tradeSummary", () => {
   it("adds the net P&L with the amounts", () => {
     expect(tradeSummary(list, true)).toMatch(/ · net P&L \+95\.50$/);
   });
+  it("gives the net P&L in its currency, one total per currency", () => {
+    const usd = list.map((t) => ({ ...t, currency: "USD" }));
+    expect(tradeSummary(usd, true)).toMatch(/ · net P&L \+95\.50 USD$/);
+    expect(tradeSummary([...usd, trade({ id: "e", currency: "EUR" })], true)).toMatch(/ · net P&L \+95\.50 USD, \+\d[\d.,]* EUR$/);
+  });
   it("has no profit factor without a losing trade", () => {
     expect(tradeSummary([trade()], false)).toBe("**1 trade** · 100.0% winners · profit factor — · average +5.00%");
   });
