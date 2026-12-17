@@ -188,6 +188,11 @@ const GROUPS: Record<string, string[]> = {
     "Middle East",
     "Pacific",
   ],
+  "window/themes/CompanyTable.tsx purityHint, the title of the Purity column by the group shown": [
+    "Share of the business in its main subtheme",
+    "Share of the business in the subthemes of the price theme",
+    "Share of the business in this group",
+  ],
 };
 
 export const RUN_TIME_TEXTS: FoundText[] = Object.entries(GROUPS).flatMap(([at, texts]) => texts.map((text) => ({ text, at: `run time: ${at}` })));

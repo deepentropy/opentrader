@@ -146,7 +146,7 @@ export function CompanyDetail(props: Props) {
                         <span class="themes-chip-name">{nameOf(id())}</span>
                       </button>
                       <Show when={stock().attached}>
-                        <span class="themes-badge themes-badge--attached" title="None of its micro-tags is in the theme: its price moves with it">
+                        <span class="themes-badge themes-badge--attached" title="None of its subthemes is in the price theme: its price moves with it">
                           attached by price
                         </span>
                       </Show>
@@ -173,8 +173,8 @@ export function CompanyDetail(props: Props) {
                 )}
               </Show>
               <Bars title="Categories" list={stock().categories} nameOf={nameOf} pick />
-              <Bars title="Tags" list={stock().tags} nameOf={nameOf} pick />
-              <Bars title="Micro-tags" list={stock().micros} nameOf={nameOf} pick />
+              <Bars title="Themes" list={stock().tags} nameOf={nameOf} pick />
+              <Bars title="Subthemes" list={stock().micros} nameOf={nameOf} pick />
               <Bars title="End markets" list={file()?.markets ?? []} nameOf={(id) => props.themes.markets.get(id) ?? id.replace(/_/g, " ")} />
               <Show when={file()?.lines.length}>
                 <section class="themes-section">
@@ -245,8 +245,8 @@ export function CompanyDetail(props: Props) {
                     fallback={<div class="themes-hint">No company moved with it over this period: the stock is not traded enough, or not for long enough.</div>}
                   >
                     <div class="themes-relations">
-                      <span class="themes-badge themes-badge--micro">{translateWith("{0} same micro-tag", numberText(related("micro")))}</span>
-                      <span class="themes-badge themes-badge--tag">{translateWith("{0} same tag", numberText(related("tag")))}</span>
+                      <span class="themes-badge themes-badge--micro">{translateWith("{0} same subtheme", numberText(related("micro")))}</span>
+                      <span class="themes-badge themes-badge--tag">{translateWith("{0} same theme", numberText(related("tag")))}</span>
                       <span class="themes-badge">{translateWith("{0} other", numberText(related("other")))}</span>
                     </div>
                     <For each={neighbours()}>
@@ -259,10 +259,10 @@ export function CompanyDetail(props: Props) {
                             {n.stock?.name ?? ""}
                           </span>
                           <Show when={n.relation === "micro"}>
-                            <span class="themes-badge themes-badge--micro">same micro-tag</span>
+                            <span class="themes-badge themes-badge--micro">same subtheme</span>
                           </Show>
                           <Show when={n.relation === "tag"}>
-                            <span class="themes-badge themes-badge--tag">same tag</span>
+                            <span class="themes-badge themes-badge--tag">same theme</span>
                           </Show>
                           <span class="themes-bar themes-bar--corr">
                             <span class="themes-bar-fill" style={{ width: `${Math.max(0, Math.min(1, n.corr)) * 100}%` }} />

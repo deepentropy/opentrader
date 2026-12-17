@@ -483,45 +483,79 @@
   background: var(--ot-surface-hover);
 }
 
-/* Tags and micro-tags under the sector / industry: a muted label, then the groups with their purity, wrapping. */
-.watchlist-detail-themes {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 8px;
+/* Sector, industry and themes under the company name: a muted label column, the values beside it. The themes are a
+ * tree under its title: each theme, its subthemes indented under a guide line, each row with its purity. */
+.watchlist-detail-class {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  margin: 0 0 8px;
   font-size: 12px;
+  line-height: 18px;
 }
 
-.watchlist-detail-themes-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
-.watchlist-detail-themes-label {
-  flex: 0 0 64px;
+.watchlist-detail-class dt {
   color: var(--ot-text-muted);
 }
 
-.watchlist-detail-themes-chips {
+.watchlist-detail-class dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ot-text);
+}
+
+/* Sector and industry as coloured pills: the sector in the accent blue, the industry in purple. */
+.watchlist-detail-pill {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 8px;
+  border-radius: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.watchlist-detail-pill--sector {
+  background: var(--ot-surface-accent-faint);
+  color: var(--ot-accent);
+}
+
+.watchlist-detail-pill--industry {
+  background: color-mix(in srgb, var(--ot-purple-400) 16%, transparent);
+  color: var(--ot-purple-400);
+}
+
+/* The themes take the whole width under their title, so the long names keep their room. */
+.watchlist-detail-class dt.watchlist-detail-themes-title {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+.watchlist-detail-class dd.watchlist-detail-themes {
+  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+}
+
+.watchlist-detail-theme {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
 }
 
-.watchlist-detail-theme,
-.watchlist-detail-theme-more {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  max-width: 100%;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background-color: var(--ot-surface-hover);
-  color: var(--ot-text);
-  line-height: 18px;
+.watchlist-detail-theme--sub {
+  margin-inline-start: 4px;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--ot-line);
+  color: var(--ot-text-muted);
 }
 
 .watchlist-detail-theme-name {
@@ -533,11 +567,16 @@
 
 .watchlist-detail-theme-share {
   flex-shrink: 0;
+  margin-inline-start: auto;
   color: var(--ot-text-muted);
 }
 
 .watchlist-detail-theme-more {
+  align-self: flex-start;
+  padding: 0 6px;
   border: none;
+  border-radius: 4px;
+  background-color: var(--ot-surface-hover);
   font: inherit;
   color: var(--ot-text-muted);
   cursor: pointer;

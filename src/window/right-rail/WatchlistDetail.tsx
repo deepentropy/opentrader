@@ -40,7 +40,6 @@ import { fieldText, pluginFields } from "../../data/plugin-fields";
 import { createPopover } from "../../components/popover";
 import { translateWith } from "../../i18n/translator";
 import { lastNoteOf } from "../../data/symbol-notes";
-import { titleCase } from "../../data/title-case";
 import { AllNotesPage, NotesCard, SymbolNotesPage } from "./notes/SymbolNotes";
 import { serverNow } from "../../data/server-clock";
 import { tickerOf } from "../../data/symbol-name";
@@ -55,11 +54,6 @@ const MOON_ICON = iconMarkup("glyph-moon-fill-14");
 /** Pre-market sun glyph — a sun for the morning pre-market session, vs the
  *  moon for after-hours. */
 const SUN_ICON = iconMarkup("glyph-sun-fill-14");
-
-/** A sector / industry label title-cased, the dash without one. */
-function toTitleCase(s: string | null | undefined): string {
-  return s ? titleCase(s) : DASH;
-}
 
 /** A price on `symbol`'s tick grid (2 decimals without it, or until its session resolves). */
 function fmtPrice(n: number | null | undefined, symbol?: string): string {
@@ -497,13 +491,8 @@ export function WatchlistDetail(props: Props) {
             <span class="watchlist-detail-exchange">{exchangeName(i()?.exchange)}</span>
           </Show>
         </div>
-        {/* Sector / industry — no screener to navigate to in this port, so they
-            render as greyed-out, non-interactive labels rather than dead links. */}
-        <div class="watchlist-detail-row watchlist-detail-tags">
-          <span class="watchlist-detail-link watchlist-detail-link--disabled" aria-disabled="true" title="Sector screener not available"><span data-no-translate>{toTitleCase(i()?.sector)}</span></span>
-          <span class="watchlist-detail-link watchlist-detail-link--disabled" aria-disabled="true" title="Industry screener not available"><span data-no-translate>{toTitleCase(i()?.industry)}</span></span>
-        </div>
-        <DetailThemes ticker={short()} />
+        {/* Sector, industry, then the themes as a tree. */}
+        <DetailThemes ticker={short()} sector={i()?.sector} industry={i()?.industry} />
 
         {/* Price line — big 28px price, then currency, ±change and ±change% all
             inline and left-packed at the price's baseline. (No realtime "R"

@@ -36,14 +36,14 @@ export function MicroList(props: Props) {
 
   return (
     <div class="themes-micros">
-      <Show when={head()} fallback={<div class="themes-hint">Pick a tag to see its micro-tags, or a price theme to see what it gathers.</div>}>
+      <Show when={head()} fallback={<div class="themes-hint">Pick a theme to see its subthemes, or a price theme to see what it gathers.</div>}>
         {(g) => (
           <>
             <div class="themes-micros-head">
               <div class="themes-micros-kind">
                 <Switch>
                   <Match when={g().kind === "category"}>Category</Match>
-                  <Match when={g().kind === "tag"}>Tag</Match>
+                  <Match when={g().kind === "tag"}>Theme</Match>
                   <Match when={g().kind === "price"}>Price theme</Match>
                 </Switch>
               </div>
@@ -64,10 +64,10 @@ export function MicroList(props: Props) {
                 </dl>
               </Show>
             </div>
-            <Show when={g().kind !== "category"} fallback={<div class="themes-hint">Pick one of its tags to see the micro-tags.</div>}>
+            <Show when={g().kind !== "category"} fallback={<div class="themes-hint">Pick one of its themes to see the subthemes.</div>}>
               <div class="themes-micros-list">
                 <div class="themes-groups-head">
-                  <span>Micro-tag</span>
+                  <span>Subtheme</span>
                   <span class="themes-groups-head-end">Companies</span>
                 </div>
                 <For each={micros()}>

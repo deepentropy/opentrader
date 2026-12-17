@@ -233,7 +233,7 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
           class="themes-view"
           ariaLabel="Groups"
           items={[
-            { id: "tags", label: "Tags" },
+            { id: "tags", label: "Themes" },
             { id: "price", label: "Price themes" },
           ]}
           value={view()}

@@ -52,8 +52,8 @@ type Props = {
 
 /** What the weight column measures, by the group shown. */
 function purityHint(group: ThemeGroup | undefined): string {
-  if (!group) return "Share of the business in its main micro-tag";
-  if (group.kind === "price") return "Share of the business in the micro-tags of the price theme";
+  if (!group) return "Share of the business in its main subtheme";
+  if (group.kind === "price") return "Share of the business in the subthemes of the price theme";
   return "Share of the business in this group";
 }
 
@@ -139,7 +139,7 @@ export function CompanyTable(props: Props) {
               </button>
             )}
           </For>
-          <span class="themes-th themes-th--plain">Micro-tags</span>
+          <span class="themes-th themes-th--plain">Subthemes</span>
         </div>
         <div class="themes-table-body" style={{ height: `${props.rows.length * ROW_H}px` }}>
           <For each={indices()}>
@@ -176,7 +176,7 @@ export function CompanyTable(props: Props) {
                       <span class="themes-td is-numeric ot-value">{rangeText(r().stock.adr)}</span>
                       <span class="themes-td themes-td--micros">
                         <Show when={props.group?.kind === "price" && r().stock.attached}>
-                          <span class="themes-badge themes-badge--attached" title="None of its micro-tags is in the theme: its price moves with it">
+                          <span class="themes-badge themes-badge--attached" title="None of its subthemes is in the price theme: its price moves with it">
                             attached by price
                           </span>
                         </Show>
