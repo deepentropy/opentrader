@@ -69,6 +69,7 @@ export function createRows(cx: WatchlistCx): RowsApi {
         dragging: isDragging(sectionId(g.name)),
         "drop-before": dropBefore(sectionId(g.name)),
         "drop-after": dropAfter(sectionId(g.name)),
+        "drop-into": cx.dropInto(sectionId(g.name)),
       }}
       role="row"
       data-item-id={sectionId(g.name)}

@@ -18,6 +18,7 @@ vi.mock("../datafeed", () => ({
 import {
   DELETED_LIST_ID,
   canMoveItems,
+  canNestItems,
   colorListId,
   isDeletedList,
   isSectionId,
@@ -682,5 +683,40 @@ describe("watchlistStore: moving whole sections, naming rows", () => {
     expect(wl.active()!.groups[0].rows[0].name).toBe("BigCap");
     wl.setRowName("NVDA*2+AAPL*3", "");
     expect("name" in wl.active()!.groups[0].rows[0]).toBe(false);
+  });
+});
+
+describe("watchlistStore: nesting a section by dragging it onto another", () => {
+  const levels = () => wl.active()!.groups.map((g) => `${g.level === 2 ? "  " : ""}${g.name}`);
+
+  it("canNestItems: sections only, into a section that is not a subsection nor dragged", () => {
+    const groups: Group[] = [{ name: "P", rows: [] }, { name: "S", rows: [], level: 2 }, { name: "Q", rows: [] }];
+    expect(canNestItems(groups, [S("Q"), "A"], S("P"))).toBe(true);
+    expect(canNestItems(groups, ["A"], S("P"))).toBe(false);
+    expect(canNestItems(groups, [S("Q")], S("S"))).toBe(false);
+    expect(canNestItems(groups, [S("P")], S("P"))).toBe(false);
+    expect(canNestItems(groups, [S("P")], "A")).toBe(false);
+  });
+
+  it("goes in at the end of the section, after its rows and subsections, with its rows", () => {
+    fresh(["#P", "A", "##S", "B", "#Q", "C", "#R", "D"]);
+    wl.moveItems([S("R"), "D"], S("P"), true, new Set(), true);
+    expect(items()).toEqual([S("P"), "A", S("S"), "B", S("R"), "D", S("Q"), "C"]);
+    expect(levels()).toEqual(["P", "  S", "  R", "Q"]);
+  });
+
+  it("a section's own subsections come along as siblings; a collapsed target opens", () => {
+    fresh(["#P", "A", "#Q", "B", "##T", "C"]);
+    wl.setSectionsCollapsed(["P"], true);
+    wl.moveItems([S("Q"), "B", S("T"), "C"], S("P"), true, new Set(["P"]), true);
+    expect(items()).toEqual([S("P"), "A", S("Q"), "B", S("T"), "C"]);
+    expect(levels()).toEqual(["P", "  Q", "  T"]);
+    expect(wl.active()!.collapsed).toEqual([]);
+  });
+
+  it("refuses a nest into a subsection", () => {
+    fresh(["#P", "##S", "A", "#Q", "B"]);
+    wl.moveItems([S("Q"), "B"], S("S"), true, new Set(), true);
+    expect(levels()).toEqual(["P", "  S", "Q"]);
   });
 });

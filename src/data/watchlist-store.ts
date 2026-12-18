@@ -606,6 +606,15 @@ export function canMoveItems(shown: readonly string[], groups: readonly Group[],
   return isSectionId(next) && (!top || level(next) === 1);
 }
 
+/** Whether the dragged items `ids` may go into the section `targetId` (a drop on the lower half of its header): they
+ *  hold a section, and `targetId` is a section (not a subsection) that is not among them. Their sections become its
+ *  subsections, a section's own subsections with it (two levels at most). */
+export function canNestItems(groups: readonly Group[], ids: readonly string[], targetId: string): boolean {
+  if (!isSectionId(targetId) || ids.includes(targetId) || !ids.some(isSectionId)) return false;
+  const g = groups.find((x) => x.name === sectionNameOf(targetId));
+  return !!g && levelOf(g) === 1;
+}
+
 // ── UI request bus ─────────────────────────────────────────────────────────
 // Lets a global shortcut (Shift+W) ask the watchlist — which only mounts while
 // the rail's "base" tab is open — to pop the "Open list" picker. A consume-once
@@ -1106,28 +1115,41 @@ export const watchlistStore = {
   },
   /** Move the items `ids` (rows and section headers, ids as in `listItems`)
    *  before / after the item `targetId`, in their order on screen
-   *  (drag-and-drop). A section header moves alone, so the rows around it
+   *  (drag-and-drop); `into`: into the section `targetId`, its sections made
+   *  subsections of it, at its end (see `canNestItems`). A section header moves alone, so the rows around it
    *  change section: the rows under its new place join it, the rows it leaves
    *  join the section above; the same for the subsections under a section. A
    *  collapsed section (`collapsed` = their names) keeps its rows and
    *  subsections and moves with them. */
-  moveItems(ids: readonly string[], targetId: string, after: boolean, collapsed: ReadonlySet<string>): void {
+  moveItems(ids: readonly string[], targetId: string, after: boolean, collapsed: ReadonlySet<string>, into = false): void {
     const cur = state.lists[activeIndex()];
     if (!cur) return;
+    if (into && !canNestItems(cur.groups, ids, targetId)) return;
     const shown = shownItems(cur, collapsed);
     const picked = new Set(ids);
     const moved = shown.filter((id) => picked.has(id));
     if (!moved.length || picked.has(targetId) || !shown.includes(targetId)) return;
     const order = shown.filter((id) => !picked.has(id));
-    order.splice(order.indexOf(targetId) + (after ? 1 : 0), 0, ...moved);
-    // Stored row objects are reused, so a moved row keeps its identity.
+    // Raw (unwrapped) rows and sections: a moved row keeps its identity.
     const raw = unwrap(cur);
+    let at = order.indexOf(targetId) + (after ? 1 : 0);
+    if (into) {
+      // Nested: at the end of the section, after its rows and subsections.
+      const block = new Set(withSectionContent(raw, [targetId]));
+      at = order.indexOf(targetId) + 1;
+      while (at < order.length && block.has(order[at])) at++;
+    }
+    order.splice(at, 0, ...moved);
     const hidden = hiddenUnder(raw, shown);
     const all = order.flatMap((id) => [id, ...(hidden.get(id) ?? [])]);
-    const { groups, extras } = fromItems(all, new Map(rowsOf(raw).map((r) => [r.ticker, r])), levelsOf(raw.groups));
+    const levels = levelsOf(raw.groups);
+    if (into) for (const id of all) if (picked.has(id) && isSectionId(id)) levels.set(sectionNameOf(id), 2);
+    const { groups, extras } = fromItems(all, new Map(rowsOf(raw).map((r) => [r.ticker, r])), levels);
     mutateActive((l) => {
       l.groups = groups;
       l.extras = extras;
+      // The section it went into opens, so it shows where it went.
+      if (into && l.collapsed) l.collapsed = l.collapsed.filter((n) => n !== sectionNameOf(targetId));
     });
   },
   /** Put the active list's items in the order `order` (ids as in `listItems`): the same items, each once, or nothing

@@ -207,13 +207,6 @@ export function Watchlist(props: WatchlistProps) {
   const { sortRows } = attach(cx, createSort(cx));
   const { chartRow, removeFromButton, selection } = attach(cx, createSelection(cx));
   const { inClosedSection, isCollapsed, setCollapse, startRename } = attach(cx, createSections(cx));
-  // The section menu's level item: a subsection is made a section again; a
-  // section, a subsection of the one above it (none above the first one).
-  const levelAction = (name: string): 1 | 2 | null => {
-    const gs = groups();
-    const i = gs.findIndex((g) => g.name === name);
-    return i < 0 ? null : gs[i].level === 2 ? 1 : i === 0 ? null : 2;
-  };
   const { dragAt, dragIds, onRowsDragEnd, onRowsDragOver, onRowsDrop } = attach(cx, createDrag(cx));
   const { addMany, addSymbol, goToSymbol, removeSymbolFromDialog } = attach(cx, createAddSymbols(cx));
   const {
@@ -245,7 +238,7 @@ export function Watchlist(props: WatchlistProps) {
     toggleFlags,
     toggleItemsInList,
   } = attach(cx, createRowMenus(cx));
-  const { canPaste, copyItems, pasteFromClipboard } = attach(cx, createCopyPaste(cx));
+  attach(cx, createCopyPaste(cx));
   const { groupHeader, tableRow, tileRow } = attach(cx, createRows(cx));
   // "Collapse all sections" / "Expand all sections" of the menus: shown when they change something.
   const allSections = () => groups().map((g) => g.name);
@@ -559,8 +552,6 @@ export function Watchlist(props: WatchlistProps) {
             onAddNote={openNoteFor}
             onRenameRow={!cx.locked() && m().row && m().selected == null && (m().row!.name || isSpreadSymbol(m().row!.ticker)) ? renameRow : null}
             onRemoveRowName={(r) => watchlistStore.setRowName(r.ticker, "")}
-            onCopy={() => copyItems(ctxIds(m()))}
-            onPaste={canPaste() ? () => pasteFromClipboard(!m().row && m().selected == null) : null}
             canCollapseAll={canCollapseAll()}
             canExpandAll={canExpandAll()}
             onCollapseAll={(value) => setCollapse(allSections(), value)}
@@ -579,12 +570,10 @@ export function Watchlist(props: WatchlistProps) {
             x={m().x}
             y={m().y}
             onRename={(name) => startRename(name)}
-            levelTo={levelAction(m().name)}
-            onSetLevel={(level) => watchlistStore.setSectionLevel(m().name, level)}
+            canMakeSection={groups().some((g) => g.name === m().name && g.level === 2)}
+            onMakeSection={() => watchlistStore.setSectionLevel(m().name, 1)}
             canRemove={!isCollapsed(m().name)}
             onRemove={(name) => removeFromButton(sectionId(name))}
-            onCopy={() => copyItems([sectionId(m().name)])}
-            onPaste={canPaste() ? () => pasteFromClipboard() : null}
             canCollapseAll={canCollapseAll()}
             canExpandAll={canExpandAll()}
             onCollapseAll={(value) => setCollapse(allSections(), value)}

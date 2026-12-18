@@ -17,10 +17,6 @@
  *   Rename… / Remove name                a basket (a formula) only: the name
  *                                        it is shown under
  *   ─
- *   Copy                     Ctrl + C    the items as text (our own: the
- *   Paste                    Ctrl + V    reference has no copy), a section
- *                                        with its rows and subsections
- *   ─
  *   Add section                          (these two: not in "Deleted symbols")
  *   Add symbol
  *   ─
@@ -39,8 +35,8 @@
  * opens this menu without the symbol items: Unflag all symbols, then Add
  * section / Add symbol at the end of the list.
  *
- * Section header menu: Rename / Make subsection or Make section / Remove section, Copy / Paste, Add section / Add
- * symbol, Collapse all sections / Expand all sections.
+ * Section header menu: Rename / Make section (a subsection only) / Remove section, Add section / Add symbol,
+ * Collapse all sections / Expand all sections. A section becomes a subsection by dragging it onto another one.
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { FLAG_HEX, type FlagColor, type Row } from "../../data/watchlist";
@@ -123,9 +119,6 @@ type Props = {
   /** A basket's row alone: "Rename…" (null = no such row) and, once named, "Remove name". */
   onRenameRow: ((row: Row) => void) | null;
   onRemoveRowName: (row: Row) => void;
-  onCopy: () => void;
-  /** Null = no "Paste" row (a list that takes no change by hand). */
-  onPaste: (() => void) | null;
   canCollapseAll: boolean;
   canExpandAll: boolean;
   /** Collapse (true) or expand (false) every section. */
@@ -297,7 +290,6 @@ export function WatchlistContextMenu(props: Props) {
         )}
       </Show>
 
-      <ClipboardRows onCopy={blank() ? null : props.onCopy} onPaste={props.onPaste} run={run} />
 
       <Show when={props.canAdd}>
         <div class="ot-popover__divider" />
@@ -315,33 +307,6 @@ export function WatchlistContextMenu(props: Props) {
 
       <CollapseRows canCollapse={props.canCollapseAll} canExpand={props.canExpandAll} onCollapseAll={props.onCollapseAll} run={run} />
     </div>
-  );
-}
-
-/** Copy / Paste rows after a divider (none when neither is offered). */
-function ClipboardRows(props: { onCopy: (() => void) | null; onPaste: (() => void) | null; run: (fn: () => void) => void }) {
-  return (
-    <Show when={props.onCopy || props.onPaste}>
-      <div class="ot-popover__divider" />
-      <Show when={props.onCopy}>
-        {(copy) => (
-          <button type="button" role="menuitem" class="ot-menu-item" onClick={() => props.run(copy())}>
-            <span class="ot-menu-item__icon" aria-hidden="true" />
-            <span class="ot-menu-item__label">Copy</span>
-            <span class="ot-menu-item__hotkey" data-no-translate>Ctrl + C</span>
-          </button>
-        )}
-      </Show>
-      <Show when={props.onPaste}>
-        {(paste) => (
-          <button type="button" role="menuitem" class="ot-menu-item" onClick={() => props.run(paste())}>
-            <span class="ot-menu-item__icon" aria-hidden="true" />
-            <span class="ot-menu-item__label">Paste</span>
-            <span class="ot-menu-item__hotkey" data-no-translate>Ctrl + V</span>
-          </button>
-        )}
-      </Show>
-    </Show>
   );
 }
 
@@ -371,16 +336,12 @@ type SectionProps = {
   x: number;
   y: number;
   onRename: (name: string) => void;
-  /** The level the section can be set to: 2 = "Make subsection" (of the section above it), 1 = "Make section", null =
-   *  neither (the first section). */
-  levelTo: 1 | 2 | null;
-  onSetLevel: (level: 1 | 2) => void;
+  /** A subsection: "Make section" takes it out of its section. */
+  canMakeSection: boolean;
+  onMakeSection: () => void;
   /** False on a collapsed section: no "Remove section" row. */
   canRemove: boolean;
   onRemove: (name: string) => void;
-  onCopy: () => void;
-  /** Null = no "Paste" row. */
-  onPaste: (() => void) | null;
   canCollapseAll: boolean;
   canExpandAll: boolean;
   onCollapseAll: (value: boolean) => void;
@@ -408,13 +369,11 @@ export function SectionContextMenu(props: SectionProps) {
         <span class="ot-menu-item__icon" aria-hidden="true" />
         <span class="ot-menu-item__label">Rename</span>
       </button>
-      <Show when={props.levelTo}>
-        {(level) => (
-          <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onSetLevel(level()))}>
-            <span class="ot-menu-item__icon" aria-hidden="true" />
-            <span class="ot-menu-item__label">{level() === 2 ? "Make subsection" : "Make section"}</span>
-          </button>
-        )}
+      <Show when={props.canMakeSection}>
+        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onMakeSection)}>
+          <span class="ot-menu-item__icon" aria-hidden="true" />
+          <span class="ot-menu-item__label">Make section</span>
+        </button>
       </Show>
       <Show when={props.canRemove}>
         <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onRemove(props.name))}>
@@ -422,7 +381,6 @@ export function SectionContextMenu(props: SectionProps) {
           <span class="ot-menu-item__label">Remove section</span>
         </button>
       </Show>
-      <ClipboardRows onCopy={props.onCopy} onPaste={props.onPaste} run={run} />
       <div class="ot-popover__divider" />
       <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onAddSection)}>
         <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_SECTION} />

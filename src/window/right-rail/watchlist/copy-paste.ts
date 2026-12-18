@@ -1,5 +1,5 @@
 /*
- * Watchlist copy and paste (Ctrl+C / Ctrl+V and the menus' Copy / Paste): the
+ * Watchlist copy and paste (Ctrl+C / Ctrl+V): the
  * selected items go to the system clipboard as text, in the form of an
  * uploaded list (`###NAME` sections, `####NAME` subsections, `Name=SYMBOL`
  * named rows), a section with its rows and subsections. A paste reads that
@@ -10,7 +10,7 @@ import { onCleanup, onMount } from "solid-js";
 import type { Group, Row } from "../../../data/watchlist";
 import { sectionToken } from "../../../data/watchlist";
 import { isSectionId, listItems, sectionNameOf, watchlistStore, withSectionContent, type AddAnchor } from "../../../data/watchlist-store";
-import { readClipboardText, writeSystemClipboard } from "../../../data/clipboard";
+import { writeSystemClipboard } from "../../../data/clipboard";
 import { formatted, translatePlural } from "../../../i18n/translator";
 import { isSpreadSymbol } from "../../../data/spread-symbol";
 import { listText, listTextItems } from "./list-file";
@@ -20,11 +20,6 @@ import { type WatchlistCx } from "./context";
 export interface CopyPasteApi {
   /** Copy the items `ids` (a section with its rows and subsections). */
   copyItems: (ids: string[]) => void;
-  /** Paste the clipboard's text after the selection (the menus' Paste); `atEnd`: at the end of the list (the menu
-   *  opened under the last row). */
-  pasteFromClipboard: (atEnd?: boolean) => void;
-  /** Whether a paste can add to the open list. */
-  canPaste: () => boolean;
 }
 
 export function createCopyPaste(cx: WatchlistCx): CopyPasteApi {
@@ -74,19 +69,13 @@ export function createCopyPaste(cx: WatchlistCx): CopyPasteApi {
     return { section: isSectionId(end) ? sectionNameOf(end) : sectionOf(end), after: end };
   };
 
-  const pasteText = (text: string, atEnd = false) => {
+  const pasteText = (text: string) => {
     if (!canPaste()) return;
     // A pasted word with spaces is not a symbol (a formula may hold spaces).
     const items = listTextItems(text).filter((r) => sectionToken(r.ticker) || !/\s/.test(r.ticker) || isSpreadSymbol(r.ticker));
     if (!items.length) return;
-    const added = watchlistStore.addSymbols(items, atEnd ? null : anchorFor(items.some((r) => sectionToken(r.ticker))));
+    const added = watchlistStore.addSymbols(items, anchorFor(items.some((r) => sectionToken(r.ticker))));
     if (added?.length) highlightRows(added);
-  };
-
-  const pasteFromClipboard = (atEnd = false) => {
-    void readClipboardText().then((t) => {
-      if (t) pasteText(t, atEnd);
-    });
   };
 
   // Ctrl+V while the list has the focus: the paste event carries the
@@ -108,5 +97,5 @@ export function createCopyPaste(cx: WatchlistCx): CopyPasteApi {
     onCleanup(() => document.removeEventListener("paste", onPaste, true));
   });
 
-  return { canPaste, copyItems, pasteFromClipboard };
+  return { copyItems };
 }

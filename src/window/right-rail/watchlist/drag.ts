@@ -4,7 +4,7 @@
  * image that follows the pointer.
  */
 import { createSignal, onCleanup } from "solid-js";
-import { watchlistStore, canMoveItems, isSectionId, sectionNameOf, withSectionContent } from "../../../data/watchlist-store";
+import { watchlistStore, canMoveItems, canNestItems, isSectionId, sectionNameOf, withSectionContent } from "../../../data/watchlist-store";
 import { type WatchlistCx } from "./context";
 import type { Accessor } from "solid-js";
 
@@ -14,6 +14,8 @@ export interface DragApi {
   dragIds: Accessor<string[]>;
   dropAfter: (id: string) => boolean;
   dropBefore: (id: string) => boolean;
+  /** The section header the dragged sections go into. */
+  dropInto: (id: string) => boolean;
   isDragging: (id: string) => boolean;
   onItemDragStart: (e: DragEvent, id: string) => void;
   onRowsDragEnd: () => void;
@@ -27,12 +29,14 @@ export function createDrag(cx: WatchlistCx): DragApi {
   // that starts on a selected item moves the whole selection, in its order on
   // screen; on any other item it moves that item alone (and selects it). A
   // section moves with its rows and subsections (collapsed or not) and only
-  // lands on a section boundary (`canMoveItems`). A sorted list is dragged like any other: the
+  // lands on a section boundary (`canMoveItems`); dropped on the lower half
+  // of a section's header, it goes into that section as a subsection, at its
+  // end (`canNestItems`; the header lights up). A sorted list is dragged like any other: the
   // move ends the sort and the order on screen is the list's order. `dragIds`
   // are the items in flight; `dropTarget` is the item the insertion line sits
-  // on, before or after it.
+  // on, before or after it, or the section they go into.
   const [dragIds, setDragIds] = createSignal<string[]>([]);
-  const [dropTarget, setDropTarget] = createSignal<{ id: string; after: boolean } | null>(null);
+  const [dropTarget, setDropTarget] = createSignal<{ id: string; after: boolean; into?: boolean } | null>(null);
   // The drag image: one line per item in flight, its top-left corner at the
   // pointer. It replaces the browser's own image (the row under the pointer).
   const [dragAt, setDragAt] = createSignal<{ x: number; y: number } | null>(null);
@@ -91,14 +95,15 @@ export function createDrag(cx: WatchlistCx): DragApi {
     }
     const rect = el.getBoundingClientRect();
     const after = e.clientY >= rect.top + rect.height / 2;
-    if (canMoveItems(shown(), groups(), ids, id, after)) setDropTarget({ id, after });
+    if (after && canNestItems(groups(), ids, id)) setDropTarget({ id, after, into: true });
+    else if (canMoveItems(shown(), groups(), ids, id, after)) setDropTarget({ id, after });
   };
   const onRowsDrop = (e: DragEvent) => {
     const ids = dragIds();
     const t = dropTarget();
     if (ids.length && t) {
       e.preventDefault();
-      watchlistStore.moveItems(ids, t.id, t.after, collapsed());
+      watchlistStore.moveItems(ids, t.id, t.after, collapsed(), t.into);
     }
     endDrag();
   };
@@ -111,8 +116,13 @@ export function createDrag(cx: WatchlistCx): DragApi {
   };
   const dropAfter = (id: string) => {
     const t = dropTarget();
-    return !!t && t.id === id && t.after;
+    return !!t && t.id === id && t.after && !t.into;
+  };
+  // The section header the dragged sections go into.
+  const dropInto = (id: string) => {
+    const t = dropTarget();
+    return !!t && t.id === id && !!t.into;
   };
 
-  return { dragAt, dragIds, dropAfter, dropBefore, isDragging, onItemDragStart, onRowsDragEnd, onRowsDragOver, onRowsDrop };
+  return { dragAt, dragIds, dropAfter, dropBefore, dropInto, isDragging, onItemDragStart, onRowsDragEnd, onRowsDragOver, onRowsDrop };
 }
