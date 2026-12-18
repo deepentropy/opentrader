@@ -188,14 +188,18 @@ export function StrategyTesterPanel(props: Props) {
       { defer: true },
     ),
   );
-  // The trade journal tab is brought forward when it opens.
+  // The trade journal tab is brought forward when the user opens it; not when a tab switch shows it again (the
+  // panel stays collapsed if it was).
   createEffect(
-    on(tradeJournal.open, (shown, was) => {
-      if (shown && !was) {
+    on(
+      tradeJournal.openRequest,
+      () => {
+        if (!tradeJournal.open()) return;
         setSelected(JOURNAL_TAB);
         strategyTester.setCollapsed(false);
-      }
-    }),
+      },
+      { defer: true },
+    ),
   );
   // The Replay Trading tab is brought forward when it appears (the reference app's
   // setAsActive) and on "Open full report".

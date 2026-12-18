@@ -105,9 +105,13 @@ export const tradeJournal = createRoot(() => {
   const [prefs, setPrefsRaw] = createSignal<JournalPrefs>({ ...DEFAULT_PREFS, ...readJson<Partial<JournalPrefs>>(PREFS_KEY, {}) });
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
   const [open, setOpenRaw] = createSignal(kv.getItem(OPEN_KEY) === "1");
-  function setOpen(v: boolean) {
+  /** Counts the opens that bring the journal tab forward (and open the panel). */
+  const [openRequest, setOpenRequest] = createSignal(0);
+  /** `bringForward` false: a tab switch showing its panels again, which leaves the bottom panel as the user left it. */
+  function setOpen(v: boolean, bringForward = true) {
     setOpenRaw(v);
     kv.setItem(OPEN_KEY, v ? "1" : "0");
+    if (v && bringForward) setOpenRequest((n) => n + 1);
   }
 
   const save = () => kv.setItem(LISTS_KEY, JSON.stringify(journals()));
@@ -364,6 +368,7 @@ export const tradeJournal = createRoot(() => {
     setSelectedId,
     open,
     setOpen,
+    openRequest,
     importTrades,
     recompute,
     rename,

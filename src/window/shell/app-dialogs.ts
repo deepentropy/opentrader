@@ -165,5 +165,5 @@ export const showPanels = (p: TabPanels): void => {
   setActiveRailTab(p.rail);
   if (screenerPanel.placement() !== "window" && screenerPanel.open() !== p.screener) screenerPanel.setOpen(p.screener);
   if (oakPanelOpen() !== p.editor) setOakPanelOpen(p.editor);
-  if (tradeJournal.open() !== p.journal) tradeJournal.setOpen(p.journal);
+  if (tradeJournal.open() !== p.journal) tradeJournal.setOpen(p.journal, false);
 };
