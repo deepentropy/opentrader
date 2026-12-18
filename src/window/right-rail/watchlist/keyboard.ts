@@ -3,8 +3,8 @@
  * (arrows, Space, the app's "watchlist-navigate" event), the selection keys
  * and the row click that loads a symbol.
  */
-import { onCleanup, onMount } from "solid-js";
-import { listItems } from "../../../data/watchlist-store";
+import { createEffect, on, onCleanup, onMount } from "solid-js";
+import { listItems, watchlistStore } from "../../../data/watchlist-store";
 import { onAppEvent } from "../../../data/app-events";
 import { type WatchlistCx } from "./context";
 
@@ -29,9 +29,27 @@ export function createKeyboard(cx: WatchlistCx): KeyboardApi {
     const shown = new Set(cx.shown());
     return extras().concat(groups().flatMap((g) => g.rows)).filter((r) => shown.has(r.ticker));
   };
+  // Another list opened and no symbol charted since: the next step starts at
+  // the new list's first row (its last going back), not at the charted
+  // symbol's place in it.
+  let fromTop = false;
+  createEffect(
+    on([() => watchlistStore.activeId(), () => `${props.activeSymbol ?? ""}|${props.activeTicker ?? ""}`], ([list, chart], prev) => {
+      if (prev) fromTop = list !== prev[0] && chart === prev[1];
+    }),
+  );
   const navigate = (dir: 1 | -1) => {
     const rows = orderedRows();
     if (!props.onSymbolSelect || rows.length === 0) return;
+    if (fromTop) {
+      fromTop = false;
+      // Already charted: the step goes on from it.
+      const first = rows[dir === 1 ? 0 : rows.length - 1].ticker;
+      if (first !== chartRow()) {
+        props.onSymbolSelect(first);
+        return;
+      }
+    }
     let cur = rows.findIndex((r) => isSelected(r));
     // No row selected (a section header is): go from the charted symbol.
     if (cur < 0) cur = rows.findIndex((r) => r.ticker === chartRow());
@@ -94,6 +112,7 @@ export function createKeyboard(cx: WatchlistCx): KeyboardApi {
   };
   // Select a row's symbol AND focus the list so Space / arrows flip next.
   const selectRow = (ticker: string) => {
+    fromTop = false;
     selectOnly(ticker); // optimistic: highlight immediately, even for
                         // watchlist-only symbols absent from the chart set
     props.onSymbolSelect?.(ticker);
