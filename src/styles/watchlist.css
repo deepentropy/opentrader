@@ -601,6 +601,15 @@ html.theme-light .watchlist-col-guide {
 .watchlist-group.selected {
   background-color: var(--ot-surface-accent-select);
 }
+/* A subsection: indented under its section, and not pinned (the section's
+   header stays pinned above its subsections). */
+.watchlist-group--sub {
+  position: relative;
+  z-index: 0;
+  height: 30px;
+  padding-top: 0;
+  padding-inline-start: 24px;
+}
 
 .watchlist-group-expand {
   flex-shrink: 0;

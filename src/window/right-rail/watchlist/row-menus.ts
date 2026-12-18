@@ -155,8 +155,10 @@ export function createRowMenus(cx: WatchlistCx): RowMenusApi {
       return r ? [r] : [];
     });
     const rows = items.filter((it): it is Row => typeof it !== "string");
+    // A subsection copied with the section it belongs to stays its subsection.
+    const subs = new Set((active()?.groups ?? []).filter((g) => g.level === 2).map((g) => g.name));
     promptNewWatchlist((name) => {
-      const nm = watchlistStore.createListWith(items, name);
+      const nm = watchlistStore.createListWith(items, name, subs);
       if (nm) showToast(`Added ${rows.length === 1 ? rows[0].short : `${rows.length} symbols`} to ${nm}`);
     });
   };

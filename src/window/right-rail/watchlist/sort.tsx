@@ -78,7 +78,7 @@ export function createSort(cx: WatchlistCx): SortApi {
     const sign = key.slice(dash + 1) === "asc" ? 1 : -1;
     const copy = [...rows];
     copy.sort((a, b) => {
-      if (field === "symbol") return sign * a.short.localeCompare(b.short);
+      if (field === "symbol") return sign * (a.name || a.short).localeCompare(b.name || b.short);
       if (field === "flag") {
         // LIST_COLORS index; unflagged = +∞ ascending / −∞ descending, so
         // it lands last either way.

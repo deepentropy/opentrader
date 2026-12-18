@@ -204,7 +204,14 @@ export function Watchlist(props: WatchlistProps) {
   attach(cx, createCells(cx));
   const { sortRows } = attach(cx, createSort(cx));
   const { chartRow, removeFromButton, selection } = attach(cx, createSelection(cx));
-  const { isCollapsed, startRename } = attach(cx, createSections(cx));
+  const { inClosedSection, isCollapsed, startRename } = attach(cx, createSections(cx));
+  // The section menu's level item: a subsection is made a section again; a
+  // section, a subsection of the one above it (none above the first one).
+  const levelAction = (name: string): 1 | 2 | null => {
+    const gs = groups();
+    const i = gs.findIndex((g) => g.name === name);
+    return i < 0 ? null : gs[i].level === 2 ? 1 : i === 0 ? null : 2;
+  };
   const { dragAt, dragIds, onRowsDragEnd, onRowsDragOver, onRowsDrop } = attach(cx, createDrag(cx));
   const { addMany, addSymbol, goToSymbol, removeSymbolFromDialog } = attach(cx, createAddSymbols(cx));
   const {
@@ -408,14 +415,14 @@ export function Watchlist(props: WatchlistProps) {
             </For>
             <For each={groups()}>
               {(g) => (
-                <>
+                <Show when={!inClosedSection(g.name)}>
                   {groupHeader(g)}
                   <Show when={!isCollapsed(g.name)}>
                     <For each={g.rows}>
                       {(r) => tileRow(r, g.name)}
                     </For>
                   </Show>
-                </>
+                </Show>
               )}
             </For>
             {listTail()}
@@ -441,14 +448,14 @@ export function Watchlist(props: WatchlistProps) {
           </For>
           <For each={groups()}>
             {(g) => (
-              <>
+              <Show when={!inClosedSection(g.name)}>
                 {groupHeader(g)}
                 <Show when={!isCollapsed(g.name)}>
                   <For each={g.rows}>
                     {(r) => tableRow(r, g.name)}
                   </For>
                 </Show>
-              </>
+              </Show>
             )}
           </For>
           {listTail()}
@@ -545,6 +552,8 @@ export function Watchlist(props: WatchlistProps) {
             x={m().x}
             y={m().y}
             onRename={(name) => startRename(name)}
+            levelTo={levelAction(m().name)}
+            onSetLevel={(level) => watchlistStore.setSectionLevel(m().name, level)}
             canRemove={!isCollapsed(m().name)}
             onRemove={(name) => removeFromButton(sectionId(name))}
             onAddSymbol={() => openAdd({ section: m().name })}

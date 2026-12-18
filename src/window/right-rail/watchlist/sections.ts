@@ -3,7 +3,7 @@
  * on screen, and the inline rename of a section header.
  */
 import { createEffect, createMemo, createSignal } from "solid-js";
-import { watchlistStore, isSectionId, sectionId, sectionNameOf, shownItems } from "../../../data/watchlist-store";
+import { watchlistStore, isSectionId, sectionId, sectionNameOf, sectionParents, shownItems } from "../../../data/watchlist-store";
 import { type WatchlistCx } from "./context";
 import type { Accessor, Setter } from "solid-js";
 
@@ -12,6 +12,8 @@ export interface SectionsApi {
   collapsed: Accessor<Set<string>>;
   commitRename: () => void;
   draft: Accessor<string>;
+  /** A subsection of a collapsed section: not drawn. */
+  inClosedSection: (name: string) => boolean;
   inListOrder: (ids: string[]) => string[];
   isCollapsed: (name: string) => boolean;
   onTitleClick: (e: MouseEvent, name: string) => void;
@@ -40,6 +42,11 @@ export function createSections(cx: WatchlistCx): SectionsApi {
   });
 
   const isCollapsed = (name: string) => collapsed().has(name);
+  const parents = createMemo(() => sectionParents(active()?.groups ?? []));
+  const inClosedSection = (name: string) => {
+    const p = parents().get(name);
+    return p != null && isCollapsed(p);
+  };
   const setCollapse = (names: string[], value: boolean) => watchlistStore.setSectionsCollapsed(names, value);
   // The chevron of a selected header folds / unfolds every selected section.
   const toggleCollapse = (name: string) => {
@@ -79,6 +86,7 @@ export function createSections(cx: WatchlistCx): SectionsApi {
     collapsed,
     commitRename,
     draft,
+    inClosedSection,
     inListOrder,
     isCollapsed,
     onTitleClick,

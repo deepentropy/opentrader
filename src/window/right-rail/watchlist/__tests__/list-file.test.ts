@@ -21,6 +21,28 @@ describe("parseWatchlistFile", () => {
     });
   });
 
+  it("reads #### items as subsections of the section above; an empty section holding one is kept", () => {
+    const r = parseWatchlistFile("####First,SPY\n###Tech\n####Chips,NVDA,AMD\n####Soft,MSFT\n####Empty\n###Banks,JPM");
+    if ("error" in r) throw new Error(r.error);
+    expect(r.groups.map((g) => [g.level ?? 1, g.name, ...g.rows.map((x) => x.ticker)])).toEqual([
+      [1, "FIRST", "SPY"],
+      [1, "TECH"],
+      [2, "CHIPS", "NVDA", "AMD"],
+      [2, "SOFT", "MSFT"],
+      [1, "BANKS", "JPM"],
+    ]);
+  });
+
+  it("Name=formula shows the formula under its name, the name's case kept", () => {
+    const r = parseWatchlistFile("BigCap=NVDA*2+AAPL*3\nAAPL\nMy basket = (msft + amd) / 2");
+    if ("error" in r) throw new Error(r.error);
+    expect(r.extras.map((x) => [x.ticker, x.short, x.name])).toEqual([
+      ["NVDA*2+AAPL*3", "NVDA*2+AAPL*3", "BigCap"],
+      ["AAPL", "AAPL", undefined],
+      ["(MSFT+AMD)/2", "(MSFT+AMD)/2", "My basket"],
+    ]);
+  });
+
   it("refuses a binary or empty file", () => {
     expect(parseWatchlistFile("PK\u0003\u0004")).toEqual({ error: "format" });
     expect(parseWatchlistFile(",\r\n\t,")).toEqual({ error: "format" });

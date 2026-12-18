@@ -13,6 +13,8 @@ import { createStore, produce, unwrap } from "solid-js/store";
 import {
   GROUPS,
   WATCHLIST_TABS,
+  levelOf,
+  sectionToken,
   type FlagColor,
   type Group,
   type Row,
@@ -76,7 +78,18 @@ function slug(name: string): string {
 }
 
 function cloneGroups(gs: Group[]): Group[] {
-  return gs.map((g) => ({ name: g.name, rows: g.rows.map((r) => ({ ...r })) }));
+  return gs.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r })) }));
+}
+
+/** A subsection belongs to the section above it: the first section of a list cannot be one. Other levels than 2 are
+ *  not kept (a section). */
+function normalizeLevels(groups: Group[]): Group[] {
+  return groups.map((g, i) => {
+    if (g.level === 2 && i > 0) return g;
+    if (!("level" in g)) return g;
+    const { level: _, ...rest } = g;
+    return rest;
+  });
 }
 
 /** Section names are unique in a list: a name already in use takes " 2",
@@ -127,7 +140,7 @@ function load(): StoreShape {
         // Normalise fields added in later versions so older saves still load.
         parsed.lists = parsed.lists.map((l) => ({
           ...l,
-          groups: dedupeSections(l.groups ?? []),
+          groups: normalizeLevels(dedupeSections(l.groups ?? [])),
           extras: l.extras ?? [],
           collapsed: (l.collapsed ?? []).filter((n) => (l.groups ?? []).some((g) => g.name === n)),
           favorite: l.favorite ?? false,
@@ -469,18 +482,46 @@ export const sectionId = (name: string): string => SECTION_ID_PREFIX + name;
 export const isSectionId = (id: string): boolean => id.startsWith(SECTION_ID_PREFIX);
 export const sectionNameOf = (id: string): string => id.slice(SECTION_ID_PREFIX.length);
 
+
+/** The section each subsection belongs to (by name): the last section above it. */
+export function sectionParents(groups: readonly Group[]): Map<string, string> {
+  const out = new Map<string, string>();
+  let parent: string | null = null;
+  for (const g of groups) {
+    if (levelOf(g) === 1) parent = g.name;
+    else if (parent != null) out.set(g.name, parent);
+  }
+  return out;
+}
+
+/** Sections as they are left after the headers `gone` are removed: a removed section's subsections become sections. */
+function promoteOrphans(groups: readonly Group[], gone: ReadonlySet<string>): Map<string, 1 | 2> {
+  const levels = new Map<string, 1 | 2>();
+  let orphan = false;
+  for (const g of groups) {
+    if (levelOf(g) === 1) orphan = gone.has(g.name);
+    levels.set(g.name, levelOf(g) === 2 && orphan ? 1 : levelOf(g));
+  }
+  return levels;
+}
+
+const withLevel = (g: Group, level: 1 | 2 | undefined): Group => {
+  const { level: _, ...rest } = g;
+  return level === 2 ? { ...rest, level: 2 } : rest;
+};
+
 type ListRows = Pick<WatchList, "groups" | "extras">;
 
 /** A list's sections and rows with no section from its items in order (ids as in `listItems`): each section header
- *  takes the rows after it up to the next one. `hidden`: rows a section keeps that are not in `order` (collapsed). */
-function fromItems(order: readonly string[], rowOf: ReadonlyMap<string, Row>, hidden?: ReadonlyMap<string, Row[]>): Pick<WatchList, "groups" | "extras"> {
+ *  takes the rows after it up to the next one. `levels`: the level of each section (absent: a section). */
+function fromItems(order: readonly string[], rowOf: ReadonlyMap<string, Row>, levels: ReadonlyMap<string, 1 | 2>): Pick<WatchList, "groups" | "extras"> {
   const extras: Row[] = [];
   const groups: Group[] = [];
   let into = extras;
   for (const id of order) {
     if (isSectionId(id)) {
       const name = sectionNameOf(id);
-      const g: Group = { name, rows: [...(hidden?.get(name) ?? [])] };
+      const g: Group = levels.get(name) === 2 ? { name, rows: [], level: 2 } : { name, rows: [] };
       groups.push(g);
       into = g.rows;
     } else {
@@ -488,20 +529,41 @@ function fromItems(order: readonly string[], rowOf: ReadonlyMap<string, Row>, hi
       if (r) into.push(r);
     }
   }
-  return { groups, extras };
+  return { groups: normalizeLevels(groups), extras };
 }
+
+const levelsOf = (groups: readonly Group[]): Map<string, 1 | 2> => new Map(groups.map((g) => [g.name, levelOf(g)]));
 
 /** Every item of a list, in order. */
 export function listItems(l: ListRows): string[] {
   return [...l.extras.map((r) => r.ticker), ...l.groups.flatMap((g) => [sectionId(g.name), ...g.rows.map((r) => r.ticker)])];
 }
 
-/** The items on screen: the rows of a collapsed section are left out. */
+/** The items on screen: the rows of a collapsed section are left out, and so are the subsections of a collapsed
+ *  section. */
 export function shownItems(l: ListRows, collapsed: ReadonlySet<string>): string[] {
-  return [
-    ...l.extras.map((r) => r.ticker),
-    ...l.groups.flatMap((g) => [sectionId(g.name), ...(collapsed.has(g.name) ? [] : g.rows.map((r) => r.ticker))]),
-  ];
+  const out = l.extras.map((r) => r.ticker);
+  let parentClosed = false;
+  for (const g of l.groups) {
+    if (levelOf(g) === 1) parentClosed = collapsed.has(g.name);
+    else if (parentClosed) continue;
+    out.push(sectionId(g.name));
+    if (!collapsed.has(g.name)) for (const r of g.rows) out.push(r.ticker);
+  }
+  return out;
+}
+
+/** The items a shown section header keeps out of sight (its rows when collapsed; for a collapsed section, also its
+ *  subsections and their rows), by the header's id. */
+function hiddenUnder(l: ListRows, shown: readonly string[]): Map<string, string[]> {
+  const seen = new Set(shown);
+  const out = new Map<string, string[]>();
+  let at: string | null = null;
+  for (const id of listItems(l)) {
+    if (seen.has(id)) at = id;
+    else if (at != null) out.set(at, [...(out.get(at) ?? []), id]);
+  }
+  return out;
 }
 
 /** Whether the dragged items `ids` may land before / after `targetId`
@@ -633,6 +695,8 @@ function openGrown(i: number, run: () => void): void {
   const l = state.lists[i];
   if (!l?.collapsed?.length) return;
   const grown = new Set(l.groups.filter((g) => g.rows.length > (before.get(g.name) ?? 0)).map((g) => g.name));
+  // A subsection that grew opens its section too.
+  for (const [sub, parent] of sectionParents(l.groups)) if (grown.has(sub)) grown.add(parent);
   if (l.collapsed.some((n) => grown.has(n))) setState("lists", i, "collapsed", (c) => (c ?? []).filter((n) => !grown.has(n)));
 }
 
@@ -792,7 +856,7 @@ export const watchlistStore = {
    *  renders under a header like the rest. Returns its id, null when it
    *  would hold more than MAX_LIST_ITEMS items (no list is made). */
   importList(name: string, groups: Group[], extras: Row[] = []): string | null {
-    let finalGroups = dedupeSections(groups);
+    let finalGroups = normalizeLevels(dedupeSections(groups));
     let finalExtras = extras;
     if (!groups.length && extras.length) {
       finalGroups = [{ name: "IMPORTED", rows: extras }];
@@ -866,7 +930,9 @@ export const watchlistStore = {
   /** Add a section named "SECTION 1", "SECTION 2", … Its header goes before
    *  the row `before`, so the section starts at that row and takes the rows
    *  under it up to the next header; with no such row it goes to the end of
-   *  the list. Returns its name ("" when none was added). */
+   *  the list. It takes the level of the section it starts in, or of the
+   *  header `before` (a subsection in a subsection). Returns its name ("" when
+   *  none was added). */
   addSection(before: string | null): string {
     let name = "";
     const cur = state.lists[activeIndex()];
@@ -881,6 +947,7 @@ export const watchlistStore = {
       // Before a section header: an empty section in front of it.
       const gi = before != null && isSectionId(before) ? l.groups.findIndex((x) => x.name === sectionNameOf(before)) : -1;
       if (gi >= 0) {
+        if (gi > 0 && l.groups[gi].level === 2) g.level = 2;
         l.groups.splice(gi, 0, g);
         return;
       }
@@ -894,6 +961,7 @@ export const watchlistStore = {
         const j = l.groups[i].rows.findIndex((r) => r.ticker === before);
         if (j < 0) continue;
         g.rows = l.groups[i].rows.splice(j);
+        if (l.groups[i].level === 2) g.level = 2;
         l.groups.splice(i + 1, 0, g);
         return;
       }
@@ -915,6 +983,17 @@ export const watchlistStore = {
       if (l.collapsed) l.collapsed = l.collapsed.map((n) => (n === oldName ? name : n));
     });
     return name;
+  },
+  /** Make a section a subsection of the section above it (2), or a section again (1). The first section of a list
+   *  stays a section. A section made a subsection takes its subsections along as its siblings. */
+  setSectionLevel(name: string, level: 1 | 2): void {
+    const cur = state.lists[activeIndex()];
+    if (!cur) return;
+    const gi = cur.groups.findIndex((g) => g.name === name);
+    if (gi < 0 || (level === 2 && gi === 0) || levelOf(cur.groups[gi]) === level) return;
+    mutateActive((l) => {
+      l.groups[gi] = withLevel(l.groups[gi], level);
+    });
   },
   /** Collapse / expand sections of the active list. */
   setSectionsCollapsed(names: readonly string[], value: boolean): void {
@@ -939,9 +1018,15 @@ export const watchlistStore = {
         ? raw.groups.some((g) => g.name === sectionNameOf(t))
         : raw.groups.some((g) => g.rows.some((r) => r.ticker === t || r.ticker === shortOf(t))) ||
           raw.extras.some((r) => r.ticker === t || r.ticker === shortOf(t));
+    // `####NAME` makes a subsection.
+    const subs = new Set<string>();
     const fresh: Row[] = [];
-    for (const r of rows) {
-      if ((isSectionId(r.ticker) && !sectionNameOf(r.ticker)) || has(r.ticker) || fresh.some((f) => f.ticker === r.ticker)) continue;
+    for (const given of rows) {
+      const tok = sectionToken(given.ticker);
+      if (tok && !tok.name) continue;
+      const r = tok ? { ...given, ticker: sectionId(tok.name) } : given;
+      if (has(r.ticker) || fresh.some((f) => f.ticker === r.ticker)) continue;
+      if (tok?.level === 2) subs.add(tok.name);
       fresh.push(r);
     }
     if (!fresh.length) return [];
@@ -957,7 +1042,9 @@ export const watchlistStore = {
       const past = (id: string) => (items.includes(id) ? items.indexOf(id) + 1 : items.length);
       const at = !anchor ? items.length : anchor.after != null ? past(anchor.after) : anchor.section == null ? 0 : past(sectionId(anchor.section));
       items.splice(at, 0, ...fresh.map((r) => r.ticker));
-      const { groups, extras } = fromItems(items, new Map([...rowsOf(raw), ...fresh].map((r) => [r.ticker, r])));
+      const levels = levelsOf(raw.groups);
+      for (const n of subs) levels.set(n, 2);
+      const { groups, extras } = fromItems(items, new Map([...rowsOf(raw), ...fresh].map((r) => [r.ticker, r])), levels);
       openGrown(activeIndex(), () => mutateActive((l) => {
         l.groups = groups;
         l.extras = extras;
@@ -997,8 +1084,9 @@ export const watchlistStore = {
    *  before / after the item `targetId`, in their order on screen
    *  (drag-and-drop). A section header moves alone, so the rows around it
    *  change section: the rows under its new place join it, the rows it leaves
-   *  join the section above. A collapsed section (`collapsed` = their names)
-   *  keeps its rows and moves with them. */
+   *  join the section above; the same for the subsections under a section. A
+   *  collapsed section (`collapsed` = their names) keeps its rows and
+   *  subsections and moves with them. */
   moveItems(ids: readonly string[], targetId: string, after: boolean, collapsed: ReadonlySet<string>): void {
     const cur = state.lists[activeIndex()];
     if (!cur) return;
@@ -1010,8 +1098,9 @@ export const watchlistStore = {
     order.splice(order.indexOf(targetId) + (after ? 1 : 0), 0, ...moved);
     // Stored row objects are reused, so a moved row keeps its identity.
     const raw = unwrap(cur);
-    const hidden = new Map(raw.groups.filter((g) => collapsed.has(g.name)).map((g) => [g.name, g.rows]));
-    const { groups, extras } = fromItems(order, new Map(rowsOf(raw).map((r) => [r.ticker, r])), hidden);
+    const hidden = hiddenUnder(raw, shown);
+    const all = order.flatMap((id) => [id, ...(hidden.get(id) ?? [])]);
+    const { groups, extras } = fromItems(all, new Map(rowsOf(raw).map((r) => [r.ticker, r])), levelsOf(raw.groups));
     mutateActive((l) => {
       l.groups = groups;
       l.extras = extras;
@@ -1026,7 +1115,7 @@ export const watchlistStore = {
     const have = listItems(raw);
     const given = new Set(order);
     if (order.length !== have.length || given.size !== order.length || !have.every((id) => given.has(id))) return false;
-    const { groups, extras } = fromItems(order, new Map(rowsOf(raw).map((r) => [r.ticker, r])));
+    const { groups, extras } = fromItems(order, new Map(rowsOf(raw).map((r) => [r.ticker, r])), levelsOf(raw.groups));
     openGrown(activeIndex(), () => mutateActive((l) => {
       l.groups = groups;
       l.extras = extras;
@@ -1035,19 +1124,20 @@ export const watchlistStore = {
   },
   /** Remove the items `ids` (rows and section headers, ids as in `listItems`)
    *  from the active list. A removed section header leaves its rows: they
-   *  join the section above, or the rows with no section. The removed rows
-   *  join "Deleted symbols". */
+   *  join the section above, or the rows with no section; its subsections
+   *  become sections. The removed rows join "Deleted symbols". */
   removeItems(ids: readonly string[]): void {
     const cur = state.lists[activeIndex()];
     if (!cur || cur.source) return;
     const picked = new Set(ids);
     const raw = unwrap(cur);
+    const levels = promoteOrphans(raw.groups, new Set(raw.groups.filter((g) => picked.has(sectionId(g.name))).map((g) => g.name)));
     const extras: Row[] = raw.extras.filter((r) => !picked.has(r.ticker));
     const groups: Group[] = [];
     let into = extras;
     for (const g of raw.groups) {
       if (!picked.has(sectionId(g.name))) {
-        const kept: Group = { name: g.name, rows: [] };
+        const kept: Group = levels.get(g.name) === 2 ? { name: g.name, rows: [], level: 2 } : { name: g.name, rows: [] };
         groups.push(kept);
         into = kept.rows;
       }
@@ -1055,7 +1145,7 @@ export const watchlistStore = {
     }
     const gone = rowsOf(raw).filter((r) => picked.has(r.ticker));
     openGrown(activeIndex(), () => mutateActive((l) => {
-      l.groups = groups;
+      l.groups = normalizeLevels(groups);
       l.extras = extras;
     }));
     keepDeleted(cur.id, gone);
@@ -1155,30 +1245,38 @@ export const watchlistStore = {
     return true;
   },
   /** Remove a section header from any list: its rows stay and join the
-   *  section above (the rows with no section for the first one). */
+   *  section above (the rows with no section for the first one); its
+   *  subsections become sections. */
   removeSectionFrom(listId: string, name: string): void {
     const i = state.lists.findIndex((l) => l.id === listId);
     if (i < 0 || state.lists[i].source) return;
     setState("lists", i, produce((wl: WatchList) => {
       const gi = wl.groups.findIndex((g) => g.name === name);
       if (gi < 0) return;
+      const levels = promoteOrphans(wl.groups, new Set([name]));
+      wl.groups.forEach((x, k) => {
+        if (levels.get(x.name) !== levelOf(x)) wl.groups[k] = withLevel(x, levels.get(x.name));
+      });
       const [g] = wl.groups.splice(gi, 1);
       (gi > 0 ? wl.groups[gi - 1].rows : wl.extras).push(...g.rows);
+      if (gi === 0 && wl.groups[0]?.level === 2) wl.groups[0] = withLevel(wl.groups[0], 1);
       if (wl.collapsed) wl.collapsed = wl.collapsed.filter((n) => n !== name);
     }));
     dropSort(listId);
   },
   /** Create a new list seeded with rows WITHOUT switching the active list
    *  ("Add X to watchlist → Create new list…"). A string among the items is
-   *  a section header: the rows after it are its rows. Returns the new name,
-   *  null when it would hold more than MAX_LIST_ITEMS items (no list is made). */
-  createListWith(row: Row | (Row | string)[], name = "New list"): string | null {
+   *  a section header: the rows after it are its rows; one named in `subs`
+   *  is a subsection. Returns the new name, null when it would hold more than
+   *  MAX_LIST_ITEMS items (no list is made). */
+  createListWith(row: Row | (Row | string)[], name = "New list", subs: ReadonlySet<string> = new Set()): string | null {
     const extras: Row[] = [];
-    const groups: Group[] = [];
+    let groups: Group[] = [];
     for (const it of Array.isArray(row) ? row : [row]) {
       if (typeof it !== "string") (groups.length ? groups[groups.length - 1].rows : extras).push({ ...it, flag: null });
-      else if (!groups.some((g) => g.name === it)) groups.push({ name: it, rows: [] });
+      else if (!groups.some((g) => g.name === it)) groups.push(subs.has(it) ? { name: it, rows: [], level: 2 } : { name: it, rows: [] });
     }
+    groups = normalizeLevels(groups);
     if (listItemCount({ groups, extras }) > MAX_LIST_ITEMS) {
       listFull();
       return null;

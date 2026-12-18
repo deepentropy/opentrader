@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Row } from "../watchlist";
+import type { Group, Row } from "../watchlist";
 
 const kv = vi.hoisted(() => ({ store: new Map<string, string>() }));
 vi.mock("../kv", () => ({
@@ -24,6 +24,7 @@ import {
   listItems,
   sectionId,
   sectionNameOf,
+  sectionParents,
   shownItems,
   watchlistStore as wl,
 } from "../watchlist-store";
@@ -32,12 +33,13 @@ import { MAX_LIST_ITEMS, listItemCount, onListFull, type ListFullKind } from "..
 
 const row = (ticker: string): Row => ({ ticker, short: ticker.slice(ticker.indexOf(":") + 1), last: "—", changePercent: "", prePostChange: "" });
 const items = () => listItems(wl.active()!);
-/** A fresh active list holding `spec`: tickers, and "#NAME" for a section header. */
+/** A fresh active list holding `spec`: tickers, "#NAME" for a section header, "##NAME" for a subsection's. */
 function fresh(spec: string[]): string {
-  const groups: { name: string; rows: Row[] }[] = [];
+  const groups: Group[] = [];
   const extras: Row[] = [];
   for (const s of spec) {
-    if (s.startsWith("#")) groups.push({ name: s.slice(1), rows: [] });
+    if (s.startsWith("##")) groups.push({ name: s.slice(2), rows: [], level: 2 });
+    else if (s.startsWith("#")) groups.push({ name: s.slice(1), rows: [] });
     else (groups.length ? groups[groups.length - 1].rows : extras).push(row(s));
   }
   if (groups.length) return wl.importList("Test", groups, extras)!;
@@ -571,5 +573,72 @@ describe("watchlistStore: at most 1,000 symbols and sections per list (#358)", (
     expect(wl.setRowsFlag(["NASDAQ:ONEMORE"], "cyan")).toBe(true);
     expect(warned).toEqual(["flags", "flags"]);
     wl.setRowsFlag(syms, null);
+  });
+});
+
+describe("watchlistStore: subsections", () => {
+  const levels = () => wl.active()!.groups.map((g) => `${g.level === 2 ? "  " : ""}${g.name}`);
+
+  it("a subsection belongs to the section above it; the first section cannot be one", () => {
+    fresh(["##A", "X", "#P", "Y", "##S1", "Z", "##S2"]);
+    expect(levels()).toEqual(["A", "P", "  S1", "  S2"]);
+    expect([...sectionParents(wl.active()!.groups)]).toEqual([["S1", "P"], ["S2", "P"]]);
+  });
+
+  it("a collapsed section hides its subsections and their rows", () => {
+    fresh(["#P", "A", "##S", "B", "#Q", "C"]);
+    expect(shownItems(wl.active()!, new Set(["P"]))).toEqual([S("P"), S("Q"), "C"]);
+    expect(shownItems(wl.active()!, new Set(["S"]))).toEqual([S("P"), "A", S("S"), S("Q"), "C"]);
+  });
+
+  it("makes a section a subsection of the one above, and back", () => {
+    fresh(["#P", "A", "#Q", "B"]);
+    wl.setSectionLevel("P", 2);
+    expect(levels()).toEqual(["P", "Q"]);
+    wl.setSectionLevel("Q", 2);
+    expect(levels()).toEqual(["P", "  Q"]);
+    wl.setSectionLevel("Q", 1);
+    expect(levels()).toEqual(["P", "Q"]);
+  });
+
+  it("a removed section's subsections become sections", () => {
+    fresh(["#P", "A", "##S", "B", "#Q", "C", "##T"]);
+    wl.removeItems([S("P")]);
+    expect(levels()).toEqual(["S", "Q", "  T"]);
+    expect(items()).toEqual(["A", S("S"), "B", S("Q"), "C", S("T")]);
+    wl.removeSectionFrom(wl.activeId(), "Q");
+    expect(levels()).toEqual(["S", "T"]);
+  });
+
+  it("a collapsed section moves with its subsections and their rows", () => {
+    fresh(["#P", "A", "##S", "B", "#Q", "C"]);
+    wl.setSectionsCollapsed(["P"], true);
+    wl.moveItems([S("P")], "C", true, new Set(["P"]));
+    expect(items()).toEqual([S("Q"), "C", S("P"), "A", S("S"), "B"]);
+    expect(levels()).toEqual(["Q", "P", "  S"]);
+  });
+
+  it("a ####NAME item makes a subsection; a row added to it opens its section", () => {
+    fresh(["#P", "A"]);
+    wl.addSymbols([row("####S"), row("B")], null);
+    expect(levels()).toEqual(["P", "  S"]);
+    expect(items()).toEqual([S("P"), "A", S("S"), "B"]);
+    wl.setSectionsCollapsed(["P", "S"], true);
+    wl.addSymbols([row("C")], { section: "S", after: "B" });
+    expect(wl.active()!.collapsed).toEqual([]);
+  });
+
+  it("a section added in a subsection is a subsection", () => {
+    fresh(["#P", "A", "##S", "B", "C"]);
+    const name = wl.addSection("C");
+    expect(levels()).toEqual(["P", "  S", `  ${name}`]);
+  });
+
+  it("createListWith keeps the subsections named", () => {
+    const before = wl.activeId();
+    const nm = wl.createListWith(["P", row("A"), "S", row("B")], "Nested", new Set(["S"]))!;
+    wl.setActive(wl.lists().find((l) => l.name === nm)!.id);
+    expect(levels()).toEqual(["P", "  S"]);
+    wl.setActive(before);
   });
 });

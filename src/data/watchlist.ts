@@ -18,13 +18,38 @@ export type Row = {
   prePostChange: string;
   /** Left-edge colour flag, or null/absent when the symbol is unflagged. */
   flag?: FlagColor | null;
+  /** The name the row is shown under, given in an uploaded list: mostly a formula's (a basket, "BigCap" for
+   *  "NASDAQ:NVDA*2+NASDAQ:AAPL*3"). */
+  name?: string;
 };
 
 /** A named, collapsible section of the watchlist (section separators). */
 export type Group = {
   name: string;
   rows: Row[];
+  /** 2: a subsection of the section above it (sections nest two levels deep); absent: a section. */
+  level?: 2;
 };
+
+/** 2 for a subsection, 1 for a section. */
+export const levelOf = (g: Group): 1 | 2 => (g.level === 2 ? 2 : 1);
+
+/** A section header typed or uploaded as text: `###NAME` = a section, `####NAME` = a subsection of the section above
+ *  it. Null for any other text. */
+export function sectionToken(text: string): { name: string; level: 1 | 2 } | null {
+  const m = /^(#{3,})(.*)$/.exec(text.trim());
+  return m ? { name: m[2].trim(), level: m[1].length > 3 ? 2 : 1 } : null;
+}
+
+/** An item with the name it is shown under: "BigCap=NVDA*2+AAPL*3" → the name and the symbol (a formula here). Text
+ *  with no "=" is a symbol with no name. */
+export function namedItem(text: string): { symbol: string; name?: string } {
+  const at = text.indexOf("=");
+  if (at <= 0) return { symbol: text.trim() };
+  const name = text.slice(0, at).trim();
+  const symbol = text.slice(at + 1).trim();
+  return name && symbol ? { symbol, name } : { symbol: text.trim() };
+}
 
 /** Watchlist sort model — a `<field>-<dir>` key, or "default" for file/manual
  *  order. Shared by the table-header click-sort and the tile "Sort by" menu.

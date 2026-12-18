@@ -90,10 +90,11 @@ export function createCells(cx: WatchlistCx): CellsApi {
     });
   });
 
-  /** Primary row label — company name when the "Name" radio is on and a name
-   *  has resolved, otherwise the ticker. */
+  /** Primary row label — the name the row was given (a named basket), else
+   *  the company name when the "Name" radio is on and a name has resolved,
+   *  otherwise the ticker. */
   const primaryLabel = (r: Row) =>
-    settings().symbolDisplay === "description" && nameFor(r) ? nameFor(r) : r.short;
+    r.name || (settings().symbolDisplay === "description" && nameFor(r) ? nameFor(r) : r.short);
 
   /** The "Ext" column — pre/post-market move. Has a value only during the
    *  extended-hours sessions; blank during the regular session and while the

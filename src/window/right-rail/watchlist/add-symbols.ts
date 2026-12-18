@@ -5,7 +5,7 @@
  */
 import { createSignal, onCleanup } from "solid-js";
 import { type Row } from "../../../data/watchlist";
-import { isSectionId, sectionId, sectionNameOf, watchlistStore } from "../../../data/watchlist-store";
+import { isSectionId, sectionId, sectionNameOf, sectionParents, watchlistStore } from "../../../data/watchlist-store";
 import { isFullSymbol, resolveSymbol, shownTicker } from "../../../data/datafeed";
 import { type WatchlistCx } from "./context";
 import type { Accessor } from "solid-js";
@@ -79,11 +79,15 @@ export function createAddSymbols(cx: WatchlistCx): AddSymbolsApi {
     const a = addAnchor();
     if (a && a.after === name) setAddAnchor(null);
   };
-  // "Go to symbol": open its section if collapsed,
-  // then highlight and scroll to it.
+  // "Go to symbol": open its section (and the section holding that one) if
+  // collapsed, then highlight and scroll to it.
   const goToSymbol = (name: string) => {
     const g = groups().find((g) => g.rows.some((r) => r.ticker === name));
-    if (g && isCollapsed(g.name)) setCollapse([g.name], false);
+    if (g) {
+      const parent = sectionParents(groups()).get(g.name);
+      const closed = [g.name, ...(parent != null ? [parent] : [])].filter(isCollapsed);
+      if (closed.length) setCollapse(closed, false);
+    }
     highlightRows([name]);
   };
 

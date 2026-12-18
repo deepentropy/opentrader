@@ -32,7 +32,7 @@
  * opens this menu without the symbol items: Unflag all symbols, then Add
  * section / Add symbol at the end of the list.
  *
- * Section header menu (160×121): Rename / Remove section / Add symbol.
+ * Section header menu (160×121): Rename / Make subsection or Make section / Remove section / Add symbol.
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { FLAG_HEX, type FlagColor, type Row } from "../../data/watchlist";
@@ -283,6 +283,10 @@ type SectionProps = {
   x: number;
   y: number;
   onRename: (name: string) => void;
+  /** The level the section can be set to: 2 = "Make subsection" (of the section above it), 1 = "Make section", null =
+   *  neither (the first section). */
+  levelTo: 1 | 2 | null;
+  onSetLevel: (level: 1 | 2) => void;
   /** False on a collapsed section: no "Remove section" row. */
   canRemove: boolean;
   onRemove: (name: string) => void;
@@ -290,7 +294,7 @@ type SectionProps = {
   onClose: () => void;
 };
 
-/** Right-click menu on a section header (Rename / Remove section / Add symbol). */
+/** Right-click menu on a section header (Rename / Make subsection or Make section / Remove section / Add symbol). */
 export function SectionContextMenu(props: SectionProps) {
   let root!: HTMLDivElement;
   const pos = useMenuShell(() => ({ x: props.x, y: props.y }), () => props.onClose(), () => root);
@@ -308,6 +312,14 @@ export function SectionContextMenu(props: SectionProps) {
         <span class="ot-menu-item__icon" aria-hidden="true" />
         <span class="ot-menu-item__label">Rename</span>
       </button>
+      <Show when={props.levelTo}>
+        {(level) => (
+          <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onSetLevel(level()))}>
+            <span class="ot-menu-item__icon" aria-hidden="true" />
+            <span class="ot-menu-item__label">{level() === 2 ? "Make subsection" : "Make section"}</span>
+          </button>
+        )}
+      </Show>
       <Show when={props.canRemove}>
         <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onRemove(props.name))}>
           <span class="ot-menu-item__icon" aria-hidden="true" />
