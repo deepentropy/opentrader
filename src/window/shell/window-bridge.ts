@@ -300,12 +300,27 @@ export async function adoptSavedWindowTabs(): Promise<void> {
  * button). Inside the Tauri shell this flips the native webview-window flag;
  * in a plain browser (vite dev / verify harness) it falls back to the DOM
  * Fullscreen API so the shortcut still does something. Best-effort either way.
+ *
+ * On Windows a maximized window is restored first and maximized again on the way out: the window layer keeps a
+ * maximized frameless window inside the work area, so fullscreen from maximized left the window as it was (taskbar
+ * still shown) while it counted as fullscreen, and the next click "left" fullscreen by maximizing a restored window
+ * (#461).
  */
+let maximizedBeforeFullscreen = false;
 export async function toggleFullscreen(): Promise<void> {
   if (isTauri()) {
     try {
       const win = getCurrentWebviewWindow();
-      await win.setFullscreen(!(await win.isFullscreen()));
+      const restoreFirst = /Windows/.test(navigator.userAgent);
+      if (await win.isFullscreen()) {
+        await win.setFullscreen(false);
+        if (restoreFirst && maximizedBeforeFullscreen) await win.maximize();
+        maximizedBeforeFullscreen = false;
+      } else {
+        maximizedBeforeFullscreen = restoreFirst && (await win.isMaximized());
+        if (maximizedBeforeFullscreen) await win.unmaximize();
+        await win.setFullscreen(true);
+      }
     } catch {
       /* noop */
     }
