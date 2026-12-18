@@ -170,7 +170,7 @@ export function HeaderToolbar(props: Props) {
               class="header-toolbar-widget is-symbol"
               onClick={() => props.onSymbolSearch?.()}
             >
-              {display()}
+              <span class="header-toolbar-symbol-value" data-no-translate>{display()}</span>
               <Show when={props.closedSymbol}>{(last) => <ClosedBadge last={last()} class="header-toolbar-closed" />}</Show>
             </button>
           </Tooltip>

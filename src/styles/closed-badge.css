@@ -28,5 +28,6 @@
 }
 /* On the chart's symbol button, after the ticker. */
 .header-toolbar-closed {
+  flex: none;
   margin-inline-start: 6px;
 }

@@ -217,13 +217,17 @@
   font-style: italic;
 }
 
-/* Symbol pill — 28 px tall, 128 px min-width, border-radius 14 px
- * (full pill), gray-750 background, padding 0 30 px 0 12 px (extra
- * right room for the adjacent action button which overlays the pill).  The
- * inner value text is font-weight 600. */
+/* Symbol pill — 28 px tall, 128 px wide whatever the symbol (the reference's
+ * fixed width: a long formula is cut, not widened across the toolbar),
+ * border-radius 14 px (full pill), gray-750 background, padding 0 30 px 0
+ * 12 px (extra right room for the adjacent action button which overlays the
+ * pill). */
 .header-toolbar-widget.is-symbol {
+  box-sizing: border-box;
+  flex: none;
   height: 28px;
-  min-width: 128px;
+  width: 128px;
+  min-width: 0;
   padding-block: 0;
   padding-inline: 12px 30px;
   background-color: var(--ot-surface-press);
@@ -233,6 +237,13 @@
   /* The ticker renders at regular weight (400). */
   font-weight: 400;
   color: var(--ot-text);
+}
+.header-toolbar-symbol-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
 }
 
 /* ── Account avatar button + ProfileMenu ─────────────────────────────────── */
