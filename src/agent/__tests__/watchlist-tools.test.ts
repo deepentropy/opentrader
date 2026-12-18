@@ -92,6 +92,58 @@ describe("watchlist tools", () => {
     expect(await order()).toBe("X S1:BGDEACF S2:Y");
   });
 
+  it("edits sections: rename, nest, take out, move with their content, fold, remove; names a basket", async () => {
+    await run("create_watchlist", {
+      name: "Secs",
+      sections: [
+        { name: "TECH", symbols: ["A"], subsections: [{ name: "CHIPS", symbols: ["B"] }] },
+        { name: "BANKS", symbols: ["C"] },
+        { name: "ENERGY", symbols: ["D"] },
+      ],
+    });
+    type Sec = { name: string; symbols: (string | { symbol: string; name?: string })[]; collapsed?: true; subsections?: Sec[] };
+    const bare = (xs: Sec["symbols"]) => xs.map((s) => (typeof s === "string" ? s : (s.name ?? s.symbol)).split(":").pop()).join("");
+    const one = (x: Sec): string => [`${x.name}${x.collapsed ? "-" : ""}:${bare(x.symbols)}`, ...(x.subsections ?? []).map((u) => `>${one(u)}`)].join(" ");
+    const shape = async () => ((await run("get_watchlist", { name: "Secs" })).sections as Sec[]).map(one).join(" ");
+    expect(await shape()).toBe("TECH:A >CHIPS:B BANKS:C ENERGY:D");
+    // Into another section: at its end, a subsection.
+    expect(await run("edit_watchlist_section", { name: "Secs", section: "energy", into: "TECH" })).toMatchObject({ section: "ENERGY", subsectionOf: "TECH" });
+    expect(await shape()).toBe("TECH:A >CHIPS:B >ENERGY:D BANKS:C");
+    // Out of it: a section right after it.
+    await run("edit_watchlist_section", { name: "Secs", section: "CHIPS", into: null });
+    expect(await shape()).toBe("TECH:A >ENERGY:D CHIPS:B BANKS:C");
+    await expect(run("edit_watchlist_section", { name: "Secs", section: "CHIPS", into: null })).rejects.toThrow(/not a subsection/);
+    await expect(run("edit_watchlist_section", { name: "Secs", section: "BANKS", into: "ENERGY" })).rejects.toThrow(/two levels/);
+    // A section moves with its symbols and subsections.
+    await run("edit_watchlist_section", { name: "Secs", section: "TECH", position: "bottom" });
+    expect(await shape()).toBe("CHIPS:B BANKS:C TECH:A >ENERGY:D");
+    await run("edit_watchlist_section", { name: "Secs", section: "TECH", before: "chips" });
+    expect(await shape()).toBe("TECH:A >ENERGY:D CHIPS:B BANKS:C");
+    await run("edit_watchlist_section", { name: "Secs", section: "CHIPS", after: "BANKS" });
+    expect(await shape()).toBe("TECH:A >ENERGY:D BANKS:C CHIPS:B");
+    await expect(run("edit_watchlist_section", { name: "Secs", section: "BANKS", before: "ENERGY" })).rejects.toThrow(/among a section's subsections/);
+    await expect(run("edit_watchlist_section", { name: "Secs", section: "TECH", after: "ENERGY" })).rejects.toThrow(/one of its subsections/);
+    await expect(run("edit_watchlist_section", { name: "Secs", section: "TECH", into: "BANKS", position: "top" })).rejects.toThrow(/one place/);
+    await expect(run("edit_watchlist_section", { name: "Secs", section: "TECH" })).rejects.toThrow(/Nothing to change/);
+    // Rename and fold.
+    await run("edit_watchlist_section", { name: "Secs", section: "chips", newName: "semis", collapsed: true });
+    expect(await shape()).toBe("TECH:A >ENERGY:D BANKS:C SEMIS-:B");
+    // A new subsection made by add_to_watchlist.
+    await run("add_to_watchlist", { name: "Secs", symbols: ["E"], section: "soft", subsectionOf: "tech" });
+    expect(await shape()).toBe("TECH:A >ENERGY:D >SOFT:E BANKS:C SEMIS-:B");
+    // A basket's name, found by it afterwards.
+    await run("add_to_watchlist", { name: "Secs", symbols: ["NVDA*2+AAPL*3"], section: "BANKS" });
+    const named = await run("name_in_watchlist", { name: "Secs", symbol: "NVDA*2+AAPL*3", shownAs: "BigCap" });
+    expect(named).toMatchObject({ shownAs: "BigCap" });
+    expect(await shape()).toBe("TECH:A >ENERGY:D >SOFT:E BANKS:CBigCap SEMIS-:B");
+    await run("name_in_watchlist", { name: "Secs", symbol: "bigcap", shownAs: null });
+    expect(await shape()).toMatch(/BANKS:CNVDA\*2\+AAPL\*3 /);
+    // Removing a section keeps its symbols (they join the section above); its subsections become sections.
+    expect(await run("remove_from_watchlist", { name: "Secs", sections: ["tech", "NOPE"] })).toMatchObject({ removedSections: ["TECH"], notInList: ["NOPE"] });
+    expect((await run("get_watchlist", { name: "Secs" })).symbols).toEqual(["NASDAQ:A"]);
+    expect(await shape()).toMatch(/^ENERGY:D SOFT:E BANKS:/);
+  });
+
   it("refuses a change past 1000 symbols and sections whole, without the user's warning (#358)", async () => {
     const warned: string[] = [];
     onListFull((k) => warned.push(k));

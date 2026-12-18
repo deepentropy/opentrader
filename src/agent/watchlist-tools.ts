@@ -1,11 +1,25 @@
 /*
- * Watchlist tools of Settings > Coding agents: read, create, rename and delete the user's watchlists, add and remove
- * symbols, flag them. They call the same store functions as the watchlist's menus (watchlist-store.ts), so every change
- * is saved and shows at once; a list the agent changes becomes the one shown, as when the user picks it.
+ * Watchlist tools of Settings > Coding agents: read, create, rename and delete the user's watchlists, add, remove,
+ * move and name symbols, edit sections (rename, move, nest, fold), flag symbols. They call the same store functions as
+ * the watchlist's menus (watchlist-store.ts), so every change is saved and shows at once; a list the agent changes
+ * becomes the one shown, as when the user picks it.
  */
 import { resolveSymbol } from "../data/datafeed";
 import { levelOf, namedItem, type Group, type Row } from "../data/watchlist";
-import { isDeletedList, isPluginList, isSectionId, listItems, sectionId, watchlistStore, type AddAnchor, type WatchList } from "../data/watchlist-store";
+import {
+  canMoveItems,
+  canNestItems,
+  isDeletedList,
+  isPluginList,
+  isSectionId,
+  listItems,
+  sectionId,
+  sectionParents,
+  watchlistStore,
+  withSectionContent,
+  type AddAnchor,
+  type WatchList,
+} from "../data/watchlist-store";
 import { allFlags, FLAG_COLORS as FLAGS } from "../data/symbol-flags";
 import { MAX_LIST_ITEMS, listItemCount } from "../data/watchlist-limit";
 import { setActiveRailTab } from "../window/shell/app-dialogs";
@@ -51,11 +65,68 @@ function checkRoom(have: number, adding: number, what: string): void {
   }
 }
 
-/** The list's ticker for a symbol as given: matched on the full name or the ticker, as the list holds it. */
+/** The list's ticker for a symbol as given: matched on the full name or the ticker, as the list holds it, or on the
+ *  name it shows under (a basket). */
 function tickerIn(l: WatchList, s: unknown): string | undefined {
   const t = String(s).trim().toUpperCase();
   const short = t.split(":").pop() ?? t;
-  return [...l.extras, ...l.groups.flatMap((g) => g.rows)].find((r) => r.ticker === t || r.ticker.split(":").pop() === short)?.ticker;
+  const rows = [...l.extras, ...l.groups.flatMap((g) => g.rows)];
+  return (rows.find((r) => r.ticker === t || r.ticker.split(":").pop() === short) ?? rows.find((r) => r.name?.toUpperCase() === t))?.ticker;
+}
+
+/** A section of the list by name (any case). */
+function sectionIn(l: WatchList, s: unknown): string {
+  const n = typeof s === "string" ? s.trim().toUpperCase() : "";
+  const g = n ? l.groups.find((x) => x.name === n) : undefined;
+  if (!g) throw new AgentError(`"${l.name}" has no section "${String(s ?? "")}". Sections: ${l.groups.map((x) => x.name).join(", ") || "none"}.`);
+  return g.name;
+}
+
+/** Move the section `sec` of the list shown (`l`), with its symbols and subsections: into another section (its
+ *  subsection), out of its section, before / after another section, or to the top / bottom of the list. Checked
+ *  before anything changes. */
+function moveSection(l: WatchList, sec: string, args: Record<string, unknown>): void {
+  const ids = withSectionContent(l, [sectionId(sec)]);
+  const none = new Set<string>();
+  const other = (v: unknown) => {
+    const o = sectionIn(l, v);
+    if (ids.includes(sectionId(o))) throw new AgentError(`"${o}" is the section moved or one of its subsections.`);
+    return o;
+  };
+  if (args.into === null) {
+    const parent = sectionParents(l.groups).get(sec);
+    if (!parent) throw new AgentError(`"${sec}" is not a subsection.`);
+    watchlistStore.moveItems(ids, sectionId(parent), true, none, "out");
+    return;
+  }
+  if (args.into !== undefined) {
+    const p = other(args.into);
+    if (!canNestItems(l.groups, ids, sectionId(p))) throw new AgentError(`"${p}" is a subsection: sections nest two levels deep at most.`);
+    watchlistStore.moveItems(ids, sectionId(p), true, none, "into");
+    return;
+  }
+  const items = listItems(l);
+  const rest = items.filter((id) => !ids.includes(id));
+  let target: string | undefined;
+  let after = true;
+  if (args.before !== undefined) {
+    target = sectionId(other(args.before));
+    after = false;
+  } else if (args.after !== undefined) {
+    const block = withSectionContent(l, [sectionId(other(args.after))]);
+    target = block[block.length - 1];
+  } else if (args.position === "bottom") target = rest[rest.length - 1];
+  else {
+    // The top: before the first section (the symbols with no section stay above the sections).
+    target = rest.find(isSectionId);
+    if (target) after = false;
+    else target = rest[rest.length - 1];
+  }
+  if (!target) return;
+  if (!canMoveItems(items, l.groups, ids, target, after)) {
+    throw new AgentError('A section goes before or after a section, not among a section\'s subsections: "into" makes it a subsection.');
+  }
+  watchlistStore.moveItems(ids, target, after, none);
 }
 
 const notPluginList = (l: WatchList): void => {
@@ -83,7 +154,8 @@ function describe(l: WatchList) {
   const flags = allFlags();
   const sym = (r: Row) =>
     flags[r.ticker] || r.name ? { symbol: r.ticker, ...(r.name ? { name: r.name } : {}), ...(flags[r.ticker] ? { flag: flags[r.ticker] } : {}) } : r.ticker;
-  const section = (g: Group) => ({ name: g.name, symbols: g.rows.map(sym) });
+  const collapsed = new Set(l.collapsed ?? []);
+  const section = (g: Group) => ({ name: g.name, symbols: g.rows.map(sym), ...(collapsed.has(g.name) ? { collapsed: true } : {}) });
   // Subsections are listed under their section.
   const sections: (ReturnType<typeof section> & { subsections?: ReturnType<typeof section>[] })[] = [];
   for (const g of l.groups) {
@@ -119,7 +191,7 @@ export function createWatchlistTools(): AgentTool[] {
       name: "get_watchlist",
       title: "Get watchlist",
       description:
-        "The symbols of a watchlist (default: the one shown): the ones with no section first, then each section with its symbols and its subsections, with their colour flag and the name a formula is shown under.",
+        "The symbols of a watchlist (default: the one shown): the ones with no section first, then each section with its symbols and its subsections (collapsed: shown folded), with their colour flag and the name a symbol or formula is shown under.",
       inputSchema: { type: "object", properties: { name: { type: "string", description: "Watchlist name (default: the one shown)." } } },
       annotations: { readOnlyHint: true },
       run: async (args) => describe(listNamed(args.name)),
@@ -197,13 +269,14 @@ export function createWatchlistTools(): AgentTool[] {
       name: "add_to_watchlist",
       title: "Add to watchlist",
       description:
-        "Add symbols to a watchlist (default: the one shown) and show it: at the end of the list, or at the end of a section (made when the list has none of that name); position \"top\": at the top of the list or of the section instead. \"Name=formula\" shows a formula under that name. Symbols already in the list are skipped (move_in_watchlist moves them). A list holds at most 1000 symbols and sections: symbols that would pass it are refused, none added.",
+        "Add symbols to a watchlist (default: the one shown) and show it: at the end of the list, or at the end of a section (made when the list has none of that name, at the end of the list or, with subsectionOf, as a subsection at the end of that section); position \"top\": at the top of the list or of the section instead. \"Name=formula\" shows a formula under that name. Symbols already in the list are skipped (move_in_watchlist moves them). A list holds at most 1000 symbols and sections: symbols that would pass it are refused, none added.",
       inputSchema: {
         type: "object",
         properties: {
           symbols: { type: "array", items: { type: "string" } },
           name: { type: "string", description: "Watchlist name (default: the one shown)." },
           section: { type: "string" },
+          subsectionOf: { type: "string", description: "A section: the section made goes in it, as a subsection." },
           position: { type: "string", enum: ["top", "bottom"], description: "Default: bottom." },
         },
         required: ["symbols"],
@@ -218,9 +291,19 @@ export function createWatchlistTools(): AgentTool[] {
         const { full, unknown } = named;
         const sec = typeof args.section === "string" ? args.section.trim().toUpperCase() : "";
         const newSection = sec && !l.groups.some((g) => g.name === sec) ? 1 : 0;
+        let parent: string | null = null;
+        if (args.subsectionOf !== undefined) {
+          if (!sec) throw new AgentError('"subsectionOf" goes with "section": the section to make in it.');
+          parent = sectionIn(l, args.subsectionOf);
+          if (!canNestItems(l.groups, [sectionId(sec)], sectionId(parent)) || parent === sec) {
+            throw new AgentError(`"${parent}" is a subsection: sections nest two levels deep at most.`);
+          }
+        }
         checkRoom(listItemCount(l), full.filter((s) => !watchlistStore.listHas(l.id, s)).length + newSection, `"${l.name}"`);
         show(l);
-        if (sec) watchlistStore.addSectionTo(l.id, sec);
+        if (sec && watchlistStore.addSectionTo(l.id, sec) && parent) {
+          watchlistStore.moveItems([sectionId(sec)], sectionId(parent), true, new Set(), "into");
+        }
         const cur = listNamed(l.name);
         const rows = sec ? cur.groups.find((g) => g.name === sec)?.rows : null;
         const last = rows?.[rows.length - 1]?.ticker;
@@ -238,20 +321,28 @@ export function createWatchlistTools(): AgentTool[] {
     {
       name: "remove_from_watchlist",
       title: "Remove from watchlist",
-      description: 'Remove symbols from a watchlist (default: the one shown). They go to the "Deleted symbols" list, where the user can take them back.',
+      description:
+        'Remove symbols from a watchlist (default: the one shown). They go to the "Deleted symbols" list, where the user can take them back. sections: section headers to remove; their symbols stay and join the section above (or the symbols with no section), their subsections become sections.',
       inputSchema: {
         type: "object",
-        properties: { symbols: { type: "array", items: { type: "string" } }, name: { type: "string" } },
-        required: ["symbols"],
+        properties: { symbols: { type: "array", items: { type: "string" } }, sections: { type: "array", items: { type: "string" } }, name: { type: "string" } },
       },
       annotations: { destructiveHint: true },
       run: async (args) => {
         const l = listNamed(args.name);
         notPluginList(l);
-        if (!Array.isArray(args.symbols) || !args.symbols.length) throw new AgentError('"symbols": a non-empty array.');
+        const given = (v: unknown, what: string): unknown[] => {
+          if (v === undefined) return [];
+          if (!Array.isArray(v) || !v.length) throw new AgentError(`"${what}": a non-empty array.`);
+          return v;
+        };
+        const symbols = given(args.symbols, "symbols");
+        const sections = given(args.sections, "sections");
+        if (!symbols.length && !sections.length) throw new AgentError('Give "symbols" or "sections" to remove.');
         const removed: string[] = [];
+        const removedSections: string[] = [];
         const missing: string[] = [];
-        for (const s of args.symbols) {
+        for (const s of symbols) {
           const t = tickerIn(l, s);
           if (!t) {
             missing.push(String(s).trim().toUpperCase());
@@ -260,7 +351,21 @@ export function createWatchlistTools(): AgentTool[] {
           watchlistStore.removeRowFrom(l.id, t);
           removed.push(t);
         }
-        return { watchlist: l.name, removed, ...(missing.length ? { notInList: missing } : {}) };
+        for (const s of sections) {
+          const n = String(s).trim().toUpperCase();
+          if (!l.groups.some((g) => g.name === n)) {
+            missing.push(n);
+            continue;
+          }
+          watchlistStore.removeSectionFrom(l.id, n);
+          removedSections.push(n);
+        }
+        return {
+          watchlist: l.name,
+          ...(symbols.length ? { removed } : {}),
+          ...(sections.length ? { removedSections } : {}),
+          ...(missing.length ? { notInList: missing } : {}),
+        };
       },
     },
     {
@@ -315,6 +420,71 @@ export function createWatchlistTools(): AgentTool[] {
         show(l);
         if (!watchlistStore.arrangeActive(rest)) throw new AgentError(`"${l.name}" was not changed.`);
         return { watchlist: l.name, moved, ...(missing.length ? { notInList: missing } : {}) };
+      },
+    },
+    {
+      name: "edit_watchlist_section",
+      title: "Edit watchlist section",
+      description:
+        "Change a section of a watchlist (default: the one shown) and show it. newName: rename it (upper-cased; a name in use takes \" 2\"). A place moves it with its symbols and subsections: into another section as its subsection, at its end (its own subsections come along: two levels at most); into: null takes a subsection out of its section, a section right after it; before / after another section; position top / bottom of the list. A subsection moved before or after a section stays a subsection, of the section it lands in. collapsed: fold or unfold it. Remove a section with remove_from_watchlist.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          section: { type: "string" },
+          name: { type: "string", description: "Watchlist name (default: the one shown)." },
+          newName: { type: "string" },
+          into: { type: ["string", "null"], description: "A section: it becomes its subsection. null: a subsection leaves its section." },
+          before: { type: "string", description: "Another section: right before it." },
+          after: { type: "string", description: "Another section: right after it, its symbols and subsections." },
+          position: { type: "string", enum: ["top", "bottom"], description: "The list's first section or its end." },
+          collapsed: { type: "boolean" },
+        },
+        required: ["section"],
+      },
+      run: async (args) => {
+        const l = listNamed(args.name);
+        notPluginList(l);
+        let sec = sectionIn(l, args.section);
+        const places = (["into", "before", "after", "position"] as const).filter((k) => args[k] !== undefined);
+        if (places.length > 1) throw new AgentError('Give one place: "into", "before", "after" or "position".');
+        if (args.position !== undefined && args.position !== "top" && args.position !== "bottom") throw new AgentError('"position": "top" or "bottom".');
+        if (args.collapsed !== undefined && typeof args.collapsed !== "boolean") throw new AgentError('"collapsed": true or false.');
+        const newName = typeof args.newName === "string" ? args.newName.trim() : "";
+        if (args.newName !== undefined && !newName) throw new AgentError('"newName": a non-empty name.');
+        if (!places.length && !newName && args.collapsed === undefined) throw new AgentError('Nothing to change: give "newName", a place ("into", "before", "after", "position") or "collapsed".');
+        show(l);
+        if (places.length) moveSection(listNamed(l.name), sec, args);
+        if (newName) sec = watchlistStore.renameSection(sec, newName);
+        if (typeof args.collapsed === "boolean") watchlistStore.setSectionsCollapsed([sec], args.collapsed);
+        const cur = listNamed(l.name);
+        const parent = sectionParents(cur.groups).get(sec);
+        return { watchlist: cur.name, section: sec, ...(parent ? { subsectionOf: parent } : {}), sections: describe(cur).sections };
+      },
+    },
+    {
+      name: "name_in_watchlist",
+      title: "Name a symbol in a watchlist",
+      description:
+        'Show a symbol of a watchlist (default: the one shown) under a name instead of its symbol, as a basket formula ("BigCap" for NVDA*2+AAPL*3), or under its symbol again (shownAs: null). symbol: as the list holds it, its ticker or the name it shows under now.',
+      inputSchema: {
+        type: "object",
+        properties: {
+          symbol: { type: "string" },
+          shownAs: { type: ["string", "null"] },
+          name: { type: "string", description: "Watchlist name (default: the one shown)." },
+        },
+        required: ["symbol", "shownAs"],
+      },
+      run: async (args) => {
+        const l = listNamed(args.name);
+        notPluginList(l);
+        const t = tickerIn(l, args.symbol);
+        if (!t) throw new AgentError(`"${String(args.symbol)}" is not in "${l.name}".`);
+        if (args.shownAs !== null && typeof args.shownAs !== "string") throw new AgentError('"shownAs": a name, or null for the symbol.');
+        const shownAs = (args.shownAs ?? "").trim();
+        show(l);
+        watchlistStore.setRowName(t, shownAs);
+        return { watchlist: l.name, symbol: t, shownAs: shownAs || null };
       },
     },
     {
