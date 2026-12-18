@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 // The client build of Solid: the node one used by the tests does not run effects nor update memos.
+// @ts-expect-error the build file has no types of its own (they are the package's)
 vi.mock("solid-js", () => import("../../../../../node_modules/solid-js/dist/solid.js"));
 import { createMemo, createRoot, createSignal } from "solid-js";
 import type { Row } from "../../../../data/watchlist";
