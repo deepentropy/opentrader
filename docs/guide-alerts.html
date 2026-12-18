@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alerts · OpenTrader user guide</title>
+  <meta name="description" content="Set price, indicator and drawing alerts in OpenTrader: conditions, several conditions, triggers, expiration, desktop notifications, sounds, webhooks and the alert log.">
+  <link rel="canonical" href="https://opentrader.markets/guide-alerts.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Alerts · OpenTrader user guide">
+  <meta property="og:description" content="Price, indicator and drawing alerts with notifications, sounds, webhooks and a log.">
+  <meta property="og:url" content="https://opentrader.markets/guide-alerts.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/alerts-overview.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" aria-current="page" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Alerts</span></nav>
+  <h1>Alerts</h1>
+  <p class="gd-lede">Let the app watch the market for you. An alert checks a condition on the price, an indicator or a drawing and tells you when it is met: a sound, a notification, a message in the log or a call to your own web service.</p>
+  <div class="gd-meta"><span>Desktop app</span><span>Up to 5 conditions per alert</span><span>Webhooks</span></div>
+
+  <h2 id="at-a-glance">Alerts at a glance</h2>
+  <p>Alerts live in the <strong>Alerts</strong> panel of the right toolbar. An alert on a fixed value also draws a dashed line on its chart, so you see where it sits.</p>
+  <figure class="gd-fig">
+    <div class="window gd-tour">
+      <img src="assets/guide/alerts-overview.webp" alt="A daily chart of Apple with two dashed alert lines, the Alerts panel listing three alerts on the right and an alert popup at the bottom left" width="1456" height="900">
+      <a class="gd-pin" href="#a1" style="left:54.9%;top:6.3%">1</a>
+      <a class="gd-pin" href="#a2" style="left:20.6%;top:25.6%">2</a>
+      <a class="gd-pin" href="#a3" style="left:76%;top:16.3%">3</a>
+      <a class="gd-pin" href="#a4" style="left:88%;top:30.5%">4</a>
+      <a class="gd-pin" href="#a5" style="left:93.4%;top:12.1%">5</a>
+      <a class="gd-pin" href="#a6" style="left:31.6%;top:87.8%">6</a>
+      <a class="gd-pin" href="#a7" style="left:98.5%;top:16.3%">7</a>
+    </div>
+    <figcaption>Click a number to read about that part.</figcaption>
+  </figure>
+  <ol class="gd-legend">
+    <li id="a1"><strong>Alert</strong> in the top bar: <strong>Create alert</strong> on the current symbol (<kbd>Alt</kbd> + <kbd>A</kbd>).</li>
+    <li id="a2"><strong>Alert lines.</strong> A dashed line at each alert's level, with a small tab on the price scale.</li>
+    <li id="a3"><strong>Create alert</strong> from the panel.</li>
+    <li id="a4"><strong>The list of alerts.</strong> Each row shows the alert's message, the symbol and interval, and whether it is <strong>Active</strong> or <strong>Inactive</strong>. The third one here is paused.</li>
+    <li id="a5"><strong>Log:</strong> every time an alert triggered.</li>
+    <li id="a6"><strong>The popup</strong> of an alert that just triggered, with a link to edit it.</li>
+    <li id="a7"><strong>Alerts</strong> in the right toolbar opens and closes the panel.</li>
+  </ol>
+  <div class="gd-note"><p>Alerts are a part of the desktop app. The online demo does not have them.</p></div>
+
+  <h2 id="create">Create an alert</h2>
+  <p>There are several ways to open the <strong>Create alert</strong> dialog. Each one fills in what you started from:</p>
+  <ul>
+    <li><strong>Alert</strong> in the top bar, <strong>Create alert</strong> (<strong>+</strong>) in the Alerts panel, or <kbd>Alt</kbd> + <kbd>A</kbd>: an alert on the chart's symbol. With <kbd>Alt</kbd> + <kbd>A</kbd> the value is the price under the crosshair.</li>
+    <li><strong>Right-click the chart:</strong> <strong>Add alert on AAPL at 340.75…</strong> takes the price where you clicked.</li>
+    <li><strong>The plus button</strong> next to the price scale: <strong>Add alert on</strong> the symbol, or on an indicator of that pane, at the price of that row.</li>
+    <li><strong>An indicator:</strong> right-click one of its lines, or open the <strong>More</strong> menu of its legend row, then <strong>Add alert on</strong> the indicator. A compared symbol has the same item.</li>
+    <li><strong>A drawing:</strong> select it and click <strong>Add alert</strong> in its floating toolbar, or right-click it and choose <strong>Add alert on</strong> the drawing. Once a drawing has an alert, the same button reads <strong>Edit alert</strong>.</li>
+  </ul>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/alerts-create.webp" alt="The Create alert on AAPL dialog: Condition Price, Crossing, Value 333.10, Add condition, then Trigger Once only, Expiration Open-ended, the message and the notifications" width="480" height="475" loading="lazy" decoding="async"></div>
+    <figcaption>The Create alert dialog: the condition at the top, then when it triggers, how long it lasts, its message and how you are told.</figcaption>
+  </figure>
+  <ol class="gd-steps">
+    <li><strong>Check the symbol.</strong> It is in the title, <strong>Create alert on AAPL</strong>. Click it to type another symbol.</li>
+    <li><strong>Set the condition.</strong> The source (<strong>Price</strong>, an indicator or a compared symbol), the condition (<strong>Crossing</strong>, <strong>Greater Than</strong>…) and what it is compared with: a <strong>Value</strong>, another indicator or a drawing.</li>
+    <li><strong>Choose the trigger and the expiration.</strong> <strong>Once only</strong> and <strong>Open-ended</strong> by default.</li>
+    <li><strong>Click Create.</strong> The alert appears in the Alerts panel and starts at once.</li>
+  </ol>
+  <p>Alerts cannot be set on a tick chart.</p>
+
+  <h2 id="conditions">Conditions</h2>
+  <p>A condition reads a <strong>source</strong> and compares it. The source is the <strong>Price</strong>, one of the chart's indicators (pick its <strong>Plot</strong> when it has several lines) or a compared symbol. Only the indicators and symbols that are on the chart are offered, so add them to the chart first.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/alerts-conditions.webp" alt="The condition menu of the alert dialog open: Crossing, Crossing Up, Crossing Down, Greater Than, Less Than, Entering Channel, Exiting Channel, Inside Channel, Outside Channel, Moving Up" width="480" height="493" loading="lazy" decoding="async"></div>
+    <figcaption>The conditions of a price alert. The first three show at once; <strong>Show more</strong> lists the others.</figcaption>
+  </figure>
+  <table class="gd-table">
+    <thead><tr><th>Condition</th><th>Triggers when the source</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Crossing</strong></td><td>crosses the level, either way.</td></tr>
+      <tr><td><strong>Crossing Up</strong>, <strong>Crossing Down</strong></td><td>crosses it from below, or from above.</td></tr>
+      <tr><td><strong>Greater Than</strong>, <strong>Less Than</strong></td><td>is above, or below, the level.</td></tr>
+      <tr><td><strong>Entering Channel</strong>, <strong>Exiting Channel</strong></td><td>moves into, or out of, the range between an <strong>Upper bound</strong> and a <strong>Lower bound</strong>.</td></tr>
+      <tr><td><strong>Inside Channel</strong>, <strong>Outside Channel</strong></td><td>is inside, or outside, that range.</td></tr>
+      <tr><td><strong>Moving Up</strong>, <strong>Moving Down</strong></td><td>rises, or falls, by at least an amount within a number of bars (1 to 300).</td></tr>
+      <tr><td><strong>Moving Up %</strong>, <strong>Moving Down %</strong></td><td>the same, as a percentage.</td></tr>
+    </tbody>
+  </table>
+  <p>The level can be a fixed <strong>Value</strong>, another indicator's line, another compared symbol, or the <strong>Price</strong> when the source is an indicator (for example, the price crossing a moving average). The bounds of a channel can each be a value, the price or an indicator.</p>
+  <p>A condition on an indicator or a compared symbol, and the moving conditions, have an <strong>Interval</strong> row. <strong>Same as chart</strong> keeps the chart's interval; pick another one to check the indicator on, say, hourly bars while you look at a daily chart.</p>
+
+  <h3 id="drawings">Alerts on drawings</h3>
+  <p>An alert can follow a drawing: lines (trend line, ray, extended line, horizontal line and ray, info line, trend angle, arrow), channels, rectangles, vertical lines, Fibonacci retracements and trend-based extensions, long and short positions, and the anchored VWAP. The alert follows the drawing: move the drawing and the alert's level moves with it.</p>
+  <ul>
+    <li><strong>A line:</strong> the crossing and greater or less than conditions, on the line's level at each bar (a sloped line keeps sloping).</li>
+    <li><strong>A channel or a rectangle:</strong> entering, exiting, inside or outside it. A rectangle also has greater than its top and less than its bottom.</li>
+    <li><strong>A vertical line:</strong> <strong>Crossing</strong>, when the time reaches it.</li>
+    <li><strong>A Fibonacci tool:</strong> pick a <strong>Level</strong>, or two levels for a channel.</li>
+    <li><strong>A long or short position:</strong> <strong>Hits entry, stop, or target level</strong>. Each level hit triggers; the stop or the target ends the alert.</li>
+  </ul>
+  <p>If you delete the drawing, the alert stays in the list with a warning sign: it cannot trigger any more.</p>
+
+  <h3 id="scripts">Indicator conditions, scripts and strategies</h3>
+  <p>Some indicators come with their own alert conditions; they are listed by name in the condition menu when you choose that indicator as the source. A script that calls <code>alert()</code> offers <strong>Any alert() function call</strong>: the script decides when to alert and what the message says. A strategy offers <strong>Order fills only</strong>, <strong>Order fills and alert() function calls</strong> and <strong>alert() function calls only</strong>. See <a href="guide-scripts.html">Scripts</a> and the <a href="script-api.html">Script API reference</a>.</p>
+
+  <h3 id="multiple">Several conditions</h3>
+  <p>Click <strong>Add condition</strong> to add a second condition, up to five. The alert triggers when all of them are true at the same time: the dialog joins them with <strong>AND</strong>. Click a condition to edit it, or its bin to delete it.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/alerts-multi.webp" alt="An alert with two conditions joined by AND: AAPL Crossing Up 340.00 and Volume (20) Greater Than 20.00 M" width="480" height="449" loading="lazy" decoding="async"></div>
+    <figcaption>The price crossing up 340 while the volume is above 20 million.</figcaption>
+  </figure>
+  <p>The conditions can read different sources and intervals. Strategies and scripts' <code>alert()</code> calls cannot be combined with other conditions.</p>
+
+  <h2 id="trigger">Trigger and expiration</h2>
+  <p><strong>Trigger</strong> says how often the alert may go off:</p>
+  <table class="gd-table">
+    <thead><tr><th>Trigger</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Once only</strong></td><td>Triggers once, then the alert stops (it shows as <strong>Inactive</strong>).</td></tr>
+      <tr><td><strong>Once per bar</strong></td><td>At most once in each bar, as soon as the condition is met.</td></tr>
+      <tr><td><strong>Once per bar close</strong></td><td>Checks the condition when each bar closes. Use it to ignore moves that do not last until the close.</td></tr>
+      <tr><td><strong>Every time</strong> / <strong>Once per minute</strong></td><td>Once per minute for as long as the condition stays met.</td></tr>
+    </tbody>
+  </table>
+  <p>A price alert offers <strong>Once only</strong> and <strong>Every time</strong>; the per-bar choices appear when a condition reads an indicator or another symbol, and the last one is then called <strong>Once per minute</strong>.</p>
+  <p><strong>Expiration</strong> stops the alert at a given time: <strong>Open-ended</strong> (never), <strong>End of day</strong>, <strong>1 week</strong>, <strong>1 month</strong> or a <strong>Custom date</strong>. The menu shows the date and time each choice ends.</p>
+
+  <h2 id="message">Message</h2>
+  <p>Click the <strong>Message</strong> row to give the alert an <strong>Alert name</strong> and to write its message. By default the message describes the condition, like "AAPL Crossing 333.10". <strong>Add placeholder</strong> inserts values that are filled in when the alert triggers, written between double braces: the ticker, exchange, interval and time, the bar's open, high, low, close and volume, and the values of the indicator the alert reads. The reset button puts the default message back.</p>
+  <p>The name and the message are what the popup, the notification, the log and the webhook show.</p>
+
+  <h2 id="notifications">Notifications</h2>
+  <p>Click the <strong>Notifications</strong> row to choose how the app tells you. The row lists what is on, for example "Notification, Toasts, Sound".</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/alerts-notifications.webp" alt="The Notifications view of the alert dialog: Show desktop notification, Show toast notification, Webhook URL with an address, Play sound with the sound Thin played Once, and the Notification schedule 24/7" width="480" height="589" loading="lazy" decoding="async"></div>
+    <figcaption>Each way of being told can be switched on or off per alert.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Show desktop notification:</strong> a notification of your operating system, seen even when the app is behind other windows.</li>
+    <li><strong>Show toast notification:</strong> a popup in the bottom-left corner of the app, <strong>Alert on</strong> the symbol, with the message and <strong>Edit alert</strong>. Click the symbol to chart it. Several popups pile up; point at the pile for <strong>Show more</strong> and <strong>Close all</strong>.</li>
+    <li><strong>Webhook URL:</strong> sends a POST request to your address (http or https) each time the alert triggers. See below.</li>
+    <li><strong>Play sound:</strong> pick a sound (the play button next to each one lets you hear it) and how long it plays: <strong>Once</strong>, a few seconds or a <strong>Minute</strong>. Closing the popup stops it.</li>
+    <li><strong>Notification schedule:</strong> <strong>24/7</strong>, <strong>Weekdays</strong>, <strong>Standard working hours</strong> (Monday to Friday, 09:00 to 18:00) or a <strong>Custom schedule</strong> of days and hours. Outside the schedule the alert still triggers and is written to the log, but stays silent.</li>
+  </ul>
+
+  <h3 id="webhook">Webhooks</h3>
+  <p>A webhook sends the alert to another program: a chat bot, a spreadsheet, a trading script. The body is JSON:</p>
+<pre><code>{
+  "id": "…",
+  "name": "Alert · AAPL",
+  "symbol": "NASDAQ:AAPL",
+  "price": 340.12,
+  "condition": "AAPL Crossing 340.00",
+  "message": "AAPL Crossing 340.00",
+  "time": "2026-12-18T15:31:56.000Z"
+}</code></pre>
+  <p><code>name</code> is the alert's name when it has one, and <code>message</code> has its placeholders filled in. The log shows under each event whether the webhook was delivered or why it failed.</p>
+
+  <h3 id="settings">Sound and notification settings</h3>
+  <p>The panel's <strong>Options</strong> menu ends with <strong>Alerts settings...</strong>, the Alerts page of the app settings: <strong>Use system notifications for alerts</strong>, <strong>Play a sound when an alert fires</strong> and the volume. They apply to every alert. With sounds off there, an alert plays nothing even if its own sound is on.</p>
+  <p>The chart's own <strong>Settings</strong> have an Alerts tab too: <strong>Alert lines</strong> and their colour, <strong>Only active alerts</strong> (hide the lines of stopped ones) and <strong>Automatically hide toasts</strong>. With the last one on, a popup goes away after about 20 seconds while you are using the app.</p>
+
+  <h2 id="manage">Manage your alerts</h2>
+  <p>Click a row in the Alerts panel to show its symbol and interval on the chart. Point at a row for three buttons: <strong>Pause</strong> (or <strong>Restart</strong> for a stopped alert), <strong>Edit</strong> and <strong>Delete</strong>. Right-click a row for the same actions, plus <strong>Clone</strong>, a paused copy marked <strong>Paused — Cloned</strong>, and actions on all the alerts the list shows.</p>
+  <ul>
+    <li><strong>Edit</strong> opens <strong>Edit alert on</strong> the symbol. <strong>Save</strong> (or <kbd>Ctrl</kbd> + <kbd>Enter</kbd>) keeps the changes and restarts the alert if it was stopped; <strong>Delete</strong> removes it.</li>
+    <li><strong>Search</strong> filters the list by symbol, name or message.</li>
+    <li><strong>Sort</strong>: by symbol, name or message (A to Z or Z to A), date created or the time it last triggered.</li>
+    <li><strong>Options</strong>: restart, pause or delete what the filters show, <strong>Delete all inactive</strong>, show all, active or inactive alerts, only the current symbol or interval, by type (<strong>Price</strong>, <strong>Technicals</strong> for indicators and drawings, <strong>Watchlist</strong>), and the parts of each row. The button shows how many filters are on.</li>
+  </ul>
+  <p>On the chart, point at the small tab where an alert's line meets the price scale: a label shows the alert's message with a bin to delete it (a play button restarts a stopped one). Drag the label or the tab up or down to move the level: the alert restarts on the new level. Right-click the label for <strong>Pause</strong>, <strong>Edit…</strong>, <strong>Delete</strong>, <strong>Alert lines</strong> and <strong>Change alerts color…</strong>.</p>
+  <p>Deleting an alert asks first, and cannot be undone.</p>
+
+  <h2 id="log">The log</h2>
+  <p>Click <strong>Log</strong> at the top of the panel to see every time an alert triggered, newest first, grouped by day: the name, the message, the symbol and interval, and the time.</p>
+  <div class="gd-pair">
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/alerts-log.webp" alt="The Log view of the Alerts panel with one event: AAPL Greater Than 300.00, AAPL, 1D, at 16:35:19" width="332" height="520" loading="lazy" decoding="async"></div>
+      <figcaption>The log.</figcaption>
+    </figure>
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/alerts-options.webp" alt="The Options menu of the Alerts panel: Restart as per filter, Pause as per filter, Delete all inactive, Show alerts, Filter alerts, Show alerts by type, Customize list and Alerts settings" width="332" height="810" loading="lazy" decoding="async"></div>
+      <figcaption>The list's Options menu.</figcaption>
+    </figure>
+  </div>
+  <p>Point at an event to delete it. The broom button, <strong>Clear log</strong>, deletes them all. The log's <strong>Options</strong> menu has <strong>Download log as CSV</strong> and the same filters as the list.</p>
+
+  <h2 id="lists-screens">Alerts on a watchlist or a screen</h2>
+  <ul>
+    <li><strong>A watchlist:</strong> in the watchlist menu, <strong>Create an alert for the list…</strong>, then the move in percent. The app tells you when any symbol of the list moves by at least that much on the day, up or down; each symbol once per trading day. See <a href="guide-watchlists.html">Watchlists and details</a>.</li>
+    <li><strong>A saved screen:</strong> in the screener's screen menu, <strong>Add alert…</strong>, then <strong>A symbol enters the screen</strong> or <strong>A symbol leaves the screen</strong>. The symbols already in the screen when the alert starts do not count. See <a href="guide-screener.html">Stock screener</a>.</li>
+  </ul>
+  <p>Both are listed in the Alerts panel with the other alerts, and their events go to the log.</p>
+
+  <h2 id="closed">When the app is closed</h2>
+  <p>The app checks your alerts while it is running, even when the Alerts panel is closed and whichever charts are open. When you close the app, it stops checking.</p>
+  <p>At the next start, the app goes through the bars you missed, up to 30 days back, and finds what would have triggered. Those events go to the log and to the webhook (with <code>"offline": true</code> and the time they happened), without sound, notification or popup. At most 50 such events per alert are kept, the latest ones.</p>
+  <p>If you sync your account on several computers, each alert runs on one of them: the list says <strong>Active on</strong> that computer. Right-click the alert and choose <strong>Run on this computer</strong> to move it. See <a href="guide-settings.html">Settings, account and sync</a>.</p>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-screener.html"><small>Previous</small><strong>Stock screener</strong></a>
+    <a class="is-next" href="guide-scripts.html"><small>Next</small><strong>Scripts</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

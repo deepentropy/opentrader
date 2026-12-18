@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bar replay · OpenTrader user guide</title>
+  <meta name="description" content="Replay the market bar by bar in OpenTrader: pick a starting point, play, step, set the speed and update interval, trade on a paper account and read the report.">
+  <link rel="canonical" href="https://opentrader.markets/guide-bar-replay.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Bar replay · OpenTrader user guide">
+  <meta property="og:description" content="Replay the market bar by bar and trade it on a paper account.">
+  <meta property="og:url" content="https://opentrader.markets/guide-bar-replay.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/bar-replay-toolbar.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" aria-current="page" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Bar replay</span></nav>
+  <h1>Bar replay</h1>
+  <p class="gd-lede">Go back to a past bar, hide everything after it and play the market forward at your own pace. Trade it with a paper account and see how you would have done.</p>
+  <div class="gd-meta"><span>Every interval</span><span>Simulated orders only</span></div>
+
+  <h2 id="start">Start a replay</h2>
+  <p>Bar replay works on every interval, from seconds to months. For a summary of the feature, see the <a href="bar-replay.html">Bar replay</a> page.</p>
+  <ol class="gd-steps">
+    <li><strong>Open Bar replay.</strong> Click <strong>Replay</strong> in the top bar. The replay toolbar appears under the chart, and a <strong>Replay Trading</strong> tab opens in the bottom panel.</li>
+    <li><strong>Pick the starting point.</strong> A blue line follows the mouse over the chart, with the date of the bar under it. Click a bar: it becomes the first hidden bar, and everything from it on disappears. Press <kbd>Esc</kbd> to stop picking.</li>
+    <li><strong>Play.</strong> Click <strong>Play</strong> or press <kbd>Shift</kbd> + <kbd>↓</kbd>. The bars come back one update at a time.</li>
+  </ol>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/bar-replay-select.webp" alt="A daily chart of Apple while picking the starting point: a blue vertical line at a bar in July, the bars after it faded, and the hint Click to select the starting point" width="1023" height="465"></div>
+    <figcaption>Picking the starting point: the bars after the line are faded and will be hidden.</figcaption>
+  </figure>
+  <p>Indicators and drawings stay on the chart. The indicators are worked out only up to the last replayed bar, so they show what you would have seen on that day. A large <strong>Replay</strong> mark sits in the background of the chart, and the legend shows the replay sign next to the symbol.</p>
+
+  <h3 id="starting-point">Other ways to start</h3>
+  <p>The arrow next to <strong>Select bar</strong> (<strong>Select starting point</strong>) offers four ways to pick the start. The one you choose becomes the toolbar's main button, and the app keeps it for your next replays.</p>
+  <ul>
+    <li><strong>Bar:</strong> click a bar on the chart, as above.</li>
+    <li><strong>Date…:</strong> a <strong>Select date</strong> dialog. Pick a day in the calendar (and a time on an intraday chart), then <strong>Select</strong>. <strong>Select the first available day</strong> jumps to the oldest day you can replay. A date older than the data starts at the first available point and says so.</li>
+    <li><strong>First available date:</strong> starts at the oldest bar the chart can replay.</li>
+    <li><strong>Random bar:</strong> the app picks a date between the first available one and today, so you do not know what comes next.</li>
+  </ul>
+  <div class="gd-pair">
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/bar-replay-start-menu.webp" alt="The Select starting point menu: Bar, Date…, First available date and Random bar" width="392" height="235" loading="lazy" decoding="async"></div>
+      <figcaption>The four ways to pick the start.</figcaption>
+    </figure>
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/bar-replay-interval-menu.webp" alt="The Update interval menu of a daily chart: 1 hour, 2 hours, 3 hours, 4 hours and 1 day, with the Auto select interval switch on" width="392" height="304" loading="lazy" decoding="async"></div>
+      <figcaption>Update intervals offered on a daily chart.</figcaption>
+    </figure>
+  </div>
+  <p>To start again from another point, click the toolbar's main button (<strong>Select bar</strong>, or the mode you chose) while the replay runs.</p>
+
+  <h2 id="controls">The replay toolbar</h2>
+  <figure class="gd-fig">
+    <div class="window gd-tour">
+      <img src="assets/guide/bar-replay-toolbar.webp" alt="A daily chart of Apple in Bar replay: Sell and Buy buttons at the top left, a Replay mark in the background, and the replay toolbar under the chart" width="1023" height="465" loading="lazy" decoding="async">
+      <a class="gd-pin" href="#r1" style="left:39%;top:84%">1</a>
+      <a class="gd-pin" href="#r2" style="left:48.8%;top:84%">2</a>
+      <a class="gd-pin" href="#r3" style="left:52.5%;top:84%">3</a>
+      <a class="gd-pin" href="#r4" style="left:56.3%;top:84%">4</a>
+      <a class="gd-pin" href="#r5" style="left:60%;top:84%">5</a>
+      <a class="gd-pin" href="#r6" style="left:65.3%;top:84%">6</a>
+      <a class="gd-pin" href="#r7" style="left:96.4%;top:84%">7</a>
+      <a class="gd-pin" href="#r8" style="left:10%;top:10.8%">8</a>
+      <a class="gd-pin" href="#r9" style="left:22.6%;top:3.4%">9</a>
+    </div>
+    <figcaption>A chart in replay. Click a number to read about that control.</figcaption>
+  </figure>
+  <ol class="gd-legend">
+    <li id="r1"><strong>Select bar</strong> and its arrow: pick a new starting point, or another way to pick it.</li>
+    <li id="r2"><strong>Play</strong> / <strong>Pause</strong> <kbd>Shift</kbd> + <kbd>↓</kbd>.</li>
+    <li id="r3"><strong>Forward</strong> <kbd>Shift</kbd> + <kbd>→</kbd>: one update. Hold the keys to keep stepping.</li>
+    <li id="r4"><strong>Replay speed</strong>: how many updates per second while playing.</li>
+    <li id="r5"><strong>Update interval</strong>: how much of the market each update shows.</li>
+    <li id="r6"><strong>Jump to real-time chart</strong>: end the replay and go back to today's data.</li>
+    <li id="r7"><strong>Exit Bar Replay</strong>: close the toolbar.</li>
+    <li id="r8"><strong>Sell</strong> and <strong>Buy</strong> at the replayed price: open the order ticket on that side, or with <strong>One-click trading</strong> on (chart settings, Trading) send a market order at once. See <a href="#trading">Trade in replay</a>.</li>
+    <li id="r9"><strong>Replay mode</strong> sign in the legend.</li>
+  </ol>
+
+  <h3 id="speed">Speed</h3>
+  <p>Nine speeds, from one update every 10 seconds to ten updates a second. The default is <strong>1x</strong>, one update a second. You can change the speed while the replay plays.</p>
+  <table class="gd-table">
+    <thead><tr><th>Speed</th><th>Updates</th></tr></thead>
+    <tbody>
+      <tr><td>10x, 7x, 5x, 3x</td><td>10, 7, 5 or 3 per second</td></tr>
+      <tr><td>1x</td><td>1 per second</td></tr>
+      <tr><td>0.5x, 0.3x, 0.2x, 0.1x</td><td>1 every 2, 3, 5 or 10 seconds</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="update-interval">Update interval</h3>
+  <p>By default each update adds one bar of the chart's interval. Pick a shorter update interval to watch the bar build up: on a daily chart with <strong>1 hour</strong>, each step moves the day's candle by one hour, with its open, high, low, close and volume growing as it would have.</p>
+  <ul>
+    <li>The menu lists the intervals that divide the chart's interval and whose history reaches the replay point. Minute bars go back five years, so an older start offers fewer choices.</li>
+    <li><strong>Auto select interval</strong> (on by default) uses the chart's own interval, and follows it if you change the chart's interval. Picking an interval in the list turns it off.</li>
+    <li>When the symbol has tick data, seconds, minutes and hours charts can also step trade by trade.</li>
+  </ul>
+  <p>You can change the chart's symbol or interval during a replay: the chart reloads and carries on at the same replay time.</p>
+
+  <h3 id="shortcuts">Shortcuts</h3>
+  <table class="gd-table">
+    <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Shift</kbd> + <kbd>↓</kbd></td><td>Play or pause</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>→</kbd></td><td>One step forward (held: keeps stepping)</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Stop picking a starting bar</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="trading">Trade in replay</h2>
+  <p>While a replay runs you trade on a paper account of your own: the orders are simulated and never reach a broker. Each chart has its own account.</p>
+  <ol class="gd-steps">
+    <li><strong>Open the order ticket.</strong> Click <strong>Trade</strong> at the right of the top bar, or the <strong>Sell</strong> / <strong>Buy</strong> buttons on the chart. A right-click on the chart also offers a buy or sell order at the price under the mouse, and <strong>Add order on … at …</strong>.</li>
+    <li><strong>Set the order.</strong> Choose <strong>Sell</strong> or <strong>Buy</strong>, then <strong>Market</strong>, <strong>Limit</strong>, <strong>Stop</strong> or <strong>Stop Limit</strong>, and the number of shares. Under <strong>Exits</strong>, turn on <strong>Take profit</strong> and <strong>Stop loss</strong> and set their prices or distances in ticks.</li>
+    <li><strong>Place it.</strong> Click the big button (<strong>Buy</strong>, "1 AAPL MARKET"). A message confirms the order.</li>
+    <li><strong>Play on.</strong> Step or play forward and watch the position on the chart.</li>
+  </ol>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/bar-replay-trading.webp" alt="A chart in replay with an open long position of 100 shares on its line, with TP and SL buttons and the profit or loss, and the order ticket on the right with Sell and Buy, the order types, Shares and Exits" width="1023" height="610" loading="lazy" decoding="async"></div>
+    <figcaption>An open position on the chart, and the order ticket on the right.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>How orders fill:</strong> a market order fills at once at the last replayed price. Limit and stop orders, take profit and stop loss fill when a later update reaches their price. There is no slippage.</li>
+    <li><strong>On the chart:</strong> the position line shows its size and profit or loss. Drag its <strong>TP</strong> or <strong>SL</strong> button to add a take profit or stop loss, click ⇅ to reverse the position and ✕ to close it (the app asks first, unless one-click trading is on). Working orders have their own lines: drag one to change its price.</li>
+    <li><strong>Close or reverse</strong> also with an opposite order of the same size in the ticket.</li>
+  </ul>
+
+  <h3 id="account">Account settings</h3>
+  <p>Open the arrow next to <strong>Trade</strong> (<strong>Trading options</strong>) and choose <strong>Replay settings…</strong>, or <strong>Settings…</strong> in the menu of the <strong>Replay Trading</strong> tab.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/bar-replay-settings.webp" alt="The Trading on historical data AAPL dialog: Initial capital 1,000,000 USD and Commission 0 Percent, with Defaults, Cancel and Ok" width="500" height="335" loading="lazy" decoding="async"></div>
+    <figcaption>The paper account of the chart.</figcaption>
+  </figure>
+  <table class="gd-table">
+    <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Initial capital</strong></td><td>The money you start with, and its currency: <strong>Same as chart</strong> (the symbol's currency) or one of the listed currencies (<strong>Show more</strong> for the rest).</td></tr>
+      <tr><td><strong>Commission</strong></td><td>Fees paid on each entry and exit: <strong>Percent</strong> of the value, <strong>Per contract</strong> or <strong>Fixed</strong> per order.</td></tr>
+      <tr><td><strong>Defaults</strong></td><td><strong>Reset settings</strong> or <strong>Save as default</strong> for your next replays.</td></tr>
+    </tbody>
+  </table>
+  <p>A change applies at once: the account is worked out again from the same orders, so the results show what the new capital or commission would have given. Each change is an undo step.</p>
+  <p>The same menu has <strong>Connect to broker…</strong>, which leaves the replay to connect a broker (see <a href="guide-trading.html">Trading with a broker</a>), and <strong>Exit replay mode</strong>.</p>
+
+  <h3 id="report">Your results</h3>
+  <p>The <strong>Replay Trading</strong> tab in the bottom panel shows the report of the chart's account once you placed a trade. It has the same layout as the <a href="guide-strategy-tester.html">Strategy tester</a>: <strong>Strategy report</strong> (key stats, the performance chart and the analysis) and <strong>List of trades</strong>, where <strong>Show on chart</strong> on a trade scrolls the chart to it. The tab's menu has <strong>Download data as XLSX</strong>.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/bar-replay-report.webp" alt="The Replay Trading tab maximized: key stats with total P&amp;L, max drawdown, profitable trades and profit factor, then the performance chart of three trades" width="1020" height="600" loading="lazy" decoding="async"></div>
+    <figcaption>The report of a replay session with three trades.</figcaption>
+  </figure>
+  <p>When the session ends with trades (you click <strong>Jump to real-time chart</strong> or the data runs out), open positions are closed and a dialog sums it up: the profit or loss, the win rate and the best trade. <strong>Open full report</strong> brings the <strong>Replay Trading</strong> tab forward; <strong>Trade through broker</strong> leaves the replay to connect a broker.</p>
+
+  <h2 id="all-charts">Several charts</h2>
+  <p>In a layout with more than one chart, an arrow next to <strong>Replay</strong> (<strong>Replay mode</strong>) picks:</p>
+  <ul>
+    <li><strong>Single chart:</strong> only the chart you work on is replayed.</li>
+    <li><strong>All charts:</strong> every chart of the layout is replayed on one clock. The bar line follows the mouse on all of them, and the update interval is one that fits every chart's interval. A stock waits on its last bar while it is closed and a symbol trading around the clock steps on.</li>
+  </ul>
+  <p>Changing the mode while a replay runs resets it: the app asks first (<strong>Reset and change</strong> or <strong>Stay in this mode</strong>).</p>
+  <p>Each tab has its own replay. To replay several tabs or windows together, link them: right-click a tab, pick a link colour and turn on <strong>Bar replay</strong> (see <a href="guide-layouts.html">Layouts, tabs and windows</a>). Linked tabs then share the replay point, and playing in one plays in all.</p>
+
+  <h2 id="leave">Back to real time</h2>
+  <ul>
+    <li><strong>Jump to real-time chart</strong> brings back today's data and keeps the toolbar, so you can start again. A session with trades first ends with its results; click the button again (or <strong>Play</strong>) to see the live chart.</li>
+    <li><strong>Exit Bar Replay</strong> (✕ at the right of the toolbar), or <strong>Replay</strong> in the top bar again, closes the toolbar. During a replay the app asks <strong>Leave current replay?</strong>: keep <strong>Save this replay</strong> ticked and click <strong>Leave</strong>.</li>
+    <li>The next time you open Bar replay in that tab, <strong>Continue your last replay?</strong> offers <strong>Continue</strong> (same point, same trades) or <strong>Start new</strong>.</li>
+  </ul>
+
+  <h2 id="limits">What cannot be replayed</h2>
+  <p>Some charts can't be replayed; a <strong>Caution!</strong> note at the bottom of the chart then says why:</p>
+  <ul>
+    <li>the chart types Renko, Line break, Kagi, Point &amp; figure, Range, Volume footprint, Time price opportunity and Session volume profile: switch to candles, bars, a line or Heikin Ashi;</li>
+    <li>economic data series;</li>
+    <li>a starting point older than the history of the chart's interval.</li>
+  </ul>
+  <p>The chart's right-click menu has no alert items during a replay.</p>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-strategy-tester.html"><small>Previous</small><strong>Strategy tester</strong></a>
+    <a class="is-next" href="guide-journal.html"><small>Next</small><strong>Trade journal</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

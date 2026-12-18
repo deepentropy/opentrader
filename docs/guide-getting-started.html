@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started · OpenTrader user guide</title>
+  <meta name="description" content="Install OpenTrader, take a tour of the window and open your first chart: symbol search, intervals, indicators, drawings and the watchlist.">
+  <link rel="canonical" href="https://opentrader.markets/guide-getting-started.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Getting started · OpenTrader user guide">
+  <meta property="og:description" content="Install OpenTrader, take a tour of the window and open your first chart.">
+  <meta property="og:url" content="https://opentrader.markets/guide-getting-started.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/overview.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" aria-current="page" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Getting started</span></nav>
+  <h1>Getting started</h1>
+  <p class="gd-lede">Install the app, find your way around the window and open your first chart. Ten minutes, and you know where everything is.</p>
+  <div class="gd-meta"><span>Windows · macOS · Linux</span><span>No account needed</span></div>
+
+  <h2 id="install">Install</h2>
+  <p>Get the installer for your system from the <a href="download.html">download page</a> and run it. There is nothing else to set up: no account, no API key. Market data works from the first start.</p>
+  <ul>
+    <li><strong>Windows:</strong> SmartScreen may say "Windows protected your PC". Click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+    <li><strong>macOS:</strong> macOS blocks the app at the first launch. Open <strong>System Settings &gt; Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</li>
+    <li><strong>Linux:</strong> install the <code>.rpm</code> on Fedora or openSUSE, the <code>.deb</code> on Ubuntu or Debian, or make the AppImage executable and start it.</li>
+  </ul>
+  <p>The installers are not signed with a paid certificate, which is why Windows and macOS ask you to confirm the first time. On Windows and macOS the app then finds new versions by itself and offers to install them.</p>
+  <div class="gd-note is-tip"><p>Not ready to install? The <a href="https://demo.opentrader.markets/">online demo</a> is the same app in a browser tab. A few parts need the desktop app: alerts, the Community panel, the AI assistant, plugins and several windows.</p></div>
+
+  <h2 id="first-start">The first start</h2>
+  <p>The desktop app opens a short <strong>Workspace setup &amp; tips</strong> dialog: pick a light or dark theme, then see how to use several monitors, sync the crosshair between charts and link tabs by symbol. Press <strong>Got it</strong> on the last step. You can see it again from the account menu (your initial at the top left), <strong>App onboarding...</strong></p>
+  <p>Then you get a daily chart of Apple with its volume, and a watchlist of the main US index funds and large companies on the right. Click any symbol in the watchlist to chart it.</p>
+
+  <h2 id="tour">A tour of the window</h2>
+  <p>Hover any button in the app to see its name and its keyboard shortcut. Here is what each area does.</p>
+  <figure class="gd-fig">
+    <div class="window gd-tour">
+      <img src="assets/guide/overview.webp" alt="The OpenTrader window: a daily chart of Apple with volume, the drawing toolbar on the left, the watchlist and the symbol details on the right" width="1456" height="900">
+      <a class="gd-pin" href="#t1" style="left:8%;top:2%">1</a>
+      <a class="gd-pin" href="#t2" style="left:1.8%;top:6.3%">2</a>
+      <a class="gd-pin" href="#t3" style="left:9%;top:6.3%">3</a>
+      <a class="gd-pin" href="#t4" style="left:22.7%;top:9.6%">4</a>
+      <a class="gd-pin" href="#t5" style="left:37.5%;top:9.6%">5</a>
+      <a class="gd-pin" href="#t6" style="left:43.5%;top:9.6%">6</a>
+      <a class="gd-pin" href="#t7" style="left:55%;top:9.6%">7</a>
+      <a class="gd-pin" href="#t8" style="left:61.1%;top:9.6%">8</a>
+      <a class="gd-pin" href="#t9" style="left:86.5%;top:9.6%">9</a>
+      <a class="gd-pin" href="#t10" style="left:95.9%;top:9.6%">10</a>
+      <a class="gd-pin" href="#t11" style="left:93%;top:2%">11</a>
+      <a class="gd-pin" href="#t12" style="left:4.6%;top:33%">12</a>
+      <a class="gd-pin" href="#t13" style="left:16%;top:13.6%">13</a>
+      <a class="gd-pin" href="#t14" style="left:71.8%;top:42%">14</a>
+      <a class="gd-pin" href="#t15" style="left:30%;top:97.8%">15</a>
+      <a class="gd-pin" href="#t16" style="left:88%;top:27.8%">16</a>
+      <a class="gd-pin" href="#t17" style="left:88%;top:84.4%">17</a>
+      <a class="gd-pin" href="#t18" style="left:96.6%;top:28%">18</a>
+    </div>
+    <figcaption>Click a number to read about that area.</figcaption>
+  </figure>
+  <ol class="gd-legend">
+    <li id="t1"><strong>Tabs.</strong> Each tab holds a layout of one or more charts. <strong>+</strong> opens a new tab.</li>
+    <li id="t2"><strong>Account menu.</strong> App settings, the onboarding, the drawings panel, the language and the keyboard shortcuts.</li>
+    <li id="t3"><strong>Symbol search</strong> and <strong>Compare symbols</strong> (the <strong>⊕</strong> next to it). You can also just start typing on the chart.</li>
+    <li id="t4"><strong>Intervals.</strong> From seconds to months; the arrow lists them all and lets you add your own.</li>
+    <li id="t5"><strong>Chart type:</strong> candles, bars, line, area, Heikin Ashi, Renko and more.</li>
+    <li id="t6"><strong>Indicators, metrics, and strategies</strong> <kbd>/</kbd>, then your favorite indicators and the indicator templates.</li>
+    <li id="t7"><strong>Create alert</strong> <kbd>Alt</kbd> + <kbd>A</kbd> on a price, an indicator or a drawing.</li>
+    <li id="t8"><strong>Bar replay:</strong> go back to a date and play the bars forward.</li>
+    <li id="t9"><strong>Undo, redo, Layout setup</strong> (several charts in one tab) and <strong>Save</strong> <kbd>Ctrl</kbd> + <kbd>S</kbd> with the layout's name and list.</li>
+    <li id="t10"><strong>Settings</strong> of the chart, <strong>Fullscreen mode</strong> <kbd>Shift</kbd> + <kbd>F</kbd> and <strong>Take a snapshot</strong>.</li>
+    <li id="t11"><strong>Market data badge and main menu.</strong> The badge says whether prices are live or delayed; click it for the live data plan. The main menu (<strong>⋯</strong>) has the settings, a new tab or window, the zoom and the theme: system, dark or light.</li>
+    <li id="t12"><strong>Drawing toolbar.</strong> Lines, Fibonacci and Gann tools, patterns, positions, brush, text and icons, then Measure, Zoom in, Magnet mode, Keep drawing, lock, hide and remove.</li>
+    <li id="t13"><strong>Legend.</strong> The symbol, its last bar's values and each indicator, with buttons to hide, set up or remove it.</li>
+    <li id="t14"><strong>Price scale.</strong> Drag it to stretch the prices; the labels mark the last price, the countdown to the next bar and the visible high and low.</li>
+    <li id="t15"><strong>Bottom bar.</strong> Date ranges (1D to All), <strong>Go to</strong> <kbd>Alt</kbd> + <kbd>G</kbd>, the timezone, <strong>Adjust data for dividends</strong> and <strong>Maximize chart</strong>.</li>
+    <li id="t16"><strong>Watchlist.</strong> Your lists of symbols, in sections, with live prices.</li>
+    <li id="t17"><strong>Details.</strong> The selected symbol's price, ranges, key stats and your notes.</li>
+    <li id="t18"><strong>Right toolbar.</strong> Watchlist and details, Alerts, Chart objects and data window, Community, Screeners and Trade journal; the OakScript Editor sits at the bottom.</li>
+  </ol>
+
+  <h2 id="first-chart">Your first chart</h2>
+  <ol class="gd-steps">
+    <li><strong>Pick a symbol.</strong> Click the symbol box at the top left, or type on the chart, and choose from the list: stocks, funds and indexes. Press <kbd>Enter</kbd> to take the first result.</li>
+    <li><strong>Pick an interval.</strong> Click <strong>1h</strong>, <strong>D</strong> or <strong>W</strong> in the top bar, or type a number on the chart (<kbd>5</kbd> then <kbd>Enter</kbd> for 5 minutes).</li>
+    <li><strong>Add an indicator.</strong> Press <kbd>/</kbd> or click <strong>Indicators</strong>, search for "moving average" and click a result. It appears in the legend at the top left.</li>
+    <li><strong>Draw.</strong> Choose the <strong>Trendline</strong> in the left toolbar, click two points on the chart. Press <kbd>Esc</kbd> to stop drawing.</li>
+    <li><strong>Save.</strong> Press <kbd>Ctrl</kbd> + <kbd>S</kbd> and name the layout. Everything on the chart is saved, and an unsaved layout is kept for the next start too.</li>
+  </ol>
+  <div class="gd-note"><p>Made a mistake? <kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes it: adding or removing an indicator, a drawing, a symbol change. On macOS, save, undo and redo also take <kbd>⌘</kbd>; see <a href="guide-shortcuts.html">Keyboard shortcuts</a> for the rest.</p></div>
+
+  <h2 id="move">Move around the chart</h2>
+  <ul>
+    <li><strong>Scroll back in time:</strong> drag the chart left and right. Older bars load as you go.</li>
+    <li><strong>Zoom:</strong> the mouse wheel over the chart, or drag the time scale at the bottom.</li>
+    <li><strong>Stretch the prices:</strong> drag the price scale up or down. Double-click it to fit the prices again.</li>
+    <li><strong>Read a bar:</strong> the crosshair follows the mouse, and the legend shows that bar's open, high, low and close.</li>
+    <li><strong>Back to the latest bar:</strong> the arrow that appears at the bottom right of the chart once you scrolled away.</li>
+  </ul>
+
+  <h2 id="market-data">Market data</h2>
+  <p>US stocks, funds and indexes. Daily history goes back to 2003, second and minute history five years. Prices are delayed by 15 minutes for free; the orange <strong>Delayed 15 min</strong> badge at the top right says so.</p>
+  <p>Live data, with tick charts, is a paid plan at $10 a month, cancel any time. During the beta it is free until 31/12/2026: click the <strong>Delayed 15 min</strong> badge and sign in with a Community account. See <a href="guide-settings.html#account">Settings, account and sync</a>.</p>
+  <p>You can also chart your own bars from a CSV file (<a href="guide-your-data.html">Import your own data</a>) or a broker's symbols through a plugin (<a href="guide-trading.html">Trading with a broker</a>).</p>
+
+  <h2 id="next">Next</h2>
+  <div class="gd-cards">
+    <a href="guide-charts.html"><strong>Charts</strong><span>Symbols, intervals, chart types, scales and comparisons.</span></a>
+    <a href="guide-indicators.html"><strong>Indicators</strong><span>Add, set up and save sets of indicators.</span></a>
+    <a href="guide-watchlists.html"><strong>Watchlists and details</strong><span>Lists, sections, flags and a symbol's key stats.</span></a>
+  </div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide.html"><small>Previous</small><strong>Overview</strong></a>
+    <a class="is-next" href="guide-charts.html"><small>Next</small><strong>Charts</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

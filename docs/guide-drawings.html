@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drawing tools · OpenTrader user guide</title>
+  <meta name="description" content="The drawing toolbar and its groups, drawing and editing, the floating toolbar, settings and menu, templates, magnet, lock, hide, sync, favorite tools, the Object tree, measure and zoom.">
+  <link rel="canonical" href="https://opentrader.markets/guide-drawings.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Drawing tools · OpenTrader user guide">
+  <meta property="og:description" content="The drawing toolbar and its groups, drawing and editing, the floating toolbar, settings and menu, templates, magnet, lock, hide, sync, favorite tools, the Object tree, measure and zoom.">
+  <meta property="og:url" content="https://opentrader.markets/guide-drawings.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/drawings-toolbar.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" aria-current="page" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Drawing tools</span></nav>
+  <h1>Drawing tools</h1>
+  <p class="gd-lede">Draw lines, Fibonacci and Gann tools, patterns, positions, shapes and notes on the chart, then style, copy, lock or sync them.</p>
+  <div class="gd-meta"><span>More than 80 tools</span><span>Drawings follow the symbol</span></div>
+
+  <h2 id="toolbar">The toolbar</h2>
+  <p>The tools sit in the toolbar on the left of the chart; the <a href="drawing-tools.html">Drawing tools</a> feature page shows what each group is for. To show or hide the toolbar, use the account menu (your initial at the top left), <strong>Drawings panel</strong>.</p>
+  <p>Each button shows the tool of its group you used last. Click it to draw with that tool; click the small arrow on its right to see the whole group.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/drawings-toolbar.webp" alt="The left drawing toolbar with the Trend tools group open: lines, channels and pitchforks, the Trendline and Horizontal line starred" width="520" height="820"></div>
+    <figcaption>The Trend tools group. The star adds a tool to your favorites.</figcaption>
+  </figure>
+  <table class="gd-table">
+    <thead><tr><th>Group</th><th>Some of its tools</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Cursors</strong></td><td>Cross, Dot, Arrow, Demonstration (hold <kbd>Alt</kbd> for a temporary drawing), Eraser (click a drawing, or sweep over several with the button held, to delete them)</td></tr>
+      <tr><td><strong>Trend tools</strong></td><td>Trendline, Ray, Info line, Extended line, Trend angle, Horizontal line and ray, Vertical line, Crossline; Parallel channel, Regression trend, Flat top/bottom, Disjoint channel; four pitchforks</td></tr>
+      <tr><td><strong>Gann and Fibonacci tools</strong></td><td>Fib retracement, Trend-based fib extension, Fib channel, Fib time zone, fans, arcs, circles, spiral, wedge, Pitchfan; Gann box, Gann square, Gann fan</td></tr>
+      <tr><td><strong>Patterns</strong></td><td>XABCD, Cypher, Head and shoulders, ABCD, Triangle and Three drives patterns; five Elliott waves; Cyclic lines, Time cycles, Sine line</td></tr>
+      <tr><td><strong>Forecasting and measurement tools</strong></td><td>Long position, Short position, Position forecast, Bars pattern, Ghost feed, Sector; Anchored VWAP, Fixed range and Anchored volume profile; Price range, Date range, Date and price range</td></tr>
+      <tr><td><strong>Geometric shapes</strong></td><td>Brush, Highlighter; arrows; Rectangle, Rotated rectangle, Path, Circle, Ellipse, Polyline, Triangle, Arc, Curve, Double curve</td></tr>
+      <tr><td><strong>Annotation tools</strong></td><td>Text, Note, Price note, Pin, Table, Callout, Comment, Price label, Signpost, Flag mark; Image</td></tr>
+      <tr><td><strong>Icons</strong></td><td>Icon, Emoji, Sticker</td></tr>
+    </tbody>
+  </table>
+  <p>Under the groups: <strong>Measure</strong> and <strong>Zoom in</strong>, then the switches <strong>Magnet mode</strong>, <strong>Keep drawing</strong>, lock, hide and sync, and <strong>Remove objects</strong>. Each is explained below.</p>
+
+  <h2 id="draw">Draw</h2>
+  <ol class="gd-steps">
+    <li><strong>Pick a tool</strong> in the toolbar, or with its shortcut: <kbd>Alt</kbd> + <kbd>T</kbd> trendline, <kbd>Alt</kbd> + <kbd>F</kbd> Fib retracement, <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> rectangle.</li>
+    <li><strong>Click the points</strong> on the chart: two for a line, three for a channel or a pitchfork, five for an XABCD pattern. Hold <kbd>Shift</kbd> to draw a line at angles of 45°.</li>
+    <li><strong>Done.</strong> The cursor comes back. Press <kbd>Esc</kbd> to stop a drawing halfway.</li>
+  </ol>
+  <p>Some lines are drawn at once where the mouse is: <kbd>Alt</kbd> + <kbd>H</kbd> horizontal line, <kbd>Alt</kbd> + <kbd>J</kbd> horizontal ray, <kbd>Alt</kbd> + <kbd>V</kbd> vertical line, <kbd>Alt</kbd> + <kbd>C</kbd> crossline.</p>
+  <p>Drawings belong to the symbol: draw on Apple's daily chart, and you see the drawing again on the other charts of Apple, at any interval. <a href="#sync">Sync drawings</a> sets how far this goes.</p>
+
+  <h2 id="edit">Edit a drawing</h2>
+  <p>Click a drawing to select it. Drag it to move it, drag one of its points to change it. The arrow keys move it by one pixel. <kbd>Ctrl</kbd> + click selects several drawings.</p>
+  <h3 id="floating-toolbar">The floating toolbar</h3>
+  <p>A toolbar appears above the chart while a drawing is selected. Drag it by its dots to move it out of the way.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/drawings-selected.webp" alt="A selected trendline with the floating toolbar above it: templates, line colour, text colour, width, line style, settings, alert, lock, remove and more" width="622" height="418" loading="lazy" decoding="async"></div>
+    <figcaption>The toolbar of a selected trendline.</figcaption>
+  </figure>
+  <p>From left to right: the drawing's templates, the line colour, the text colour, the width and the kind of line, then <strong>Settings</strong>, an alert on the drawing (<a href="guide-alerts.html">Alerts</a>), lock, remove, and <strong>More</strong> for the rest of the menu below. The buttons change with the tool: a shape also has its fill colour, for example.</p>
+  <h3 id="settings">The settings dialog</h3>
+  <p>Double-click a drawing, or click the gear in its toolbar.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/drawings-settings.webp" alt="The settings of a trendline on its Style tab: line, extend, middle point, price labels and stats" width="460" height="677" loading="lazy" decoding="async"></div>
+    <figcaption>Click the pencil next to the name to rename the drawing.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Style</strong>: colours, lines, fills, and the tool's own options (extend a line, show its price labels, its stats…).</li>
+    <li><strong>Text</strong>: a text written on the drawing, its size and alignment.</li>
+    <li><strong>Coordinates</strong>: the price and bar of each point, to place it exactly.</li>
+    <li><strong>Visibility</strong>: the intervals the drawing shows on. A line drawn on a 5-minute chart can stay off the daily chart, for example.</li>
+  </ul>
+  <h3 id="context-menu">The right-click menu</h3>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/drawings-context.webp" alt="The right-click menu of a trendline: Add alert, Template, Visual order, Visibility on intervals, Object tree, Clone, Copy, No sync, Sync in layout, Sync globally, Lock, Hide, Remove and Settings" width="520" height="511" loading="lazy" decoding="async"></div>
+    <figcaption>Right-click a drawing.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Clone</strong> makes a copy of the drawing; <kbd>Ctrl</kbd> + drag a drawing does the same. <strong>Copy</strong> <kbd>Ctrl</kbd> + <kbd>C</kbd>, then <kbd>Ctrl</kbd> + <kbd>V</kbd> on another chart.</li>
+    <li><strong>Visual order</strong> brings it in front of or behind the other drawings and indicators; <strong>Visibility on intervals</strong> is the quick version of the Visibility tab.</li>
+    <li><strong>No sync</strong>, <strong>Sync in layout</strong>, <strong>Sync globally</strong>: see <a href="#sync">Sync drawings</a>, for this drawing only.</li>
+    <li><strong>Lock</strong> stops it from moving by mistake; <strong>Hide</strong> takes it off the chart until you show it again in the <a href="#object-tree">Object tree</a>; <strong>Remove</strong> <kbd>Del</kbd> deletes it.</li>
+  </ul>
+
+  <h2 id="templates">Drawing templates</h2>
+  <p>Each tool keeps the style you gave it last: the next trendline starts with the colour and width of the one you just changed. To keep several styles, open <strong>Template</strong> (in the settings dialog, the right-click menu or the first button of the floating toolbar) and click <strong>Save as…</strong>. Your templates for that tool are listed there; click one to apply it to the drawing. <strong>Apply defaults</strong> goes back to the tool's original style.</p>
+
+  <h2 id="magnet">Magnet and keep drawing</h2>
+  <ul>
+    <li><strong>Magnet mode</strong>: with the magnet on, a point placed near a bar snaps to its nearest open, high, low or close. Its arrow chooses a <strong>Weak magnet</strong> or a <strong>Strong magnet</strong>, and <strong>Snap to indicators</strong> to snap to indicator lines too. Hold <kbd>Ctrl</kbd> while placing a point to turn the magnet on (strong) or off for that point; hold <kbd>Shift</kbd> to turn it off.</li>
+    <li><strong>Keep drawing</strong>: the tool stays picked after each drawing, to draw several lines in a row. Press <kbd>Esc</kbd> to stop.</li>
+  </ul>
+
+  <h2 id="lock-hide">Lock, hide and remove</h2>
+  <p>These buttons act on everything on the chart. Each has a small arrow to choose what it acts on: drawings, indicators, or both.</p>
+  <ul>
+    <li><strong>Lock</strong>: <strong>Lock drawings</strong>, <strong>Lock indicators</strong> or <strong>Lock all</strong>. Locked objects cannot be moved or edited.</li>
+    <li><strong>Hide</strong>: <strong>Hide drawings</strong> <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd>, <strong>Hide indicators</strong> or <strong>Hide all</strong>. Click again to show them.</li>
+    <li><strong>Remove objects</strong> (the bin): removes the drawings of the chart. Its arrow lists the counts (remove the drawings, the indicators, or both) and the switch <strong>Always remove locked drawings</strong>; otherwise locked drawings stay.</li>
+  </ul>
+
+  <h2 id="sync">Sync drawings</h2>
+  <p>The sync button decides where a new drawing shows:</p>
+  <ul>
+    <li><strong>Sync new drawings everywhere</strong> (at first): on every chart of the same symbol, in all layouts.</li>
+    <li><strong>Sync new drawings in the layout</strong>: on the charts of the same symbol in this layout only.</li>
+    <li>Off (<strong>No sync</strong>): only on the chart where you drew it.</li>
+  </ul>
+  <p>Click the button to turn sync on or off; its arrow picks the mode. A drawing's own right-click menu changes it for that drawing.</p>
+
+  <h2 id="favorites">Favorite tools</h2>
+  <p>Open a group and click the star next to a tool (<strong>Add to favorites</strong>). Your favorite tools gather in a small floating bar over the chart, one click each. Drag the bar by its dots to put it where you like. The star button at the bottom of the left toolbar shows or hides it (<strong>Show the favorite drawing tools bar</strong>), and so does the bar's right-click menu.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/drawings-favorites.webp" alt="The favorite drawing tools bar over the chart: trendline, horizontal line, Fib retracement, rectangle and text" width="520" height="98" loading="lazy" decoding="async"></div>
+    <figcaption>The favorite drawing tools bar.</figcaption>
+  </figure>
+
+  <h2 id="object-tree">Chart objects</h2>
+  <p>The <strong>Chart objects and data window</strong> button in the right toolbar opens the <strong>Object tree</strong>: everything on the active chart, pane by pane: the symbol, the indicators and the drawings, the front one first. Its other tab is the <a href="guide-indicators.html#data-window">Data window</a>.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/drawings-object-tree.webp" alt="The Object tree panel: Apple, the volume, a horizontal line and a trendline, with the group, clone, move and manage buttons above" width="520" height="470" loading="lazy" decoding="async"></div>
+    <figcaption>The Object tree of a chart with two drawings.</figcaption>
+  </figure>
+  <ul>
+    <li>Click a row to select the object on the chart. A drawing's row has buttons to rename, lock, hide or show and remove it: it is the place to show a drawing you hid. An indicator's row has hide and remove.</li>
+    <li>Drag a row up or down to change the drawing order, or onto another pane to move an indicator there.</li>
+    <li>The buttons above the list: <strong>Create a group of drawings</strong>, <strong>Clone, Copy</strong>, <strong>Move to</strong> (another pane), and <strong>Manage layout drawings</strong>, which adds tick boxes to hide, lock or remove many drawings at once.</li>
+  </ul>
+
+  <h2 id="measure">Measure and zoom</h2>
+  <p><strong>Measure</strong>: pick it in the toolbar, or hold <kbd>Shift</kbd> and click the chart. Click a start point, then an end point: the box shows the price change (and in percent), the number of bars, the time between the two points and the volume traded.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/drawings-measure.webp" alt="A measure over a rise of the price: a blue box with the change in price and percent, 111 bars and the volume" width="620" height="470" loading="lazy" decoding="async"></div>
+    <figcaption><kbd>Shift</kbd> + click, then click again.</figcaption>
+  </figure>
+  <p><strong>Zoom in</strong>: pick it, then drag a rectangle over the part of the chart to look at. <strong>Reset chart view</strong> <kbd>Alt</kbd> + <kbd>R</kbd> goes back.</p>
+
+  <h2 id="next">Next</h2>
+  <div class="gd-cards">
+    <a href="guide-watchlists.html"><strong>Watchlists and details</strong><span>Lists, sections, flags and a symbol's key stats.</span></a>
+    <a href="guide-alerts.html"><strong>Alerts</strong><span>Get told when the price crosses a drawing.</span></a>
+    <a href="drawing-tools.html"><strong>All drawing tools</strong><span>The feature page, group by group.</span></a>
+  </div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-indicators.html"><small>Previous</small><strong>Indicators</strong></a>
+    <a class="is-next" href="guide-watchlists.html"><small>Next</small><strong>Watchlists and details</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

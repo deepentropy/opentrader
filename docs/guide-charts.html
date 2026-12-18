@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Charts · OpenTrader user guide</title>
+  <meta name="description" content="Symbol search, intervals and custom intervals, chart types, price and time scales, Go to date, timezone and session, dividends, comparing symbols, chart settings, events and snapshots.">
+  <link rel="canonical" href="https://opentrader.markets/guide-charts.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Charts · OpenTrader user guide">
+  <meta property="og:description" content="Symbol search, intervals and custom intervals, chart types, price and time scales, Go to date, timezone and session, dividends, comparing symbols, chart settings, events and snapshots.">
+  <meta property="og:url" content="https://opentrader.markets/guide-charts.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/charts-compare.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" aria-current="page" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Charts</span></nav>
+  <h1>Charts</h1>
+  <p class="gd-lede">Pick a symbol and an interval, choose how the bars are drawn, set up the price and time scales, and compare symbols on one chart.</p>
+
+  <h2 id="symbol">Change the symbol</h2>
+  <p>Click the symbol box at the top left, or just start typing a ticker on the chart: the <strong>Symbol search</strong> opens with what you typed. Use the arrow keys to move in the list and <kbd>Enter</kbd> to chart the highlighted symbol. You can also search by ISIN or CUSIP code.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/charts-symbol-search.webp" alt="The Symbol search dialog with MS typed: Microsoft and two economic series in the results, the category tabs above them" width="840" height="680"></div>
+    <figcaption>The tabs narrow the results to one kind of symbol.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Tabs.</strong> <strong>All</strong>, <strong>Stocks</strong>, <strong>Funds</strong>, <strong>Futures</strong>, <strong>Forex</strong>, <strong>Crypto</strong>, <strong>Indices</strong>, <strong>Bonds</strong>, <strong>Economy</strong>, <strong>Options</strong> and <strong>Local</strong>. The search opens on the tab you used last.</li>
+    <li><strong>Stocks</strong> has a type filter: <strong>All types</strong>, <strong>Common stock</strong>, <strong>Preferred stock</strong>, <strong>Depository Receipt</strong> or <strong>Warrant</strong>.</li>
+    <li><strong>Economy</strong> lists economic series (inflation, employment, rates…), with filters for the country, the source and the category. They have daily or coarser bars only.</li>
+    <li><strong>Local</strong> lists the series you imported from CSV files, with <strong>Import CSV…</strong> and <strong>Import folder…</strong>. See <a href="guide-your-data.html">Import your own data</a>.</li>
+    <li><strong>Spreads.</strong> Type a formula such as <code>AAPL/MSFT</code> and press <kbd>Enter</kbd> to chart one symbol against another. The calculator button at the end of the search field shows the operators.</li>
+  </ul>
+  <p>The legend at the top left of the chart also opens it: click the symbol's name (<strong>Change symbol</strong>). <kbd>Shift</kbd> + <kbd>Space</kbd> goes back to the previous symbol.</p>
+
+  <h2 id="interval">Intervals</h2>
+  <p>The buttons next to the symbol box are your favorite intervals: <strong>10s</strong>, <strong>1m</strong>, <strong>5m</strong>, <strong>15m</strong>, <strong>1h</strong>, <strong>4h</strong>, <strong>D</strong> and <strong>W</strong> at first. The arrow after them (<strong>Chart interval</strong>, <kbd>,</kbd>) lists every interval, by section: ticks, seconds, minutes, hours, days (from 1 day to 12 months) and ranges. Click the star next to an interval to add it to the buttons or take it off; click a section's title to fold it.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/charts-intervals.webp" alt="The Chart interval menu: Add custom interval, then the tick and second intervals, the favorite one starred" width="520" height="520" loading="lazy" decoding="async"></div>
+    <figcaption>Starred intervals become buttons in the top bar.</figcaption>
+  </figure>
+  <h3 id="type-interval">Type an interval</h3>
+  <p>Type a number on the chart: the <strong>Change interval</strong> box opens. A number alone is minutes (<kbd>5</kbd> then <kbd>Enter</kbd> for 5 minutes). Add a letter for the other units: <code>S</code> seconds, <code>H</code> hours, <code>D</code> days, <code>W</code> weeks, <code>M</code> months, so <code>15S</code>, <code>2H</code> or <code>D</code>. The line under the box names the interval, or says <strong>Not applicable</strong> when the app cannot draw it. Clicking the interval in the chart's legend opens the same box.</p>
+  <h3 id="custom-interval">Custom intervals</h3>
+  <p>In the interval menu, <strong>Add custom interval…</strong> asks for a <strong>Type</strong> (minutes, hours, days, weeks or months) and an <strong>Interval</strong>, then adds it to the menu. Intervals the data does not hold are built from finer bars.</p>
+  <div class="gd-note"><p>Tick intervals need trades, one by one: they are available with live data (the paid plan) or for a broker plugin's symbols that send ticks. With delayed data they are greyed out. The range intervals at the end of the menu are not available yet. Economic series and closed listings have daily or coarser bars only.</p></div>
+
+  <h2 id="chart-type">Chart types</h2>
+  <p>Click the chart type button (the candles icon) to choose how the bars are drawn:</p>
+  <table class="gd-table">
+    <thead><tr><th>Group</th><th>Types</th></tr></thead>
+    <tbody>
+      <tr><td>Bars and candles</td><td><strong>Bars</strong>, <strong>Candles</strong>, <strong>Hollow candles</strong>, <strong>Volume candles</strong> (the candle's width follows its volume)</td></tr>
+      <tr><td>Lines</td><td><strong>Line</strong>, <strong>Line with markers</strong>, <strong>Step line</strong></td></tr>
+      <tr><td>Areas</td><td><strong>Area</strong>, <strong>HLC area</strong>, <strong>Baseline</strong></td></tr>
+      <tr><td>Columns</td><td><strong>Columns</strong>, <strong>High-low</strong></td></tr>
+      <tr><td>Volume and time at price</td><td><strong>Volume footprint</strong>, <strong>Time price opportunity</strong>, <strong>Session volume profile</strong></td></tr>
+      <tr><td>Built from the price</td><td><strong>Heikin Ashi</strong>, <strong>Renko</strong>, <strong>Line break</strong>, <strong>Kagi</strong>, <strong>Point &amp; figure</strong>, <strong>Range</strong></td></tr>
+    </tbody>
+  </table>
+  <p>Hover a type in the menu and click its star to make it a favorite: the favorite types then sit side by side in the top bar, one click each. The colours and the settings of the type (the box size of Renko, for example) are in <a href="#settings">the chart settings</a>, <strong>Symbol</strong> tab.</p>
+
+  <h2 id="price-scale">Price scale</h2>
+  <p>Drag the price scale up or down to stretch the prices; double-click it to fit them again. Right-click it for its menu:</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/charts-price-scale.webp" alt="The price scale menu: Auto, Lock price to bar ratio, Scale price chart only, Invert scale, Regular, Percent, Indexed to 100, Logarithmic, Move scale to left, Labels, Lines, Plus button and More settings" width="520" height="480" loading="lazy" decoding="async"></div>
+    <figcaption>Right-click the price scale.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Auto (fits data to screen)</strong> keeps every visible bar in view. It turns off when you drag the scale.</li>
+    <li><strong>Lock price to bar ratio</strong> keeps the shape of the chart when you zoom; <strong>Scale price chart only</strong> fits the scale to the bars and ignores the indicators.</li>
+    <li><strong>Invert scale</strong> <kbd>Alt</kbd> + <kbd>I</kbd> turns the chart upside down.</li>
+    <li>The mode: <strong>Regular</strong>, <strong>Percent</strong> <kbd>Alt</kbd> + <kbd>P</kbd> (change from the first visible bar), <strong>Indexed to 100</strong> or <strong>Logarithmic</strong> <kbd>Alt</kbd> + <kbd>L</kbd>.</li>
+    <li><strong>Move scale to left</strong> (or right), and the <strong>Labels</strong> and <strong>Lines</strong> shown on it: last price, previous day close, pre and post market price, high and low, bid and ask, indicator values, countdown to bar close.</li>
+    <li><strong>Plus button</strong>: the <strong>+</strong> on the scale next to the crosshair. Click it to add an alert or draw a horizontal line at that price.</li>
+  </ul>
+  <p>Two small buttons, <strong>A</strong> (auto) and <strong>L</strong> (logarithmic), show at the bottom of the scale when you move the mouse over it.</p>
+
+  <h2 id="time-scale">Time scale and date ranges</h2>
+  <p>Drag the time scale or use the mouse wheel to zoom; drag the chart to scroll. When you move the mouse near the bottom of the chart, a small bar offers <strong>Zoom out</strong>, <strong>Zoom in</strong>, <strong>Maximize chart</strong>, <strong>Scroll to the left</strong>, <strong>Scroll to the right</strong> and <strong>Reset chart view</strong> <kbd>Alt</kbd> + <kbd>R</kbd>. Right-click the time scale for <strong>Reset time scale</strong> <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd>, <strong>Time zone</strong> and <strong>Session breaks</strong>.</p>
+  <p>The bottom bar's date ranges set the interval and the span together:</p>
+  <table class="gd-table">
+    <thead><tr><th>Button</th><th>Shows</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1D</strong></td><td>1 day of 1-minute bars</td></tr>
+      <tr><td><strong>5D</strong></td><td>5 days of 5-minute bars</td></tr>
+      <tr><td><strong>1M</strong></td><td>1 month of 30-minute bars</td></tr>
+      <tr><td><strong>3M</strong></td><td>3 months of 1-hour bars</td></tr>
+      <tr><td><strong>6M</strong></td><td>6 months of 2-hour bars</td></tr>
+      <tr><td><strong>YTD</strong></td><td>Year to date, daily bars</td></tr>
+      <tr><td><strong>1Y</strong></td><td>1 year of daily bars</td></tr>
+      <tr><td><strong>5Y</strong></td><td>5 years of weekly bars</td></tr>
+      <tr><td><strong>All</strong></td><td>All data, monthly bars</td></tr>
+    </tbody>
+  </table>
+  <p>Right-click the chart for <strong>Pin the vertical cursor line to a time</strong>: the crosshair's vertical line stays on that time while you look at other symbols or intervals.</p>
+
+  <h2 id="go-to">Go to a date</h2>
+  <p>Click the calendar button in the bottom bar (<strong>Go to</strong>, <kbd>Alt</kbd> + <kbd>G</kbd>).</p>
+  <ul>
+    <li><strong>Date</strong>: pick a day in the calendar or type it, and a time on intraday charts, then click <strong>Go to</strong>. The chart loads the bars of that time and centres on it, even years back.</li>
+    <li><strong>Custom range</strong>: pick a start and an end date; the chart shows exactly that span.</li>
+  </ul>
+
+  <h2 id="timezone-session">Timezone and session</h2>
+  <p>The clock in the bottom bar is the chart's time zone. Click it to choose <strong>UTC</strong>, <strong>Exchange</strong> (the market's own time, the default) or a city. The dates on the time scale and in the legend follow it.</p>
+  <p>On intraday charts, the bottom bar also has the session: <strong>Regular</strong> hours only, or <strong>Extended</strong> to add the pre-market and after-hours bars. <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> switches between them.</p>
+
+  <h2 id="dividends">Adjust for dividends</h2>
+  <p><strong>ADJ</strong> in the bottom bar (<strong>Adjust data for dividends</strong>) adjusts the prices before each ex-dividend date, so a long chart shows the total return rather than a drop on each ex-dividend day. Click it again to see the prices as traded. Prices are always adjusted for splits. The same switch is in the chart settings, <strong>Symbol</strong> tab.</p>
+
+  <h2 id="compare">Compare symbols</h2>
+  <p>Click <strong>Compare symbols</strong> (the <strong>⊕</strong> next to the symbol box) and search for a symbol. Hover a result to choose where it goes:</p>
+  <ul>
+    <li><strong>Same % scale</strong> (also a plain click or <kbd>Enter</kbd>): both symbols in percent from the first visible bar, on one scale.</li>
+    <li><strong>New price scale</strong>: the symbol in its own prices, on a second scale.</li>
+    <li><strong>New pane</strong>: the symbol in a pane of its own under the chart.</li>
+  </ul>
+  <p>The dialog stays open so you can add several symbols; the ones on the chart are listed under <strong>Added symbols</strong>, untick one to remove it. Each compared symbol gets a line in the legend with the same buttons as an indicator: hide, settings (its style: line, area, candles…), remove and more. Click its name to swap it for another symbol.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/charts-compare.webp" alt="A daily chart of Apple compared with Microsoft on the same percent scale, Microsoft drawn as a blue line" width="1024" height="888" loading="lazy" decoding="async"></div>
+    <figcaption>Apple and Microsoft on the same % scale.</figcaption>
+  </figure>
+
+  <h2 id="settings">Chart settings</h2>
+  <p>The gear at the top right (<strong>Settings</strong>), or <strong>Settings…</strong> at the bottom of the chart's right-click menu, opens the chart's settings. <strong>Ok</strong> applies your changes, <strong>Cancel</strong> drops them.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/charts-settings.webp" alt="The chart Settings dialog on its Scales and lines tab: price scale, price labels and lines, with the Template, Apply to all, Cancel and Ok buttons" width="750" height="960" loading="lazy" decoding="async"></div>
+    <figcaption>The Scales and lines tab.</figcaption>
+  </figure>
+  <table class="gd-table">
+    <thead><tr><th>Tab</th><th>What it sets</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Symbol</strong></td><td>The colours of the chart type, and the data: session, <strong>Adjust data for dividends</strong>, precision and timezone.</td></tr>
+      <tr><td><strong>Status line</strong></td><td>What the legend shows: logo, title, open market status, the bar's values, volume, last day change; for indicators their titles, inputs and values.</td></tr>
+      <tr><td><strong>Scales and lines</strong></td><td>Price scale buttons and placement, the price labels and lines, the date format and the 12 or 24-hour time.</td></tr>
+      <tr><td><strong>Canvas</strong></td><td>Background, grid lines, crosshair, watermark, scale text and lines, the navigation buttons and the margins.</td></tr>
+      <tr><td><strong>Trading</strong></td><td>Buy and sell buttons, one-click trading, sounds, and how positions and orders show on the chart. See <a href="guide-trading.html">Trading with a broker</a>.</td></tr>
+      <tr><td><strong>Alerts</strong></td><td>Which alert lines show on the chart, and whether alert toasts hide by themselves.</td></tr>
+      <tr><td><strong>Events</strong></td><td>The markers along the bottom of the chart: dividends, splits, earnings, earnings breaks and session breaks.</td></tr>
+    </tbody>
+  </table>
+  <p>At the bottom of the dialog, <strong>Apply to all</strong> gives these settings to every chart of the layout. <strong>Template</strong> saves them under a name (<strong>Save as…</strong>) or goes back to the defaults (<strong>Apply defaults</strong>); your saved templates are listed there and in the chart's right-click menu, <strong>Chart template</strong>.</p>
+
+  <h2 id="events">Earnings, dividends and splits</h2>
+  <p>Small markers along the bottom of the price pane mark the company's events: <strong>E</strong> for earnings, <strong>D</strong> for dividends, <strong>S</strong> for splits. Click one to read it: the earnings date and period with the reported earnings per share and revenue, or the dividend's ex-date, amount and payment date. Turn each kind on or off in the chart settings, <strong>Events</strong> tab.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/charts-events.webp" alt="An earnings card open above an E marker: date, period ending, reported earnings and revenue" width="540" height="267" loading="lazy" decoding="async"></div>
+    <figcaption>Click an E or D marker.</figcaption>
+  </figure>
+
+  <h2 id="snapshot">Snapshots</h2>
+  <p>The camera at the top right (<strong>Take a snapshot</strong>) makes a picture of the chart, with its indicators and drawings:</p>
+  <ul>
+    <li><strong>Download image</strong> <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> saves a PNG file.</li>
+    <li><strong>Copy image</strong> <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> puts it on the clipboard, to paste in a message or a document.</li>
+    <li><strong>Open in new tab</strong> opens the picture in your image viewer.</li>
+    <li><strong>Share to Community</strong> starts a new post holding the chart; <strong>Send snapshot to Community</strong> only sends the picture to your account, to add to a post written on the website.</li>
+  </ul>
+
+  <h2 id="next">Next</h2>
+  <div class="gd-cards">
+    <a href="guide-layouts.html"><strong>Layouts, tabs and windows</strong><span>Several charts side by side, linked and saved.</span></a>
+    <a href="guide-indicators.html"><strong>Indicators</strong><span>Add, set up and save sets of indicators.</span></a>
+    <a href="guide-drawings.html"><strong>Drawing tools</strong><span>Lines, Fibonacci, patterns, text and measures.</span></a>
+  </div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-getting-started.html"><small>Previous</small><strong>Getting started</strong></a>
+    <a class="is-next" href="guide-layouts.html"><small>Next</small><strong>Layouts, tabs and windows</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

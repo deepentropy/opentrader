@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scripts · OpenTrader user guide</title>
+  <meta name="description" content="Write your own indicators and strategies in the OakScript Editor: a first script, saving and opening scripts, errors, the profiler, logs and Script Lab.">
+  <link rel="canonical" href="https://opentrader.markets/guide-scripts.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Scripts · OpenTrader user guide">
+  <meta property="og:description" content="Write your own indicators and strategies in the OakScript Editor.">
+  <meta property="og:url" content="https://opentrader.markets/guide-scripts.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/scripts-editor.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" aria-current="page" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Scripts</span></nav>
+  <h1>Scripts</h1>
+  <p class="gd-lede">Write your own indicators and strategies in the OakScript Editor under the chart. A script on the chart works like a built-in indicator: inputs, style, alerts and the strategy tester.</p>
+  <div class="gd-meta"><span>JavaScript</span><span>Saves as you type</span><span>Indicators and strategies</span></div>
+
+  <h2 id="language">The script language</h2>
+  <p>Scripts are written in OakScript: JavaScript with the app's script API. Prices, technical analysis functions, plots, inputs and strategy orders are ready to use, with no import. A script starts with one declaration: <code>indicator()</code> for an indicator, <code>strategy()</code> for a strategy.</p>
+  <p>Every function is described in the <a href="script-api.html">Script API reference</a>. The <a href="scripting.html">Scripting</a> page gives an overview of what scripts can do.</p>
+
+  <h2 id="editor">The OakScript Editor</h2>
+  <p>Click the <strong>OakScript Editor</strong> button at the bottom of the right toolbar (the <strong>{ }</strong> icon). The editor opens under the chart with your last script, or a new <strong>Untitled script</strong> the first time. Click the button again to close it.</p>
+  <figure class="gd-fig">
+    <div class="window gd-tour">
+      <img src="assets/guide/scripts-editor.webp" alt="The OakScript Editor under a daily chart of Apple: the script Two averages draws a blue and an orange moving average and green triangles on the chart" width="1456" height="900">
+      <a class="gd-pin" href="#e1" style="left:9.1%;top:56.8%">1</a>
+      <a class="gd-pin" href="#e2" style="left:57.7%;top:56.8%">2</a>
+      <a class="gd-pin" href="#e3" style="left:67.3%;top:56.8%">3</a>
+      <a class="gd-pin" href="#e4" style="left:70.9%;top:56.8%">4</a>
+      <a class="gd-pin" href="#e5" style="left:45%;top:72%">5</a>
+      <a class="gd-pin" href="#e6" style="left:5.2%;top:94.2%">6</a>
+      <a class="gd-pin" href="#e7" style="left:67.1%;top:94.2%">7</a>
+      <a class="gd-pin" href="#e8" style="left:20%;top:15.9%">8</a>
+      <a class="gd-pin" href="#e9" style="left:96.2%;top:97.3%">9</a>
+    </div>
+    <figcaption>The editor with the example script below, added to the chart. Click a number to read about that part.</figcaption>
+  </figure>
+  <ol class="gd-legend">
+    <li id="e1"><strong>Script name.</strong> Click it for the script menu: new, open, copy, rename, import, export and delete.</li>
+    <li id="e2"><strong>Add to chart.</strong> Adds the script to the chart. Once it is there, the button reads <strong>Remove from chart</strong>.</li>
+    <li id="e3"><strong>More.</strong> Editor settings, where the editor opens, Profiler mode, Logs, Command palette and help.</li>
+    <li id="e4"><strong>Minimize, Maximize, Close.</strong> Maximize gives the editor the chart's place. Drag the editor's top edge to change its height.</li>
+    <li id="e5"><strong>The code.</strong> The editor completes names as you type and shows what a function does when you hover it.</li>
+    <li id="e6"><strong>Console.</strong> Shows the compile messages and errors, with their line and column.</li>
+    <li id="e7"><strong>Status bar.</strong> The cursor's line and column, and the version of the script engine.</li>
+    <li id="e8"><strong>The script on the chart.</strong> Its legend line has a <strong>{ }</strong> mark while its code is open in the editor; hover the line for <strong>Settings</strong>, <strong>Source code</strong> and <strong>Remove</strong>.</li>
+    <li id="e9"><strong>OakScript Editor</strong> button on the right toolbar: opens and closes the editor.</li>
+  </ol>
+
+  <h2 id="first-script">Write your first script</h2>
+  <ol class="gd-steps">
+    <li><strong>Start a script.</strong> Click the script name, then <strong>Create new indicator</strong>. You get a working example, a moving average named "My SMA".</li>
+    <li><strong>Name it.</strong> Click the script name, <strong>Rename…</strong>, type the name and press <kbd>Enter</kbd>.</li>
+    <li><strong>Write the code.</strong> Replace the example with your own, for example the script below.</li>
+    <li><strong>Add it to the chart.</strong> Click <strong>Add to chart</strong>. The lines and markers appear on the chart and the script's name in the legend.</li>
+    <li><strong>Change it.</strong> Edit the code: the chart redraws as you type, a moment after you stop.</li>
+  </ol>
+  <p>This script draws a fast and a slow moving average and a green triangle under the bar where the fast one crosses above the slow one:</p>
+<pre><code>indicator("Two averages", { overlay: true });
+
+const fast = ta.ema(close, input.int(20, "Fast length"));
+const slow = ta.ema(close, input.int(50, "Slow length"));
+
+plot(fast, "Fast", { color: color.blue });
+plot(slow, "Slow", { color: color.orange });
+
+plotshape(ta.crossover(fast, slow), "Cross up", {
+  style: shape.triangleup,
+  location: location.belowbar,
+  color: color.green,
+});</code></pre>
+  <ul>
+    <li><code>overlay: true</code> draws on the price. Leave it out and the script gets a pane of its own under the chart.</li>
+    <li><code>input.int()</code> makes a setting: "Fast length" and "Slow length" are in the script's settings dialog, like a built-in indicator's inputs, and their values follow the name in the legend.</li>
+    <li>Prices and calculations are series, not plain numbers: compare them with methods such as <code>fast.gt(slow)</code>, not with <code>&gt;</code>. The <a href="script-api.html">Script API reference</a> has the details.</li>
+  </ul>
+  <div class="gd-note is-tip"><p>A script on the chart works like a built-in indicator: open its settings from the legend, set an alert on it (see <a href="guide-alerts.html">Alerts</a>) or run it over a list of symbols in the script screener (see <a href="guide-screener.html">Stock screener</a>).</p></div>
+
+  <h3 id="strategy">A strategy</h3>
+  <p>A script that starts with <code>strategy()</code> instead of <code>indicator()</code> is a strategy: it places orders, and adding it to the chart opens its report in the strategy tester. Orders go inside <code>strategy.eachBar()</code>, which runs at the close of each bar:</p>
+<pre><code>strategy("EMA cross strategy", { overlay: true, initial_capital: 10000 });
+
+const fastMa = ta.ema(close, 20);
+const slowMa = ta.ema(close, 50);
+const up = ta.crossover(fastMa, slowMa);
+const down = ta.crossunder(fastMa, slowMa);
+
+strategy.eachBar((c) =&gt; {
+  if (c.get(up) === 1) strategy.entry("Long", strategy.long);
+  if (c.get(down) === 1) strategy.close("Long");
+});</code></pre>
+  <p>It buys when the fast average crosses above the slow one and sells when it crosses back. The report, the list of trades and the settings are in <a href="guide-strategy-tester.html">Strategy tester</a>.</p>
+
+  <h2 id="save-open">Save and open scripts</h2>
+  <p>The editor saves as you type, so there is nothing to lose when you close it or the app. <kbd>Ctrl</kbd> + <kbd>S</kbd> saves at once. Your scripts are also in the <strong>Indicators</strong> dialog <kbd>/</kbd>, under <strong>My scripts</strong>: add them to any chart from there.</p>
+  <div class="gd-pair">
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/scripts-menu.webp" alt="The script menu: Make a copy, Rename, Share to Community, Create new indicator, Built-in, the recently used scripts, Open script, Export script, Import script and Delete script" width="240" height="446" loading="lazy" decoding="async"></div>
+      <figcaption>The script menu, from the script name.</figcaption>
+    </figure>
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/scripts-open.webp" alt="The Open my script dialog listing two scripts, EMA cross strategy and Two averages, with the date each was modified" width="480" height="617" loading="lazy" decoding="async"></div>
+      <figcaption>Open script… <kbd>Ctrl</kbd> + <kbd>O</kbd>.</figcaption>
+    </figure>
+  </div>
+  <p>The script menu has:</p>
+  <ul>
+    <li><strong>Make a copy…</strong> and <strong>Rename…</strong></li>
+    <li><strong>Share to Community…</strong>: a new Community post with the script's code. Once posted, <strong>Update post on Community…</strong> sends your new code to the post.</li>
+    <li><strong>Create new indicator</strong>: a new script from the example.</li>
+    <li><strong>Built-in…</strong>: pick a built-in indicator and get a new script with its code, to change it your way.</li>
+    <li><strong>Recently used</strong>: your last scripts, one click away.</li>
+    <li><strong>Open script…</strong> <kbd>Ctrl</kbd> + <kbd>O</kbd>: every script you have, with a search box and a sort by name or date. The star adds a script to your favorite indicators; the bin deletes it.</li>
+    <li><strong>Export script…</strong> saves the code as a <code>.js</code> file; <strong>Import script…</strong> makes a new script from one.</li>
+    <li><strong>Delete script</strong>: asks first. The script is removed from every chart that shows it, and this cannot be undone.</li>
+  </ul>
+  <h3 id="built-in-code">The code of a built-in indicator</h3>
+  <p>Hover a built-in indicator's line in the legend and click <strong>Source code</strong> (the <strong>{ }</strong> button). Its code opens in the editor, read-only: "This script is read-only. To edit its code you can make a copy." Click <strong>make a copy.</strong> to get your own script with that code. Some built-ins, such as the candlestick patterns and the built-in strategies, have no code to show.</p>
+
+  <h2 id="errors">Errors</h2>
+  <p>The editor underlines a mistake in red as you type; hover it to read what is wrong. When the script does not compile, the console opens with the message in red, its line and column first ("Error at 4:20"). The chart keeps the last version that worked until you fix it.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/scripts-error.webp" alt="The editor with high - low underlined in red on line 4, and the console showing Error at 4:20: JavaScript operators do not work on a Series, use its methods" width="1020" height="367" loading="lazy" decoding="async"></div>
+    <figcaption>A common mistake: <code>high - low</code> on series. The fix is <code>high.sub(low)</code>.</figcaption>
+  </figure>
+  <p>If a script fails while it runs on the chart, its legend line shows a red <strong>!</strong> instead of values. Click it to read the message.</p>
+
+  <h2 id="more-menu">The More menu</h2>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/scripts-more-menu.webp" alt="The More menu: Editor settings, Open editor, Developer tools with Profiler mode, Logs and Command palette, Release notes and Help, with the Help submenu open" width="500" height="561" loading="lazy" decoding="async"></div>
+    <figcaption>More (<strong>⋯</strong>) with its Help submenu.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Editor settings…</strong>: <strong>Suggestions as you type</strong>, <strong>Minimap</strong>, <strong>Line length guide</strong>, <strong>Inlay hints for imports</strong>, <strong>Diff decorations</strong> and <strong>Use word wrap by default</strong>. <strong>Reset to default</strong> puts them back.</li>
+    <li><strong>Open editor</strong>: <strong>New tab</strong> <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> or <strong>New window</strong> <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd> moves the editor out of the chart, to a tab or a window of its own. Its status bar then says <strong>Linked</strong> while the chart's tab is still open. <strong>In-place</strong> brings it back under the chart.</li>
+    <li><strong>Profiler mode</strong> and <strong>Logs</strong>: see below.</li>
+    <li><strong>Command palette</strong>: every editor command, with its shortcut.</li>
+    <li><strong>Release notes</strong> of the script engine (a dot marks a new version), and <strong>Help</strong>: <strong>How to use</strong> (the <a href="scripting.html">Scripting</a> page), <strong>Keyboard shortcuts</strong>, the <strong>User Manual</strong> and <strong>Reference manual</strong> of the script language, and <strong>GitHub</strong> to request a feature.</li>
+  </ul>
+  <p>With <strong>Diff decorations</strong> on, a mark in the margin shows the lines you changed since you opened the script or last pressed <kbd>Ctrl</kbd> + <kbd>S</kbd>. Click a mark to see the change; <strong>Discard changes</strong> puts those lines back.</p>
+
+  <h2 id="profiler">Profiler</h2>
+  <p>Turn on <strong>More &gt; Profiler mode</strong> to see where a script spends its time. With the script on the chart, a column left of the line numbers shows each line's share of the run time, and a flame marks the three slowest lines. Hover a bar for the <strong>Line number</strong>, the <strong>Time</strong> and the number of <strong>Executions</strong>. Turn it off the same way.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/scripts-profiler.webp" alt="Profiler mode: bars and flames left of the line numbers, and the tooltip of line 9: Time 7.5% (0.7 ms from 9.3 ms total), Executions 1" width="1020" height="367" loading="lazy" decoding="async"></div>
+    <figcaption>Profiler mode: the times of line 9.</figcaption>
+  </figure>
+  <p>A script that comes close to its time limit shows <strong>Heavy script.</strong> above its code, with a link that turns the profiler on. Profiler mode is not offered when the editor is in a tab or a window of its own.</p>
+
+  <h2 id="logs">Logs</h2>
+  <p>A script can write messages with <code>log.info()</code>, <code>log.warning()</code> and <code>log.error()</code>. Choose <strong>More &gt; Logs</strong> to read them in a panel on the right, each with the time of its bar. For example, on the last bar:</p>
+<pre><code>eachBar((c) =&gt; {
+  if (c.get(barstate.islast) === 1) log.info("Fast {0}, slow {1}", c.get(fast), c.get(slow));
+});</code></pre>
+  <ul>
+    <li>Hover a message for <strong>Source code</strong> (its line in the editor) and <strong>Scroll to bar</strong> (its bar on the chart).</li>
+    <li><strong>Disable logging</strong> stops the list from following new runs; <strong>Search</strong> filters the messages; <strong>Start date</strong> shows them from a date on.</li>
+    <li>The panel's menu has <strong>Filter levels</strong> (Info, Warning, Error) and <strong>Download logs</strong>.</li>
+  </ul>
+
+  <h2 id="script-lab">Script Lab</h2>
+  <p>Script Lab is a tab made for writing and testing scripts. Click <strong>+</strong> at the end of the tab bar and choose <strong>Script Lab</strong>. The tab has the editor on the left, one chart in the middle and the Lab panel on the right; drag their edges to resize them, or fold a side away with the tab on its edge.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/scripts-lab.webp" alt="A Script Lab tab: the EMA cross strategy in the editor on the left, its trades on the chart, the Test data and Bar inspector on the right and the strategy report with the Logs, Order log, Runs and Tests tabs at the bottom" width="1456" height="900" loading="lazy" decoding="async"></div>
+    <figcaption>Script Lab with the example strategy.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Test data</strong>: <strong>Live</strong> runs the scripts on every loaded bar, new bars included. <strong>Pin loaded bars</strong> keeps them on a fixed range (<strong>From</strong>, <strong>To</strong>), so every run gives the same result. <strong>Split in and out of sample</strong> tunes a strategy on the first part of the bars and checks it on the rest; the panel shows the figures of each part.</li>
+    <li><strong>Bar inspector</strong>: the values of every plot of every script at the bar under the crosshair, including the ones the chart does not draw. Click a bar to hold it; the arrows step to the previous and next bar.</li>
+    <li>Under the chart, after the strategy reports: <strong>Logs</strong>; <strong>Order log</strong>, every order placed, changed, filled, cancelled or refused, and why; <strong>Runs</strong>, each strategy run with its key figures (tick two runs to compare them, code included).</li>
+    <li><strong>Tests</strong>: <strong>Symbol list</strong> runs a strategy on a list of symbols or a watchlist; <strong>Optimisation</strong> tries the values you choose for its inputs and ranks the runs on a metric; <strong>Repaint check</strong> finds the bars where a script's value changes once the bar has closed.</li>
+  </ul>
+
+  <h2 id="next">Next</h2>
+  <div class="gd-cards">
+    <a href="guide-strategy-tester.html"><strong>Strategy tester</strong><span>Run a strategy and read its report and trades.</span></a>
+    <a href="script-api.html"><strong>Script API reference</strong><span>Every function, with its parameters and an example.</span></a>
+    <a href="guide-agents.html"><strong>Coding agents</strong><span>Let a coding agent write and test scripts in the app.</span></a>
+  </div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-alerts.html"><small>Previous</small><strong>Alerts</strong></a>
+    <a class="is-next" href="guide-strategy-tester.html"><small>Next</small><strong>Strategy tester</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

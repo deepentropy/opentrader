@@ -141,6 +141,17 @@ p { margin: 0; }
 .lib code { display: block; margin-top: 18px; padding: 10px 12px; background: var(--paper); border-radius: 6px; font: 400 13px var(--mono); overflow-x: auto; white-space: nowrap; }
 .lib .lib-links { margin-top: auto; padding-top: 18px; display: flex; gap: 18px; font-size: 15px; font-weight: 500; }
 
+/* Home: user guide section */
+.guide-promo { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.guide-links { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 20px; }
+.guide-links a { position: relative; display: block; padding: 7px 18px 7px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 500; font-size: 15.5px; }
+.guide-links a::after { content: "→"; position: absolute; inset-inline-end: 0; top: 7px; color: var(--blue); opacity: 0; transition: opacity 0.12s; }
+.guide-links a:hover { color: var(--blue); }
+.guide-links a:hover::after { opacity: 1; }
+a.window { display: block; transition: transform 0.15s ease; }
+a.window:hover { transform: translateY(-3px); }
+@media (max-width: 860px) { .guide-links { grid-template-columns: minmax(0, 1fr); } }
+
 /* Call to action band */
 .cta { margin-top: 88px; background: var(--mist); padding: 56px 0; }
 .cta .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }

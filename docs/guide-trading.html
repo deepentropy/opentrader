@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trading with a broker · OpenTrader user guide</title>
+  <meta name="description" content="Connect a broker plugin, turn trading on, place orders with the order ticket, manage positions and orders on the chart, the account manager and the DOM.">
+  <link rel="canonical" href="https://opentrader.markets/guide-trading.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Trading with a broker · OpenTrader user guide">
+  <meta property="og:description" content="Connect a broker plugin and trade from the charts.">
+  <meta property="og:url" content="https://opentrader.markets/guide-trading.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/trading-ticket.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" aria-current="page" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Trading with a broker</span></nav>
+  <h1>Trading with a broker</h1>
+  <p class="gd-lede">Connect your broker through a plugin, then place and manage orders from the order ticket, the chart and the DOM, with your account under the charts.</p>
+  <div class="gd-meta"><span>Desktop app</span><span>Broker plugins</span></div>
+
+  <h2 id="plugins">Plugins</h2>
+  <p>A plugin connects OpenTrader to another application on your computer, such as your broker's trading platform. A <strong>broker</strong> plugin shows your account and trades from the charts; a <strong>data</strong> plugin adds the broker's symbols to your charts. Plugins need the desktop app. The catalog has three, each with its setup guide:</p>
+  <div class="gd-cards">
+    <a href="plugin-metatrader.html"><strong>MetaTrader 5</strong><span>Your broker's symbols, account and trading.</span></a>
+    <a href="plugin-interactive-brokers.html"><strong>Interactive Brokers</strong><span>Account, trading, stocks, forex and futures data.</span></a>
+    <a href="plugin-ninjatrader.html"><strong>NinjaTrader 8</strong><span>Futures data, order book and account, read only: no trading.</span></a>
+  </div>
+  <p>More about plugins, and how to write your own: <a href="plugins.html">Plugins</a>.</p>
+  <div class="gd-note is-tip"><p>Want to practise first? <a href="guide-bar-replay.html">Bar replay</a> trades with the same order ticket and the same chart lines, on a simulated account. The pictures on this page were taken in Bar replay.</p></div>
+
+  <h2 id="install">Install a broker plugin</h2>
+  <ol class="gd-steps">
+    <li><strong>Open the plugins.</strong> Open <strong>App settings</strong> from the account menu (your initial at the top left), then <strong>Plugins</strong>.</li>
+    <li><strong>Install it.</strong> Click <strong>Browse catalog</strong>, then <strong>Install</strong> next to the plugin.</li>
+    <li><strong>Turn it on.</strong> Switch its card to <strong>Enabled</strong>, then follow the plugin's setup guide (above) to set up the other application. The card shows <strong>Connected</strong> once the plugin reaches it.</li>
+  </ol>
+  <p>Each plugin's card has a few pages: <strong>Setup</strong> (the files it copies into the other application), <strong>Settings</strong> (its own settings, saved with <strong>Apply</strong>), <strong>Symbols</strong> for a broker, and <strong>Log</strong>. A plugin that gives both chart data and trading has a <strong>Chart data</strong> and a <strong>Trading</strong> check box, to use only one of them. <strong>Remove</strong> uninstalls it. When the catalog has a newer version, its button reads <strong>Update</strong>.</p>
+  <p><strong>Install from file…</strong> installs a plugin you downloaded. A plugin runs on your computer with your rights: the app warns you when a package is not signed by OpenTrader, and marks the plugin <strong>Unverified</strong>.</p>
+
+  <h2 id="connect">Connect and turn trading on</h2>
+  <p>Once a broker plugin is enabled, a <strong>Trade</strong> button appears at the right end of the top bar.</p>
+  <ol class="gd-steps">
+    <li><strong>Pick your broker.</strong> Click <strong>Trade</strong>. The <strong>Trade with your broker</strong> dialog lists the enabled broker plugins, each <strong>Connected</strong> or <strong>Waiting for the plugin to connect</strong>. Click yours: the account manager opens under the charts.</li>
+    <li><strong>Turn trading on.</strong> Trading starts off. Click the arrow next to <strong>Trade</strong> (<strong>Trading options</strong>) and choose <strong>Turn trading on</strong>. Until then you see your account, but orders can't be placed.</li>
+    <li><strong>Trade.</strong> Click <strong>Trade</strong> again to open the order ticket.</li>
+  </ol>
+  <p>Next to <strong>Trade</strong>, <strong>DEMO</strong> or <strong>LIVE</strong> says which kind of account the orders go to; it is greyed while trading is off. Every order to a live account asks first: <strong>Order on a live account</strong>, then <strong>Send order</strong>, whether it comes from the ticket, the chart or the DOM.</p>
+  <p>The <strong>Trading options</strong> menu also has <strong>Trading settings…</strong>, <strong>Connect another broker…</strong>, <strong>Turn trading off</strong>, <strong>Account manager</strong> and <strong>Disconnect the broker</strong>.</p>
+  <p>The order ticket trades the symbol of the active chart. If the ticket says <strong>This broker does not trade the chart's symbol</strong>, give the broker's ticker for it on the plugin's <strong>Symbols</strong> page in <strong>App settings</strong> &gt; <strong>Plugins</strong>.</p>
+
+  <h2 id="ticket">The order ticket</h2>
+  <p>The ticket sits at the right of the charts. Open it with <strong>Trade</strong>, <kbd>Shift</kbd> + <kbd>T</kbd>, the <strong>Buy</strong> and <strong>Sell</strong> buttons at the top left of the chart, or a right-click on the chart (<strong>Buy 1 … limit</strong>, <strong>Sell 1 … stop</strong>, <strong>Add order on … at …</strong>, at the price under the mouse). <kbd>Shift</kbd> + <kbd>B</kbd> and <kbd>Shift</kbd> + <kbd>S</kbd> open it on a buy or a sell.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/trading-ticket.webp" alt="The order ticket for AAPL. Order tab: Sell and Buy prices, the Limit order type, the price, 10 shares, the tick value, take profit and stop loss switched on, Risk / Reward and the Buy button. DOM tab: the price ladder with Bid size and Ask size, Flatten, CXL All, Reverse, Buy Mkt and Sell Mkt" width="624" height="740"></div>
+    <figcaption>The ticket's Order tab, with a limit buy and its exits, and its DOM tab (here in Bar replay).</figcaption>
+  </figure>
+  <ol class="gd-steps">
+    <li><strong>Side.</strong> Click <strong>Sell</strong> (at the bid) or <strong>Buy</strong> (at the ask); the spread is between them.</li>
+    <li><strong>Order type.</strong> <strong>Market</strong>, <strong>Limit</strong>, <strong>Stop</strong> or <strong>Stop Limit</strong>, as your broker supports them. A limit or stop order takes its price, with its distance from the market on the right.</li>
+    <li><strong>Quantity.</strong> Type it, or click its label to type it another way (see below).</li>
+    <li><strong>Exits.</strong> Switch on the <strong>Take profit</strong> and the <strong>Stop loss</strong> and set them (see below).</li>
+    <li><strong>Send.</strong> The big button sums up the order ("Buy" over "10 AAPL @ 327.75 LIMIT"). Once it is sent, the button reads <strong>Start creating order</strong> until you change the form.</li>
+  </ol>
+  <p>In every field, the value on the right is the same thing in another unit (a price and its distance in ticks, shares and their value). Its arrow picks that unit, and <strong>Switches values</strong> (⇄) swaps the two, so you type in the one you prefer. <kbd>↑</kbd> and <kbd>↓</kbd> move a price by one tick.</p>
+
+  <h3 id="quantity">Quantity</h3>
+  <ul>
+    <li><strong>Shares</strong> (or <strong>Units</strong>): the number to buy or sell.</li>
+    <li><strong>USD</strong> (your account currency): the order's value; <strong>% balance</strong>: that value as a share of your balance.</li>
+    <li><strong>Risk USD</strong> and <strong>Risk % balance</strong>: what you accept to lose if the stop loss is hit. The app sizes the order from the distance to the stop loss, so changing the risk or the stop loss changes the quantity.</li>
+  </ul>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/trading-ticket-menus.webp" alt="Two label menus of the ticket: the quantity types Shares, USD, % balance, Risk USD and Risk % balance, and the take profit types Price, Ticks, % price, Reward USD and Reward % balance" width="596" height="214" loading="lazy" decoding="async"></div>
+    <figcaption>Click a field's label to type the quantity or an exit another way.</figcaption>
+  </figure>
+  <p>With <strong>SL enables quantity in risk</strong> on (in the ticket's <strong>Settings</strong> menu, ⋯), switching the stop loss on sizes the order by risk.</p>
+
+  <h3 id="exits">Take profit and stop loss</h3>
+  <p>Under <strong>Exits</strong>, each exit can be typed as a <strong>Price</strong>, in <strong>Ticks</strong> from the order's price, in <strong>% price</strong>, as the money you gain or risk, or as a <strong>% balance</strong>: click its label to choose. <strong>Risk / Reward</strong> compares the two. When your broker supports it, <strong>Add level</strong> splits the exits into several levels, each with its share of the quantity. Exits appear for a broker that takes them with the order.</p>
+
+  <h3 id="extra">Time in force and the broker's own fields</h3>
+  <p>Under <strong>Extra settings</strong>, pick how long the order stays working (its time in force), from the choices your broker gives for that order type, and the broker's own options when it has some. The section only shows when the broker sends them.</p>
+
+  <h3 id="presets">Presets and the ticket's settings</h3>
+  <ul>
+    <li><strong>Order presets</strong> (the button in the ticket's header): <strong>Save order preset…</strong> keeps the order type, the price offsets from the bid and ask in ticks, and the exits under a name. Pick a preset to fill the ticket; a star adds it to the favorites shown at the top of the ticket.</li>
+    <li><strong>Settings</strong> (⋯): <strong>Undock order ticket</strong> makes it a window you can move over the charts (<strong>Dock to right</strong> puts it back), <strong>Trading settings…</strong>, <strong>SL enables quantity in risk</strong>, and <strong>Show order confirmation</strong> for a broker that previews orders before they are sent.</li>
+  </ul>
+
+  <h2 id="chart">Positions and orders on the chart</h2>
+  <p>The chart of a symbol you trade draws your position, your working orders and their take profit and stop loss as lines, with a label at the right: the quantity, then the profit or loss, and buttons. Arrows mark your fills on the bars.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/trading-chart-lines.webp" alt="Trading lines on a 1-minute chart: a long position of 10 at 328.35 with its reverse button, a take profit line at 329.10 showing +7.50 USD, a stop loss line at 328.10 showing −2.50 USD, and a Buy limit order of 10 at 327.55 with dotted TP and SL labels" width="728" height="245" loading="lazy" decoding="async"></div>
+    <figcaption>A position with its take profit and stop loss, and a buy limit order under it (here in Bar replay).</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Move an order:</strong> drag its label up or down; the price snaps to the tick. Drag a take profit or a stop loss the same way.</li>
+    <li><strong>Add a take profit or a stop loss:</strong> drag the dotted <strong>TP</strong> or <strong>SL</strong> label of an order or a position.</li>
+    <li><strong>Change an order:</strong> click its label to open it in the ticket, change it, then <strong>Confirm</strong> (or <strong>Discard</strong>).</li>
+    <li><strong>Cancel or close:</strong> the × of a label asks first (<strong>Cancel order</strong>, <strong>Close position</strong>), unless one-click trading is on.</li>
+    <li><strong>More:</strong> right-click a label for <strong>Protect position</strong> (set the position's take profit and stop loss in the ticket), <strong>Close position</strong>, <strong>Reverse position</strong>, <strong>Modify order</strong> and <strong>Cancel order</strong>.</li>
+  </ul>
+  <p>What you can do follows your broker: without order changes there is no dragging, without exits no TP and SL labels. On a hedging account, each position has its own line and its own take profit and stop loss.</p>
+
+  <h2 id="account">The account manager</h2>
+  <p>The account manager is a tab of the panel under the charts; open it from <strong>Trading options</strong> &gt; <strong>Account manager</strong>. At the top, the account bar shows the account (a menu when the broker has several), its balance and <strong>DEMO</strong> or <strong>LIVE</strong>, then <strong>Unrealized PnL</strong>, <strong>Realized PnL</strong>, <strong>Equity</strong>, <strong>Account margin</strong> and <strong>Available funds</strong> as the broker reports them. The eye hides the values.</p>
+  <ul>
+    <li><strong>Positions:</strong> symbol, side, quantity, average and last price, take profit, stop loss and P&amp;L. Its buttons protect or close a position (<strong>Partial close</strong> closes part of it).</li>
+    <li><strong>Orders:</strong> filtered by <strong>All</strong>, <strong>Working</strong>, <strong>Inactive</strong>, <strong>Filled</strong>, <strong>Cancelled</strong> and <strong>Rejected</strong>, with buttons to modify or cancel each one.</li>
+    <li><strong>Trade history:</strong> your fills, with their price, time, commission and realized P&amp;L.</li>
+    <li><strong>Account summary</strong> and <strong>Notifications log</strong>: the account's values, and the broker's messages.</li>
+  </ul>
+  <p>Click a row to show its symbol on the chart; right-click it for its actions (<strong>Create new order…</strong>, <strong>Reverse position</strong> and more). Sort by any column, choose the columns with <strong>Column setup</strong>, and save a tab to a CSV file with <strong>Download data</strong>.</p>
+
+  <h3 id="broker-pages">Broker pages</h3>
+  <p>A broker plugin can add pages of its own, such as <strong>Holdings</strong>. They show after <strong>Trade history</strong>, with the broker's own columns, and work like the other tables: sort, columns, CSV, and a row with a symbol shows it on the chart.</p>
+
+  <h2 id="dom">The DOM</h2>
+  <p>The <strong>DOM</strong> tab of the ticket (<kbd>Shift</kbd> + <kbd>D</kbd>) is a price ladder around the market: <strong>Bid size</strong>, the price, <strong>Ask size</strong> (see <a href="#ticket">the picture above</a>). A broker that sends its order book fills the sizes and the totals; without one, the size columns stay empty. Your working orders sit on their price rows.</p>
+  <ul>
+    <li><strong>Place an order:</strong> click a size cell to place a limit order at that row's price, or a stop order with <kbd>Ctrl</kbd> held. Right-click a row to choose stop, limit, stop limit or market.</li>
+    <li><strong>Change an order:</strong> drag its mark to another price, click its quantity to edit it, or click × to cancel it.</li>
+    <li><strong>Bottom buttons:</strong> <strong>Flatten</strong> (close the position), <strong>CXL All</strong> (cancel all orders for the symbol), <strong>Reverse</strong>, and <strong>Buy Mkt</strong> or <strong>Sell Mkt</strong> with the quantity between them. The × at each side cancels all buy or all sell orders.</li>
+    <li><strong>Scroll:</strong> drag the price column or use the wheel; double-click it to centre the market. The lock in the middle switches dynamic mode, which keeps the ladder centred.</li>
+  </ul>
+  <p>With an order book, a price step can group the rows, and the ticket's <strong>Settings</strong> menu on the DOM tab can hide rows with <strong>Show zero trade volume prices</strong> and <strong>Show prices between the best bid/ask</strong>.</p>
+
+  <h2 id="settings">Trading settings</h2>
+  <p><strong>Trading settings…</strong> opens the chart's <strong>Settings</strong> on its <strong>Trading</strong> page.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/trading-settings.webp" alt="The chart Settings dialog on its Trading page: Buy/sell buttons, One-click trading, Multiple exit levels, Execution sound, Show only rejection notifications, Positions and orders, Reverse position button, Draft order for market orders, Profit and loss value" width="750" height="860" loading="lazy" decoding="async"></div>
+  </figure>
+  <ul>
+    <li><strong>Buy/sell buttons:</strong> the Sell and Buy buttons at the top left of the chart.</li>
+    <li><strong>One-click trading:</strong> the Buy and Sell buttons send a market order at once, and orders are placed, changed, cancelled and positions closed without asking. Orders to a live account still ask.</li>
+    <li><strong>Multiple exit levels:</strong> dragging another take profit or stop loss from an order or a position adds an exit level.</li>
+    <li><strong>Execution sound</strong> and <strong>Show only rejection notifications:</strong> the sound of a fill, and which trading notifications you see.</li>
+    <li><strong>Positions and orders:</strong> the lines on the chart, with the <strong>Reverse position button</strong>.</li>
+    <li><strong>Draft order for market orders:</strong> shows a market order as a draft on the chart before it is sent.</li>
+    <li><strong>Profit and loss value:</strong> how the labels of positions and brackets show the P&amp;L: money, ticks or percent.</li>
+    <li><strong>Execution marks</strong> and <strong>Execution labels:</strong> the arrows of your fills, and their text.</li>
+    <li><strong>Extended price lines across the entire chart width</strong> and <strong>Order and position alignment:</strong> how far the lines run, and where the labels sit.</li>
+    <li><strong>Orders, executions, and positions in chart snapshots:</strong> whether a snapshot of the chart includes them.</li>
+  </ul>
+  <p><strong>One-click trading</strong>, the sound, the notifications and the snapshots apply to the whole app; the other rows apply to the chart, or to all charts with <strong>Apply to all</strong>.</p>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-your-data.html"><small>Previous</small><strong>Import your own data</strong></a>
+    <a class="is-next" href="guide-agents.html"><small>Next</small><strong>Coding agents and AI assistant</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

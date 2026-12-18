@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock screener · OpenTrader user guide</title>
+  <meta name="description" content="Screen US stocks and ETFs in OpenTrader: filters, columns, sorting, saved screens, charts and heatmap views, the Script Screener and the Themes screen.">
+  <link rel="canonical" href="https://opentrader.markets/guide-screener.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Stock screener · OpenTrader user guide">
+  <meta property="og:description" content="Filter, sort and save screens of US stocks and ETFs, and run an indicator over a list of symbols.">
+  <meta property="og:url" content="https://opentrader.markets/guide-screener.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/screener-panel.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" aria-current="page" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Stock screener</span></nav>
+  <h1>Stock screener</h1>
+  <p class="gd-lede">Filter the whole US market down to the stocks or funds you want, see them as a table, small charts or a heatmap, and save the screen for later. The Script Screener runs an indicator over a list of symbols.</p>
+  <div class="gd-meta"><span>US stocks and ETFs</span><span>Refreshes every 10 seconds</span></div>
+
+  <h2 id="open">Open the screener</h2>
+  <p>Click <strong>Screeners</strong> in the right toolbar. The screener opens as a panel on the right and the charts make room for it; click the button again to close it. Click any row to show that symbol on the chart.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window gd-tour">
+      <img src="assets/guide/screener-panel.webp" alt="The Stock Screener panel: the screen name, filter pills, the view and column set buttons and a table of US stocks sorted by market capitalization" width="931" height="862">
+      <a class="gd-pin" href="#p1" style="left:26%;top:3.8%">1</a>
+      <a class="gd-pin" href="#p2" style="left:83.7%;top:3.8%">2</a>
+      <a class="gd-pin" href="#p3" style="left:22%;top:9.2%">3</a>
+      <a class="gd-pin" href="#p4" style="left:84.7%;top:9.2%">4</a>
+      <a class="gd-pin" href="#p5" style="left:13.3%;top:13.2%">5</a>
+      <a class="gd-pin" href="#p6" style="left:25.6%;top:13.2%">6</a>
+      <a class="gd-pin" href="#p7" style="left:37%;top:13.2%">7</a>
+      <a class="gd-pin" href="#p8" style="left:27.7%;top:23%">8</a>
+      <a class="gd-pin" href="#p9" style="left:13.8%;top:28.8%">9</a>
+      <a class="gd-pin" href="#p10" style="left:30.9%;top:28.8%">10</a>
+      <a class="gd-pin" href="#p11" style="left:88%;top:30.5%">11</a>
+      <a class="gd-pin" href="#p12" style="left:97.6%;top:28.8%">12</a>
+      <a class="gd-pin" href="#p13" style="left:95.4%;top:40.1%">13</a>
+    </div>
+    <figcaption>Click a number to read about that part of the screener.</figcaption>
+  </figure>
+  <ol class="gd-legend">
+    <li id="p1"><strong>Screener menu.</strong> Switch between <strong>Stock Screener</strong>, <strong>ETF Screener</strong> and <strong>Script Screener</strong>, and choose where the screener sits.</li>
+    <li id="p2"><strong>Collapse panel</strong>, <strong>Fullscreen mode</strong> (the screener takes the whole window) and <strong>Close</strong>.</li>
+    <li id="p3"><strong>Screen name and menu.</strong> Save, rename, copy and open screens.</li>
+    <li id="p4"><strong>Undo last action</strong>, <strong>Redo last action</strong> and the screener's <strong>Settings</strong>.</li>
+    <li id="p5"><strong>Market.</strong> The US market, with the <strong>Primary listing</strong> switch.</li>
+    <li id="p6"><strong>Watchlist.</strong> Screen only the symbols of one of your watchlists.</li>
+    <li id="p7"><strong>Filters.</strong> One pill per filter; a set filter shows its value.</li>
+    <li id="p8"><strong>Add new filter</strong>, then <strong>Reset options</strong> (<strong>⋯</strong>).</li>
+    <li id="p9"><strong>View type:</strong> <strong>Table</strong>, <strong>Charts</strong> or <strong>Heatmap</strong>.</li>
+    <li id="p10"><strong>Column sets.</strong> Ready-made sets of columns: Overview, Performance, Technicals, Valuation and more.</li>
+    <li id="p11"><strong>Refresh</strong>, with the seconds left to the next automatic refresh.</li>
+    <li id="p12"><strong>Maximize:</strong> the results take the whole panel. <strong>Minimize</strong> or <kbd>Esc</kbd> brings the filters back.</li>
+    <li id="p13"><strong>Column setup:</strong> add a column.</li>
+  </ol>
+
+  <h3 id="placement">Where the screener sits</h3>
+  <p>Click the title (<strong>Stock Screener</strong>) and pick a <strong>Placement</strong>: <strong>Right panel</strong>, <strong>Bottom panel</strong> under the charts, or <strong>Separate window</strong>, which you can move to another monitor. Drag the panel's edge to make it wider or taller; the size is kept.</p>
+  <p>On the right, the button before the title, <strong>Move split-view to overlay</strong>, lets the screener float over the charts instead of pushing them aside. <kbd>Esc</kbd> closes the overlay; <strong>Move overlay to split-view</strong> puts it back.</p>
+  <div class="gd-note"><p>In a narrow panel the filter pills fold into a <strong>Filters</strong> button. Press <kbd>Shift</kbd> + <kbd>F</kbd> to open it.</p></div>
+
+  <h2 id="filters">Filters</h2>
+  <p>A new screen already has a row of common filters, not set yet: <strong>Index</strong>, <strong>Price</strong>, <strong>Chg %</strong>, <strong>Mkt cap</strong>, <strong>P/E</strong>, <strong>Sector</strong> and others. Click a pill to set it. The number under <strong>Symbol</strong> in the table header counts the symbols that pass every filter.</p>
+  <ul>
+    <li><strong>Ready-made ranges.</strong> Many filters open with a list of common choices, for example <strong>10 B to 200 B</strong> (Large) for the market cap. Click one to apply it.</li>
+    <li><strong>Manual setup.</strong> Pick an operation (<strong>Above</strong>, <strong>Below</strong>, <strong>Between</strong>, <strong>Outside</strong>, <strong>Equal</strong> and others), then <strong>Value</strong> and a number in <strong>Enter value</strong>. Price filters can also compare with another column, such as the open or a moving average. <strong>Between</strong> and <strong>Outside</strong> ask for <strong>From</strong> and <strong>To</strong>.</li>
+    <li><strong>Lists.</strong> <strong>Index</strong>, <strong>Sector</strong>, <strong>Industry</strong> and similar filters show a list with a search box: tick the values to keep.</li>
+    <li><strong>Periods.</strong> Some filters have a choice under their name, such as the period of a performance or the length of a moving average. Where a length is asked, you can also type your own.</li>
+  </ul>
+  <p>A set pill turns dark and shows its value. Its <strong>×</strong> resets it; the trash at the top of its box removes the pill.</p>
+  <div class="gd-pair">
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/screener-filter.webp" alt="The Market capitalization filter open: ranges from 200 B and above to 50 M and below, and Manual setup" width="344" height="493" loading="lazy" decoding="async"></div>
+      <figcaption>A filter's ready-made ranges.</figcaption>
+    </figure>
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/screener-add-filter.webp" alt="The Add new filter menu: a search box and the categories Security info, Market data, Technicals, Financials, Valuation, Growth, Margins and Dividends" width="344" height="416" loading="lazy" decoding="async"></div>
+      <figcaption>Add new filter: search, or browse by category.</figcaption>
+    </figure>
+  </div>
+  <h3 id="add-filter">Add or clear filters</h3>
+  <p>Click <strong>+</strong> (<strong>Add new filter</strong>) after the pills. Type a name in <strong>Search</strong>, or open a category: <strong>Security info</strong>, <strong>Market data</strong>, <strong>Technicals</strong>, <strong>Financials</strong>, <strong>Valuation</strong>, <strong>Growth</strong>, <strong>Margins</strong> or <strong>Dividends</strong>. The new pill opens at once.</p>
+  <p><strong>Reset options</strong> (<strong>⋯</strong>) has <strong>Reset all filters</strong> (the pills stay, empty), <strong>Remove inactive filters</strong> (the pills not set; the item gives their number) and <strong>Remove all filters</strong>.</p>
+  <h3 id="market">Market and watchlist</h3>
+  <p>The <strong>US</strong> pill holds the <strong>Primary listing</strong> switch, on by default: one listing per company, its common shares, depositary receipts and closed-end funds, without its preferred shares, units and structured products. The <strong>Watchlist</strong> pill limits the screen to one of your lists, with the number of symbols in each; its <strong>×</strong> goes back to the whole market.</p>
+
+  <h2 id="results">Columns and sorting</h2>
+  <ul>
+    <li><strong>Sort:</strong> click the arrow next to a column's title. The first click sorts from the highest value, the next one flips the order.</li>
+    <li><strong>Column menu:</strong> click a column's title for <strong>Sort ascending</strong>, <strong>Sort descending</strong>, <strong>Move left</strong>, <strong>Move right</strong>, <strong>Move to the start</strong>, <strong>Move to the end</strong>, the trash to remove it, and its period when it has one.</li>
+    <li><strong>Add a column:</strong> <strong>+</strong> (<strong>Column setup</strong>) at the right of the header, with the same search and categories as the filters. A column with a period asks for it, then <strong>Add column</strong>.</li>
+    <li><strong>Column sets:</strong> the button next to the view type, or tabs in a wide panel. Once you change the columns, your own set appears as <strong>Custom</strong>.</li>
+  </ul>
+  <p>Changing filters, columns, sort or view can be undone with <strong>Undo last action</strong> at the top right of the screener.</p>
+
+  <h3 id="views">Table, charts and heatmap</h3>
+  <p>The <strong>View type</strong> button switches how the results show. The view is kept with the screen.</p>
+  <ul>
+    <li><strong>Table:</strong> one row per symbol, with your columns.</li>
+    <li><strong>Charts:</strong> a small chart per symbol, in the table's order. Set the <strong>Chart grid</strong> (<strong>Auto</strong>, or <strong>Custom</strong> up to 4 × 4), the <strong>Chart type</strong> (<strong>Bars</strong>, <strong>Candles</strong>, <strong>Line</strong>, <strong>Area</strong>), the <strong>Indicators</strong> (EMA 50, EMA 200, SMA 50, SMA 200, Volume) and the <strong>Date range</strong>, from 1D on 5-minute bars to All on monthly bars. Hover a chart to read its values; click it to open the symbol on the main chart.</li>
+    <li><strong>Heatmap:</strong> every result as a tile. <strong>Size by</strong> sets the tile's area (Mkt cap, volume, price × volume or <strong>Mono size</strong>), <strong>Color by</strong> its colour (the change over 1 hour, 4 hours or 1 day, a performance, the pre- or post-market change, relative volume, volatility or gap), <strong>Group by</strong> the grouping (<strong>Sector</strong> or <strong>No group</strong>). Click a group's title to see it alone, <strong>All</strong> to go back, and a tile to chart it. Click a colour in the legend under the map to hide or show its tiles; <strong>Color depth</strong> sets the range of the scale.</li>
+  </ul>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/screener-heatmap.webp" alt="The screener's Heatmap view: the US market as tiles sized by market cap, coloured by the day's change and grouped by sector, with the colour legend below" width="931" height="862" loading="lazy" decoding="async"></div>
+    <figcaption>The whole market as a heatmap, grouped by sector.</figcaption>
+  </figure>
+
+  <h3 id="refresh">Refresh</h3>
+  <p>The results refresh by themselves every 10 seconds; the small number on <strong>Refresh</strong> counts down to the next one. Click <strong>Refresh</strong> to update at once. In the screener's <strong>Settings</strong> you can refresh <strong>Every 1 minute</strong> instead, or turn <strong>Auto-refresh</strong> off.</p>
+
+  <h2 id="screens">Save and open screens</h2>
+  <p>Once you change a screen, a <strong>Save</strong> button appears next to its name. The first save asks for a name. Click the name for the screen menu:</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/screener-screen-menu.webp" alt="The screen menu of a saved screen called Large caps: Save screen, Autosave, Make a copy, Rename, Download results as CSV, Create new screen, Add alert, Recently used and Open screen" width="344" height="421" loading="lazy" decoding="async"></div>
+    <figcaption>The screen menu.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Save screen</strong> and <strong>Autosave</strong>: with Autosave on, a saved screen keeps every change at once.</li>
+    <li><strong>Make a copy…</strong>, <strong>Rename…</strong> and <strong>Create new screen…</strong></li>
+    <li><strong>Download results as CSV</strong>: every row of the screen with its columns.</li>
+    <li><strong>Add alert…</strong> (desktop app, saved screens): an alert when a symbol enters or leaves the screen. See <a href="guide-alerts.html">Alerts</a>.</li>
+    <li><strong>Recently used</strong>: your last screens, one click away.</li>
+    <li><strong>Open screen…</strong>: a searchable list of <strong>My screens</strong> and <strong>Popular screens</strong>, ready-made screens such as <strong>All stocks</strong>, <strong>Most capitalized</strong> or <strong>Highest net income</strong>. Hover a row for <strong>Make a copy</strong>, and <strong>Delete</strong> on your own screens.</li>
+  </ul>
+  <p>Leaving a screen with unsaved changes asks <strong>Save changes?</strong>: <strong>Save</strong> or <strong>Don't save</strong>.</p>
+  <p>The <strong>ETF Screener</strong> works the same way, with fund column sets (<strong>Fund flows</strong>, <strong>Holdings</strong>, <strong>Risk</strong> and others), its heatmap sized by assets under management and its own popular screens.</p>
+
+  <h2 id="settings">Screener settings</h2>
+  <p>The gear at the top right opens <strong>Screener settings</strong>. Changes show at once; <strong>Ok</strong> keeps them, <strong>Cancel</strong> puts them back.</p>
+  <table class="gd-table">
+    <thead><tr><th>Tab</th><th>Settings</th></tr></thead>
+    <tbody>
+      <tr><td>General</td><td><strong>Auto-refresh</strong> (<strong>Every 10 seconds</strong> or <strong>Every 1 minute</strong>) and <strong>Convert financials</strong> to another currency (USD, EUR, JPY, GBP and others).</td></tr>
+      <tr><td>Table</td><td>What the symbol column shows: <strong>Symbol</strong>, <strong>Name</strong>, <strong>Logo</strong>; and whether values show their <strong>Currency</strong>.</td></tr>
+      <tr><td>Charts</td><td><strong>Instrument name</strong> in each chart's label.</td></tr>
+      <tr><td>Heatmap</td><td>The tile's <strong>Instrument logo</strong>, <strong>Title</strong> (name or symbol) and <strong>Value</strong>, and the <strong>Color scheme</strong>: <strong>Classic</strong>, <strong>Color blind</strong> or <strong>Monochrome</strong>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="script-screener">Script Screener</h2>
+  <p>The Script Screener runs one indicator over every symbol of an index or a watchlist and reads it on the newest bar. Its lines become columns you can filter and sort; its alert conditions and the marks it draws become signals. Built-in indicators and your own OakScript indicators can be scanned; strategies cannot.</p>
+  <ol class="gd-steps">
+    <li><strong>Open it.</strong> Click the screener's title and choose <strong>Script Screener</strong>.</li>
+    <li><strong>Pick the symbols.</strong> Click the first pill: the <strong>Watchlist</strong> tab lists your watchlists, the <strong>Index</strong> tab the S&amp;P 500, NASDAQ 100, NASDAQ Composite, Russell 2000, Russell 1000, Russell 3000 and Dow Jones Industrial Average.</li>
+    <li><strong>Pick the indicator.</strong> Click <strong>Add indicator</strong> and choose one in the <strong>Indicators</strong> dialog. Next to it, set the interval (1 minute to 1 month) and the indicator's inputs with the gear.</li>
+    <li><strong>Scan.</strong> Click <strong>Scan</strong>. The count shows the progress; <strong>Stop</strong> ends it early.</li>
+    <li><strong>Filter and sort.</strong> Each output has a pill. A value takes a condition (<strong>Above</strong>, <strong>Below</strong>, <strong>Crosses up</strong>…) against a number, the price (<strong>Price</strong>, <strong>High</strong>, <strong>Low</strong>, <strong>Open</strong>) or another output. A signal takes <strong>True</strong> on the newest bar or <strong>True within</strong> a number of bars. Click a column's title to sort.</li>
+  </ol>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/screener-script.webp" alt="The Script Screener: the RSI scanned over the NASDAQ 100, filtered on RSI above 55 and sorted by RSI, 32 symbols left" width="931" height="862" loading="lazy" decoding="async"></div>
+    <figcaption>The RSI over the NASDAQ 100: RSI above 55, highest first.</figcaption>
+  </figure>
+  <p>Filters, sorting and columns apply to the scanned rows at once. A change of symbols, indicator, inputs or interval shows <strong>Rescan to update the results</strong>. Right-click a row to flag it, <strong>Unflag all symbols</strong> or add it to your watchlist. <kbd>Shift</kbd> + <kbd>F</kbd> adds a filter and <kbd>Shift</kbd> + <kbd>C</kbd> opens <strong>Manage columns</strong>.</p>
+  <p>The title menu then has <strong>Save screen</strong>, <strong>Save screen as…</strong> and your <strong>Saved screens</strong>, plus <strong>Download results as CSV</strong> and <strong>Save results as watchlist</strong>.</p>
+  <div class="gd-note"><p>Each symbol gets its newest 500 bars of the regular session. Daily and longer intervals reuse the history the charts already loaded, so they are quick. Intraday intervals load each symbol again on every scan and take 200 symbols at most.</p></div>
+  <p>To write your own indicator to scan, see <a href="guide-scripts.html">Scripts</a> and the <a href="script-api.html">Script API reference</a>.</p>
+
+  <h2 id="themes">Themes</h2>
+  <p>The <strong>Themes</strong> screen groups listed companies by what they do. Open it from the <strong>+</strong> at the end of the tab bar: <strong>Themes</strong> (marked Beta) opens in a tab of its own.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/screener-themes.webp" alt="The Themes tab: the themes on the left, the Data center colocation theme with its subthemes, its twelve companies with their purity, and Equinix in detail on the right" width="1456" height="900" loading="lazy" decoding="async"></div>
+    <figcaption>A theme, its companies and one company in detail.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Themes</strong> or <strong>Price themes</strong> at the top left: the business themes by category, or the week's price themes, groups of companies whose prices move together.</li>
+    <li>Click a theme to see what it is, its subthemes and its companies, with <strong>Purity</strong>: the share of the company's business in the theme. Any column sorts the list.</li>
+    <li>Click a company to see its business, its weights in each theme and the companies whose prices move with it. <strong>Open chart</strong> (or a double-click on the row) shows it on your chart tab.</li>
+    <li>The chart button on a theme's row, <strong>Open the basket on the chart</strong>, charts its purest companies (up to 20) as one equal-weight index.</li>
+    <li><strong>Table</strong> or <strong>Heatmap</strong>, a search box for a theme, a ticker, a company or a product, and three filters: <strong>Min purity</strong>, <strong>Max float</strong> and <strong>Min ADV</strong> (average traded value over 20 sessions).</li>
+  </ul>
+
+  <h2 id="next">Next</h2>
+  <div class="gd-cards">
+    <a href="guide-alerts.html"><strong>Alerts</strong><span>Get told when a price, an indicator or a screen changes.</span></a>
+    <a href="guide-watchlists.html"><strong>Watchlists and details</strong><span>Keep the symbols you found in lists.</span></a>
+    <a href="stock-screener.html"><strong>Stock screener overview</strong><span>What the screener covers, in one page.</span></a>
+  </div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-watchlists.html"><small>Previous</small><strong>Watchlists and details</strong></a>
+    <a class="is-next" href="guide-alerts.html"><small>Next</small><strong>Alerts</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

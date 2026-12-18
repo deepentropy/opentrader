@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Indicators · OpenTrader user guide</title>
+  <meta name="description" content="Add indicators, company metrics and strategies, the legend and its menu, indicator settings, panes and scales, indicator on indicator, templates and the data window.">
+  <link rel="canonical" href="https://opentrader.markets/guide-indicators.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Indicators · OpenTrader user guide">
+  <meta property="og:description" content="Add indicators, company metrics and strategies, the legend and its menu, indicator settings, panes and scales, indicator on indicator, templates and the data window.">
+  <meta property="og:url" content="https://opentrader.markets/guide-indicators.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/indicators-dialog.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" aria-current="page" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Indicators</span></nav>
+  <h1>Indicators</h1>
+  <p class="gd-lede">Add indicators, company metrics and strategies to a chart, set them up, move them between panes and scales, and save your favorite sets as templates.</p>
+  <div class="gd-meta"><span>Built-in indicators, strategies, profiles and patterns</span><span>Your own scripts</span></div>
+
+  <h2 id="add">Add an indicator</h2>
+  <p>Click <strong>Indicators</strong> in the top bar or press <kbd>/</kbd>. The <strong>Indicators, metrics, and strategies</strong> dialog opens.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/indicators-dialog.webp" alt="The Indicators, metrics, and strategies dialog: a search field, the categories on the left and the list of technical indicators" width="840" height="638"></div>
+    <figcaption>Each click on a name adds it to the chart.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Search.</strong> Type a few letters of a name: the results of every category show at once, under their category.</li>
+    <li><strong>My scripts</strong> lists the indicators and strategies you wrote. See <a href="guide-scripts.html">Scripts</a>.</li>
+    <li><strong>Technicals</strong> holds the built-in scripts, in four tabs: <strong>Indicators</strong>, <strong>Strategies</strong>, <strong>Profiles</strong> (volume profiles) and <strong>Patterns</strong> (candlestick patterns).</li>
+    <li><strong>Fundamentals</strong> adds a company's figures as a line under the chart: <strong>Income statement</strong>, <strong>Balance sheet</strong>, <strong>Cash flow</strong> and <strong>Statistics</strong>. Click a metric for its default period, or one of its buttons: <strong>Quarterly</strong>, <strong>Annual</strong> or <strong>TTM</strong>.</li>
+    <li><strong>Community</strong> lists scripts shared by other users, with their author.</li>
+    <li>A data plugin that sends scripts adds a <strong>Plugins</strong> category.</li>
+  </ul>
+  <p>Each click adds one more copy, so the same indicator can be on the chart twice with other settings. With the keyboard: <kbd>↑</kbd> and <kbd>↓</kbd> move in the list, <kbd>Enter</kbd> adds, <kbd>Esc</kbd> closes the dialog.</p>
+  <p>The full list, with a short description of each, is on the <a href="technical-indicators.html">Indicators</a> feature page.</p>
+
+  <h3 id="favorites">Favorites</h3>
+  <p>Hover an indicator in the dialog and click its star (<strong>Add to favorites</strong>). Your favorites are then one click away in the menu of the arrow next to <strong>Indicators</strong> (<strong>Favorite indicators</strong>). An indicator on the chart can also be starred from its <strong>More</strong> menu: <strong>Add this indicator to favorites</strong>.</p>
+
+  <h2 id="legend">The legend</h2>
+  <p>Each indicator has a line in the legend at the top left of its pane: its name, its inputs and its values at the bar under the crosshair. Hover the line for its buttons:</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/indicators-legend.webp" alt="The legend of a chart: Apple's values, the volume, and Bollinger Bands with its buttons Hide, Settings, Source code, Remove and More" width="520" height="120" loading="lazy" decoding="async"></div>
+    <figcaption>Hide, Settings, Source code, Remove and More.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Hide</strong> (the eye) keeps the indicator but stops drawing it.</li>
+    <li><strong>Settings</strong> (the gear) opens its <a href="#settings">settings</a>. A double-click on the name does the same.</li>
+    <li><strong>Source code</strong> (<code>{ }</code>) opens the script in the editor, for the indicators that are scripts.</li>
+    <li><strong>Remove</strong> (the bin) takes it off the chart. Or click its line on the chart to select it and press <kbd>Del</kbd>.</li>
+    <li><strong>More</strong> (<strong>⋯</strong>) opens its menu, below.</li>
+  </ul>
+  <p>The small arrow under the legend folds the indicator lines away, and opens them again. Made a mistake? <kbd>Ctrl</kbd> + <kbd>Z</kbd> brings a removed indicator back.</p>
+
+  <h3 id="more-menu">The More menu</h3>
+  <p>Click <strong>⋯</strong> in the legend, or right-click the indicator's line on the chart:</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/indicators-more.webp" alt="The More menu of Bollinger Bands with the Move to submenu open: New pane above, Existing pane below, New pane below" width="827" height="516" loading="lazy" decoding="async"></div>
+    <figcaption>Move to puts the indicator in another pane.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Add alert on …</strong> <kbd>Alt</kbd> + <kbd>A</kbd>: an alert on the indicator's value. See <a href="guide-alerts.html">Alerts</a>.</li>
+    <li><strong>Add indicator/strategy on …</strong>: see <a href="#indicator-on-indicator">Indicator on indicator</a>.</li>
+    <li><strong>Visual order</strong>: <strong>Bring to front</strong>, <strong>Send to back</strong>, <strong>Bring forward</strong>, <strong>Send backward</strong>, among the indicators and drawings of its pane.</li>
+    <li><strong>Visibility on intervals</strong>: <strong>Current interval and above</strong>, <strong>Current interval and below</strong>, <strong>Current interval only</strong> or <strong>All intervals</strong>.</li>
+    <li><strong>Move to</strong> and <strong>Pin to scale</strong>: see <a href="#panes">Panes and scales</a>.</li>
+    <li><strong>Copy</strong> <kbd>Ctrl</kbd> + <kbd>C</kbd>, then right-click another chart and choose <strong>Paste</strong> to add the same indicator with the same settings.</li>
+    <li><strong>Hide</strong>, <strong>Remove</strong>, <strong>Object tree</strong> (the list of everything on the chart) and <strong>Settings…</strong></li>
+  </ul>
+  <p>In a layout of several charts, the menu also has <strong>Add this indicator to every chart of the layout</strong>.</p>
+
+  <h2 id="settings">Indicator settings</h2>
+  <p>The settings dialog has up to three tabs. <strong>Ok</strong> applies your changes, <strong>Cancel</strong> drops them.</p>
+  <div class="gd-pair">
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/indicators-settings-inputs.webp" alt="The Inputs tab of the Relative strength index: RSI length, source, divergence, and the smoothing type and length" width="420" height="709" loading="lazy" decoding="async"></div>
+      <figcaption>Inputs: what the indicator calculates.</figcaption>
+    </figure>
+    <figure class="gd-fig">
+      <div class="window"><img src="assets/guide/indicators-settings-style.webp" alt="The Style tab of the Relative strength index: each line and band with its colour and style, the fills, then precision and the labels and values options" width="421" height="839" loading="lazy" decoding="async"></div>
+      <figcaption>Style: how each line is drawn.</figcaption>
+    </figure>
+  </div>
+  <ul>
+    <li><strong>Inputs</strong>: the lengths, the source price, the options of the calculation. Some indicators also take a symbol or an interval of their own.</li>
+    <li><strong>Style</strong>: each line, band and fill with a tick box to show it, its colour, thickness and kind of line. Under <strong>Output values</strong>, the <strong>Precision</strong>, <strong>Labels on price scale</strong> and <strong>Values in status line</strong> (the legend); under <strong>Input values</strong>, <strong>Inputs in status line</strong>.</li>
+    <li><strong>Visibility</strong>: on which intervals the indicator shows, unit by unit from ticks to months, each with a range (for example, minutes from 1 to 15 only).</li>
+  </ul>
+  <p>A strategy has one more tab, <strong>Properties</strong>: initial capital, order size, commission and how orders are filled. See <a href="guide-strategy-tester.html">Strategy tester</a>.</p>
+  <p>The <strong>Defaults</strong> button at the bottom left has <strong>Reset settings</strong> (back to the indicator's own values), <strong>Save as default</strong> (new copies of this indicator start with these settings), and <strong>Export settings…</strong> / <strong>Import settings…</strong> to keep them in a file.</p>
+
+  <h2 id="panes">Panes and scales</h2>
+  <p>An indicator draws either over the price (moving averages, bands) or in a pane of its own under it (RSI, MACD). Use <strong>More</strong>, <strong>Move to</strong> to change that: <strong>New pane above</strong>, <strong>New pane below</strong>, <strong>Existing pane above</strong> or <strong>Existing pane below</strong>. You can also drag the indicator's row to another pane in the <a href="guide-drawings.html#object-tree">Object tree</a>.</p>
+  <p><strong>Pin to scale</strong> sets the scale it is drawn against: the price scale on the right or the left, a new scale of its own, or <strong>No scale (fullscreen)</strong>, where it uses the whole height of the pane.</p>
+  <p>Hover a pane for its buttons at the top right: <strong>Move pane up</strong>, <strong>Move pane down</strong>, <strong>Delete pane</strong>, <strong>Collapse pane</strong> (<kbd>Ctrl</kbd> + double-click does the same) and <strong>Manage panes</strong>. Drag the line between two panes to change their heights.</p>
+
+  <h2 id="indicator-on-indicator">Indicator on indicator</h2>
+  <p>An indicator can be calculated on another one instead of on the price: a moving average of the RSI, for example. In the RSI's <strong>More</strong> menu, click <strong>Add indicator/strategy on RSI…</strong>, then pick the moving average in the dialog. It is added in the RSI's pane, with the RSI as its source.</p>
+  <p>The same works from the settings: an indicator whose <strong>Source</strong> input lists prices (close, open, hl2…) also lists the lines of the other indicators on the chart. Compared symbols can be a source too.</p>
+
+  <h2 id="templates">Indicator templates</h2>
+  <p>A template keeps a set of indicators with their settings, to put them on any chart in one click. Click <strong>Indicator templates</strong> (the icon after <strong>Indicators</strong>), <strong>Save indicator template…</strong>, and give it a name: it saves the indicators of the active chart.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/indicators-templates.webp" alt="The Indicator templates menu: Save indicator template, and a template named Momentum starred, with its round M button in the top bar" width="520" height="166" loading="lazy" decoding="async"></div>
+    <figcaption>A starred template gets a round button in the top bar.</figcaption>
+  </figure>
+  <p>Your templates are listed in the same menu under <strong>Recently used</strong>. Click one to apply it: it replaces the indicators of the active chart (<kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes it). Star a template to get a round button with its first letter in the top bar; the <strong>×</strong> deletes it.</p>
+
+  <h2 id="data-window">The data window</h2>
+  <p>The data window lists every value of the bar under the crosshair: date and time, the symbol's open, high, low, close, change and volume, then the values of each indicator. Open it with <kbd>Alt</kbd> + <kbd>D</kbd>, or with <strong>Chart objects and data window</strong> in the right toolbar, then <strong>Data window</strong>. Move the mouse over the chart to read another bar.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/indicators-data-window.webp" alt="The data window next to the chart: the date, Apple's open, high, low, close, change and volume, then the values of Vol, BB and RSI" width="515" height="560" loading="lazy" decoding="async"></div>
+    <figcaption>The values of every indicator at one bar.</figcaption>
+  </figure>
+
+  <h2 id="lock-hide">Hide or lock all indicators</h2>
+  <p>In the left toolbar, the hide and lock buttons each have a small arrow with <strong>Hide indicators</strong> and <strong>Lock indicators</strong> (or the same for drawings, or both). See <a href="guide-drawings.html#lock-hide">Drawing tools</a>.</p>
+
+  <h2 id="next">Next</h2>
+  <div class="gd-cards">
+    <a href="guide-drawings.html"><strong>Drawing tools</strong><span>Lines, Fibonacci, patterns, text and measures.</span></a>
+    <a href="guide-scripts.html"><strong>Scripts</strong><span>Write your own indicators and strategies.</span></a>
+    <a href="guide-alerts.html"><strong>Alerts</strong><span>Get told when an indicator crosses a value.</span></a>
+  </div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-layouts.html"><small>Previous</small><strong>Layouts, tabs and windows</strong></a>
+    <a class="is-next" href="guide-drawings.html"><small>Next</small><strong>Drawing tools</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

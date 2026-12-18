@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coding agents and AI assistant · OpenTrader user guide</title>
+  <meta name="description" content="Connect Claude Code, Codex or another MCP coding agent to OpenTrader, see what it can do with your charts and scripts, and use the built-in AI assistant that runs on your computer.">
+  <link rel="canonical" href="https://opentrader.markets/guide-agents.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Coding agents and AI assistant · OpenTrader user guide">
+  <meta property="og:description" content="Connect a coding agent to OpenTrader over MCP, or ask the built-in AI assistant.">
+  <meta property="og:url" content="https://opentrader.markets/guide-agents.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/agents-settings.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" aria-current="page" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Coding agents and AI assistant</span></nav>
+  <h1>Coding agents and AI assistant</h1>
+  <p class="gd-lede">Let a coding agent such as Claude Code or Codex work with your charts, scripts and watchlists, or ask the built-in AI assistant, which runs on your own computer.</p>
+  <div class="gd-meta"><span>Desktop app</span><span>Off until you turn it on</span></div>
+
+  <h2 id="coding-agents">Connect a coding agent</h2>
+  <p>The app has a built-in MCP server. A coding agent that speaks MCP (Claude Code, Claude Desktop, Codex, Cursor and others) connects to it and uses the app's own commands: it reads your charts, adds indicators, writes and tests scripts, runs strategies, draws, screens the market and manages your watchlists, alerts and layouts. It cannot place orders and cannot post in the Community.</p>
+  <ol class="gd-steps">
+    <li><strong>Turn it on.</strong> Open <strong>Settings</strong> (<kbd>Ctrl</kbd> + <kbd>,</kbd>), go to <strong>Coding agents</strong> and tick <strong>Allow coding agents to use OpenTrader</strong>.</li>
+    <li><strong>Copy the setup.</strong> Under <strong>SET UP AN AGENT</strong>, click <strong>Copy</strong> next to your agent. The copied text already holds the address and the token.</li>
+    <li><strong>Add it to the agent</strong> as shown below, then start the agent. Leave OpenTrader running: the agent talks to the open app.</li>
+  </ol>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/agents-settings.webp" alt="Settings, Coding agents tab: the Allow coding agents to use OpenTrader box ticked, the port 47821, the hidden token, New token and the Claude Code setup line" width="720" height="560"></div>
+    <figcaption>Settings &gt; Coding agents. The eye button shows the token; the setups below hide it until you do.</figcaption>
+  </figure>
+  <p>The app listens on this computer only, at <code>http://127.0.0.1:47821/mcp</code>, and answers only requests that carry its token. Anyone with the token can use the app the same way while it runs, so keep it to yourself.</p>
+  <ul>
+    <li><strong>Port:</strong> change it if 47821 is taken on your computer (1024 to 65535). The setups follow the new port: copy them again.</li>
+    <li><strong>New token:</strong> click it, then click again to confirm (<strong>Agents set up before stop working</strong>). Copy the setups again into your agents.</li>
+  </ul>
+
+  <h3 id="claude-code">Claude Code</h3>
+  <p>One command in a terminal (the app fills in the token):</p>
+  <pre><code>claude mcp add --transport http opentrader http://127.0.0.1:47821/mcp --header "Authorization: Bearer &lt;token&gt;"</code></pre>
+
+  <h3 id="claude-desktop">Claude Desktop</h3>
+  <p>Claude Desktop starts its servers from a command, so the setup goes through <code>mcp-remote</code>, which needs Node.js. Add the <code>opentrader</code> entry to <code>mcpServers</code> in <code>claude_desktop_config.json</code>, keeping the servers already there:</p>
+  <pre><code>{
+  "mcpServers": {
+    "opentrader": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://127.0.0.1:47821/mcp",
+        "--header",
+        "Authorization:${OT_AUTH}"
+      ],
+      "env": {
+        "OT_AUTH": "Bearer &lt;token&gt;"
+      }
+    }
+  }
+}</code></pre>
+  <p>Claude Desktop connects only when it starts: restart it once OpenTrader runs with coding agents allowed.</p>
+
+  <h3 id="codex">Codex</h3>
+  <p>Add these lines to <code>~/.codex/config.toml</code>:</p>
+  <pre><code>[mcp_servers.opentrader]
+url = "http://127.0.0.1:47821/mcp"
+http_headers = { "Authorization" = "Bearer &lt;token&gt;" }</code></pre>
+
+  <h3 id="other-agents">Cursor and other agents</h3>
+  <p>Agents that take an HTTP server in a JSON file: add the <code>opentrader</code> entry to <code>mcpServers</code>, keeping the servers already there.</p>
+  <pre><code>{
+  "mcpServers": {
+    "opentrader": {
+      "type": "http",
+      "url": "http://127.0.0.1:47821/mcp",
+      "headers": {
+        "Authorization": "Bearer &lt;token&gt;"
+      }
+    }
+  }
+}</code></pre>
+
+  <h2 id="what-agents-do">What an agent can do</h2>
+  <p>The agent works on the chart tab you focused last, in the window you used last. Ask in plain words, for example "write an indicator that colours the bars by RSI and add it to my chart" or "make a watchlist of the ten largest chip makers". The app gives the agent the guides of its script language, indicators and drawing tools, so it can write scripts without help from you.</p>
+  <table class="gd-table">
+    <thead><tr><th>Area</th><th>What the agent can do</th></tr></thead>
+    <tbody>
+      <tr><td>Charts</td><td>Read the chart (symbol, interval, indicators in each pane), change the symbol and the interval, scroll to a date range, read the bars and the values an indicator draws, take a screenshot, open a panel.</td></tr>
+      <tr><td>Indicators</td><td>Search the indicators, read what one does and its inputs, add it with inputs, change its inputs, remove it.</td></tr>
+      <tr><td>Scripts and strategies</td><td>Read your scripts, write and compile one until it has no errors, add it to the chart, read a strategy's Strategy Tester report.</td></tr>
+      <tr><td>Drawings</td><td>List the drawings of the chart, add, move or restyle one, remove one.</td></tr>
+      <tr><td>Watchlists</td><td>Read your lists, create a list with sections, add, remove and move symbols, organise sections and subsections, rename, open or delete a list, flag symbols.</td></tr>
+      <tr><td>Stock screener</td><td>Run a screen on the market, a watchlist or an index with any of the screener's filters; list, open, save and delete your screens.</td></tr>
+      <tr><td>Alerts</td><td>List your alerts and their log, create an alert (price, indicator, drawing, script, strategy or screen), change it, switch it on or off, delete it.</td></tr>
+      <tr><td>Layouts and tabs</td><td>List, open, save and delete layouts; switch to another tab.</td></tr>
+      <tr><td>Trade journal</td><td>Import trades (also from a file), list them with their profit and loss, give the summary, show a trade on the chart.</td></tr>
+      <tr><td>Notes and your own data</td><td>Read, add and delete symbol notes; import bars from CSV text as your own series, list and delete them.</td></tr>
+      <tr><td>Companies</td><td>Read the financial statements and next earnings, the revenue by segment, product or country, and the company's filings.</td></tr>
+      <tr><td>Community</td><td>Read the posts about a symbol or the home feed and open one in the Community panel. Read only.</td></tr>
+      <tr><td>Bug reports</td><td>Read the app's diagnostic info, the same as <strong>Copy diagnostic info</strong> in <a href="guide-settings.html#report">Settings &gt; About</a>.</td></tr>
+    </tbody>
+  </table>
+  <p>The app also offers the agent three ready-made requests: write a new indicator, write a new strategy and read its report, and fix the script that shows an error on the chart. Agents that support MCP prompts list them.</p>
+
+  <h3 id="undo">Undo and safety</h3>
+  <ul>
+    <li>Every change shows in the window at once and is saved, as if you made it.</li>
+    <li>What an agent changes on a chart (symbol, interval, indicators, drawings, scripts) is an undo step: press <kbd>Ctrl</kbd> + <kbd>Z</kbd> to take it back.</li>
+    <li>Deleting a watchlist, a screen, an alert, a layout or a note cannot be undone. The app tells agents to ask you first.</li>
+    <li>The agent is told to leave your indicators, drawings and scripts alone unless you ask, and to write a new script rather than overwrite yours.</li>
+  </ul>
+  <div class="gd-note is-tip"><p>To take back access, untick <strong>Allow coding agents to use OpenTrader</strong> or make a <strong>New token</strong>.</p></div>
+
+  <h2 id="assistant">The AI assistant</h2>
+  <p>The <strong>AI assistant</strong> button in the right toolbar opens a chat that works the app for you: charts, indicators, watchlists, screens and alerts. It uses the same tools as a coding agent. Its model is OpenTrader's own and runs on your computer: no account, no API key. It is in the desktop app only.</p>
+
+  <h3 id="assistant-setup">Download the model</h3>
+  <p>Nothing comes with the installer. The first time you open the panel, click <strong>Activate</strong>: the button shows the download size, about 2.4 GB. The model is downloaded once, then stays on your computer. <strong>Stop</strong> pauses the download; it goes on from where it stopped next time.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/agents-assistant-activate.webp" alt="The AI assistant panel before its first use: a sentence about what it does, a Beta note and the Activate (2.4 GB) button" width="724" height="230" loading="lazy" decoding="async"></div>
+    <figcaption>The first open of the assistant.</figcaption>
+  </figure>
+  <ul>
+    <li>It needs 6 GB of memory and free disk space for the download; otherwise the panel says what is missing.</li>
+    <li>It uses the graphics card where it can, the processor otherwise.</li>
+    <li>When a new version of the assistant is out, the panel offers <strong>Update</strong> (a small download) or <strong>Later</strong>.</li>
+    <li>To free the disk space, open the chat title menu and choose <strong>Remove the model from this computer</strong>.</li>
+  </ul>
+
+  <h3 id="assistant-chat">Ask it</h3>
+  <p>Type your request in the box at the bottom and press <kbd>Enter</kbd>, or click one of the suggestions of an empty chat. Each step it takes on the app shows in the answer, with its screenshot when it took one.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/agents-assistant.webp" alt="The AI assistant panel with a new chat: the greeting, six suggested requests about AAPL and the message box" width="724" height="862" loading="lazy" decoding="async"></div>
+    <figcaption>A new chat with its suggestions, for the symbol of the chart.</figcaption>
+  </figure>
+  <p>Requests it handles well:</p>
+  <ul>
+    <li>"Show AAPL on the daily chart with RSI and two moving averages"</li>
+    <li>"Make a watchlist of the biggest semiconductor stocks"</li>
+    <li>"Find US stocks up more than 5% today on heavy volume"</li>
+    <li>"Set an alert when AAPL crosses its last close +3%"</li>
+    <li>"What does the Community say about AAPL?"</li>
+    <li>"What can you do?"</li>
+  </ul>
+  <ul>
+    <li><strong>Files:</strong> the paper clip (<strong>Attach a file</strong>) adds a file to your message, 5 MB at most, for example a CSV of your trades to import into the <a href="guide-journal.html">trade journal</a>.</li>
+    <li><strong>Deleting:</strong> before it deletes anything, the assistant asks <strong>Allow this? It cannot be undone.</strong> Click <strong>Allow</strong> or <strong>Don't allow</strong>.</li>
+    <li><strong>Scripts:</strong> the assistant does not write scripts. For an indicator or a strategy it shows a <strong>For a coding agent</strong> card with the request ready to paste: <strong>Copy request</strong>, or <strong>Connect a coding agent</strong> to open the settings above.</li>
+    <li><strong>Chats:</strong> the title menu has <strong>Create new chat</strong> and <strong>Open chat…</strong>, where you rename or delete a chat. The app keeps your 50 latest chats.</li>
+    <li><strong>Panel:</strong> the button at its top left moves it between an overlay and a split view next to the chart; <strong>Collapse panel</strong> folds it away; drag its edge to resize it.</li>
+  </ul>
+  <div class="gd-note is-warn"><p>The assistant is in beta: it can make mistakes and some steps may fail. Nothing it says is financial advice. While <strong>Send usage statistics</strong> is on (<a href="guide-settings.html#settings-tabs">Settings &gt; Service</a>), its conversations are part of the statistics, to improve the next model; turn it off to keep them on your computer.</p></div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-trading.html"><small>Previous</small><strong>Trading with a broker</strong></a>
+    <a class="is-next" href="guide-settings.html"><small>Next</small><strong>Settings, account and sync</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

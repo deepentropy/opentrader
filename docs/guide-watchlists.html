@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watchlists and details · OpenTrader user guide</title>
+  <meta name="description" content="OpenTrader watchlists: lists, sections and subsections, flags, columns, sorting, formula symbols and named baskets, and the details pane with themes, key stats and symbol notes.">
+  <link rel="canonical" href="https://opentrader.markets/guide-watchlists.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Watchlists and details · OpenTrader user guide">
+  <meta property="og:description" content="Lists, sections, flags, columns, baskets and the details pane with notes.">
+  <meta property="og:url" content="https://opentrader.markets/guide-watchlists.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/watchlists-panel.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" aria-current="page" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Watchlists and details</span></nav>
+  <h1>Watchlists and details</h1>
+  <p class="gd-lede">Keep your symbols in lists with sections, flags and the columns you need, and read a company's price, ranges, themes and key stats in the details below the list.</p>
+  <div class="gd-meta"><span>Right panel</span><span>Lists of up to 1,000 symbols</span></div>
+
+  <h2 id="panel">The panel</h2>
+  <p>The watchlist and the details share the right panel. Click <strong>Watchlist and details</strong>, the top button of the right toolbar, to show or hide them. Drag the line between the list and the details to give one more room. Click a symbol in the list to chart it.</p>
+  <figure class="gd-fig" style="max-width:387px">
+    <div class="window gd-tour">
+      <img src="assets/guide/watchlists-panel.webp" alt="The watchlist panel: a list named Growth with the sections Tech, Chips, Energy and Baskets, two flagged symbols, and the details of Apple below" width="754" height="1640">
+      <a class="gd-pin" href="#p1" style="left:26%;top:2.9%">1</a>
+      <a class="gd-pin" href="#p2" style="left:76%;top:2.9%">2</a>
+      <a class="gd-pin" href="#p3" style="left:47%;top:7.6%">3</a>
+      <a class="gd-pin" href="#p4" style="left:25%;top:11.8%">4</a>
+      <a class="gd-pin" href="#p5" style="left:4%;top:23%">5</a>
+      <a class="gd-pin" href="#p6" style="left:30%;top:26.8%">6</a>
+      <a class="gd-pin" href="#p7" style="left:38%;top:54.4%">7</a>
+      <a class="gd-pin" href="#p8" style="left:40%;top:73.4%">8</a>
+      <a class="gd-pin" href="#p9" style="left:94.2%;top:2.9%">9</a>
+    </div>
+    <figcaption>Click a number to read about that part.</figcaption>
+  </figure>
+  <ol class="gd-legend">
+    <li id="p1"><strong>The list's name.</strong> Opens the list menu: new lists, copies, upload, the lists you used last and <strong>Open list...</strong></li>
+    <li id="p2"><strong>Add symbol</strong> (<strong>+</strong>) and <strong>Settings</strong> (<strong>⋯</strong>): the columns and how symbols are shown.</li>
+    <li id="p3"><strong>Column headers.</strong> Click one to sort, drag the edge between two to resize.</li>
+    <li id="p4"><strong>A section.</strong> The arrow folds it; click its name twice to rename it.</li>
+    <li id="p5"><strong>A flag.</strong> Click the space before a symbol to flag it in a colour.</li>
+    <li id="p6"><strong>A subsection</strong>, inside the section above it.</li>
+    <li id="p7"><strong>A named basket</strong>: a formula of several symbols shown under a name of yours.</li>
+    <li id="p8"><strong>Details</strong> of the selected symbol, with your notes. The arrow folds them.</li>
+    <li id="p9"><strong>Watchlist and details</strong> in the right toolbar.</li>
+  </ol>
+
+  <h2 id="lists">Lists</h2>
+  <p>You can keep as many lists as you like and switch between them. Click the list's name at the top of the panel to open the list menu.</p>
+  <figure class="gd-fig" style="max-width:343px">
+    <div class="window"><img src="assets/guide/watchlists-list-menu.webp" alt="The list menu: Create an alert for the list, Make a copy, Rename, Add section, Clear list, Create new list, Upload list, the recently used lists and Open list" width="666" height="838" loading="lazy" decoding="async"></div>
+    <figcaption>The list menu.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Create new list...</strong> asks for a name and opens a new, empty list.</li>
+    <li><strong>Make a copy...</strong> copies the open list with its sections.</li>
+    <li><strong>Rename</strong> lets you type the new name in place. Press <kbd>Enter</kbd> to keep it, <kbd>Esc</kbd> to cancel.</li>
+    <li><strong>Add section</strong> adds a new section, ready to be named.</li>
+    <li><strong>Clear list</strong> removes every symbol, after you confirm.</li>
+    <li><strong>Create an alert for the list...</strong> warns you when any symbol of the list moves by at least the percentage you set. See <a href="guide-alerts.html">Alerts</a>.</li>
+    <li><strong>Recently used</strong> lists the lists you opened last. The star next to one makes it a favourite.</li>
+  </ul>
+  <p><strong>Open list...</strong> (<kbd>Shift</kbd> + <kbd>W</kbd>) opens the <strong>Watchlists</strong> dialog with every list and its number of symbols. Type in <strong>Search lists</strong> to find one, click it to open it. Hover a list to rename, copy or delete it. While you rename a list, the button at the start of the name field puts an emoji before the name. The star at the start of a row makes the list a favourite: favourite lists show as round buttons under the panel's title, one click to switch.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/watchlists-open-list.webp" alt="The Watchlists dialog: a search box, My watchlists, the flagged lists Red list and Green list, and the created lists Watchlist and Growth with their number of symbols" width="1680" height="1276" loading="lazy" decoding="async"></div>
+    <figcaption>The <strong>Watchlists</strong> dialog, from <strong>Open list...</strong></figcaption>
+  </figure>
+  <div class="gd-note"><p>A symbol you remove from a list is not lost: it goes to a list named <strong>Deleted symbols</strong>, which keeps the last 100 removed symbols. Open it from the Watchlists dialog, under <strong>Other</strong>.</p></div>
+
+  <h3 id="upload">Upload a list</h3>
+  <p><strong>Upload list...</strong> reads a text file and makes a new list named after the file. You can pick several files at once: each makes its own list. The file holds symbols separated by commas, tabs or new lines, at most 250 KB:</p>
+<pre><code>###Tech
+NASDAQ:AAPL
+MSFT
+####Chips
+AMD, AVGO
+###Energy
+XOM
+Mega pair=AAPL/MSFT</code></pre>
+  <ul>
+    <li>A line starting with <code>###</code> starts a section, <code>####</code> a subsection of the section above it.</li>
+    <li>A symbol can be bare (<code>MSFT</code>) or with its exchange (<code>NASDAQ:AAPL</code>), or a formula such as <code>AAPL/MSFT</code>.</li>
+    <li><code>Name=formula</code> shows the formula under that name.</li>
+  </ul>
+  <p>A file that holds no list of symbols, or more than a list can take, is refused with a message saying why.</p>
+
+  <h2 id="add-symbols">Add symbols</h2>
+  <p>Click <strong>+</strong> (<strong>Add symbol</strong>) at the top of the panel. The search works as the chart's symbol search. Click a result, or press <kbd>Enter</kbd>, to add it: the dialog stays open for the next one. <kbd>Shift</kbd> + click or <kbd>Shift</kbd> + <kbd>Enter</kbd> adds the symbol and closes the dialog. A symbol already in the list is marked in the results; clicking it removes it from the list.</p>
+  <p>New symbols go to the end of the list. To add them somewhere else, right-click a symbol and choose <strong>Add symbol</strong>: they go in after it.</p>
+  <h3 id="comma-list">Several symbols at once, with sections</h3>
+  <p>Type the symbols separated by commas, then press <kbd>Enter</kbd>. They are all added, in that order. An item that starts with <code>###</code> makes a section, and the symbols after it go into that section:</p>
+<pre><code>###Banks, JPM, BAC, WFC</code></pre>
+  <p><code>####</code> makes a subsection. A symbol or a section the list already holds is left out.</p>
+
+  <h3 id="formulas">Formula symbols</h3>
+  <p>A symbol can be a formula of symbols and numbers with <code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>^</code> and brackets: <code>AAPL/MSFT</code>, <code>(AAPL+MSFT)/2</code>, <code>2*AAPL-MSFT</code>. Type it in the search and press <kbd>Enter</kbd>. The calculator button at the end of the search box (<strong>Show spread operators</strong>) gives you the operators as buttons. The list shows the formula's price and change like any symbol, and a click charts it. A ticker that holds an operator goes between quotes: <code>'BAC/PB'</code>.</p>
+
+  <h3 id="baskets">Named baskets</h3>
+  <p>A formula can be shown under a name of yours, a basket. Right-click a formula in the list and choose <strong>Rename...</strong>: type the name in <strong>Rename basket</strong>. The list then shows the name; hover it to see the formula. <strong>Remove name</strong> shows the formula again. In an uploaded file or pasted text, write <code>Name=formula</code>, for example <code>Big tech=AAPL+MSFT+NVDA</code>.</p>
+
+  <h2 id="sections">Sections and subsections</h2>
+  <p>Sections group the symbols of a list. Each symbol belongs to the section above it.</p>
+  <ul>
+    <li><strong>Add one:</strong> <strong>Add section</strong> in the list menu, or in the right-click menu of a symbol or a section (the new section goes above it). Type its name and press <kbd>Enter</kbd>.</li>
+    <li><strong>Rename one:</strong> click its name to select it, then click it again. Or right-click it, <strong>Rename</strong>.</li>
+    <li><strong>Fold one:</strong> click the arrow before its name. Right-click any row for <strong>Collapse all sections</strong> or <strong>Expand all sections</strong>.</li>
+    <li><strong>Remove one:</strong> the bin at the end of its row, or <strong>Remove section</strong> in its menu. Its symbols stay in the list and join the section above.</li>
+    <li><strong>Make a subsection:</strong> drag a section and drop it on the lower half of another section's name. It goes in at the end of that section, with its symbols.</li>
+    <li><strong>Take a subsection out:</strong> drag it to the left edge of the list. It becomes a section again, right after the one it was in.</li>
+  </ul>
+  <p>A section moves with its symbols and subsections, and a folded section hides its subsections too.</p>
+
+  <h2 id="flags">Flags</h2>
+  <p>Flag the symbols you want to find again. Hover a row: a grey flag shows before the symbol. Click it to flag the symbol with the colour you used last; a strip of the seven colours opens next to it, to pick another. Click a flag to remove it. <kbd>Alt</kbd> + <kbd>Enter</kbd> flags or unflags the selected symbols.</p>
+  <p>Right-click a symbol for the same choices: <strong>Flag/Unflag</strong>, the row of colours, and <strong>Unflag all symbols</strong>. A flag belongs to the symbol, so it shows in every list that holds it.</p>
+  <p>Each colour has its own list: <strong>Red list</strong>, <strong>Green list</strong> and so on hold the symbols flagged in that colour. Find them in the Watchlists dialog under <strong>Flagged lists</strong>. Adding a symbol to a colour list flags it, and removing it there removes the flag.</p>
+  <figure class="gd-fig" style="max-width:343px">
+    <div class="window"><img src="assets/guide/watchlists-row-menu.webp" alt="The right-click menu of MSFT: Flag/Unflag MSFT, seven colours, Unflag all symbols, Add MSFT to watchlist, Add MSFT to compare, Add note for MSFT, Add section, Add symbol and Collapse all sections" width="666" height="784" loading="lazy" decoding="async"></div>
+    <figcaption>The right-click menu of a symbol.</figcaption>
+  </figure>
+  <p>The same menu also has <strong>Add ... to watchlist</strong>, to put the symbol in another list (or remove it from a list that has it, or make a new list with <strong>Create new list...</strong>), <strong>Add ... to compare</strong>, to show it on the chart as a compared symbol, and <strong>Add note for ...</strong>.</p>
+
+  <h2 id="columns">Columns and sorting</h2>
+  <p>Click <strong>⋯</strong> (<strong>Settings</strong>) at the top of the panel:</p>
+  <ul>
+    <li><strong>Table view</strong> shows the list as a table with column headers. Switched off, each symbol is a tile, sorted from the <strong>Sort by</strong> menu.</li>
+    <li><strong>Customize columns:</strong> <strong>Last</strong>, <strong>Change</strong>, <strong>Change %</strong>, <strong>Volume</strong>, <strong>Extended Hours</strong>, <strong>Relative volume</strong> (today's volume against the average of the last 10 sessions) and <strong>Turnover</strong> (last price times volume).</li>
+    <li><strong>Symbol display:</strong> show the company <strong>Logo</strong>, and the <strong>Symbol</strong> or the company <strong>Name</strong>.</li>
+  </ul>
+  <h3 id="add-column">Add a column</h3>
+  <p><strong>Add column...</strong>, in the Settings menu or in the right-click menu of a column header, opens a dialog with two kinds of columns:</p>
+  <ul>
+    <li><strong>Metrics</strong>, by category: security info, market data, technicals, financials, valuation, growth, margins and dividends. They are the <a href="guide-screener.html">stock screener</a>'s figures, so they exist for US stocks and ETFs; other symbols show a dash. Click a metric to add it. A metric with a choice of period shows the periods as buttons.</li>
+    <li><strong>Indicators</strong>, <strong>Built-In</strong> or your own scripts (<strong>My scripts</strong>). Click one, choose the <strong>Timeframe</strong>, the <strong>Value</strong> to show and the <strong>Inputs</strong>, then <strong>Add column</strong>. The value is computed on each symbol's bars and kept up to date at each new bar. On an intraday timeframe, only the first 200 symbols of a list get a value.</li>
+  </ul>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/watchlists-add-column.webp" alt="The Add column dialog: metric categories such as Market data, Technicals, Financials and Valuation, then the indicators, Built-In and My scripts" width="1680" height="1276" loading="lazy" decoding="async"></div>
+    <figcaption>The <strong>Add column</strong> dialog.</figcaption>
+  </figure>
+  <p>The columns you add show in every list. To remove one, uncheck it in the Settings menu or right-click its header, <strong>Remove column</strong>.</p>
+  <h3 id="sort">Sort</h3>
+  <p>Click a column header to sort by it, smallest first; click again for largest first. The flag at the start of the header row sorts by flag colour. Symbols are sorted inside each section, once, with the values of that moment: later price moves do not shuffle the rows. The round arrow at the end of the header row (<strong>Return to custom watchlist order</strong>) puts back the order you had.</p>
+
+  <h2 id="select">Select, move, copy</h2>
+  <ul>
+    <li><strong>Select:</strong> click a row. <kbd>Ctrl</kbd> + click adds or removes one row, <kbd>Shift</kbd> + click selects a range, <kbd>Shift</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> extends it, <kbd>Ctrl</kbd> + <kbd>A</kbd> selects the whole list. Section names can be selected too.</li>
+    <li><strong>Browse:</strong> with the list selected, <kbd>↓</kbd> or <kbd>Space</kbd> charts the next symbol, <kbd>↑</kbd> or <kbd>Shift</kbd> + <kbd>Space</kbd> the previous one. <kbd>Space</kbd> also works with the chart selected. <kbd>Esc</kbd> brings the selection back to the charted symbol.</li>
+    <li><strong>Move:</strong> drag the rows. Dragging a selected row moves the whole selection; a line shows where they land. Moving rows in a sorted list keeps the order you see.</li>
+    <li><strong>Remove:</strong> the bin at the end of a row, or <kbd>Delete</kbd> for the selection. Removing several rows asks first.</li>
+    <li><strong>Copy and paste:</strong> <kbd>Ctrl</kbd> + <kbd>C</kbd> copies the selection as text, a section with its symbols. <kbd>Ctrl</kbd> + <kbd>V</kbd> pastes it after the selection, in this list or another. You can also paste symbols copied from elsewhere, in the upload file's form.</li>
+  </ul>
+  <p>Right-click a selection of several rows to flag them, add them to another list (<strong>Add all selected to</strong>) or compare them on the chart (<strong>Add all selected to compare</strong>, up to 10 symbols).</p>
+
+  <h2 id="details">Details</h2>
+  <p>The details below the list show the selected symbol. Click a symbol in the list, or chart another one, and they follow.</p>
+  <figure class="gd-fig" style="max-width:341px">
+    <div class="window"><img src="assets/guide/watchlists-details.webp" alt="The details of Apple: sector and industry, last price and change, market open, the day's range and the 52-week range, themes with their purity, companies that move with Apple, key stats and performance" width="662" height="1878" loading="lazy" decoding="async"></div>
+    <figcaption>The details of a company, grown to show more sections.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>The company:</strong> its name, exchange, <strong>Sector</strong> and <strong>Industry</strong>.</li>
+    <li><strong>The price:</strong> last price, change and change in percent, the market's state (<strong>Market open</strong>, <strong>Pre-market</strong>, <strong>Post-market</strong>, <strong>Market closed</strong>) and the time of the last update. Before and after the session, the extended-hours price shows below.</li>
+    <li><strong>Ranges:</strong> <strong>Day's Range</strong> and <strong>52wk Range</strong>, low to high.</li>
+    <li><strong>Themes:</strong> the company's business themes, each with its subthemes and its <strong>Purity</strong>, the share of the business in it. Themes under 5% fold behind <strong>+N</strong>.</li>
+    <li><strong>Companies that move with ...:</strong> the stocks whose prices move most with this one over <strong>6 months</strong> or <strong>2 years</strong>, with their <strong>Correlation</strong>. Click a ticker to chart it.</li>
+    <li><strong>Key stats:</strong> <strong>Volume</strong>, <strong>Average Volume (30D)</strong> and <strong>Market capitalization</strong>.</li>
+    <li><strong>Performance:</strong> the change over 1 week, 1, 3 and 6 months, the year to date and 1 year.</li>
+    <li><strong>Profile:</strong> the <strong>Website</strong>, <strong>Employees (FY)</strong>, the <strong>FIGI</strong> code (with a copy button) and a description of the company.</li>
+  </ul>
+  <p>Click <strong>⋯</strong> at the top of the details to choose the <strong>Sections</strong> to show. Drag a section's heading to change their order. A symbol with no themes shows no themes sections. A data plugin can add a section with its own fields.</p>
+
+  <h2 id="notes">Symbol notes</h2>
+  <p>Write notes on a symbol: a plan, a level to watch, a reminder. Click the pencil (<strong>Add note</strong>) at the top of the details, or right-click a symbol in the list, <strong>Add note for ...</strong>. The notes page of the symbol takes the place of the details.</p>
+  <figure class="gd-fig" style="max-width:341px">
+    <div class="window"><img src="assets/guide/watchlists-notes.webp" alt="The AAPL notes page with one saved note: a chart snapshot, the text and the date, and the box to write the next note" width="662" height="924" loading="lazy" decoding="async"></div>
+    <figcaption>The notes of a symbol, with a chart snapshot.</figcaption>
+  </figure>
+  <ol class="gd-steps">
+    <li><strong>Write.</strong> Click <strong>Type something</strong> and type your note. Web addresses become links.</li>
+    <li><strong>Add a picture of the chart</strong> if you like: the camera button (<strong>Attach chart snapshot</strong>).</li>
+    <li><strong>Save.</strong> Click <strong>Add</strong>, or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. <strong>Cancel</strong> or <kbd>Esc</kbd> drops the draft.</li>
+  </ol>
+  <p>Notes are listed newest first, with their date. Each note has <strong>Edit</strong> and <strong>Remove</strong> buttons, also in its right-click menu. Click a snapshot to see it at full size.</p>
+  <p>A note also keeps the charts you had when you wrote it: the layout, each chart's symbol, interval and the dates on screen. Click the note to show the charts as they were.</p>
+  <p>The list button at the top right of the page opens <strong>All notes</strong>, your notes grouped by symbol, the last edited first. The arrow at the top left goes back to the details. In the details, a <strong>Notes</strong> card shows the symbol's last note; click it to open the notes.</p>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-drawings.html"><small>Previous</small><strong>Drawing tools</strong></a>
+    <a class="is-next" href="guide-screener.html"><small>Next</small><strong>Stock screener</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

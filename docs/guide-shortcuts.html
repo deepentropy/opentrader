@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keyboard shortcuts · OpenTrader user guide</title>
+  <meta name="description" content="Every keyboard shortcut of OpenTrader: chart, indicators and drawings, watchlist, trading, alerts, script editor, tabs and windows.">
+  <link rel="canonical" href="https://opentrader.markets/guide-shortcuts.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Keyboard shortcuts · OpenTrader user guide">
+  <meta property="og:description" content="Every keyboard shortcut of OpenTrader, grouped as in the app.">
+  <meta property="og:url" content="https://opentrader.markets/guide-shortcuts.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/shortcuts-panel.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" aria-current="page" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Keyboard shortcuts</span></nav>
+  <h1>Keyboard shortcuts</h1>
+  <p class="gd-lede">Every shortcut the app answers, grouped as in its own Keyboard shortcuts panel.</p>
+  <div class="gd-meta"><span>Windows · macOS · Linux</span><span>Ctrl + / in the app</span></div>
+
+  <h2 id="in-the-app">The list in the app</h2>
+  <p>Open the account menu (your initial at the top left) and choose <strong>Keyboard shortcuts</strong>, or press <kbd>Ctrl</kbd> + <kbd>/</kbd>. The panel opens over the right side of the window. In the script editor, the same panel is in the <strong>More</strong> menu, under <strong>Help</strong>.</p>
+  <ul>
+    <li>Click a section to fold or unfold it.</li>
+    <li>Type in <strong>Find shortcut</strong> to see the matching shortcuts of every section.</li>
+    <li>Point at the <strong>i</strong> next to a shortcut for a note on when it works.</li>
+    <li>Drag the panel's left edge to make it wider or narrower. <kbd>Esc</kbd> or the close button at the top right closes it.</li>
+  </ul>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/shortcuts-panel.webp" alt="The Keyboard shortcuts panel: a Find shortcut field and the Chart, Indicators and drawings, Watchlist, Trading and Alerts sections, with the Watchlist section open" width="801" height="862"></div>
+    <figcaption>The Keyboard shortcuts panel with the Watchlist section open.</figcaption>
+  </figure>
+  <p>Buttons tell you their shortcut too: hover a button to see its name and its keys.</p>
+
+  <h2 id="when">When shortcuts work</h2>
+  <ul>
+    <li>Most shortcuts act on the chart you clicked last. They do nothing while you type in a field or while a dialog is open, so the letters go to the field.</li>
+    <li>The tab switching keys, <strong>New tab</strong>, <strong>Settings</strong> and the app zoom work wherever the focus is. <kbd>Ctrl</kbd> + <kbd>/</kbd> too, except in a text field and in the script editor, which comments out lines with it.</li>
+    <li>The macOS app takes <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd> for saving, undo and redo, zooming and moving the chart with the arrows, the script editor's save and open, and for New window, Reopen closed tab, Close tab, Duplicate tab and Reload tab. The other shortcuts use <kbd>Ctrl</kbd> as written.</li>
+  </ul>
+
+  <h2 id="chart">Chart</h2>
+  <table class="gd-table">
+    <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td>Any letter key</td><td>Change symbol<br><small>Type a symbol to open the symbol search with it.</small></td></tr>
+      <tr><td>Any number key<br>or <kbd>,</kbd></td><td>Change interval<br><small>Type a number of minutes, or open the interval menu.</small></td></tr>
+      <tr><td><kbd>.</kbd></td><td>Load chart layout</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save chart layout</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd></td><td>Switch between sessions<br><small>Intraday charts: regular and extended hours.</small></td></tr>
+      <tr><td><kbd>←</kbd></td><td>Move chart 1 bar to the left</td></tr>
+      <tr><td><kbd>→</kbd></td><td>Move chart 1 bar to the right</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>←</kbd></td><td>Move chart further to the left<br><small>Hold the keys: the chart speeds up.</small></td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>→</kbd></td><td>Move chart further to the right<br><small>Hold the keys: the chart speeds up.</small></td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>↑</kbd></td><td>Zoom in</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>↓</kbd></td><td>Zoom out</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>→</kbd></td><td>Scroll to the most recent bar</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>←</kbd></td><td>Scroll to the first bar</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>R</kbd></td><td>Reset chart view</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd></td><td>Reset time scale</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>I</kbd></td><td>Invert scale</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>L</kbd></td><td>Logarithmic scale</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>P</kbd></td><td>Percent scale</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>G</kbd></td><td>Go to date</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Enter</kbd></td><td>Maximize chart</td></tr>
+      <tr><td><kbd>Tab</kbd><br>or <kbd>Shift</kbd> + <kbd>→</kbd></td><td>Next chart<br><small>Layouts of several charts.</small></td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Tab</kbd><br>or <kbd>Shift</kbd> + <kbd>←</kbd></td><td>Previous chart<br><small>Layouts of several charts.</small></td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>F</kbd></td><td>Fullscreen mode</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>D</kbd></td><td>Open data window</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd></td><td>Download chart image</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>Copy chart image</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Y</kbd><br>or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td><td>Redo</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="indicators-drawings">Indicators and drawings</h2>
+  <table class="gd-table">
+    <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>/</kbd></td><td>Open indicators</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>T</kbd></td><td>Trend line</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>H</kbd></td><td>Horizontal line</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>J</kbd></td><td>Horizontal ray</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>V</kbd></td><td>Vertical line</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>C</kbd></td><td>Cross line</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>F</kbd></td><td>Fib retracement</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Rectangle</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd></td><td>Hide all drawings</td></tr>
+      <tr><td><kbd>←</kbd><br>or <kbd>↑</kbd><br>or <kbd>→</kbd><br>or <kbd>↓</kbd></td><td>Move the selected drawing</td></tr>
+      <tr><td><kbd>Delete</kbd><br>or <kbd>Backspace</kbd></td><td>Delete the selected drawing</td></tr>
+      <tr><td><kbd>Shift</kbd></td><td>Draw at angles of 45°<br><small>Hold it while drawing a line.</small></td></tr>
+    </tbody>
+  </table>
+  <p>More about the tools in <a href="guide-indicators.html">Indicators</a> and <a href="guide-drawings.html">Drawing tools</a>.</p>
+
+  <h2 id="watchlist">Watchlist</h2>
+  <table class="gd-table">
+    <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Space</kbd></td><td>Next symbol</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Space</kbd></td><td>Previous symbol</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>W</kbd></td><td>Add symbol to watchlist<br><small>Adds the chart's symbol to the end of the open list.</small></td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>W</kbd></td><td>Open list</td></tr>
+    </tbody>
+  </table>
+  <p><kbd>Space</kbd> and <kbd>Shift</kbd> + <kbd>Space</kbd> step through the open watchlist even when the chart has the focus. The watchlist has more keys of its own for selecting and moving rows: see <a href="guide-watchlists.html">Watchlists and details</a>.</p>
+
+  <h2 id="trading">Trading</h2>
+  <table class="gd-table">
+    <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Shift</kbd> + <kbd>B</kbd><br>or <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>Buy</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>S</kbd><br>or <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>Sell</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>T</kbd></td><td>Order ticket</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>D</kbd></td><td>Depth of market</td></tr>
+    </tbody>
+  </table>
+  <p>With a broker connected, through a plugin or the simulated trading of Bar Replay, <strong>Buy</strong> and <strong>Sell</strong> open the order ticket on that side, and <strong>Order ticket</strong> and <strong>Depth of market</strong> open the ticket on that page. Without a broker, <strong>Buy</strong>, <strong>Sell</strong> and <strong>Depth of market</strong> open the list of brokers to connect one, and <strong>Order ticket</strong> does nothing. See <a href="guide-trading.html">Trading with a broker</a> and <a href="guide-bar-replay.html">Bar replay</a>.</p>
+
+  <h2 id="alerts">Alerts</h2>
+  <table class="gd-table">
+    <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Alt</kbd> + <kbd>A</kbd></td><td>Add alert</td></tr>
+    </tbody>
+  </table>
+  <p>It opens the alert dialog for the chart's symbol. Alerts are in the desktop app only: see <a href="guide-alerts.html">Alerts</a>.</p>
+
+  <h2 id="script-editor">Script editor</h2>
+  <table class="gd-table">
+    <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save script</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Open script</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd></td><td>Open the editor in a new window</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></td><td>Open the editor in a new tab</td></tr>
+    </tbody>
+  </table>
+  <p>These work while the editor has the focus. See <a href="guide-scripts.html">Scripts</a>.</p>
+
+  <h2 id="tabs">Tabs and windows</h2>
+  <table class="gd-table">
+    <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>New tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd></td><td>New window</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></td><td>Reopen closed tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd><br>or <kbd>Ctrl</kbd> + <kbd>F4</kbd></td><td>Close tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>U</kbd></td><td>Duplicate tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd><br>or <kbd>F5</kbd></td><td>Reload tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Tab</kbd><br>or <kbd>Ctrl</kbd> + <kbd>Page Down</kbd></td><td>Next tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd><br>or <kbd>Ctrl</kbd> + <kbd>Page Up</kbd></td><td>Previous tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>1…8</kbd></td><td>Go to tab 1 to 8</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>9</kbd></td><td>Go to the last tab</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Settings</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>/</kbd></td><td>Keyboard shortcuts</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>=</kbd></td><td>Zoom in the app</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>-</kbd></td><td>Zoom out the app</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>0</kbd></td><td>Reset the app zoom</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd></td><td>Exit OpenTrader</td></tr>
+    </tbody>
+  </table>
+  <p><strong>New window</strong>, <strong>Open the editor in a new window</strong>, the app zoom and <strong>Exit OpenTrader</strong> are desktop app shortcuts: the <a href="https://demo.opentrader.markets/">online demo</a> leaves them to the browser and does not list them.</p>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-settings.html"><small>Previous</small><strong>Settings, account and sync</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

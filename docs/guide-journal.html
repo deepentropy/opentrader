@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trade journal · OpenTrader user guide</title>
+  <meta name="description" content="Import your trades from a CSV file and read each one on the bars: P&amp;L, run-up, drawdown, grouping, and the trade shown or replayed on the chart.">
+  <link rel="canonical" href="https://opentrader.markets/guide-journal.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Trade journal · OpenTrader user guide">
+  <meta property="og:description" content="Import your trades from a CSV file and read each one on the chart.">
+  <meta property="og:url" content="https://opentrader.markets/guide-journal.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/journal-list.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" aria-current="page" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Trade journal</span></nav>
+  <h1>Trade journal</h1>
+  <p class="gd-lede">Import the trades you made from a CSV file and read each one against the bars: its profit, how far it ran for you and against you, and the trade itself on the chart.</p>
+  <div class="gd-meta"><span>CSV, TSV or TXT files</span><span>One row per trade</span></div>
+
+  <h2 id="open">Open the journal</h2>
+  <p>Click <strong>Trade journal</strong> in the right toolbar. The journal opens as a tab of the panel under the charts; click the button again to close it. The first time, the panel says what the file needs, with an <strong>Import trades…</strong> button.</p>
+  <p>Your journals are saved with your other settings. With account sync on, they follow you to your other computers (see <a href="guide-settings.html">Settings, account and sync</a>).</p>
+
+  <h2 id="import">Import trades</h2>
+  <ol class="gd-steps">
+    <li><strong>Pick the file.</strong> Click <strong>Import trades…</strong> in the empty journal, or in the menu of the <strong>Trade journal</strong> tab (the arrow next to its name). Comma, semicolon and tab separated files are read.</li>
+    <li><strong>Check the settings.</strong> In <strong>Add to</strong>, keep <strong>New journal</strong> and give it a <strong>Name</strong>, or pick a journal you already have. Choose what the file's times are in under <strong>Times are in</strong>: <strong>Exchange time zone</strong> (each symbol's own exchange), <strong>UTC</strong> or the chart's time zone.</li>
+    <li><strong>Check the columns.</strong> The app guesses which column holds what from the header line. Change any guess under <strong>Columns</strong>; <strong>Symbol</strong>, <strong>Entry date/time</strong> and <strong>Exit date/time</strong> are required (marked *).</li>
+    <li><strong>Read the preview.</strong> It shows the first five trades as they will be read, and the rows that will be left out, with the reason.</li>
+    <li><strong>Click Import.</strong> The trades appear at once; their values fill in as the bars are read.</li>
+  </ol>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/journal-import.webp" alt="The Import trades dialog: Add to New journal, the name, the time zone, the date order and decimal separator, the columns matched to the file's header, and a preview of five trades" width="760" height="837"></div>
+    <figcaption>Every column of this file was recognised from its header.</figcaption>
+  </figure>
+
+  <h3 id="columns">What the file can hold</h3>
+  <p>One row per trade. Only the symbol, the entry and the exit are needed; the rest is read when the file has it.</p>
+  <table class="gd-table">
+    <thead><tr><th>Field</th><th>What the app reads</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Symbol</strong></td><td>A column such as Symbol, Ticker or Instrument. Without one, type the <strong>Symbol of every trade</strong> in the dialog.</td></tr>
+      <tr><td><strong>Entry</strong>, <strong>Exit</strong></td><td>Columns such as Entry time, Open date or Buy date, and Exit time, Close date or Sell date. A time of day in a column of its own goes in <strong>Entry time (separate column)</strong> and <strong>Exit time (separate column)</strong>.</td></tr>
+      <tr><td><strong>Side</strong></td><td>Side, Direction or Action: Long, Buy or B is a long trade; Short, Sell or SS a short one. With no side, a negative quantity is a short trade, anything else a long one.</td></tr>
+      <tr><td><strong>Quantity</strong></td><td>Qty, Shares, Size or Contracts. Without it, the profit is for one share or unit.</td></tr>
+      <tr><td><strong>Prices</strong></td><td>Entry price, Open price or Buy price, and Exit price, Close price or Sell price. A missing price is read on the bars (see below).</td></tr>
+      <tr><td><strong>Fees</strong></td><td>Fees or Commission, taken from the profit.</td></tr>
+      <tr><td><strong>Notes</strong></td><td>Notes, Comment, Setup or Tags, shown in the list.</td></tr>
+    </tbody>
+  </table>
+  <p>Dates can be written <code>2026-01-27 10:05</code>, <code>27/01/2026 10:05</code>, <code>01/27/2026 10:05 AM</code>, <code>20260127</code>, <code>27 Jan 2026</code> or <code>Jan 27, 2026</code>, and as UNIX times. <strong>Dates</strong> detects whether the day or the month comes first; set it yourself when every date of the file reads both ways. Times written with their offset (<code>2026-01-27T15:05:00Z</code>) and UNIX times are read as they are, whatever <strong>Times are in</strong> says. If your file writes <code>1234,50</code>, choose <strong>Comma (1234,50)</strong> under <strong>Decimal separator</strong>.</p>
+  <p>A trade given with dates only, without times, is shown on its days. When only one side has a time, the other one is read at the regular open (entry) or just before the regular close (exit) of its day.</p>
+  <div class="gd-note is-tip"><p>A list of trades exported from the <a href="guide-strategy-tester.html">Strategy Tester</a> imports as is: the dialog pairs its entries and exits by trade number and only asks for the symbol.</p></div>
+  <p>After the import, a short note lists what was left out: symbols the app does not know (their trades are kept, without values), trades whose exit comes before the entry, and rows that could not be read.</p>
+
+  <h2 id="list">The list of trades</h2>
+  <p>The toolbar shows the journal's name, the number of trades, the <strong>Win rate</strong> and the <strong>Net P&amp;L</strong> (one total per currency when the trades are in several). Each row has the trade's number in the file, the symbol and side, entry and exit, <strong>Duration</strong>, <strong>Qty</strong>, the prices, then the values read on the bars:</p>
+  <ul>
+    <li><strong>P&amp;L</strong> and <strong>P&amp;L %</strong>: the price move times the quantity, less the fees.</li>
+    <li><strong>Run-up %</strong>: the largest move in the trade's favour, from the entry price.</li>
+    <li><strong>Drawdown %</strong>: the largest move against the trade, from the entry price.</li>
+  </ul>
+  <p>A price the file did not give is read on the bars and shown in grey italics: the open of the bar at that time on intraday bars, the close of the day on daily bars. A row says <strong>Unknown symbol</strong> or <strong>No bars for these dates</strong> when its values can't be read.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/journal-list.webp" alt="The trade journal grouped by symbol: AAPL, MSFT and NVDA groups with their trade count, win rate and net P&amp;L, and one row per trade with dates, prices, P&amp;L, run-up and drawdown" width="1338" height="581" loading="lazy" decoding="async"></div>
+    <figcaption>Grouped by symbol, with the panel maximized.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Sort:</strong> click a column's header (Symbol, Entry, Exit, Duration, P&amp;L, P&amp;L %, Run-up %, Drawdown %); click again to reverse.</li>
+    <li><strong>Group by:</strong> <strong>Symbol</strong>, <strong>Day</strong>, <strong>Week</strong>, <strong>Month</strong>, <strong>Year</strong>, <strong>Profit</strong> or <strong>Drawdown</strong>. Each group row gives its trades, win rate and net P&amp;L; click it to fold it. Right-click the list for <strong>Collapse all</strong> and <strong>Expand all</strong>.</li>
+    <li><strong>More room:</strong> the panel's <strong>Maximize panel</strong> button gives the list the whole height.</li>
+  </ul>
+
+  <h2 id="chart">Show a trade on the chart</h2>
+  <p>Click a trade. The chart takes its symbol and frames the trade from entry to exit, with an arrow at the entry and one at the exit. The selected trade's arrows are labelled with its side and its result; the other trades of the journal on that symbol keep plain arrows. Press <kbd>↑</kbd> and <kbd>↓</kbd> to step through the list.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/journal-chart.webp" alt="An hourly chart of Apple framed on a trade: a Long arrow under the entry bar on 8 September and an Exit +7.30% arrow above the exit bar on 22 September" width="1351" height="495" loading="lazy" decoding="async"></div>
+    <figcaption>A two-week trade opens on an hourly chart.</figcaption>
+  </figure>
+  <p><strong>Chart interval</strong> in the journal's toolbar sets the interval: <strong>Fit the trade</strong> picks one from the trade's length (1-minute bars for a trade of up to two hours, 5-minute bars up to eight hours, 15-minute bars up to three days, hourly bars up to 20 days, then daily bars), <strong>Keep the chart's</strong> leaves it as it is. In a layout of several charts, every chart of the tab takes the symbol; the interval changes on the active chart.</p>
+
+  <h3 id="replay">Replay from the entry</h3>
+  <p>Hover a trade, or select it, and click <strong>Replay from entry</strong> at the end of its row. <a href="guide-bar-replay.html">Bar replay</a> starts at the trade's entry, so you can play the bars forward and see how the trade unfolded, or trade it again.</p>
+
+  <h2 id="manage">Manage journals</h2>
+  <p>The menu of the <strong>Trade journal</strong> tab (the arrow next to its name) lists your journals: click one to show it. For the journal shown it has <strong>Import trades…</strong> (into it or a new one), <strong>Rename…</strong>, <strong>Read the values again</strong> (after the bars changed, for example) and <strong>Delete…</strong>, then <strong>Close trade journal</strong>.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/journal-menu.webp" alt="The Trade journal tab menu: the journal trades-2026 checked, then Import trades, Rename, Read the values again, Delete and Close trade journal" width="520" height="280" loading="lazy" decoding="async"></div>
+  </figure>
+  <p>In the desktop app, right-click a trade for <strong>Share trade to Community…</strong>. Pick several with <kbd>Ctrl</kbd> + click, or a run of them with <kbd>Shift</kbd> + click, to share them together; a group's menu shares the whole group.</p>
+  <div class="gd-note"><p>A coding agent connected to the app can import a file of trades and read the journal's summary for you: see <a href="guide-agents.html">Coding agents and AI assistant</a>.</p></div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-bar-replay.html"><small>Previous</small><strong>Bar replay</strong></a>
+    <a class="is-next" href="guide-your-data.html"><small>Next</small><strong>Import your own data</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

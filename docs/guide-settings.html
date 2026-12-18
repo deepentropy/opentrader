@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings, account and sync · OpenTrader user guide</title>
+  <meta name="description" content="OpenTrader settings, theme and language, the Community account, live data, account sync across computers, updates and bug reports.">
+  <link rel="canonical" href="https://opentrader.markets/guide-settings.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Settings, account and sync · OpenTrader user guide">
+  <meta property="og:description" content="Settings, theme, language, account, live data, sync and updates.">
+  <meta property="og:url" content="https://opentrader.markets/guide-settings.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/settings-general.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" aria-current="page" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Settings, account and sync</span></nav>
+  <h1>Settings, account and sync</h1>
+  <p class="gd-lede">The app's settings, the theme and the language, then what a free Community account adds: live data during the beta, the Community and your settings on every computer.</p>
+  <div class="gd-meta"><span>Windows · macOS · Linux</span><span>Account optional</span></div>
+
+  <h2 id="open-settings">Open the settings</h2>
+  <p>Press <kbd>Ctrl</kbd> + <kbd>,</kbd>, or choose <strong>Settings</strong> in the main menu (<strong>⋯</strong> at the top right), or <strong>App settings…</strong> in the account menu (your initial at the top left). Changes apply at once: there is no Save button.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/settings-general.webp" alt="The Settings dialog on its General tab: crosshair sync, mouse wheel speeds, the theme tiles and the downloads folder, with the list of tabs on the left" width="720" height="560"></div>
+    <figcaption>The Settings dialog. Its tabs are on the left.</figcaption>
+  </figure>
+  <p>The settings of a chart (colours, scales, legend, events) are in the chart's own <strong>Settings</strong>: see <a href="guide-charts.html">Charts</a>.</p>
+
+  <h2 id="settings-tabs">The settings tabs</h2>
+  <table class="gd-table">
+    <thead><tr><th>Tab</th><th>Main options</th></tr></thead>
+    <tbody>
+      <tr><td><strong>General</strong></td><td><strong>Sync crosshair across windows</strong>; <strong>Chart scroll speed</strong> and <strong>Chart zoom speed</strong> of the mouse wheel (0.25× to 4×); the <strong>Theme</strong>; <strong>Downloads</strong>: the folder exports are saved in (<strong>Change</strong>), or <strong>Always ask where to save files</strong>.</td></tr>
+      <tr><td><strong>Tabs</strong></td><td>What a tab's title shows: <strong>Symbol logo</strong>, <strong>Ticker</strong>, <strong>Price change icon</strong>, <strong>Last price</strong>, <strong>Price change %</strong>, <strong>Layout name</strong>. Untick a part to hide it, drag a row to change the order, <strong>Back to defaults</strong>.</td></tr>
+      <tr><td><strong>Alerts</strong></td><td><strong>Use system notifications for alerts</strong>; <strong>Play a sound when an alert fires</strong>, and its volume. See <a href="guide-alerts.html">Alerts</a>.</td></tr>
+      <tr><td><strong>Sync</strong></td><td>Sign in, and keep this computer in sync with your account: see <a href="#sync">Account sync</a>.</td></tr>
+      <tr><td><strong>Service</strong></td><td><strong>Clear cache</strong>; <strong>Factory reset</strong>: <strong>Back to defaults</strong>, then <strong>Erase everything and restart</strong>; <strong>Send usage statistics</strong> (on by default: which features are used, with your IP address and city, and the AI assistant's conversations; apart from those conversations, never your watchlists, drawings, layouts, alerts or what you type; see the <a href="privacy.html">privacy policy</a>).</td></tr>
+      <tr><td><strong>Network</strong></td><td><strong>Use a proxy server</strong>: HTTP or SOCKS5, server, port, user name and password.</td></tr>
+      <tr><td><strong>Coding agents</strong></td><td>Let a coding agent use the app: see <a href="guide-agents.html">Coding agents and AI assistant</a>.</td></tr>
+      <tr><td><strong>Plugins</strong></td><td>Your plugins, each with its <strong>Enabled</strong> switch, its settings and <strong>Remove</strong>; <strong>Browse catalog</strong> and <strong>Install from file…</strong>; the port of the plugin API; where plugin messages show. See <a href="plugins.html">Plugins</a> and <a href="guide-trading.html">Trading with a broker</a>.</td></tr>
+      <tr><td><strong>Local data</strong></td><td>Folders of CSV files kept imported as your own series: <strong>Add folder…</strong>, the time zone of times without an offset, <strong>Sync now</strong>, <strong>Remove</strong>. See <a href="guide-your-data.html">Import your own data</a>.</td></tr>
+      <tr><td><strong>About</strong></td><td>The version, the update status, <strong>Report a bug</strong>, <strong>Copy diagnostic info</strong>, <strong>Suggest a feature</strong> and the notices.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Clear cache</strong>, the factory reset and <strong>New token</strong> ask for a second click: the first click changes the button's label, the second one acts.</p>
+
+  <h2 id="theme">Theme</h2>
+  <p>Open the main menu (<strong>⋯</strong> at the top right) and pick <strong>System</strong>, <strong>Dark</strong> or <strong>Light</strong>. <strong>System</strong> follows your computer's light or dark mode. The same tiles are under <strong>Theme</strong> in <strong>Settings &gt; General</strong>.</p>
+
+  <h2 id="language">Language</h2>
+  <p>Open the account menu (your initial at the top left), then <strong>Language</strong>, and pick one. Every window reloads in the new language, with its date and number formats.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/settings-language.webp" alt="The account menu with App settings, Drawings panel, Language and Keyboard shortcuts, and the list of languages open next to it" width="440" height="362" loading="lazy" decoding="async"></div>
+    <figcaption>Account menu &gt; Language.</figcaption>
+  </figure>
+  <p>The languages: English, Simplified Chinese (简体中文), Traditional Chinese (繁體中文), Japanese (日本語), French (Français), Spanish (Español) and German (Deutsch).</p>
+
+  <h2 id="account">Account and live data</h2>
+  <p>You don't need an account to use the app. A free Community account adds live data, account sync and writing in the Community.</p>
+
+  <h3 id="live-data">Live data</h3>
+  <p>The badge at the top right tells where your prices stand:</p>
+  <ul>
+    <li><strong>Delayed 15 min</strong> (orange): prices come 15 minutes late. Click it to get live data.</li>
+    <li><strong>Live (beta)</strong>: live prices, with tick charts.</li>
+    <li><strong>Live elsewhere</strong>: live data runs on another computer of your account. It runs on one at a time: click the badge, then <strong>Use here</strong>.</li>
+  </ul>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/settings-plan.webp" alt="The Live data (beta) dialog: sign in to get live market data, free during the beta until December 31, 2026, then a paid plan at $10 a month, with the Continue with GitHub, Google, Discord and e-mail buttons" width="480" height="438" loading="lazy" decoding="async"></div>
+    <figcaption>The dialog of the badge, signed out. It also shows by itself at the first start.</figcaption>
+  </figure>
+  <p>During the beta, live data is free until 31/12/2026: sign in and it turns on. After the beta it is part of a paid plan at $10 a month, cancel any time. The dialog of the badge then offers the plan; once you subscribe, it shows your renewal date with <strong>Card and invoices</strong> and <strong>Cancel subscription</strong>.</p>
+
+  <h3 id="sign-in">Sign in</h3>
+  <p>Sign in from the badge's dialog, from <strong>Settings &gt; Sync</strong>, or from the Community panel's menu (<strong>⋯</strong> &gt; <strong>Sign in</strong>). Pick <strong>Continue with GitHub</strong>, <strong>Google</strong>, <strong>Discord</strong> or <strong>e-mail</strong>: your browser opens to finish, then you are back in the app, signed in. By signing in you accept the <a href="terms.html">terms of use</a>; the <a href="privacy.html">privacy policy</a> says what the account keeps.</p>
+  <p>With an e-mail address, there is no password:</p>
+  <ol class="gd-steps">
+    <li>Click <strong>Continue with e-mail</strong>. In the browser page, enter your address and click <strong>Send the code</strong>.</li>
+    <li>Type the 6-digit code from the e-mail and click <strong>Sign in</strong>. A code works for 10 minutes; no e-mail? Look in your spam folder, or send a new code.</li>
+    <li>The first time, choose your user name: it is shown on your posts.</li>
+  </ol>
+  <p>The address is used only for sign-in codes and messages about your account and billing. To sign out, click <strong>Sign out</strong> in <strong>Settings &gt; Sync</strong> or in the Community panel's menu.</p>
+
+  <h2 id="community">The Community panel</h2>
+  <p>The <strong>Community</strong> button in the right toolbar opens the posts of the <a href="https://community.opentrader.markets/">OpenTrader Community</a>, one community per US stock or fund, and <strong>General</strong> for what is not about one ticker.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/settings-community.webp" alt="The Community panel on General: Newest and Most useful, the community's description, its number of posts, and the first post with its type, author, usefulness and replies" width="376" height="362" loading="lazy" decoding="async"></div>
+    <figcaption>The Community panel, here on General.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>What it lists:</strong> by default the community of your chart's symbol, and it follows the chart. The name at the top switches to <strong>My tickers</strong>, <strong>All posts</strong>, <strong>General</strong>, <strong>My private ideas</strong>, or any ticker you type under <strong>Go to a ticker</strong>.</li>
+    <li><strong>Sort</strong> by <strong>Newest</strong> or <strong>Most useful</strong>.</li>
+    <li><strong>Posts</strong> are ideas, analyses, questions and post-mortems. An idea carries its entry, stop and target, and is settled against the price. Click a post to read it with its replies.</li>
+    <li><strong>With an account:</strong> write a post (the pencil, <strong>New post</strong>), reply, mark a post useful, report one, <strong>Add to my tickers</strong>, and the bell, <strong>Notify me of new posts</strong>.</li>
+    <li><strong>Without an account:</strong> read everything, and write private ideas: kept on this computer only, never posted, tracked against the symbol's daily bars.</li>
+    <li><strong>The menu</strong> (<strong>⋯</strong>) has your account, <strong>Send snapshot to Community</strong>, <strong>Sync my tickers with the watchlist</strong>, <strong>Open the Community website</strong>, <strong>Suggest a feature</strong> and the guidelines.</li>
+  </ul>
+  <p>Posts are members' opinions, not financial advice.</p>
+
+  <h2 id="sync">Account sync</h2>
+  <p>Signed in, your settings, watchlists, layouts, drawings, scripts and alerts are kept on your account, and are the same on every computer where you sign in. Your trade journal, your private ideas, panel sizes, sounds and trading settings follow too. Free.</p>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/settings-sync.webp" alt="Settings, Sync tab, signed out: the account sync text and the Continue with GitHub, Google, Discord and e-mail buttons, with the terms of use and privacy policy links" width="720" height="560" loading="lazy" decoding="async"></div>
+    <figcaption>Settings &gt; Sync, before you sign in.</figcaption>
+  </figure>
+  <p>What stays on each computer: your windows and their tabs, plugins, webhook addresses and imported files. An item over 2 MB (a very large script, say) stays on the computer too; the Sync tab says so.</p>
+
+  <h3 id="first-sync">The first sync</h3>
+  <p>Nothing leaves your computer before you say so. After you sign in, the app asks:</p>
+  <ul>
+    <li>Your account is empty: <strong>Sync this computer</strong> puts this computer's settings and data on it.</li>
+    <li>This computer is new or has nothing else: <strong>Sync this computer</strong> brings the account's copy here.</li>
+    <li>Both have their own: pick <strong>Combine both</strong> (keeps the watchlists, layouts, drawings, scripts and alerts of both; where both changed the same setting, the account's wins), <strong>Use the account's</strong> (replaces what this computer has) or <strong>Use this computer's</strong> (replaces the account's copy; your other computers follow).</li>
+  </ul>
+  <p><strong>Not now</strong> leaves sync off on this computer: tick it again later in <strong>Settings &gt; Sync</strong>.</p>
+
+  <h3 id="sync-tab">In the Sync tab</h3>
+  <ul>
+    <li><strong>Sync this computer with my account</strong> turns sync on or off here. The line under it says when it last synced; <strong>Sync now</strong> does it at once. Otherwise a change goes to your account a few seconds after you make it, and other computers pick it up within a minute or so.</li>
+    <li><strong>THIS COMPUTER</strong>: its <strong>Name</strong>, shown on your other computers, and the account's other computers with the day each last synced.</li>
+    <li><strong>THE ACCOUNT'S COPY</strong>: <strong>Delete</strong>, then <strong>Confirm delete</strong>, removes what the account keeps. Each computer keeps what it has and stops syncing; turn sync on again to start a new copy.</li>
+  </ul>
+  <div class="gd-note"><p>An alert runs on one computer: the one it was made on. Your other computers show it as <strong>Active on</strong> that computer's name; choose <strong>Run on this computer</strong> in its menu to move it.</p></div>
+
+  <h2 id="updates">Updates</h2>
+  <p>On Windows and macOS the app looks for a new version when it starts, every hour, and when you open <strong>Settings &gt; About</strong>. It downloads it in the background and tells you only when it is ready:</p>
+  <ul>
+    <li>The main menu button at the top right turns into <strong>Update the app</strong>, and its menu starts with <strong>Relaunch to update</strong>. <strong>Settings &gt; About</strong> says <strong>Relaunch to update the app</strong>, with a <strong>Relaunch</strong> button.</li>
+    <li>Not now? The update installs when you quit the app, without starting it again. An app left unused for two hours, with the update waiting for three days and no alert on, installs it and starts again by itself.</li>
+    <li>Your settings and data are not touched by an update.</li>
+  </ul>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/settings-about.webp" alt="Settings, About tab: OpenTrader, the version and build date, OpenTrader is up to date, and the Report a bug and Copy diagnostic info buttons" width="520" height="273" loading="lazy" decoding="async"></div>
+    <figcaption>Settings &gt; About.</figcaption>
+  </figure>
+  <p>Installed from the MSI package on Windows (for every user of the computer), the update asks for administrator rights, so it installs only when you click <strong>Relaunch</strong>. On Linux the app does not update itself: install the new package from the <a href="download.html">download page</a>. When a version gets too old for the market data server, a banner says <strong>This version is no longer supported. Update to restore market data.</strong></p>
+
+  <h2 id="report">Report a problem</h2>
+  <p>Open <strong>Settings &gt; About</strong>:</p>
+  <ul>
+    <li><strong>Report a bug</strong> opens the bug report form on GitHub with the diagnostic info of this window filled in (the version, your computer, the focused chart with its studies, your plugins and the latest errors). Check it before you post.</li>
+    <li><strong>Copy diagnostic info</strong> copies the same text, to paste in a report or give to a coding agent that writes one for you.</li>
+    <li><strong>Suggest a feature</strong> opens the suggestions page of the Community website: no GitHub account needed.</li>
+  </ul>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-agents.html"><small>Previous</small><strong>Coding agents and AI assistant</strong></a>
+    <a class="is-next" href="guide-shortcuts.html"><small>Next</small><strong>Keyboard shortcuts</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Layouts, tabs and windows · OpenTrader user guide</title>
+  <meta name="description" content="Multi-chart layouts, syncing charts, tabs and tab linking, saving and opening layouts, several windows, fullscreen, chart templates and downloading chart data.">
+  <link rel="canonical" href="https://opentrader.markets/guide-layouts.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Layouts, tabs and windows · OpenTrader user guide">
+  <meta property="og:description" content="Multi-chart layouts, syncing charts, tabs and tab linking, saving and opening layouts, several windows, fullscreen, chart templates and downloading chart data.">
+  <meta property="og:url" content="https://opentrader.markets/guide-layouts.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/layouts-grid.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" aria-current="page" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Layouts, tabs and windows</span></nav>
+  <h1>Layouts, tabs and windows</h1>
+  <p class="gd-lede">Put several charts side by side, link them, save the whole arrangement as a layout, and spread your work over tabs and windows.</p>
+  <div class="gd-meta"><span>Up to 16 charts a tab</span><span>Several windows: desktop app</span></div>
+
+  <h2 id="layout-setup">Several charts in one tab</h2>
+  <p>Click <strong>Layout setup</strong> (the square next to the layout's name, top right) and pick a grid: from 1 to 16 charts, in rows, columns or mixed sizes. Each chart has its own symbol, interval, indicators and drawings.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/layouts-setup.webp" alt="The Layout setup menu: grids of 1 to 16 charts, then the Sync in layout switches Symbol, Interval, Crosshair, Time and Date range" width="520" height="701"></div>
+    <figcaption>Pick a grid, then what the charts share.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>The active chart</strong> has a frame. The top bar, the bottom bar and the watchlist act on it. Click a chart to make it active, or press <kbd>Tab</kbd> and <kbd>Shift</kbd> + <kbd>Tab</kbd> to go to the next or previous one.</li>
+    <li><strong>Sizes.</strong> Drag the gap between two charts to resize them; hold <kbd>Shift</kbd> to move the matching gaps of the other rows or columns too. Double-click a gap to make the charts equal again.</li>
+    <li><strong>Maximize a chart.</strong> <kbd>Alt</kbd> + click a chart, press <kbd>Alt</kbd> + <kbd>Enter</kbd> or click <strong>Maximize chart</strong> in the bottom bar: it fills the tab. The same again brings the other charts back.</li>
+    <li><strong>Move a chart.</strong> Right-click it, <strong>Move chart</strong>, <strong>Forward</strong> or <strong>Back</strong>, to swap it with its neighbour.</li>
+    <li><strong>Same indicators everywhere.</strong> Right-click a chart, <strong>Use these indicators on every chart of the layout</strong>. One indicator only: its <strong>More</strong> menu in the legend has <strong>Add this indicator to every chart of the layout</strong>.</li>
+  </ul>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/layouts-grid.webp" alt="A layout of four daily charts: Apple, Nvidia, the S&amp;P 500 fund and the Nasdaq 100 fund, the crosshair on the same date in each" width="1456" height="900" loading="lazy" decoding="async"></div>
+    <figcaption>Four charts with the crosshair synced: the date under the mouse shows on each.</figcaption>
+  </figure>
+
+  <h2 id="sync">Sync the charts of a layout</h2>
+  <p>Under the grids, <strong>Sync in layout</strong> has five switches. Hover the <strong>i</strong> next to each for a reminder.</p>
+  <table class="gd-table">
+    <thead><tr><th>Switch</th><th>When it is on</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Symbol</strong></td><td>Every chart of the layout shows the same symbol.</td></tr>
+      <tr><td><strong>Interval</strong></td><td>Every chart of the layout uses the same interval.</td></tr>
+      <tr><td><strong>Crosshair</strong></td><td>The crosshair shows on every chart of the layout. On at first.</td></tr>
+      <tr><td><strong>Time</strong></td><td>Clicking a chart moves every chart of the layout to the same time.</td></tr>
+      <tr><td><strong>Date range</strong></td><td>Every chart of the layout shows the same date range: scroll or zoom one, the others follow.</td></tr>
+    </tbody>
+  </table>
+  <p>The switches belong to the tab, and are saved with the layout.</p>
+  <h3 id="sync-groups">Sync only some charts</h3>
+  <p>With <strong>Symbol</strong> or <strong>Interval</strong> on, each chart's legend gets a <strong>Symbol/interval chart syncing</strong> button. Click it and pick one of five icons: a change of symbol or interval goes to the charts with the same icon only. The charts without an icon form one more group. For example, two charts of a stock on different intervals next to two charts of an index, each pair with its own icon.</p>
+
+  <h2 id="tabs">Tabs</h2>
+  <p>Each tab holds one layout. Click <strong>+</strong> at the end of the tab bar to open a new one:</p>
+  <ul>
+    <li><strong>Chart</strong> <kbd>Ctrl</kbd> + <kbd>T</kbd>: a new chart tab.</li>
+    <li><strong>Script Lab</strong>: a chart with the script editor and a test panel, to write and check scripts and strategies. See <a href="guide-scripts.html">Scripts</a>.</li>
+    <li><strong>Scalping Desk</strong> (desktop app, beta): quotes, time and sales and small charts placed freely.</li>
+    <li><strong>Themes</strong> (beta): the companies by theme, and the ones whose prices move together.</li>
+  </ul>
+  <p>Drag a tab to reorder it. Double-click a tab to duplicate it. <kbd>Ctrl</kbd> + <kbd>Tab</kbd> goes to the next tab, <kbd>Ctrl</kbd> + <kbd>1</kbd> to <kbd>8</kbd> to a given one, <kbd>Ctrl</kbd> + <kbd>W</kbd> closes the tab and <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> opens the last closed tab again.</p>
+  <h3 id="tab-menu">The tab menu</h3>
+  <p>Right-click a tab:</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/layouts-tab-menu.webp" alt="The tab menu: Duplicate tab, Reload tab, Copy link, Pin tab, Copy symbol, Customize tab title, Close, then Tab linking with nine colours and the Symbol, Interval, Time, Date range and Bar replay switches" width="520" height="550" loading="lazy" decoding="async"></div>
+    <figcaption>The tab is linked in blue, by symbol.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Duplicate tab</strong> <kbd>Ctrl</kbd> + <kbd>U</kbd> and <strong>Reload tab</strong> <kbd>Ctrl</kbd> + <kbd>R</kbd>.</li>
+    <li><strong>Copy link</strong> copies a link to the tab's active chart, with its symbol and interval. In the app, the main menu (<strong>⋯</strong> at the top right), <strong>Open link from clipboard</strong>, opens such a link in a new tab.</li>
+    <li><strong>Pin tab</strong> takes the close button off the tab, so it is not closed by mistake. <strong>Copy symbol</strong> copies the active chart's symbol.</li>
+    <li><strong>Customize tab title…</strong> opens the settings where you choose what a tab's title shows.</li>
+    <li><strong>Close</strong>, <strong>Close other tabs</strong> and <strong>Close tabs to the right</strong>. Pinned tabs stay open.</li>
+  </ul>
+  <h3 id="tab-linking">Link tabs</h3>
+  <p>Under <strong>Tab linking</strong>, pick a colour for the tab, then pick the same colour on other tabs, in this window or another one. The switches under the colours say what the linked tabs share: <strong>Symbol</strong> (on at first), <strong>Interval</strong>, <strong>Time</strong>, <strong>Date range</strong> and <strong>Bar replay</strong>. Change the symbol in one tab, every tab of that colour follows. Click the colour again to unlink the tab.</p>
+  <div class="gd-note is-tip"><p>Charts on two monitors: put a tab of each window in the same colour, and a symbol change in one window shows in the other.</p></div>
+
+  <h2 id="save">Save and open layouts</h2>
+  <p>A layout is the tab's whole arrangement: its charts and their symbols, intervals, indicators, drawings and sync switches. Its name shows at the top right; <strong>Unnamed</strong> until you save it, with a blue <strong>Save</strong> under it while it has unsaved changes. Click the name, or press <kbd>Ctrl</kbd> + <kbd>S</kbd>, to save it; the first time, the app asks for a name.</p>
+  <p>The arrow next to the name (<strong>Manage layouts</strong>) has the rest:</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/layouts-manage.webp" alt="The Manage layouts menu: Save layout, Autosave, Make a copy, Rename, Download chart data, Create new layout, two recently used layouts and Open layout" width="520" height="434" loading="lazy" decoding="async"></div>
+    <figcaption>The Manage layouts menu.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Save layout</strong> <kbd>Ctrl</kbd> + <kbd>S</kbd>, greyed when there is nothing new to save.</li>
+    <li><strong>Autosave</strong>: a named layout saves itself a moment after each change.</li>
+    <li><strong>Make a copy…</strong> saves the layout under a new name, and the tab now shows the copy. <strong>Rename…</strong> changes its name.</li>
+    <li><strong>Download chart data…</strong>: see <a href="#export">Download the chart data</a>.</li>
+    <li><strong>Create new layout…</strong> starts a layout of one chart, under a name you give, in a new tab (<strong>Open in new tab</strong>) or in this one.</li>
+    <li>Under <strong>Recently used</strong>, your last layouts: click one to open it in the tab.</li>
+    <li><strong>Open layout…</strong> <kbd>.</kbd> lists all your layouts.</li>
+  </ul>
+  <h3 id="open-layout">The Open layout dialog</h3>
+  <p>Type in <strong>Search layouts</strong> to find one, click it to open it. Each row shows the layout's main symbol and interval, and how long ago it was saved; <strong>Current</strong> marks the one on screen. The star of a row adds the layout to your favorites; the bin deletes it, after a confirmation (this cannot be undone).</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/layouts-open.webp" alt="The Open layout dialog: a search field and two saved layouts, Swing trades marked Current and Megacaps starred" width="520" height="318" loading="lazy" decoding="async"></div>
+    <figcaption>Starred layouts get a round button in the top bar.</figcaption>
+  </figure>
+  <p>Each favorite layout gets a round button with its first letter right after <strong>Manage layouts</strong>: one click opens it.</p>
+  <h3 id="unsaved">Unsaved changes</h3>
+  <p>When you open another layout while this one has unsaved changes, the app asks <strong>Save layout before switching?</strong> <strong>Save</strong> keeps the changes first, <strong>Don't save</strong> drops them, <strong>Cancel</strong> stays where you are. An unsaved layout is not lost when you close the app: the tabs come back as you left them at the next start.</p>
+
+  <h2 id="windows">Several windows</h2>
+  <p>The desktop app can open as many windows as you have monitors, or more. Each window has its own tabs.</p>
+  <ul>
+    <li><strong>New window</strong> <kbd>Ctrl</kbd> + <kbd>N</kbd>, in the main menu (<strong>⋯</strong> at the top right).</li>
+    <li>Drag a tab down out of the tab bar to open it in a window of its own, or right-click it, <strong>Detach tab</strong>.</li>
+    <li>Drop a tab on another window's tab bar to move it there.</li>
+    <li><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> reopens the last closed tab or window.</li>
+    <li>The main menu's <strong>Zoom</strong> makes everything bigger or smaller, 10 % a step: <kbd>Ctrl</kbd> + <kbd>=</kbd>, <kbd>Ctrl</kbd> + <kbd>-</kbd>, and <kbd>Ctrl</kbd> + <kbd>0</kbd> to reset it.</li>
+  </ul>
+  <p>Linked tabs (<a href="#tab-linking">above</a>) work across windows.</p>
+
+  <h2 id="fullscreen">Fullscreen</h2>
+  <p><strong>Fullscreen mode</strong> <kbd>Shift</kbd> + <kbd>F</kbd>, the four corners at the top right, gives the whole screen to the app. Press it again to leave. To give one chart the whole tab instead, see <a href="#layout-setup">Maximize a chart</a>.</p>
+
+  <h2 id="templates">Chart templates</h2>
+  <p>A chart template keeps the look of a chart: its colours, scales, legend and the other chart settings. Save one from the chart settings (<strong>Template</strong>, <strong>Save as…</strong>) or from the chart's right-click menu (<strong>Chart template</strong>, <strong>Save as…</strong>). Then apply it to any chart from the same places. See <a href="guide-charts.html#settings">Chart settings</a>. For a set of indicators, use <a href="guide-indicators.html#templates">indicator templates</a>.</p>
+
+  <h2 id="export">Download the chart data</h2>
+  <p><strong>Manage layouts</strong>, <strong>Download chart data…</strong> saves the bars of a chart in a CSV file, with the values of its indicators. Pick the <strong>Chart</strong> when the layout has several, and the time format: <strong>UNIX timestamp</strong> or <strong>ISO time</strong>. Then click <strong>Download</strong>.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/layouts-download.webp" alt="The Download chart data dialog: the chart to export and the time format, with Cancel and Download" width="520" height="463" loading="lazy" decoding="async"></div>
+    <figcaption>The CSV holds the bars and the indicators of the chart.</figcaption>
+  </figure>
+  <p>For a picture of the chart, use the snapshot button: see <a href="guide-charts.html#snapshot">Snapshots</a>.</p>
+
+  <h2 id="next">Next</h2>
+  <div class="gd-cards">
+    <a href="guide-indicators.html"><strong>Indicators</strong><span>Add, set up and save sets of indicators.</span></a>
+    <a href="guide-drawings.html"><strong>Drawing tools</strong><span>Lines, Fibonacci, patterns, text and measures.</span></a>
+    <a href="guide-watchlists.html"><strong>Watchlists and details</strong><span>Lists, sections, flags and a symbol's key stats.</span></a>
+  </div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-charts.html"><small>Previous</small><strong>Charts</strong></a>
+    <a class="is-next" href="guide-indicators.html"><small>Next</small><strong>Indicators</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

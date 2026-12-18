@@ -85,6 +85,7 @@
     <details class="menu">
       <summary>Docs</summary>
       <div class="menu-list">
+        <a href="guide.html">User guide</a>
         <a href="script-api.html">Script API reference</a>
         <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
         <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
@@ -92,6 +93,7 @@
         <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
       </div>
     </details>
+    <a href="guide.html">User guide</a>
     <a href="#libraries">Libraries</a>
     <a href="https://github.com/deepentropy/opentrader">GitHub</a>
     <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
@@ -229,7 +231,41 @@
       </div>
     </div>
 
-    <p class="limits">What it does not do: there is no broker connection and no news feed. OpenTrader is for charting and research.</p>
+    <p class="limits">What it does not do: there is no news feed, and no broker of its own: trading goes through a <a href="plugins.html">broker plugin</a> (MetaTrader 5, Interactive Brokers). OpenTrader is for charting and research first.</p>
+  </div>
+</section>
+
+<section class="section" id="guide">
+  <div class="wrap">
+    <div class="level"><span>User guide</span></div>
+    <h2>Learn it page by page</h2>
+    <p>The user guide walks through every part of the app with screenshots: where to click, what each button does and the shortcuts that save time.</p>
+
+    <div class="feature guide-promo">
+      <div class="feature-text">
+        <ul class="guide-links">
+          <li><a href="guide-getting-started.html">Getting started</a></li>
+          <li><a href="guide-charts.html">Charts</a></li>
+          <li><a href="guide-layouts.html">Layouts and tabs</a></li>
+          <li><a href="guide-indicators.html">Indicators</a></li>
+          <li><a href="guide-drawings.html">Drawing tools</a></li>
+          <li><a href="guide-watchlists.html">Watchlists and details</a></li>
+          <li><a href="guide-screener.html">Stock screener</a></li>
+          <li><a href="guide-alerts.html">Alerts</a></li>
+          <li><a href="guide-scripts.html">Scripts</a></li>
+          <li><a href="guide-strategy-tester.html">Strategy tester</a></li>
+          <li><a href="guide-bar-replay.html">Bar replay</a></li>
+          <li><a href="guide-journal.html">Trade journal</a></li>
+          <li><a href="guide-trading.html">Trading with a broker</a></li>
+          <li><a href="guide-agents.html">Coding agents</a></li>
+          <li><a href="guide-shortcuts.html">Keyboard shortcuts</a></li>
+        </ul>
+        <a class="btn btn-main" href="guide.html">Open the user guide</a>
+      </div>
+      <a class="window" href="guide-getting-started.html">
+        <img loading="lazy" decoding="async" src="assets/site/user-guide.webp" alt="The Getting started page of the user guide, with a numbered tour of the app window" width="1440" height="900">
+      </a>
+    </div>
   </div>
 </section>
 
@@ -296,7 +332,7 @@
       </div>
       <div>
         <h3>Can I place trades from the app?</h3>
-        <p>No. There is no broker connection: OpenTrader is for charting, screening and research. Bar replay lets you practise with simulated orders.</p>
+        <p>Yes, with a broker plugin in the desktop app: MetaTrader 5 or Interactive Brokers. Trading stays off until you turn it on. Without one, bar replay lets you practise with simulated orders. See <a href="guide-trading.html">Trading with a broker</a>.</p>
       </div>
       <div>
         <h3>Can I use my own data?</h3>
@@ -327,6 +363,7 @@
     <nav aria-label="Footer">
       <a href="download.html">Download</a>
       <a href="#faq">FAQ</a>
+      <a href="guide.html">User guide</a>
       <a href="stock-screener.html">Stock screener</a>
       <a href="backtesting.html">Backtesting</a>
       <a href="bar-replay.html">Bar replay</a>

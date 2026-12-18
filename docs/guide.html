@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User guide · OpenTrader</title>
+  <meta name="description" content="The OpenTrader user guide: charts, indicators, drawings, watchlists, the stock screener, alerts, scripts, backtesting, bar replay and more, with screenshots.">
+  <link rel="canonical" href="https://opentrader.markets/guide.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="User guide · OpenTrader">
+  <meta property="og:description" content="How to use OpenTrader, page by page, with screenshots.">
+  <meta property="og:url" content="https://opentrader.markets/guide.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/overview.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html" aria-current="page">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd is-hub">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" aria-current="page" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <div class="gd-hero">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <span aria-current="page">User guide</span></nav>
+    <h1>OpenTrader user guide</h1>
+    <p class="gd-lede">How to use the app, page by page, with screenshots. New here? Start with the tour of the window, then pick a topic.</p>
+    <div class="hero-actions">
+      <a class="btn btn-main" href="guide-getting-started.html">Getting started</a>
+      <a class="btn" href="guide-shortcuts.html">Keyboard shortcuts</a>
+    </div>
+  </div>
+
+  <h2 id="start">Start here</h2>
+  <div class="gd-cards">
+    <a href="guide-getting-started.html"><img src="assets/guide/thumb-getting-started.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Getting started</strong><span>Install the app, take the tour of the window and open your first chart.</span></a>
+  </div>
+
+  <h2 id="charts">Charts</h2>
+  <div class="gd-cards">
+      <a href="guide-charts.html"><img src="assets/guide/thumb-charts.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Charts</strong><span>Symbols, intervals, chart types, scales, comparisons and events.</span></a>
+      <a href="guide-layouts.html"><img src="assets/guide/thumb-layouts.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Layouts, tabs and windows</strong><span>Several charts at once, linked; tabs, saved layouts and windows.</span></a>
+      <a href="guide-indicators.html"><img src="assets/guide/thumb-indicators.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Indicators</strong><span>Add, set up, move and save sets of indicators.</span></a>
+      <a href="guide-drawings.html"><img src="assets/guide/thumb-drawings.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Drawing tools</strong><span>Lines, Fibonacci, Gann, patterns and positions, and how to edit them.</span></a>
+  </div>
+
+  <h2 id="markets">Markets</h2>
+  <div class="gd-cards">
+      <a href="guide-watchlists.html"><img src="assets/guide/thumb-watchlists.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Watchlists and details</strong><span>Lists with sections and flags, columns, and a symbol's key stats.</span></a>
+      <a href="guide-screener.html"><img src="assets/guide/thumb-screener.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Stock screener</strong><span>Filter US stocks, sort, save screens, heatmap and script screener.</span></a>
+      <a href="guide-alerts.html"><img src="assets/guide/thumb-alerts.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Alerts</strong><span>On a price, an indicator or a drawing, with sound, popup or webhook.</span></a>
+  </div>
+
+  <h2 id="scripts-and-testing">Scripts and testing</h2>
+  <div class="gd-cards">
+      <a href="guide-scripts.html"><img src="assets/guide/thumb-scripts.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Scripts</strong><span>Write your own indicators and strategies in the OakScript Editor.</span></a>
+      <a href="guide-strategy-tester.html"><img src="assets/guide/thumb-strategy-tester.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Strategy tester</strong><span>Backtest a strategy and read its report and trades.</span></a>
+      <a href="guide-bar-replay.html"><img src="assets/guide/thumb-bar-replay.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Bar replay</strong><span>Replay past markets bar by bar and practise with simulated orders.</span></a>
+  </div>
+
+  <h2 id="your-trades-and-data">Your trades and data</h2>
+  <div class="gd-cards">
+      <a href="guide-journal.html"><img src="assets/guide/thumb-journal.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Trade journal</strong><span>Import your trades and see each one on the chart.</span></a>
+      <a href="guide-your-data.html"><img src="assets/guide/thumb-your-data.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Import your own data</strong><span>Chart bars from a CSV file like any other symbol.</span></a>
+      <a href="guide-trading.html"><img src="assets/guide/thumb-trading.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Trading with a broker</strong><span>Connect a broker through a plugin and trade from the chart.</span></a>
+  </div>
+
+  <h2 id="more">More</h2>
+  <div class="gd-cards">
+      <a href="guide-agents.html"><img src="assets/guide/thumb-agents.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Coding agents and AI assistant</strong><span>Let a coding agent drive the app, or ask the assistant in plain words.</span></a>
+      <a href="guide-settings.html"><img src="assets/guide/thumb-settings.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Settings, account and sync</strong><span>App settings, languages, live data, Community and sync.</span></a>
+      <a href="guide-shortcuts.html"><img src="assets/guide/thumb-shortcuts.webp" alt="" width="480" height="270" loading="lazy" decoding="async"><strong>Keyboard shortcuts</strong><span>Every shortcut of the app on one page.</span></a>
+  </div>
+
+  <h2 id="reference">Reference</h2>
+  <div class="gd-cards">
+    <a href="script-api.html"><strong>Script API reference</strong><span>Every function and value of the script language.</span></a>
+    <a href="plugins.html"><strong>Plugins</strong><span>Broker and data plugins, and their setup guides.</span></a>
+    <a href="embed.html"><strong>Embed on your site</strong><span>Put a live chart or a widget on a web page.</span></a>
+  </div>
+
+  <h2 id="help">Need help?</h2>
+  <p>Something does not work as this guide says, or something is missing? <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a> on GitHub, ask in the <a href="https://github.com/deepentropy/opentrader/discussions">discussions</a>, or talk to other users on <a href="https://community.opentrader.markets/">OpenTrader Community</a>.</p>
+</main>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

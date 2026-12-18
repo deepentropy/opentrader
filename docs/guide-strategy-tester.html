@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strategy tester · OpenTrader user guide</title>
+  <meta name="description" content="Backtest a strategy in OpenTrader: add a strategy to the chart, read its report, set the capital, order size and commission, list the trades and export the results.">
+  <link rel="canonical" href="https://opentrader.markets/guide-strategy-tester.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Strategy tester · OpenTrader user guide">
+  <meta property="og:description" content="Backtest a strategy on the chart, read its report and list its trades.">
+  <meta property="og:url" content="https://opentrader.markets/guide-strategy-tester.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/strategy-tester-chart.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" aria-current="page" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Strategy tester</span></nav>
+  <h1>Strategy tester</h1>
+  <p class="gd-lede">Add a strategy to the chart and the app runs it over the chart's history. The report under the chart shows how it would have done, trade by trade.</p>
+  <div class="gd-meta"><span>23 built-in strategies</span><span>Your own strategies</span><span>CSV and XLSX export</span></div>
+
+  <h2 id="add">Add a strategy</h2>
+  <ol class="gd-steps">
+    <li><strong>Open the list.</strong> Press <kbd>/</kbd> or click <strong>Indicators</strong> in the top bar.</li>
+    <li><strong>Pick a strategy.</strong> Under <strong>Built-In</strong>, choose <strong>Technicals</strong>, then the <strong>Strategies</strong> tab: MACD, Supertrend, Bollinger Bands, Parabolic SAR, moving average crossovers and more. You can also type a name in the search box.</li>
+    <li><strong>Click it.</strong> The strategy goes on the chart, and the <strong>Strategy Tester</strong> panel opens under the chart with its report.</li>
+  </ol>
+  <figure class="gd-fig is-medium">
+    <div class="window"><img src="assets/guide/strategy-tester-add.webp" alt="The Indicators, metrics, and strategies dialog with Technicals selected and the Strategies tab open: Bar up/down strategy, Bollinger Bands strategy, Channel breakout strategy, MACD strategy and more" width="840" height="638"></div>
+    <figcaption>Built-In &gt; Technicals &gt; Strategies.</figcaption>
+  </figure>
+  <p>More strategies are under <strong>Community</strong>, marked with a strategy icon. The strategies you write yourself are under <strong>My scripts</strong>: see <a href="#own">Your own strategy</a>.</p>
+  <p>On the chart, an arrow marks each order the strategy placed, with the order's name and its size: blue for buys, red for sells. The strategy also shows in the legend like an indicator, with the buttons to hide it, open its settings or remove it.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/strategy-tester-chart.webp" alt="A daily chart of Apple with the Supertrend strategy: buy and sell arrows with their labels on the chart, and the Strategy Tester panel under the chart showing the key stats" width="1456" height="900" loading="lazy" decoding="async"></div>
+    <figcaption>The Supertrend strategy on a daily chart, with its report under the chart.</figcaption>
+  </figure>
+
+  <h2 id="panel">The Strategy Tester panel</h2>
+  <p>The panel sits under the chart while the chart holds a strategy. It shows the report of the chart you are working on, and it updates by itself when you change the symbol, the interval or a setting, and when a new bar arrives.</p>
+  <figure class="gd-fig">
+    <div class="window gd-tour">
+      <img src="assets/guide/strategy-tester-report.webp" alt="The top of the Strategy Tester panel: the strategy's tab, the Metrics and Trades buttons, the testing period, the initial capital, the bar detalization, the script execution, the share and settings buttons, then the key stats" width="1008" height="312" loading="lazy" decoding="async">
+      <a class="gd-pin" href="#p1" style="left:17%;top:5.8%">1</a>
+      <a class="gd-pin" href="#p2" style="left:9.3%;top:19.9%">2</a>
+      <a class="gd-pin" href="#p3" style="left:21.3%;top:28.5%">3</a>
+      <a class="gd-pin" href="#p4" style="left:39.2%;top:28.5%">4</a>
+      <a class="gd-pin" href="#p5" style="left:56.5%;top:28.5%">5</a>
+      <a class="gd-pin" href="#p6" style="left:75.9%;top:28.5%">6</a>
+      <a class="gd-pin" href="#p7" style="left:88.6%;top:28.5%">7</a>
+      <a class="gd-pin" href="#p8" style="left:92.8%;top:28.5%">8</a>
+      <a class="gd-pin" href="#p9" style="left:91.4%;top:5.8%">9</a>
+    </div>
+    <figcaption>Click a number to read about that control.</figcaption>
+  </figure>
+  <ol class="gd-legend">
+    <li id="p1"><strong>Strategy tab.</strong> One tab per strategy on the chart. Click the active tab to fold the panel, click it again to open it. The arrow next to the name opens <strong>Settings…</strong>, <strong>Download data as XLSX</strong> and <strong>Add strategy…</strong></li>
+    <li id="p2"><strong>Metrics</strong> and <strong>Trades.</strong> Switch between the report and the list of trades.</li>
+    <li id="p3"><strong>Testing period.</strong> The dates of the first and last bars tested.</li>
+    <li id="p4"><strong>Initial capital.</strong> Click it to type another amount; the test runs again.</li>
+    <li id="p5"><strong>Bar detalization.</strong> How finely the price is simulated inside each bar: see <a href="#settings">Settings</a>.</li>
+    <li id="p6"><strong>Script execution.</strong> When the strategy runs; the number says how many choices are on.</li>
+    <li id="p7"><strong>Share to Community.</strong> Starts a new Community post with the chart and the report's main figures. Desktop app.</li>
+    <li id="p8"><strong>Settings.</strong> Opens the strategy's settings on the <strong>Properties</strong> tab.</li>
+    <li id="p9"><strong>Collapse panel</strong> and <strong>Maximize panel.</strong> Fold the panel to its tab bar, or let it fill the chart area. Drag the panel's top edge to set its height.</li>
+  </ol>
+  <p>The same panel also holds the <a href="guide-bar-replay.html">Replay Trading</a> report, the <a href="guide-journal.html">trade journal</a> and a connected broker's account (<a href="guide-trading.html">Trading with a broker</a>), each in its own tab.</p>
+
+  <h2 id="metrics">The report</h2>
+  <p>The <strong>Metrics</strong> view reads from top to bottom: key stats, the performance chart, then the performance and trades analyses. Amounts are in the strategy's currency, usually the symbol's.</p>
+
+  <h3 id="key-stats">Key stats</h3>
+  <ul>
+    <li><strong>Total PnL:</strong> the profit or loss of all trades, open ones included, in money and as a percentage of the initial capital.</li>
+    <li><strong>Max drawdown:</strong> the largest fall of the equity from a peak.</li>
+    <li><strong>Profitable trades:</strong> the share of winning trades, and the count of winners out of all closed trades.</li>
+    <li><strong>Profit factor:</strong> gross profit divided by gross loss. Above 1, the strategy made more than it lost.</li>
+  </ul>
+
+  <h3 id="equity">Performance chart</h3>
+  <p>The <strong>Performance</strong> chart draws the strategy's cumulative profit over time. Its legend lists <strong>Cumulative PnL</strong>, <strong>Buy and hold</strong>, <strong>Trades excursions</strong> and <strong>Run-ups and drawdowns</strong>: click the eye next to a line to show or hide it.</p>
+  <ul>
+    <li>Hover the chart to read a trade's figures and date; click to show that trade on the price chart.</li>
+    <li><strong>Scale</strong> (gear button): <strong>Percent</strong> or <strong>Regular</strong> values.</li>
+    <li><strong>Take a snapshot</strong> (camera button): <strong>Download image</strong>, <strong>Copy image</strong> or <strong>Open in new tab</strong>.</li>
+    <li><strong>Expand chart</strong>: the chart fills the panel and the key stats move into one line above it. <strong>Collapse chart</strong> brings the report back.</li>
+  </ul>
+
+  <h3 id="analysis">Performance and trades analysis</h3>
+  <p>Under the chart, two sections each have round tabs. Every tab shows four figures and a chart.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/strategy-tester-metrics.webp" alt="The maximized report: Performance analysis with the Breakdown tab, gross profit and loss, profit factor, commission load and the profits and losses by signal; then Trades analysis with the Distribution tab, expectancy, outliers, largest profit and loss, the returns distribution and the trades distribution" width="1008" height="775" loading="lazy" decoding="async"></div>
+    <figcaption>Performance analysis and Trades analysis, with the panel maximized.</figcaption>
+  </figure>
+  <table class="gd-table">
+    <thead><tr><th>Tab</th><th>What it shows</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Breakdown</strong></td><td>Gross profit, gross loss, profit factor and commission load, then <strong>Profits and losses</strong> <strong>By signals</strong> or <strong>By side</strong> (long and short).</td></tr>
+      <tr><td><strong>Periodical</strong></td><td>Annualized return (CAGR), total return, Sharpe ratio and Sortino ratio, with the profit and loss by period.</td></tr>
+      <tr><td><strong>Benchmarking</strong></td><td>Strategy return against buy and hold return, the outperformance and the correlation between the two, with the <strong>Strategy vs benchmark</strong> chart.</td></tr>
+      <tr><td><strong>Margin usage</strong></td><td>Margin efficiency, average margin used, margin calls and total liquidated volume.</td></tr>
+      <tr><td><strong>Growth and decline</strong></td><td>Average run-up and drawdown durations, max drawdown, and max drawdown as a share of the initial capital.</td></tr>
+      <tr><td><strong>Distribution</strong></td><td>Expectancy (the average trade), outliers PnL, largest profit and largest loss, the returns distribution and the share of winners, losers and breakevens.</td></tr>
+      <tr><td><strong>Streaks</strong></td><td>Longest and average winning and losing streaks, in trades.</td></tr>
+      <tr><td><strong>Time patterns</strong></td><td>Best hour, day and month for entries, with their share of winners, and the average trade duration in bars.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="trades">List of trades</h2>
+  <p>Click <strong>Trades</strong> in the panel's toolbar. Each trade takes one row, with its exit above its entry. The newest trade comes first; click <strong>Trade number</strong> to reverse the order. A trade still open shows <strong>Open</strong> as its exit.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/strategy-tester-trades.webp" alt="The List of trades: trade number with long or short, exit and entry, date and time, price, size, net PnL and return; the Show on chart button shows next to the hovered entry" width="1008" height="560" loading="lazy" decoding="async"></div>
+    <figcaption>The list of trades. Hover an exit or an entry to see its <strong>Show on chart</strong> button.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Show on chart:</strong> hover an exit or an entry and click the target button next to it. The chart moves to that bar.</li>
+    <li><strong>Column setup</strong> (the button at the top right): add or remove columns. Shown at first: <strong>Date and time</strong>, <strong>Price</strong>, <strong>Size</strong> (quantity and value), <strong>Net PnL</strong> and <strong>Return</strong>. You can add <strong>Signal</strong>, <strong>Commission</strong>, <strong>Favorable excursion</strong>, <strong>Adverse excursion</strong>, <strong>Cumulative PnL</strong> and <strong>Duration (bars)</strong>.</li>
+    <li><strong>Download .csv:</strong> see <a href="#export">Export the results</a>.</li>
+  </ul>
+
+  <h2 id="settings">Settings</h2>
+  <p>Open the settings with the gear in the panel's toolbar, <strong>Settings…</strong> in the tab's menu, or the strategy's settings button in the chart legend. The dialog has four tabs: <strong>Inputs</strong> (the strategy's own parameters, such as lengths and multipliers), <strong>Properties</strong>, <strong>Style</strong> and <strong>Visibility</strong>. Click <strong>Ok</strong> and the test runs again.</p>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/strategy-tester-properties.webp" alt="The strategy's settings dialog on the Properties tab: initial capital, default order size, pyramiding, bar detalization, script execution, commission, long and short leverage, slippage, limit order execution and order execution delay" width="482" height="860" loading="lazy" decoding="async"></div>
+    <figcaption>The Properties tab.</figcaption>
+  </figure>
+
+  <h3 id="properties">Properties</h3>
+  <table class="gd-table">
+    <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Initial capital</strong></td><td>The money the strategy starts with, in the symbol's currency.</td></tr>
+      <tr><td><strong>Default order size</strong></td><td>The size of each order: a quantity, an amount in the currency, or <strong>% of equity</strong>.</td></tr>
+      <tr><td><strong>Pyramiding</strong></td><td>How many entries in a row the strategy may add in the same direction.</td></tr>
+      <tr><td><strong>Bar detalization</strong></td><td><strong>Default (4 ticks per bar)</strong> fills orders from each bar's open, high, low and close. <strong>High</strong> uses lower-timeframe bars for the fills, for more realistic results. Not available on chart types whose bars are built from price moves, such as Heikin Ashi or Renko.</td></tr>
+      <tr><td><strong>Script execution</strong></td><td><strong>On bar close</strong> is always on. Add <strong>On order fill</strong> to run the strategy again right after an order fills, <strong>On history bar tick</strong> to run it on every update inside the past bars, and <strong>On realtime bar tick</strong> to run it on each live update, bar replay included.</td></tr>
+      <tr><td><strong>Commission</strong></td><td>The fee for each entry and exit: <strong>Percent</strong> of the order, <strong>Per contract</strong> or <strong>Fixed</strong> per order.</td></tr>
+      <tr><td><strong>Long leverage</strong>, <strong>Short leverage</strong></td><td>How much borrowed money a position may use next to your own.</td></tr>
+      <tr><td><strong>Slippage</strong></td><td>Ticks added to the price of market and stop orders.</td></tr>
+      <tr><td><strong>Limit order execution</strong></td><td><strong>Requested price</strong>, or <strong>Requested price and 1 tick beyond</strong>: a limit order fills only once the price trades one tick past its level.</td></tr>
+      <tr><td><strong>Order execution delay</strong></td><td><strong>One tick</strong> fills an order on the next tick; <strong>None</strong> fills it on the bar where it was placed.</td></tr>
+    </tbody>
+  </table>
+  <p>On a Heikin Ashi chart, a <strong>Heikin Ashi mode</strong> row also lets the orders fill at the Heikin Ashi prices or at the real prices (<strong>Standard bars</strong>). Hover the <strong>i</strong> next to a setting to read what it does.</p>
+  <div class="gd-note is-tip"><p>The panel's toolbar changes three of these without opening the dialog: the initial capital, the bar detalization and the script execution, whose menu also has <strong>Reset</strong> to go back to the strategy's own choices.</p></div>
+
+  <h3 id="style">Style and defaults</h3>
+  <p>The <strong>Style</strong> tab has the strategy's lines, then <strong>Trades on chart</strong> (the arrows), <strong>Signal labels</strong> (the order names) and <strong>Quantity</strong> (the sizes). The <strong>Defaults</strong> button at the bottom of the dialog has <strong>Reset settings</strong>, <strong>Save as default</strong> for the next time you add the strategy, and <strong>Export settings…</strong> and <strong>Import settings…</strong></p>
+
+  <h2 id="period">What the test covers</h2>
+  <p>The strategy runs over the bars the chart has loaded, shown in the testing period. A daily chart loads its whole history, back to 2003. On an intraday chart, scroll back in time to load older bars: the test runs again and covers them too.</p>
+  <p>To compare runs, test a strategy on a list of symbols or look for its best inputs, use the <strong>Tests</strong> tab of a Script Lab tab: <strong>Symbol list</strong>, <strong>Optimisation</strong> and <strong>Repaint check</strong>. See <a href="guide-scripts.html">Scripts</a>.</p>
+
+  <h2 id="export">Export the results</h2>
+  <figure class="gd-fig is-small">
+    <div class="window"><img src="assets/guide/strategy-tester-menu.webp" alt="The strategy tab's menu: Settings…, Download data as XLSX and Add strategy…" width="394" height="160" loading="lazy" decoding="async"></div>
+    <figcaption>The strategy tab's menu.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Download data as XLSX</strong> (the strategy tab's menu): the whole report as a workbook with the sheets Performance, Trades Analysis, Ratios, List of Trades and Properties. It opens in LibreOffice Calc or any spreadsheet app.</li>
+    <li><strong>Download .csv</strong> (in the list of trades): every trade with all its columns, trade 1 first, whatever columns and order you chose in the list.</li>
+    <li><strong>Take a snapshot</strong> of the performance chart: a PNG image.</li>
+  </ul>
+  <p>In the desktop app, the file goes into the downloads folder of the app settings (your system's Downloads folder at first), and a <strong>File downloaded</strong> message says where. See <a href="guide-settings.html">Settings, account and sync</a>.</p>
+
+  <h2 id="own">Your own strategy</h2>
+  <p>Write a strategy in the OakScript Editor and add it to the chart: it gets a tab in the Strategy Tester like the built-in ones. See <a href="guide-scripts.html">Scripts</a>, the <a href="scripting.html">scripting overview</a> and the <a href="script-api.html">Script API reference</a>. For an overview of what the tester can do, see <a href="backtesting.html">Backtesting</a>.</p>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-scripts.html"><small>Previous</small><strong>Scripts</strong></a>
+    <a class="is-next" href="guide-bar-replay.html"><small>Next</small><strong>Bar replay</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>
