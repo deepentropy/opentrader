@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listFileTooBig, parseWatchlistFile } from "../list-file";
+import { listFileTooBig, listText, listTextItems, parseWatchlistFile } from "../list-file";
 
 const tickers = (r: ReturnType<typeof parseWatchlistFile>) => {
   if ("error" in r) throw new Error(r.error);
@@ -40,6 +40,19 @@ describe("parseWatchlistFile", () => {
       ["NVDA*2+AAPL*3", "NVDA*2+AAPL*3", "BigCap"],
       ["AAPL", "AAPL", undefined],
       ["(MSFT+AMD)/2", "(MSFT+AMD)/2", "My basket"],
+    ]);
+  });
+
+  it("writes a list's items as text that reads back the same", () => {
+    const row = (ticker: string, name?: string) => ({ ticker, short: ticker, last: "", changePercent: "", prePostChange: "", ...(name ? { name } : {}) });
+    const text = listText([row("NASDAQ:AAPL"), { name: "TECH", rows: [] }, row("NVDA*2+AAPL*3", "BigCap"), { name: "CHIPS", rows: [], level: 2 }, row("AMD")]);
+    expect(text).toBe("NASDAQ:AAPL\n###TECH\nBigCap=NVDA*2+AAPL*3\n####CHIPS\nAMD");
+    expect(listTextItems(text).map((r) => [r.ticker, r.name])).toEqual([
+      ["NASDAQ:AAPL", undefined],
+      ["###TECH", undefined],
+      ["NVDA*2+AAPL*3", "BigCap"],
+      ["####CHIPS", undefined],
+      ["AMD", undefined],
     ]);
   });
 

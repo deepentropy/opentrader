@@ -17,7 +17,8 @@ import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { PanelHeader } from "../../components/PanelHeader";
 import { IconButton } from "../../components/IconButton";
-import type { AddedColumnKey, SortKey, WlColKey, WlSettings } from "../../data/watchlist";
+import type { AddedColumnKey, Row, SortKey, WlColKey, WlSettings } from "../../data/watchlist";
+import { isSpreadSymbol } from "../../data/spread-symbol";
 import { HEADER_ITEMS, WL_COLUMNS, WL_ICONS } from "./watchlist/ui";
 import {
   watchlistStore,
@@ -29,7 +30,7 @@ import {
   type AddAnchor,
   type WatchList,
 } from "../../data/watchlist-store";
-import { showConfirm } from "../../components/Dialogs";
+import { showConfirm, showRename } from "../../components/Dialogs";
 import { WatchlistSettingsMenu } from "./WatchlistSettingsMenu";
 import { WatchlistMenu } from "./WatchlistMenu";
 import { SectionContextMenu, WatchlistContextMenu } from "./WatchlistContextMenu";
@@ -52,6 +53,7 @@ import { createListActions } from "./watchlist/list-actions";
 import { createLiveRows } from "./watchlist/live-rows";
 import { createKeyboard } from "./watchlist/keyboard";
 import { createRowMenus } from "./watchlist/row-menus";
+import { createCopyPaste } from "./watchlist/copy-paste";
 import { createRows } from "./watchlist/rows";
 import { createHeaders } from "./watchlist/headers";
 import { addedHeader, addedTitle, addedWidth } from "./watchlist/added-columns";
@@ -204,7 +206,7 @@ export function Watchlist(props: WatchlistProps) {
   attach(cx, createCells(cx));
   const { sortRows } = attach(cx, createSort(cx));
   const { chartRow, removeFromButton, selection } = attach(cx, createSelection(cx));
-  const { inClosedSection, isCollapsed, startRename } = attach(cx, createSections(cx));
+  const { inClosedSection, isCollapsed, setCollapse, startRename } = attach(cx, createSections(cx));
   // The section menu's level item: a subsection is made a section again; a
   // section, a subsection of the one above it (none above the first one).
   const levelAction = (name: string): 1 | 2 | null => {
@@ -243,7 +245,23 @@ export function Watchlist(props: WatchlistProps) {
     toggleFlags,
     toggleItemsInList,
   } = attach(cx, createRowMenus(cx));
+  const { canPaste, copyItems, pasteFromClipboard } = attach(cx, createCopyPaste(cx));
   const { groupHeader, tableRow, tileRow } = attach(cx, createRows(cx));
+  // "Collapse all sections" / "Expand all sections" of the menus: shown when they change something.
+  const allSections = () => groups().map((g) => g.name);
+  const canCollapseAll = () => allSections().some((n) => !isCollapsed(n));
+  const canExpandAll = () => allSections().some(isCollapsed);
+  // "Rename…" of a basket's row menu: the name it is shown under ("Remove name": its formula again).
+  const renameRow = (r: Row) =>
+    showRename({
+      title: "Rename basket",
+      label: "Name",
+      maxLength: 64,
+      names: [],
+      replaceText: () => "",
+      initialValue: r.name ?? "",
+      onSave: (name) => watchlistStore.setRowName(r.ticker, name),
+    });
   const { ColumnHeaders, TileHeader } = attach(cx, createHeaders(cx));
   // The space under the last row: a right-click there opens the row menu
   // without its symbol items, so a section or a symbol can be added at the
@@ -402,6 +420,7 @@ export function Watchlist(props: WatchlistProps) {
           <div
             class="watchlist-rows"
             role="grid"
+            data-own-keys
             tabindex={0}
             ref={cx.rowsEl}
             onScroll={onRowsScroll}
@@ -435,6 +454,7 @@ export function Watchlist(props: WatchlistProps) {
         <div
           class="watchlist-rows"
           role="grid"
+          data-own-keys
           tabindex={0}
           ref={cx.rowsEl}
           onScroll={onRowsScroll}
@@ -537,6 +557,13 @@ export function Watchlist(props: WatchlistProps) {
             canCompare={!!props.onAddCompare && (m().selected == null || selection().length <= 10)}
             onAddCompare={(rows) => props.onAddCompare?.(rows.map((r) => r.ticker))}
             onAddNote={openNoteFor}
+            onRenameRow={!cx.locked() && m().row && m().selected == null && (m().row!.name || isSpreadSymbol(m().row!.ticker)) ? renameRow : null}
+            onRemoveRowName={(r) => watchlistStore.setRowName(r.ticker, "")}
+            onCopy={() => copyItems(ctxIds(m()))}
+            onPaste={canPaste() ? () => pasteFromClipboard(!m().row && m().selected == null) : null}
+            canCollapseAll={canCollapseAll()}
+            canExpandAll={canExpandAll()}
+            onCollapseAll={(value) => setCollapse(allSections(), value)}
             canAdd={!noAdd()}
             onAddSection={() => addSection(m().row ? m().row!.ticker : m().section != null ? sectionId(m().section!) : null)}
             onAddSymbol={() => openAdd(m().row ? { section: m().section, after: m().row!.ticker } : m().section != null ? { section: m().section! } : null)}
@@ -556,6 +583,12 @@ export function Watchlist(props: WatchlistProps) {
             onSetLevel={(level) => watchlistStore.setSectionLevel(m().name, level)}
             canRemove={!isCollapsed(m().name)}
             onRemove={(name) => removeFromButton(sectionId(name))}
+            onCopy={() => copyItems([sectionId(m().name)])}
+            onPaste={canPaste() ? () => pasteFromClipboard() : null}
+            canCollapseAll={canCollapseAll()}
+            canExpandAll={canExpandAll()}
+            onCollapseAll={(value) => setCollapse(allSections(), value)}
+            onAddSection={() => addSection(sectionId(m().name))}
             onAddSymbol={() => openAdd({ section: m().name })}
             onClose={() => setSectionCtx(null)}
           />

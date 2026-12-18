@@ -14,9 +14,17 @@
  *   Add {SYM} to compare                 the symbol joins the chart as a
  *                                        compared symbol, on the % scale
  *   Add note for {SYM}
+ *   Rename… / Remove name                a basket (a formula) only: the name
+ *                                        it is shown under
+ *   ─
+ *   Copy                     Ctrl + C    the items as text (our own: the
+ *   Paste                    Ctrl + V    reference has no copy), a section
+ *                                        with its rows and subsections
  *   ─
  *   Add section                          (these two: not in "Deleted symbols")
  *   Add symbol
+ *   ─
+ *   Collapse all sections / Expand all sections
  * With several items selected and the click on one of them, the first row is
  * "Flag/Unflag all selected", the submenu "Add all selected to" (a list
  * holding only some of the symbols shows a dash), the compare row "Add all
@@ -24,15 +32,15 @@
  * no note row. A right-click on a section header that is part of such a
  * selection opens this same menu: the header counts as an item for the list
  * submenu (added to / removed from the target list with the symbols).
- * NO Remove / Copy / per-symbol alert here — row removal stays on the
- * hover ×. No "Financials…" row: its subsystem is not in this app, so the
+ * NO Remove / per-symbol alert here — row removal stays on the hover ×. No "Financials…" row: its subsystem is not in this app, so the
  * row is omitted rather than dead.
  *
  * A right-click in the space under the last row (`row` and `selected` null)
  * opens this menu without the symbol items: Unflag all symbols, then Add
  * section / Add symbol at the end of the list.
  *
- * Section header menu (160×121): Rename / Make subsection or Make section / Remove section / Add symbol.
+ * Section header menu: Rename / Make subsection or Make section / Remove section, Copy / Paste, Add section / Add
+ * symbol, Collapse all sections / Expand all sections.
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { FLAG_HEX, type FlagColor, type Row } from "../../data/watchlist";
@@ -112,6 +120,16 @@ type Props = {
   canCompare: boolean;
   onAddCompare: (rows: Row[]) => void;
   onAddNote: (row: Row) => void;
+  /** A basket's row alone: "Rename…" (null = no such row) and, once named, "Remove name". */
+  onRenameRow: ((row: Row) => void) | null;
+  onRemoveRowName: (row: Row) => void;
+  onCopy: () => void;
+  /** Null = no "Paste" row (a list that takes no change by hand). */
+  onPaste: (() => void) | null;
+  canCollapseAll: boolean;
+  canExpandAll: boolean;
+  /** Collapse (true) or expand (false) every section. */
+  onCollapseAll: (value: boolean) => void;
   /** False = no "Add section" / "Add symbol" rows ("Deleted symbols"). */
   canAdd: boolean;
   onAddSection: () => void;
@@ -129,7 +147,8 @@ export function WatchlistContextMenu(props: Props) {
   // (the end side) unless that would leave the viewport.
   const [listsLeft, setListsLeft] = createSignal(false);
 
-  const sym = () => props.row?.short ?? "";
+  // A named row (a basket) by its name.
+  const sym = () => props.row?.name || props.row?.short || "";
   const multi = () => props.selected != null;
   // Under the last row: no symbol to act on.
   const blank = () => !props.row && !multi();
@@ -261,6 +280,25 @@ export function WatchlistContextMenu(props: Props) {
         </button>
       </Show>
 
+      <Show when={props.row && props.onRenameRow}>
+        {(rename) => (
+          <>
+            <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => rename()(props.row!))}>
+              <span class="ot-menu-item__icon" aria-hidden="true" />
+              <span class="ot-menu-item__label">Rename…</span>
+            </button>
+            <Show when={props.row!.name}>
+              <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onRemoveRowName(props.row!))}>
+                <span class="ot-menu-item__icon" aria-hidden="true" />
+                <span class="ot-menu-item__label">Remove name</span>
+              </button>
+            </Show>
+          </>
+        )}
+      </Show>
+
+      <ClipboardRows onCopy={blank() ? null : props.onCopy} onPaste={props.onPaste} run={run} />
+
       <Show when={props.canAdd}>
         <div class="ot-popover__divider" />
 
@@ -274,7 +312,57 @@ export function WatchlistContextMenu(props: Props) {
           <span class="ot-menu-item__label">Add symbol</span>
         </button>
       </Show>
+
+      <CollapseRows canCollapse={props.canCollapseAll} canExpand={props.canExpandAll} onCollapseAll={props.onCollapseAll} run={run} />
     </div>
+  );
+}
+
+/** Copy / Paste rows after a divider (none when neither is offered). */
+function ClipboardRows(props: { onCopy: (() => void) | null; onPaste: (() => void) | null; run: (fn: () => void) => void }) {
+  return (
+    <Show when={props.onCopy || props.onPaste}>
+      <div class="ot-popover__divider" />
+      <Show when={props.onCopy}>
+        {(copy) => (
+          <button type="button" role="menuitem" class="ot-menu-item" onClick={() => props.run(copy())}>
+            <span class="ot-menu-item__icon" aria-hidden="true" />
+            <span class="ot-menu-item__label">Copy</span>
+            <span class="ot-menu-item__hotkey" data-no-translate>Ctrl + C</span>
+          </button>
+        )}
+      </Show>
+      <Show when={props.onPaste}>
+        {(paste) => (
+          <button type="button" role="menuitem" class="ot-menu-item" onClick={() => props.run(paste())}>
+            <span class="ot-menu-item__icon" aria-hidden="true" />
+            <span class="ot-menu-item__label">Paste</span>
+            <span class="ot-menu-item__hotkey" data-no-translate>Ctrl + V</span>
+          </button>
+        )}
+      </Show>
+    </Show>
+  );
+}
+
+/** "Collapse all sections" / "Expand all sections" after a divider, each when it changes something. */
+function CollapseRows(props: { canCollapse: boolean; canExpand: boolean; onCollapseAll: (value: boolean) => void; run: (fn: () => void) => void }) {
+  return (
+    <Show when={props.canCollapse || props.canExpand}>
+      <div class="ot-popover__divider" />
+      <Show when={props.canCollapse}>
+        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => props.run(() => props.onCollapseAll(true))}>
+          <span class="ot-menu-item__icon" aria-hidden="true" />
+          <span class="ot-menu-item__label">Collapse all sections</span>
+        </button>
+      </Show>
+      <Show when={props.canExpand}>
+        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => props.run(() => props.onCollapseAll(false))}>
+          <span class="ot-menu-item__icon" aria-hidden="true" />
+          <span class="ot-menu-item__label">Expand all sections</span>
+        </button>
+      </Show>
+    </Show>
   );
 }
 
@@ -290,11 +378,19 @@ type SectionProps = {
   /** False on a collapsed section: no "Remove section" row. */
   canRemove: boolean;
   onRemove: (name: string) => void;
+  onCopy: () => void;
+  /** Null = no "Paste" row. */
+  onPaste: (() => void) | null;
+  canCollapseAll: boolean;
+  canExpandAll: boolean;
+  onCollapseAll: (value: boolean) => void;
+  /** An empty section in front of this one. */
+  onAddSection: () => void;
   onAddSymbol: () => void;
   onClose: () => void;
 };
 
-/** Right-click menu on a section header (Rename / Make subsection or Make section / Remove section / Add symbol). */
+/** Right-click menu on a section header (see the file's head). */
 export function SectionContextMenu(props: SectionProps) {
   let root!: HTMLDivElement;
   const pos = useMenuShell(() => ({ x: props.x, y: props.y }), () => props.onClose(), () => root);
@@ -326,11 +422,17 @@ export function SectionContextMenu(props: SectionProps) {
           <span class="ot-menu-item__label">Remove section</span>
         </button>
       </Show>
+      <ClipboardRows onCopy={props.onCopy} onPaste={props.onPaste} run={run} />
       <div class="ot-popover__divider" />
+      <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onAddSection)}>
+        <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_SECTION} />
+        <span class="ot-menu-item__label">Add section</span>
+      </button>
       <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onAddSymbol)}>
         <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_PLUS} />
         <span class="ot-menu-item__label">Add symbol</span>
       </button>
+      <CollapseRows canCollapse={props.canCollapseAll} canExpand={props.canExpandAll} onCollapseAll={props.onCollapseAll} run={run} />
     </div>
   );
 }

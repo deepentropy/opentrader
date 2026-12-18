@@ -14,6 +14,7 @@ import { Icon } from "../../components/Icon";
 import { createPopover } from "../../components/popover";
 import { startAlignedClamped } from "../../components/reading-direction";
 import { commands } from "../../bindings";
+import { readClipboardText } from "../../data/clipboard";
 import { installUpdate, updateReady } from "../../data/app-update";
 import { stepZoom, zoom, zoomPercent } from "../../data/app-zoom";
 import { openedLink, type OpenedLink } from "../../data/deep-link";
@@ -73,8 +74,7 @@ export function MainMenu(props: Props) {
   // desktop app: the webview's clipboard API wants focus and may ask permission).
   const [clipLink, setClipLink] = createSignal<OpenedLink | null>(null);
   onMount(() => {
-    const text = desktop ? commands.appClipboardText() : navigator.clipboard?.readText();
-    void text?.then((t) => setClipLink(t ? openedLink(t) : null), () => setClipLink(null));
+    void readClipboardText().then((t) => setClipLink(t ? openedLink(t) : null));
   });
 
   const rows = (): Row[] => {

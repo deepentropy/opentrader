@@ -566,32 +566,44 @@ function hiddenUnder(l: ListRows, shown: readonly string[]): Map<string, string[
   return out;
 }
 
+/** The items `ids` with the whole of each section among them (ids as in `listItems`, in list order): a section
+ *  header brings its rows, and a section its subsections and their rows. What a drag or a copy of a section takes. */
+export function withSectionContent(l: ListRows, ids: readonly string[]): string[] {
+  const picked = new Set(ids);
+  const out: string[] = [];
+  let carry: 0 | 1 | 2 = 0; // the level of the picked section being carried, 0 = none
+  for (const id of listItems(l)) {
+    if (isSectionId(id)) {
+      const g = l.groups.find((x) => x.name === sectionNameOf(id));
+      const level = g ? levelOf(g) : 1;
+      if (carry && level <= carry) carry = 0;
+      if (!carry && picked.has(id)) carry = level;
+    }
+    if (carry || picked.has(id)) out.push(id);
+  }
+  return out;
+}
+
 /** Whether the dragged items `ids` may land before / after `targetId`
- *  (`shown` = the items on screen). Symbols and expanded section headers go
- *  anywhere. A collapsed section carries its symbols, so it only lands on a
- *  section boundary, and it does not travel with symbols or with an expanded
- *  section that holds rows. */
-export function canMoveItems(
-  shown: readonly string[],
-  collapsed: ReadonlySet<string>,
-  ids: readonly string[],
-  targetId: string,
-  after: boolean,
-): boolean {
-  const isCollapsed = (id: string) => isSectionId(id) && collapsed.has(sectionNameOf(id));
-  const sectionNext = (i: number) => i < shown.length - 1 && isSectionId(shown[i + 1]);
-  if (!ids.some(isCollapsed)) return true;
-  const mixed = ids.some((id) => {
-    if (!isSectionId(id)) return true;
-    if (isCollapsed(id)) return false;
-    const i = shown.indexOf(id);
-    return !(i === shown.length - 1 || sectionNext(i)); // an expanded section with rows
-  });
-  if (mixed) return false;
-  if (isCollapsed(targetId)) return true;
+ *  (`shown` = the items on screen, `groups` = the list's sections). Symbols
+ *  go anywhere. A section moves with its rows and subsections, so it only
+ *  lands on a section boundary: before a header or after the last item; a
+ *  section (not a subsection) only before a section, so it takes no other
+ *  section's subsections. */
+export function canMoveItems(shown: readonly string[], groups: readonly Group[], ids: readonly string[], targetId: string, after: boolean): boolean {
+  const headers = ids.filter(isSectionId);
+  if (!headers.length) return true;
+  const level = (id: string) => {
+    const g = groups.find((x) => x.name === sectionNameOf(id));
+    return g ? levelOf(g) : 1;
+  };
+  const top = headers.some((id) => level(id) === 1);
   const at = shown.indexOf(targetId);
-  if (at === shown.length - 1 && after) return true;
-  return (after && sectionNext(at)) || (!after && isSectionId(targetId));
+  if (at < 0) return false;
+  if (after && at === shown.length - 1) return true;
+  // The item the dragged ones would go in front of.
+  const next = after ? shown[at + 1] : targetId;
+  return isSectionId(next) && (!top || level(next) === 1);
 }
 
 // ── UI request bus ─────────────────────────────────────────────────────────
@@ -1068,6 +1080,18 @@ export const watchlistStore = {
       endOf(l).push(...fresh);
     }));
     return fresh.map((r) => r.ticker);
+  },
+  /** Show a row of the active list under a name (a basket), or under its symbol again (an empty name). */
+  setRowName(ticker: string, name: string): void {
+    if (isLockedList(state.activeId)) return;
+    const wanted = name.trim();
+    mutateActive((l) => {
+      for (const r of [...l.extras, ...l.groups.flatMap((g) => g.rows)]) {
+        if (r.ticker !== ticker) continue;
+        if (wanted) r.name = wanted;
+        else delete r.name;
+      }
+    }, true);
   },
   /** Remove a symbol from the active list wherever it sits (section or extras). */
   removeSymbol(ticker: string): void {

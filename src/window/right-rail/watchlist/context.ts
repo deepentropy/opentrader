@@ -21,6 +21,7 @@ import type { KeyboardApi } from "./keyboard";
 import type { RowMenusApi } from "./row-menus";
 import type { RowsApi } from "./rows";
 import type { HeadersApi } from "./headers";
+import type { CopyPasteApi } from "./copy-paste";
 
 export type WatchlistProps = {
   /** Active chart symbol in full form (e.g. "NASDAQ:TSLA"). May be undefined
@@ -89,7 +90,8 @@ export type WatchlistCx = WatchlistCore &
   KeyboardApi &
   RowMenusApi &
   RowsApi &
-  HeadersApi;
+  HeadersApi &
+  CopyPasteApi;
 
 /** Add a part's functions (and its state accessors) to the context. */
 export function attach<T extends object>(cx: WatchlistCx, api: T): T {

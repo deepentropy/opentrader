@@ -4,7 +4,7 @@
  * image that follows the pointer.
  */
 import { createSignal, onCleanup } from "solid-js";
-import { watchlistStore, canMoveItems, isSectionId, sectionNameOf } from "../../../data/watchlist-store";
+import { watchlistStore, canMoveItems, isSectionId, sectionNameOf, withSectionContent } from "../../../data/watchlist-store";
 import { type WatchlistCx } from "./context";
 import type { Accessor } from "solid-js";
 
@@ -22,13 +22,12 @@ export interface DragApi {
 }
 
 export function createDrag(cx: WatchlistCx): DragApi {
-  const { collapsed, inListOrder, selectOnly, selectedIds, selection, shown } = cx;
+  const { active, collapsed, groups, inListOrder, selectOnly, selectedIds, selection, shown } = cx;
   // ── Drag-and-drop reorder ── rows and section headers are dragged. A drag
   // that starts on a selected item moves the whole selection, in its order on
   // screen; on any other item it moves that item alone (and selects it). A
-  // section header moves alone, so the rows around it change section; a
-  // collapsed section moves with its rows and only lands on a section
-  // boundary (`canMoveItems`). A sorted list is dragged like any other: the
+  // section moves with its rows and subsections (collapsed or not) and only
+  // lands on a section boundary (`canMoveItems`). A sorted list is dragged like any other: the
   // move ends the sort and the order on screen is the list's order. `dragIds`
   // are the items in flight; `dropTarget` is the item the insertion line sits
   // on, before or after it.
@@ -50,7 +49,9 @@ export function createDrag(cx: WatchlistCx): DragApi {
 
   const onItemDragStart = (e: DragEvent, id: string) => {
     if (!selectedIds().has(id)) selectOnly(id);
-    setDragIds(inListOrder(selection()));
+    const a = active();
+    // The items on screen in flight: a section's rows and subsections go with it.
+    setDragIds(inListOrder(a ? withSectionContent(a, selection()) : selection()));
     setDragAt({ x: e.clientX, y: e.clientY });
     document.addEventListener("dragover", trackDrag);
     if (e.dataTransfer) {
@@ -90,7 +91,7 @@ export function createDrag(cx: WatchlistCx): DragApi {
     }
     const rect = el.getBoundingClientRect();
     const after = e.clientY >= rect.top + rect.height / 2;
-    if (canMoveItems(shown(), collapsed(), ids, id, after)) setDropTarget({ id, after });
+    if (canMoveItems(shown(), groups(), ids, id, after)) setDropTarget({ id, after });
   };
   const onRowsDrop = (e: DragEvent) => {
     const ids = dragIds();

@@ -10,6 +10,7 @@ import { createSignal } from "solid-js";
 import type { Drawing, NewDrawing } from "lightweight-charts-drawing/core/types";
 import type { CompareEntry, PaneIndicatorSettings } from "../shell/tabs";
 import { labelForKind } from "./labels";
+import { writeSystemClipboard } from "../../data/clipboard";
 
 /** Marker of a copied drawing in the system clipboard HTML. Copy writes the
  *  drawing to the system clipboard (text = its title, html = the app data),
@@ -37,23 +38,6 @@ export const clipboardSource = (): ClipboardSource | null => {
   const s = clipSource();
   return s ? (JSON.parse(JSON.stringify(s)) as ClipboardSource) : null;
 };
-
-/** Fill the system clipboard (text = the object's title, html = our marker)
- *  through a capturing "copy" listener during document.execCommand("copy"). */
-function writeSystemClipboard(text: string, html: string): void {
-  const onCopy = (e: ClipboardEvent) => {
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    e.clipboardData?.setData("text/plain", text);
-    e.clipboardData?.setData("text/html", html);
-  };
-  document.addEventListener("copy", onCopy, true);
-  try {
-    document.execCommand("copy");
-  } finally {
-    document.removeEventListener("copy", onCopy, true);
-  }
-}
 
 export function copyDrawing(d: Drawing): void {
   copyDrawings([d]);

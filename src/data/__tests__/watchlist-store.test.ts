@@ -26,6 +26,7 @@ import {
   sectionNameOf,
   sectionParents,
   shownItems,
+  withSectionContent,
   watchlistStore as wl,
 } from "../watchlist-store";
 import { flagOf, flagSymbols } from "../symbol-flags";
@@ -70,28 +71,52 @@ describe("item ids", () => {
 });
 
 describe("canMoveItems", () => {
-  const collapsed = new Set(["S2"]);
-  // S2 is collapsed (its rows hidden); S3 is expanded and empty.
-  const shown = ["A", S("S1"), "B", "C", S("S2"), S("S3")];
+  // S2 is collapsed (its rows hidden); S3 is expanded and empty; T is a subsection of S3.
+  const groups: Group[] = [
+    { name: "S1", rows: [] },
+    { name: "S2", rows: [] },
+    { name: "S3", rows: [] },
+    { name: "T", rows: [], level: 2 },
+  ];
+  const shown = ["A", S("S1"), "B", "C", S("S2"), S("S3"), S("T"), "D"];
 
-  it("symbols and expanded sections go anywhere", () => {
-    expect(canMoveItems(shown, collapsed, ["B"], "A", false)).toBe(true);
-    expect(canMoveItems(shown, collapsed, [S("S1")], "C", true)).toBe(true);
+  it("symbols go anywhere", () => {
+    expect(canMoveItems(shown, groups, ["B"], "A", false)).toBe(true);
+    expect(canMoveItems(shown, groups, ["B", "D"], "C", true)).toBe(true);
   });
 
-  it("a collapsed section lands only on a section boundary", () => {
-    expect(canMoveItems(shown, collapsed, [S("S2")], S("S1"), false)).toBe(true);
-    expect(canMoveItems(shown, collapsed, [S("S2")], "A", true)).toBe(true); // A is followed by a header
-    expect(canMoveItems(shown, collapsed, [S("S2")], "C", true)).toBe(true);
-    expect(canMoveItems(shown, collapsed, [S("S2")], "B", false)).toBe(false);
-    expect(canMoveItems(shown, collapsed, [S("S2")], "B", true)).toBe(false);
-    expect(canMoveItems(shown, collapsed, [S("S2")], S("S3"), true)).toBe(true); // the last item
+  it("a section, collapsed or not, lands only on a section boundary", () => {
+    for (const sec of [S("S1"), S("S2")]) {
+      expect(canMoveItems(shown, groups, [sec], S("S3"), false)).toBe(true);
+      expect(canMoveItems(shown, groups, [sec], "A", true)).toBe(true); // A is followed by a header
+      expect(canMoveItems(shown, groups, [sec], "C", true)).toBe(true);
+      expect(canMoveItems(shown, groups, [sec], "B", false)).toBe(false);
+      expect(canMoveItems(shown, groups, [sec], "B", true)).toBe(false);
+      expect(canMoveItems(shown, groups, [sec], "D", true)).toBe(true); // the last item
+    }
   });
 
-  it("a collapsed section does not travel with symbols or a section holding rows", () => {
-    expect(canMoveItems(shown, collapsed, [S("S2"), "B"], S("S1"), false)).toBe(false);
-    expect(canMoveItems(shown, collapsed, [S("S2"), S("S1")], "A", false)).toBe(false);
-    expect(canMoveItems(shown, collapsed, [S("S2"), S("S3")], S("S1"), false)).toBe(true); // S3 is empty
+  it("a section does not land among another section's subsections; a subsection does", () => {
+    expect(canMoveItems(shown, groups, [S("S1")], S("T"), false)).toBe(false);
+    expect(canMoveItems(shown, groups, [S("S1")], S("S3"), true)).toBe(false);
+    expect(canMoveItems(shown, groups, [S("T")], S("S2"), false)).toBe(true);
+    expect(canMoveItems(shown, groups, [S("T"), "D"], "C", true)).toBe(true);
+  });
+});
+
+describe("withSectionContent", () => {
+  const l = {
+    extras: [row("A")],
+    groups: [
+      { name: "P", rows: [row("B")] },
+      { name: "S", rows: [row("C")], level: 2 as const },
+      { name: "Q", rows: [row("D")] },
+    ],
+  };
+  it("a section brings its rows and subsections, a subsection its rows", () => {
+    expect(withSectionContent(l, [S("P")])).toEqual([S("P"), "B", S("S"), "C"]);
+    expect(withSectionContent(l, [S("S"), "A"])).toEqual(["A", S("S"), "C"]);
+    expect(withSectionContent(l, [S("Q"), "B"])).toEqual(["B", S("Q"), "D"]);
   });
 });
 
@@ -640,5 +665,22 @@ describe("watchlistStore: subsections", () => {
     wl.setActive(wl.lists().find((l) => l.name === nm)!.id);
     expect(levels()).toEqual(["P", "  S"]);
     wl.setActive(before);
+  });
+});
+
+describe("watchlistStore: moving whole sections, naming rows", () => {
+  it("a section moved with its rows and subsections keeps them", () => {
+    fresh(["#P", "A", "##S", "B", "#Q", "C"]);
+    wl.moveItems([S("P"), "A", S("S"), "B"], "C", true, new Set());
+    expect(items()).toEqual([S("Q"), "C", S("P"), "A", S("S"), "B"]);
+    expect(wl.active()!.groups.map((g) => g.level ?? 1)).toEqual([1, 1, 2]);
+  });
+
+  it("names a row and takes the name back", () => {
+    fresh(["#P", "NVDA*2+AAPL*3"]);
+    wl.setRowName("NVDA*2+AAPL*3", "  BigCap ");
+    expect(wl.active()!.groups[0].rows[0].name).toBe("BigCap");
+    wl.setRowName("NVDA*2+AAPL*3", "");
+    expect("name" in wl.active()!.groups[0].rows[0]).toBe(false);
   });
 });

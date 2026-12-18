@@ -37,8 +37,9 @@ export function createWindowEvents(cx: OverlayCx): WindowEventsApi {
       const inEditable =
         t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
       // A modal dialog (drawing settings, indicators, …) owns the keyboard —
-      // don't let Delete / copy / paste reach through it to the drawing layer.
-      if (inEditable || document.querySelector('[role="dialog"]')) return;
+      // don't let Delete / copy / paste reach through it to the drawing layer;
+      // nor a list with its own keys (the watchlist: its Delete, Ctrl+C).
+      if (inEditable || document.querySelector('[role="dialog"]') || t?.closest?.("[data-own-keys]")) return;
       if (e.key === "Escape") {
         if (pending().length > 0) {
           setPending([]);

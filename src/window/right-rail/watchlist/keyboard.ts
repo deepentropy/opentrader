@@ -16,7 +16,7 @@ export interface KeyboardApi {
 }
 
 export function createKeyboard(cx: WatchlistCx): KeyboardApi {
-  const { active, chartRow, extendSelection, extras, groups, isCollapsed, isSelected, props, removeSelection, selectOnly, setSelection } = cx;
+  const { active, chartRow, extendSelection, extras, groups, isSelected, props, removeSelection, selectOnly, setSelection } = cx;
   // ── Keyboard navigation (ported from the reference mock) ──
   // When the list is focused: ↓ / Space load the next symbol, ↑ / Shift+Space
   // the previous one. Navigation is relative to the currently-loaded symbol and
@@ -24,13 +24,11 @@ export function createKeyboard(cx: WatchlistCx): KeyboardApi {
   // The list container is made focusable (tabIndex=0) and a row click focuses
   // it so Space is delivered here next.
   let rowsEl: HTMLDivElement | undefined;
-  // Nav order = rows of expanded sections, flattened in display order.
-  const orderedRows = () =>
-    extras().concat(
-      groups()
-        .filter((g) => !isCollapsed(g.name))
-        .flatMap((g) => g.rows),
-    );
+  // Nav order = the rows on screen, in display order.
+  const orderedRows = () => {
+    const shown = new Set(cx.shown());
+    return extras().concat(groups().flatMap((g) => g.rows)).filter((r) => shown.has(r.ticker));
+  };
   const navigate = (dir: 1 | -1) => {
     const rows = orderedRows();
     if (!props.onSymbolSelect || rows.length === 0) return;
@@ -61,6 +59,10 @@ export function createKeyboard(cx: WatchlistCx): KeyboardApi {
     if (e.shiftKey && (e.code === "ArrowDown" || e.code === "ArrowUp")) {
       e.preventDefault();
       extendSelection(e.code === "ArrowDown" ? 1 : -1);
+    } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyC") {
+      // The selection to the clipboard (Ctrl+V is the paste event: copy-paste.ts).
+      e.preventDefault();
+      cx.copyItems(cx.inListOrder(cx.selection()));
     } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyA") {
       e.preventDefault();
       const a = active();
