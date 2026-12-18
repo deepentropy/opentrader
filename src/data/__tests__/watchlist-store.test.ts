@@ -19,6 +19,7 @@ import {
   DELETED_LIST_ID,
   canMoveItems,
   canNestItems,
+  canUnnestItems,
   colorListId,
   isDeletedList,
   isSectionId,
@@ -617,16 +618,6 @@ describe("watchlistStore: subsections", () => {
     expect(shownItems(wl.active()!, new Set(["S"]))).toEqual([S("P"), "A", S("S"), S("Q"), "C"]);
   });
 
-  it("makes a section a subsection of the one above, and back", () => {
-    fresh(["#P", "A", "#Q", "B"]);
-    wl.setSectionLevel("P", 2);
-    expect(levels()).toEqual(["P", "Q"]);
-    wl.setSectionLevel("Q", 2);
-    expect(levels()).toEqual(["P", "  Q"]);
-    wl.setSectionLevel("Q", 1);
-    expect(levels()).toEqual(["P", "Q"]);
-  });
-
   it("a removed section's subsections become sections", () => {
     fresh(["#P", "A", "##S", "B", "#Q", "C", "##T"]);
     wl.removeItems([S("P")]);
@@ -700,7 +691,7 @@ describe("watchlistStore: nesting a section by dragging it onto another", () => 
 
   it("goes in at the end of the section, after its rows and subsections, with its rows", () => {
     fresh(["#P", "A", "##S", "B", "#Q", "C", "#R", "D"]);
-    wl.moveItems([S("R"), "D"], S("P"), true, new Set(), true);
+    wl.moveItems([S("R"), "D"], S("P"), true, new Set(), "into");
     expect(items()).toEqual([S("P"), "A", S("S"), "B", S("R"), "D", S("Q"), "C"]);
     expect(levels()).toEqual(["P", "  S", "  R", "Q"]);
   });
@@ -708,15 +699,38 @@ describe("watchlistStore: nesting a section by dragging it onto another", () => 
   it("a section's own subsections come along as siblings; a collapsed target opens", () => {
     fresh(["#P", "A", "#Q", "B", "##T", "C"]);
     wl.setSectionsCollapsed(["P"], true);
-    wl.moveItems([S("Q"), "B", S("T"), "C"], S("P"), true, new Set(["P"]), true);
+    wl.moveItems([S("Q"), "B", S("T"), "C"], S("P"), true, new Set(["P"]), "into");
     expect(items()).toEqual([S("P"), "A", S("Q"), "B", S("T"), "C"]);
     expect(levels()).toEqual(["P", "  Q", "  T"]);
     expect(wl.active()!.collapsed).toEqual([]);
   });
 
+  it("dragged out of its section (to the start edge), a subsection is a section right after it", () => {
+    fresh(["#P", "A", "##S", "B", "##T", "C", "#Q", "D"]);
+    wl.moveItems([S("S"), "B"], S("P"), true, new Set(), "out");
+    expect(levels()).toEqual(["P", "  T", "S", "Q"]);
+    expect(items()).toEqual([S("P"), "A", S("T"), "C", S("S"), "B", S("Q"), "D"]);
+    wl.moveItems([S("T"), "C"], S("Q"), true, new Set(), "out");
+    expect(levels()).toEqual(["P", "S", "Q", "T"]);
+  });
+
+  it("canUnnestItems: subsections only, out of a section that is not among them", () => {
+    const groups: Group[] = [{ name: "P", rows: [] }, { name: "S", rows: [], level: 2 }, { name: "Q", rows: [] }];
+    expect(canUnnestItems(groups, [S("S"), "A"], S("P"))).toBe(true);
+    expect(canUnnestItems(groups, [S("Q")], S("P"))).toBe(false);
+    expect(canUnnestItems(groups, ["A"], S("P"))).toBe(false);
+    expect(canUnnestItems(groups, [S("S")], S("S"))).toBe(false);
+  });
+
+  it("a subsection moved among another section's subsections stays one", () => {
+    fresh(["#P", "##S", "A", "#Q", "##T", "B", "#R"]);
+    wl.moveItems([S("S"), "A"], S("T"), false, new Set());
+    expect(levels()).toEqual(["P", "Q", "  S", "  T", "R"]);
+  });
+
   it("refuses a nest into a subsection", () => {
     fresh(["#P", "##S", "A", "#Q", "B"]);
-    wl.moveItems([S("Q"), "B"], S("S"), true, new Set(), true);
+    wl.moveItems([S("Q"), "B"], S("S"), true, new Set(), "into");
     expect(levels()).toEqual(["P", "  S", "Q"]);
   });
 });

@@ -570,8 +570,6 @@ export function Watchlist(props: WatchlistProps) {
             x={m().x}
             y={m().y}
             onRename={(name) => startRename(name)}
-            canMakeSection={groups().some((g) => g.name === m().name && g.level === 2)}
-            onMakeSection={() => watchlistStore.setSectionLevel(m().name, 1)}
             canRemove={!isCollapsed(m().name)}
             onRemove={(name) => removeFromButton(sectionId(name))}
             canCollapseAll={canCollapseAll()}

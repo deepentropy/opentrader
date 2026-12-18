@@ -35,8 +35,8 @@
  * opens this menu without the symbol items: Unflag all symbols, then Add
  * section / Add symbol at the end of the list.
  *
- * Section header menu: Rename / Make section (a subsection only) / Remove section, Add section / Add symbol,
- * Collapse all sections / Expand all sections. A section becomes a subsection by dragging it onto another one.
+ * Section header menu: Rename / Remove section, Add section / Add symbol, Collapse all sections / Expand all
+ * sections. A section becomes a subsection by dragging it onto another one, and leaves it dragged to the start edge.
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { FLAG_HEX, type FlagColor, type Row } from "../../data/watchlist";
@@ -336,9 +336,6 @@ type SectionProps = {
   x: number;
   y: number;
   onRename: (name: string) => void;
-  /** A subsection: "Make section" takes it out of its section. */
-  canMakeSection: boolean;
-  onMakeSection: () => void;
   /** False on a collapsed section: no "Remove section" row. */
   canRemove: boolean;
   onRemove: (name: string) => void;
@@ -369,12 +366,6 @@ export function SectionContextMenu(props: SectionProps) {
         <span class="ot-menu-item__icon" aria-hidden="true" />
         <span class="ot-menu-item__label">Rename</span>
       </button>
-      <Show when={props.canMakeSection}>
-        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onMakeSection)}>
-          <span class="ot-menu-item__icon" aria-hidden="true" />
-          <span class="ot-menu-item__label">Make section</span>
-        </button>
-      </Show>
       <Show when={props.canRemove}>
         <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onRemove(props.name))}>
           <span class="ot-menu-item__icon" aria-hidden="true" />

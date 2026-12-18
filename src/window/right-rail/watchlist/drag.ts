@@ -4,7 +4,13 @@
  * image that follows the pointer.
  */
 import { createSignal, onCleanup } from "solid-js";
-import { watchlistStore, canMoveItems, canNestItems, isSectionId, sectionNameOf, withSectionContent } from "../../../data/watchlist-store";
+import { watchlistStore, canMoveItems, canNestItems, canUnnestItems, isSectionId, sectionNameOf, withSectionContent } from "../../../data/watchlist-store";
+import { levelOf } from "../../../data/watchlist";
+import { isRtl } from "../../../components/reading-direction";
+
+/** Width of the list's start edge, the indent of a subsection's header: a subsection dragged there leaves its
+ *  section. */
+const OUT_EDGE_PX = 24;
 import { type WatchlistCx } from "./context";
 import type { Accessor } from "solid-js";
 
@@ -31,12 +37,15 @@ export function createDrag(cx: WatchlistCx): DragApi {
   // section moves with its rows and subsections (collapsed or not) and only
   // lands on a section boundary (`canMoveItems`); dropped on the lower half
   // of a section's header, it goes into that section as a subsection, at its
-  // end (`canNestItems`; the header lights up). A sorted list is dragged like any other: the
+  // end (`canNestItems`; the header lights up). A subsection dragged to the
+  // list's start edge leaves its section: a section right after it
+  // (`canUnnestItems`; the line shows at that section's end). A sorted list is dragged like any other: the
   // move ends the sort and the order on screen is the list's order. `dragIds`
   // are the items in flight; `dropTarget` is the item the insertion line sits
   // on, before or after it, or the section they go into.
   const [dragIds, setDragIds] = createSignal<string[]>([]);
-  const [dropTarget, setDropTarget] = createSignal<{ id: string; after: boolean; into?: boolean } | null>(null);
+  // `lineAt`: the item the line shows under, when it is not `id` (a subsection dragged out of section `id`).
+  const [dropTarget, setDropTarget] = createSignal<{ id: string; after: boolean; mode?: "into" | "out"; lineAt?: string } | null>(null);
   // The drag image: one line per item in flight, its top-left corner at the
   // pointer. It replaces the browser's own image (the row under the pointer).
   const [dragAt, setDragAt] = createSignal<{ x: number; y: number } | null>(null);
@@ -89,13 +98,21 @@ export function createDrag(cx: WatchlistCx): DragApi {
     }
     const id = el?.dataset.itemId;
     if (!el || !id) return;
+    const rect = el.getBoundingClientRect();
+    const after = e.clientY >= rect.top + rect.height / 2;
+    const box = container.getBoundingClientRect();
+    if (isRtl() ? e.clientX > box.right - OUT_EDGE_PX : e.clientX < box.left + OUT_EDGE_PX) {
+      const out = outOf(id, after, ids);
+      if (out) {
+        setDropTarget(out);
+        return;
+      }
+    }
     if (ids.includes(id)) {
       setDropTarget(null);
       return;
     }
-    const rect = el.getBoundingClientRect();
-    const after = e.clientY >= rect.top + rect.height / 2;
-    if (after && canNestItems(groups(), ids, id)) setDropTarget({ id, after, into: true });
+    if (after && canNestItems(groups(), ids, id)) setDropTarget({ id, after, mode: "into" });
     else if (canMoveItems(shown(), groups(), ids, id, after)) setDropTarget({ id, after });
   };
   const onRowsDrop = (e: DragEvent) => {
@@ -103,7 +120,7 @@ export function createDrag(cx: WatchlistCx): DragApi {
     const t = dropTarget();
     if (ids.length && t) {
       e.preventDefault();
-      watchlistStore.moveItems(ids, t.id, t.after, collapsed(), t.into);
+      watchlistStore.moveItems(ids, t.id, t.after, collapsed(), t.mode);
     }
     endDrag();
   };
@@ -116,12 +133,29 @@ export function createDrag(cx: WatchlistCx): DragApi {
   };
   const dropAfter = (id: string) => {
     const t = dropTarget();
-    return !!t && t.id === id && t.after && !t.into;
+    if (!t) return false;
+    return t.mode === "out" ? t.lineAt === id : t.id === id && t.after && t.mode !== "into";
   };
   // The section header the dragged sections go into.
   const dropInto = (id: string) => {
     const t = dropTarget();
-    return !!t && t.id === id && !!t.into;
+    return !!t && t.id === id && t.mode === "into";
+  };
+  // A subsection dragged to the start edge over the item `id`: out of the
+  // section holding that place (the section before a section's header in its
+  // upper half), the line under that section's last item on screen.
+  const outOf = (id: string, after: boolean, ids: string[]) => {
+    const sh = shown();
+    const top = (x: string) => isSectionId(x) && levelOf(groups().find((g) => g.name === sectionNameOf(x)) ?? { name: "", rows: [] }) === 1;
+    let i = sh.indexOf(id);
+    if (top(id) && !after) i--;
+    while (i >= 0 && !top(sh[i])) i--;
+    const parent = sh[i];
+    const a = active();
+    if (!parent || !a || !canUnnestItems(groups(), ids, parent)) return null;
+    const block = new Set(withSectionContent(a, [parent]));
+    const lineAt = sh.filter((x) => block.has(x) && !ids.includes(x)).pop() ?? parent;
+    return { id: parent, after: true, mode: "out" as const, lineAt };
   };
 
   return { dragAt, dragIds, dropAfter, dropBefore, dropInto, isDragging, onItemDragStart, onRowsDragEnd, onRowsDragOver, onRowsDrop };

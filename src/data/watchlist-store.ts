@@ -615,6 +615,18 @@ export function canNestItems(groups: readonly Group[], ids: readonly string[], t
   return !!g && levelOf(g) === 1;
 }
 
+/** Whether the dragged items `ids` may leave the section `targetId` (a subsection dragged to the start edge): they
+ *  hold a subsection and no section, and `targetId` is a section (not a subsection) that is not among them. */
+export function canUnnestItems(groups: readonly Group[], ids: readonly string[], targetId: string): boolean {
+  const level = (id: string) => {
+    const g = groups.find((x) => x.name === sectionNameOf(id));
+    return g ? levelOf(g) : 1;
+  };
+  const headers = ids.filter(isSectionId);
+  if (!headers.length || headers.some((id) => level(id) === 1)) return false;
+  return isSectionId(targetId) && !ids.includes(targetId) && groups.some((g) => g.name === sectionNameOf(targetId)) && level(targetId) === 1;
+}
+
 // ── UI request bus ─────────────────────────────────────────────────────────
 // Lets a global shortcut (Shift+W) ask the watchlist — which only mounts while
 // the rail's "base" tab is open — to pop the "Open list" picker. A consume-once
@@ -1005,17 +1017,6 @@ export const watchlistStore = {
     });
     return name;
   },
-  /** Make a section a subsection of the section above it (2), or a section again (1). The first section of a list
-   *  stays a section. A section made a subsection takes its subsections along as its siblings. */
-  setSectionLevel(name: string, level: 1 | 2): void {
-    const cur = state.lists[activeIndex()];
-    if (!cur) return;
-    const gi = cur.groups.findIndex((g) => g.name === name);
-    if (gi < 0 || (level === 2 && gi === 0) || levelOf(cur.groups[gi]) === level) return;
-    mutateActive((l) => {
-      l.groups[gi] = withLevel(l.groups[gi], level);
-    });
-  },
   /** Collapse / expand sections of the active list. */
   setSectionsCollapsed(names: readonly string[], value: boolean): void {
     mutateActive((l) => {
@@ -1115,16 +1116,19 @@ export const watchlistStore = {
   },
   /** Move the items `ids` (rows and section headers, ids as in `listItems`)
    *  before / after the item `targetId`, in their order on screen
-   *  (drag-and-drop); `into`: into the section `targetId`, its sections made
-   *  subsections of it, at its end (see `canNestItems`). A section header moves alone, so the rows around it
+   *  (drag-and-drop). `mode` "into": into the section `targetId`, its sections
+   *  made subsections of it, at its end (see `canNestItems`); "out": the
+   *  subsections leave the section `targetId` and are sections right after it
+   *  (see `canUnnestItems`). A section header moves alone, so the rows around it
    *  change section: the rows under its new place join it, the rows it leaves
    *  join the section above; the same for the subsections under a section. A
    *  collapsed section (`collapsed` = their names) keeps its rows and
    *  subsections and moves with them. */
-  moveItems(ids: readonly string[], targetId: string, after: boolean, collapsed: ReadonlySet<string>, into = false): void {
+  moveItems(ids: readonly string[], targetId: string, after: boolean, collapsed: ReadonlySet<string>, mode?: "into" | "out"): void {
     const cur = state.lists[activeIndex()];
     if (!cur) return;
-    if (into && !canNestItems(cur.groups, ids, targetId)) return;
+    if (mode === "into" && !canNestItems(cur.groups, ids, targetId)) return;
+    if (mode === "out" && !canUnnestItems(cur.groups, ids, targetId)) return;
     const shown = shownItems(cur, collapsed);
     const picked = new Set(ids);
     const moved = shown.filter((id) => picked.has(id));
@@ -1133,8 +1137,8 @@ export const watchlistStore = {
     // Raw (unwrapped) rows and sections: a moved row keeps its identity.
     const raw = unwrap(cur);
     let at = order.indexOf(targetId) + (after ? 1 : 0);
-    if (into) {
-      // Nested: at the end of the section, after its rows and subsections.
+    if (mode) {
+      // Into a section or out of it: at its end, after its rows and subsections.
       const block = new Set(withSectionContent(raw, [targetId]));
       at = order.indexOf(targetId) + 1;
       while (at < order.length && block.has(order[at])) at++;
@@ -1143,13 +1147,13 @@ export const watchlistStore = {
     const hidden = hiddenUnder(raw, shown);
     const all = order.flatMap((id) => [id, ...(hidden.get(id) ?? [])]);
     const levels = levelsOf(raw.groups);
-    if (into) for (const id of all) if (picked.has(id) && isSectionId(id)) levels.set(sectionNameOf(id), 2);
+    if (mode) for (const id of moved) if (isSectionId(id)) levels.set(sectionNameOf(id), mode === "into" ? 2 : 1);
     const { groups, extras } = fromItems(all, new Map(rowsOf(raw).map((r) => [r.ticker, r])), levels);
     mutateActive((l) => {
       l.groups = groups;
       l.extras = extras;
       // The section it went into opens, so it shows where it went.
-      if (into && l.collapsed) l.collapsed = l.collapsed.filter((n) => n !== sectionNameOf(targetId));
+      if (mode === "into" && l.collapsed) l.collapsed = l.collapsed.filter((n) => n !== sectionNameOf(targetId));
     });
   },
   /** Put the active list's items in the order `order` (ids as in `listItems`): the same items, each once, or nothing
