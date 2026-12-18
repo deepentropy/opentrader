@@ -4,10 +4,10 @@
  */
 import { For, Show, createMemo, createSignal } from "solid-js";
 import type { BacktestReport } from "../../backtester/types";
-import { dateText } from "../../i18n/format";
 import { translate, translatePlural, translateWith } from "../../i18n/translator";
 import { inspectorValue } from "./LabPanel";
 import { KIND_TEXT, REASON_TEXT, orderLogRows, type OrderLogKind, type OrderLogRow } from "./order-log";
+import { numericDateText } from "./run-format";
 
 type Props = {
   report: BacktestReport | null;
@@ -51,14 +51,7 @@ export function OrderLogView(props: Props) {
     else next.add(k);
     setShownKinds(next);
   };
-  const time = (ms: number) =>
-    dateText(
-      ms,
-      props.intraday
-        ? { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
-        : { year: "numeric", month: "2-digit", day: "2-digit" },
-      props.timeZone,
-    );
+  const time = (ms: number) => numericDateText(ms, props.intraday, props.timeZone);
   const side = (r: OrderLogRow) => (r.buy === undefined ? "" : r.buy ? translate("Buy") : translate("Sell"));
   const price = (r: OrderLogRow) => {
     if (r.order === "exit" && r.kind !== "filled") {

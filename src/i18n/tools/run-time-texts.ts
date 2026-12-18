@@ -4,6 +4,16 @@
  * where the text comes from, and a text leaves this list when its source no longer shows it.
  */
 import type { FoundText } from "./catalog";
+import { timezonesAt } from "../../data/timezones";
+
+/** The time zone labels carry the offset of the season the app starts in ("(UTC+1) Berlin" in winter, "(UTC+2) Berlin"
+ *  in summer): both are listed, read on 15 January and 15 July. */
+function zoneLabels(): string[] {
+  const year = new Date().getUTCFullYear();
+  const labels = [0, 6].flatMap((month) => timezonesAt(Date.UTC(year, month, 15) / 1000).slice(2).map((t) => t.label));
+  return [...new Set(labels)];
+}
+
 
 const GROUPS: Record<string, string[]> = {
   "symbol search, the spread operator buttons (data/spread-symbol.ts SPREAD_OPERATORS)": [
@@ -188,6 +198,8 @@ const GROUPS: Record<string, string[]> = {
     "Middle East",
     "Pacific",
   ],
+  "data/timezones.ts timezonesAt, the time zone labels (bottom bar, chart settings)": zoneLabels(),
+  "data/screener-heatmap.ts GROUPINGS none, the heatmap group of the stocks without a value (drawn on the canvas)": ["No sector", "No asset class"],
   "window/themes/CompanyTable.tsx purityHint, the title of the Purity column by the group shown": [
     "Share of the business in its main subtheme",
     "Share of the business in the subthemes of the price theme",

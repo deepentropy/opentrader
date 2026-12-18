@@ -25,7 +25,7 @@
  * panel fills its tab or window: no resize, minimize, maximize or close, no profiler (as the reference's), the
  * status bar says whether its chart tab is still there ("Linked"), and "In-place" puts it back under the chart.
  */
-import { For, Show, Suspense, createEffect, createSignal, lazy, on, onCleanup, onMount } from "solid-js";
+import { For, Show, Suspense, createEffect, createMemo, createSignal, lazy, on, onCleanup, onMount } from "solid-js";
 import oakPackage from "../../../node_modules/oakscriptjs/package.json";
 import { Icon, IconSvg } from "../../components/Icon";
 import { COMMUNITY_ENABLED, api as communityApi } from "../../data/community/api";
@@ -401,9 +401,11 @@ export function OakScriptPanel(props: Props) {
   // Opening a script (including the initial one) logs + compiles it. When the
   // editor opens on a built-in, the held stored script is not "opened".
   let holding = !!startBuiltin;
+  // On the id itself: a rename or save gives the same script as a new object, which is not an opening.
+  const currentId = createMemo(() => currentScript().id);
   createEffect(
     on(
-      () => currentScript().id,
+      currentId,
       (id) => {
         if (holding) {
           holding = false;
@@ -602,10 +604,10 @@ export function OakScriptPanel(props: Props) {
   });
   onCleanup(offDeleted);
 
-  // Pin the console to its newest entry.
+  // Pin the console to its newest entry, also when it opens (its list is made again, at the top).
   createEffect(() => {
     logs();
-    if (consoleRef) consoleRef.scrollTop = consoleRef.scrollHeight;
+    if (consoleOpen() && consoleRef) consoleRef.scrollTop = consoleRef.scrollHeight;
   });
 
   createEffect(() => {

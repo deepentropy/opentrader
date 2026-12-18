@@ -7,6 +7,7 @@
  */
 import { createEffect, createRoot, createSignal } from "solid-js";
 import * as kv from "./kv";
+import { findTimezone } from "./timezones";
 
 export type ChartTimezone = { label: string; iana: string };
 
@@ -15,7 +16,12 @@ const TZ_KEY = "ot:timezone";
 const loadTz = (): ChartTimezone => {
   try {
     const raw = kv.getItem(TZ_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const saved: ChartTimezone = JSON.parse(raw);
+      // A row saved under another season's offset ("(UTC+2) Berlin" in winter) takes the row's label of now.
+      const row = findTimezone(saved.label);
+      return row ? { label: row.label, iana: row.iana } : saved;
+    }
   } catch { /* ignore */ }
   return { label: "Exchange", iana: "America/New_York" };
 };

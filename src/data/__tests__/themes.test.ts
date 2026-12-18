@@ -8,7 +8,7 @@ const getThemesIndex = vi.fn();
 const getThemeCompany = vi.fn();
 vi.mock("../../bindings", () => ({ commands: { getThemesIndex: () => getThemesIndex(), getThemeCompany: (t: string) => getThemeCompany(t) } }));
 
-import { BASKET_SIZE, basketFormula, buildThemes, groupCounts, groupsOf, loadThemeDetail, loadThemes, members, purity, readDetail, relation, searchThemes, shares, sortedBy } from "../themes";
+import { BASKET_SIZE, basketFormula, buildThemes, groupCounts, groupsOf, listedMicros, loadThemeDetail, loadThemes, members, purity, readDetail, relation, searchThemes, shares, sortedBy } from "../themes";
 
 // A cut of the built index: the quantum price theme and a few large companies of other categories.
 const themes = buildThemes(indexFile as unknown as ThemesIndex);
@@ -106,6 +106,16 @@ describe("the companies of a group", () => {
     for (const id of [QUANTUM_MICRO, QUANTUM_TAG, "c1", QUANTUM_THEME]) {
       expect(counts.get(id)).toBe(members(themes, group(id), filter).length);
     }
+  });
+
+  it("lists the subthemes holding a company under the filter, and the one picked", () => {
+    const micros = themes.children.get("t243")!;
+    expect(micros.length).toBe(4);
+    const counts = new Map(micros.map((m, i) => [m.id, i === 0 ? 0 : 3]));
+    const empty = micros[0].id;
+    expect(listedMicros(micros, counts).map((m) => m.id)).toEqual(micros.slice(1).map((m) => m.id));
+    expect(listedMicros(micros, counts, empty).map((m) => m.id)).toEqual(micros.map((m) => m.id));
+    expect(listedMicros(micros, new Map())).toEqual([]);
   });
 });
 

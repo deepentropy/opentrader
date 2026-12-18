@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TIMEZONE_LABEL, TIMEZONES, findTimezone } from "../timezones";
+import { TIMEZONES, findTimezone, timezonesAt } from "../timezones";
 import { zoneOffsetFinder } from "../session/zone";
 
 /** "(UTC+5:30) Kolkata" → 19800 seconds; "(UTC) Azores" → 0. */
@@ -10,6 +10,10 @@ function labelOffset(label: string): number | null {
   const sec = Number(m[2]) * 3600 + Number(m[3] ?? 0) * 60;
   return m[1] === "-" ? -sec : sec;
 }
+
+const WINTER = Date.UTC(2026, 11, 18) / 1000;
+const SUMMER = Date.UTC(2026, 6, 15) / 1000;
+const labelOf = (rows: { label: string; iana: string }[], iana: string) => rows.slice(2).find((t) => t.iana === iana)?.label;
 
 describe("TIMEZONES", () => {
   it("starts with UTC and Exchange, labels are unique", () => {
@@ -22,28 +26,49 @@ describe("TIMEZONES", () => {
     for (const t of TIMEZONES) expect(() => new Intl.DateTimeFormat("en-US", { timeZone: t.iana }), t.iana).not.toThrow();
   });
 
-  it("each row's UTC offset is the zone's winter or summer offset", () => {
-    const jan = Date.UTC(2026, 0, 15) / 1000;
-    const jul = Date.UTC(2026, 6, 15) / 1000;
-    for (const t of TIMEZONES.slice(2)) {
-      const want = labelOffset(t.label);
-      expect(want, t.label).not.toBeNull();
-      const off = zoneOffsetFinder(t.iana);
-      expect([off(jan), off(jul)], t.label).toContain(want);
+  it("each row's UTC offset is the zone's offset at that time", () => {
+    for (const at of [WINTER, SUMMER]) {
+      for (const t of timezonesAt(at).slice(2)) expect(labelOffset(t.label), t.label).toBe(zoneOffsetFinder(t.iana)(at));
     }
   });
 
-  it("is ordered by offset (west to east) after the two special rows", () => {
-    const offs = TIMEZONES.slice(2).map((t) => labelOffset(t.label)!);
-    expect([...offs].sort((a, b) => a - b)).toEqual(offs);
+  it("labels winter and summer with their own offsets", () => {
+    const winter = timezonesAt(WINTER), summer = timezonesAt(SUMMER);
+    expect(labelOf(winter, "Europe/Berlin")).toBe("(UTC+1) Berlin");
+    expect(labelOf(summer, "Europe/Berlin")).toBe("(UTC+2) Berlin");
+    expect(labelOf(winter, "America/New_York")).toBe("(UTC-5) New York");
+    expect(labelOf(winter, "Europe/London")).toBe("(UTC) London");
+    expect(labelOf(winter, "Australia/Sydney")).toBe("(UTC+11) Sydney");
+    expect(labelOf(summer, "Asia/Kathmandu")).toBe("(UTC+5:45) Kathmandu");
+  });
+
+  it("is ordered by offset (west to east), then by city, after the two special rows", () => {
+    for (const at of [WINTER, SUMMER]) {
+      const rows = timezonesAt(at).slice(2);
+      const offs = rows.map((t) => labelOffset(t.label)!);
+      expect([...offs].sort((a, b) => a - b)).toEqual(offs);
+      for (let i = 1; i < rows.length; i++) {
+        if (offs[i] === offs[i - 1]) expect(rows[i - 1].label.localeCompare(rows[i].label, "en"), rows[i].label).toBeLessThan(0);
+      }
+    }
   });
 });
 
 describe("findTimezone", () => {
   it("finds a row by its label", () => {
-    expect(findTimezone(DEFAULT_TIMEZONE_LABEL)).toEqual({ label: "(UTC-4) New York", iana: "America/New_York" });
-    expect(findTimezone("(UTC+5:45) Kathmandu")?.iana).toBe("Asia/Kathmandu");
+    const ny = TIMEZONES.find((t) => t.iana === "America/New_York" && t.label !== "Exchange")!;
+    expect(findTimezone(ny.label)).toBe(ny);
+    expect(findTimezone("Exchange")?.label).toBe("Exchange");
+    expect(findTimezone("UTC")?.iana).toBe("UTC");
     expect(findTimezone("New York")).toBeUndefined();
     expect(findTimezone("")).toBeUndefined();
+  });
+
+  it("finds a label saved under another season's offset by its city", () => {
+    expect(findTimezone("(UTC+2) Berlin")?.iana).toBe("Europe/Berlin");
+    expect(findTimezone("(UTC+1) Berlin")?.iana).toBe("Europe/Berlin");
+    expect(findTimezone("(UTC-4) New York")?.iana).toBe("America/New_York");
+    expect(findTimezone("(UTC+8) Chongqing")?.label).toMatch(/\) Chongqing$/);
+    expect(findTimezone("(UTC+2) Atlantis")).toBeUndefined();
   });
 });

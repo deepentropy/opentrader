@@ -200,6 +200,15 @@ export function groupCounts(themes: Themes, filter: StockFilter): Map<string, nu
   return counts;
 }
 
+/**
+ * The subthemes listed under a theme: those holding a company under the filter (`counts`, see
+ * groupCounts), as the group list keeps only the groups that do, and the one picked (`picked`), so it stays in view.
+ * One with none would open an empty list of companies.
+ */
+export function listedMicros(micros: ThemeGroup[], counts: Map<string, number>, picked?: string): ThemeGroup[] {
+  return micros.filter((m) => (counts.get(m.id) ?? 0) > 0 || m.id === picked);
+}
+
 /** Most companies a basket holds: each is a leg the chart loads and streams. */
 export const BASKET_SIZE = 20;
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMBED_DEFAULTS, embedConfigFromHash, isEmbedView, parseEmbedConfig } from "../config";
 import { embedSeedItems, MemoryStorage } from "../boot";
 import { embedInterval, embedSeedTab } from "../seed";
+import { TIMEZONES } from "../../data/timezones";
 
 describe("embed settings", () => {
   it("fills in the defaults", () => {
@@ -60,7 +61,8 @@ describe("embed start", () => {
     expect(embedSeedItems(parseEmbedConfig({ theme: "light", locale: "fr", timezone: "Europe/Paris", drawingToolbar: true }))).toEqual({
       "ot:theme": "light",
       "ot:language": "fr",
-      "ot:timezone": JSON.stringify({ label: "(UTC+2) Paris", iana: "Europe/Paris" }),
+      // The label carries the offset of the season the test runs in: "(UTC+1) Paris" in winter.
+      "ot:timezone": JSON.stringify({ label: TIMEZONES.find((t) => t.iana === "Europe/Paris")!.label, iana: "Europe/Paris" }),
       "ot:drawing-panel-visible": "1",
     });
     expect(embedSeedItems(parseEmbedConfig({ timezone: "exchange" }))).toEqual({ "ot:drawing-panel-visible": "0" });

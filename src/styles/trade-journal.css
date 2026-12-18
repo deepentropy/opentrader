@@ -182,6 +182,20 @@
   color: var(--ot-text-muted);
   font-style: italic;
 }
+/* The replay button stays at the list's visible end edge when a narrow panel scrolls the columns sideways; the cell
+ * takes the row's background over the columns it covers. */
+.tj-actions {
+  position: sticky;
+  inset-inline-end: 0;
+  background: var(--ot-surface-base);
+}
+.tj-row:hover .tj-actions {
+  background: var(--ot-surface-hover);
+}
+.tj-row.is-selected .tj-actions,
+.tj-row.is-picked .tj-actions {
+  background: var(--ot-surface-press);
+}
 .tj-actions .st-goto-btn {
   opacity: 0;
 }

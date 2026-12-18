@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketOf, colorScale, heatSizes, legendLabel, squarify } from "../screener-heatmap";
+import { HEAT_GROUP, bucketOf, colorScale, heatGroupOf, heatSizes, legendLabel, squarify } from "../screener-heatmap";
 
 describe("screener heatmap colour scale", () => {
   it("widens past ±3.25: a legend of −8 … 8 for an extremum near 9.5", () => {
@@ -43,5 +43,16 @@ describe("size options", () => {
   it("volume and turnover of the day, the week and the month, each kind in its own group", () => {
     expect(heatSizes("stock").map((o) => o.short)).toEqual(["Mkt cap", "Vol, 1D", "Vol, 1W", "Vol, 1M", "Price × vol, 1D", "Price × vol, 1W", "Price × vol, 1M", "Mono size"]);
     expect(heatSizes("stock").find((o) => o.id === "Volume1W")?.column).toEqual({ id: "Volume", params: { resolution: "TimeResolution1W" } });
+  });
+});
+
+describe("screener heatmap groups", () => {
+  it("puts the results without a value in a group named after what they lack", () => {
+    expect(heatGroupOf("Manufacturing", "No sector")).toBe("Manufacturing");
+    expect(heatGroupOf(null, "No sector")).toBe("No sector");
+    expect(heatGroupOf("", "No sector")).toBe("No sector");
+    expect(heatGroupOf(12, "No sector")).toBe("No sector");
+    // Every grouping on a column names that group.
+    for (const g of HEAT_GROUP) if (g.column) expect(g.none).toBeTruthy();
   });
 });

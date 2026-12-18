@@ -426,7 +426,7 @@ export function AlertRulesList(props: {
           <div class="ot-empty-state alerts-panel-empty">
             {allItems().length > 0
               ? "No alerts match the filters"
-              : "No alerts yet. Right-click the chart or use the header “Alert” button to create one."}
+              : "No alerts yet. Right-click the chart or use the “Create alert” button in the header."}
           </div>
         }
       >

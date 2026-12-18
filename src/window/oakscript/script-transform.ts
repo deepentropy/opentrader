@@ -3,6 +3,7 @@
  * oakscript-worker.ts. Pure string functions, so they are testable without a
  * worker.
  */
+import { parse } from "acorn";
 
 /** Convention-style (lightweight-charts-indicators) sources export a
  *  `calculate()` function. Everything else is script-style: its whole body
@@ -54,6 +55,18 @@ export function importBindings(statement: string): string[] {
 
 /** Generated line N + 1 holds the user's line N. */
 export const SCRIPT_LINE_OFFSET = 1;
+
+/** Where `source` stops parsing (1-based line and column), else undefined. The engine's own syntax error comes from
+ *  the module import, whose stack does not point into the script: the place is read by parsing the source. */
+export function syntaxErrorPlace(source: string): { line: number; col: number } | undefined {
+  try {
+    parse(source, { ecmaVersion: "latest", sourceType: "module", allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true, allowHashBang: true });
+    return undefined;
+  } catch (err) {
+    const loc = (err as { loc?: { line: number; column: number } }).loc;
+    return loc ? { line: loc.line, col: loc.column + 1 } : undefined;
+  }
+}
 
 /** Make the module body re-runnable: put the injected script-API import plus
  *  the user's own imports onto generated line 1, and wrap everything else in

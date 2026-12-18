@@ -264,8 +264,31 @@ const ANCHOR_STYLES = new Set<string>(['cross', 'linebr', 'steplinebr']);
 
 /** One legend cell: a plot's current value coloured by the plot's own colour. */
 /** `index`: the plot's position in the entry's plotConfig (alert operands
- *  name a plot by it; the legend skips hidden plots). */
-export type IndicatorLegendPlot = { color: string; value: number; index: number };
+ *  name a plot by it; the legend skips hidden plots). `title`: the plot's
+ *  name (the data window's row label). */
+export type IndicatorLegendPlot = { color: string; value: number; index: number; title?: string };
+
+/** Each list's point on the legend's bar: the bar at `time`, else (no time, or a time past the result) the newest bar
+ *  the result has a point on, up to the last bar `lastBar` (points drawn ahead of the bars do not count). Found by
+ *  time, not by position: a script's plot has no point on the bars where it has no value (an average's first bars),
+ *  so the plot lists of one study differ in length. */
+export function legendPoints<P extends { time: unknown }>(
+  lists: ReadonlyArray<readonly P[] | undefined>,
+  time: number | undefined,
+  lastBar: number,
+): (P | undefined)[] {
+  let newest = -Infinity;
+  for (const list of lists) {
+    if (!list?.length) continue;
+    const i = lastAtOrBefore(list, lastBar);
+    if (i >= 0) newest = Math.max(newest, list[i].time as number);
+  }
+  const at = time != null && time < newest ? time : newest;
+  return lists.map((list) => {
+    const i = list?.length ? indexOfTime(list, at) : -1;
+    return i >= 0 ? list![i] : undefined;
+  });
+}
 
 type LegendCandle = { time: number; open: number; high: number; low: number; close: number; color?: string };
 
@@ -1374,36 +1397,28 @@ export class IndicatorLayer {
     const loadingPlots = (): IndicatorLegendPlot[] =>
       withNa && entry && this.loading
         ? this.plotDefs().flatMap((p, index) =>
-            p.display !== 'none' && (p.style ?? 'line') !== 'cross' && plotShown(p as PlotDefaultVisible, this.lastStyles[p.id]) ? [{ color: p.color ?? '#787b86', value: NaN, index }] : [],
+            p.display !== 'none' && (p.style ?? 'line') !== 'cross' && plotShown(p as PlotDefaultVisible, this.lastStyles[p.id]) ? [{ color: p.color ?? '#787b86', value: NaN, index, title: p.title || p.id }] : [],
           )
         : [];
     if (!entry || !result?.plots) return loadingPlots();
-    // Plot arrays are one point per bar in the same order, so resolve the bar
-    // index once from the first plot that has data.
-    let sample: Array<{ time: number; value: number }> | undefined;
-    for (const p of entry.plotConfig) {
-      const a = result.plots[p.id];
-      if (a?.length) { sample = a; break; }
-    }
     const candles = this.legendCandles(time, entry.plotConfig.length);
-    if (!sample) return candles.length ? candles : loadingPlots();
-    let idx = sample.length - 1;
-    if (time != null) {
-      const hit = indexOfTime(sample, time);
-      if (hit >= 0) idx = hit;
-    }
+    if (!entry.plotConfig.some((p) => result.plots[p.id]?.length)) return candles.length ? candles : loadingPlots();
+    const defs = this.plotDefs();
+    const lastBar = this.lastBars.length ? (this.lastBars[this.lastBars.length - 1].time as unknown as number) : Infinity;
+    const points = legendPoints(defs.map((p) => result.plots[p.id] as Array<{ time: number; value: number }> | undefined), time, lastBar);
     const out: IndicatorLegendPlot[] = [];
-    for (const [index, p] of this.plotDefs().entries()) {
+    for (const [index, p] of defs.entries()) {
       const style = this.lastStyles[p.id]?.plotType ?? p.style ?? 'line';
       if (style === 'cross') continue;
       if (!this.isPlotVisible(p, result, this.lastInputs)) continue;
       const ov = this.lastStyles[p.id];
       if (!plotShown(p as PlotDefaultVisible, ov)) continue; // hidden via the Style tab
-      const pt = result.plots[p.id]?.[idx];
+      const pt = points[index];
+      const title = p.title || p.id;
       if (!pt || pt.value == null || Number.isNaN(pt.value)) {
         // The legend shows a value that is not available on this bar for a plot that has values (the other users
         // take values only); a plot without any value (a switched-off option) stays out.
-        if (withNa && this.plotHasValues(result, p.id)) out.push({ color: ov?.color ?? p.color ?? '#787b86', value: NaN, index });
+        if (withNa && this.plotHasValues(result, p.id)) out.push({ color: ov?.color ?? p.color ?? '#787b86', value: NaN, index, title });
         continue;
       }
       // The value takes the bar's own plot colour (palette / per-point
@@ -1413,7 +1428,7 @@ export class IndicatorLayer {
       // a palette colour changed in the Style tab
       const mapped = own ? plotPaletteOverride(p as PlotConfig & PlotPalette, ov)?.[own] : undefined;
       const color = mapped ?? own ?? ov?.color ?? p.color ?? '#787b86';
-      out.push({ color: resetTransparency(color), value: pt.value, index });
+      out.push({ color: resetTransparency(color), value: pt.value, index, title });
     }
     out.push(...candles);
     return out;

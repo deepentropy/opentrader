@@ -168,7 +168,7 @@ function DataWindow() {
                       <span class="data-window-symbol">{ind.title}</span>
                     </div>
                     <For each={ind.plots}>
-                      {(p, i) => <DwRow label={`#${i() + 1}`} value={fmtVal(p.value)} color={p.color} />}
+                      {(p, i) => <DwRow label={p.title ?? `#${i() + 1}`} value={fmtVal(p.value)} color={p.color} />}
                     </For>
                   </Show>
                 </div>

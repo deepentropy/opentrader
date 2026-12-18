@@ -148,10 +148,10 @@
 .themes-toolbar-spacer {
   flex: 1 1 0;
 }
+/* The date keeps its width: the search box gives up its room first. */
 .themes-asof {
+  flex: none;
   color: var(--ot-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── The columns ─────────────────────────────────────────────────────────── */
@@ -613,9 +613,13 @@ body.themes-resizing {
   color: var(--ot-text-muted);
   line-height: 18px;
 }
+/* Each figure takes its own width (the last price carries its change), spread over the row; a narrow column wraps
+ * them onto a second line rather than overlapping them. */
 .themes-facts--row {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-block: 12px;
   padding-block: 8px;
   border-block: 1px solid var(--themes-line);

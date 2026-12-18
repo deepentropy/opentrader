@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { barsInRange, loadedRange, pinnedNow, rangeCut } from "../test-range";
 import { orderLogRows } from "../order-log";
+import { numericDateText } from "../run-format";
 import { codeDiff, setupDiff } from "../RunCompare";
 import { labRuns, MAX_RUNS, recordRun, resetLabRuns, runSource, sampleEquity, starRun, textHash, type RunSetup } from "../../../data/lab-runs";
 import type { BacktestReport } from "../../../backtester/types";
@@ -203,5 +204,14 @@ describe("held bar", () => {
     off2();
     await tick();
     expect(inspectedTime("c")).toBeNull();
+  });
+});
+
+describe("figure dates", () => {
+  it("are written day first, with the time on intraday bars", () => {
+    const t = Date.UTC(2003, 8, 10, 14, 5);
+    expect(numericDateText(t, false, "UTC")).toBe("10/09/2003");
+    expect(numericDateText(t, true, "UTC")).toBe("10/09/2003 14:05");
+    expect(numericDateText(t, true, "America/New_York")).toBe("10/09/2003 10:05");
   });
 });

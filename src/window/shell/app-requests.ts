@@ -7,7 +7,7 @@ import { translateWith } from "../../i18n/translator";
  */
 import { onAppEvent } from "../../data/app-events";
 import type { SessionId } from "../../data/datafeed";
-import { TIMEZONES } from "../../data/timezones";
+import { findTimezone } from "../../data/timezones";
 import { setTimezone } from "../../data/chart-timezone";
 import { showConfirm, showRename } from "../../components/Dialogs";
 import { chartTemplateDraft, chartTemplates, removeChartTemplate, saveChartTemplate } from "../header/chart-templates";
@@ -95,8 +95,7 @@ export function installAppRequests(a: RequestActions): () => void {
     // Time-axis menu → "Time zone" row: the app-wide display timezone (same
     // signal as the bottom-bar timezone menu).
     onAppEvent("chart-set-timezone", (d) => {
-      const label = d?.label;
-      const tz = TIMEZONES.find((z) => z.label === label);
+      const tz = d?.label ? findTimezone(d.label) : undefined;
       if (tz) setTimezone({ label: tz.label, iana: tz.iana });
     }),
     // Legend series More → "Add indicator/strategy on …".

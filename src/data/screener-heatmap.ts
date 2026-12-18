@@ -83,12 +83,16 @@ export const HEAT_COLOR: HeatOption[] = [
   })),
 ];
 
-/** Group by. */
-export const HEAT_GROUP: { id: string; short: string; column: ColumnRef | null; type?: ScreenerType }[] = [
+/** Group by. `none` titles the group of the results without a value in the column (a stock with no sector). */
+export const HEAT_GROUP: { id: string; short: string; column: ColumnRef | null; none?: string; type?: ScreenerType }[] = [
   { id: "None", short: "No group", column: null },
-  { id: "Sector", short: "Sector", column: { id: "Sector", params: {} }, type: "stock" },
-  { id: "AssetClass", short: "Asset class", column: { id: "AssetClass", params: {} }, type: "etf" },
+  { id: "Sector", short: "Sector", column: { id: "Sector", params: {} }, none: "No sector", type: "stock" },
+  { id: "AssetClass", short: "Asset class", column: { id: "AssetClass", params: {} }, none: "No asset class", type: "etf" },
 ];
+
+/** The group of a result: its text in the "Group by" column, else `none` (the option's untranslated title for the
+ *  results without one). */
+export const heatGroupOf = (value: unknown, none: string): string => (typeof value === "string" && value ? value : none);
 
 const ofType = <T extends { type?: ScreenerType }>(list: T[], type: ScreenerType) => list.filter((o) => !o.type || o.type === type);
 export const heatSizes = (type: ScreenerType) => ofType(HEAT_SIZE, type);

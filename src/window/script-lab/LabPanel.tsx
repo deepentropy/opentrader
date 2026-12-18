@@ -9,14 +9,14 @@ import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { PanelHeader } from "../../components/PanelHeader";
 import { DateTimeInput } from "../chart/DateTimeInput";
-import { dateText, numberText } from "../../i18n/format";
+import { numberText } from "../../i18n/format";
 import { volumeFormat } from "../../data/volume-format";
 import { formatted, translatePlural } from "../../i18n/translator";
 import { inspectedTime, labClick, labEpoch, labProbe, releaseLabBar, type LabBar } from "../../data/script-lab";
 import type { LabRunMetrics } from "../../data/lab-runs";
 import type { TestRange } from "../shell/tabs";
 import { defaultSplit, splitMetrics } from "./sample-split";
-import { moneyText, percentText, ratioText } from "./run-format";
+import { moneyText, numericDateText, percentText, ratioText } from "./run-format";
 
 type Props = {
   /** The Lab chart's id (its pane id). */
@@ -50,14 +50,7 @@ export function inspectorValue(v: number | null | undefined): string {
 
 export function LabPanel(props: Props) {
   const probe = () => labProbe(props.chartId);
-  const timeText = (sec: number) =>
-    dateText(
-      sec * 1000,
-      props.intraday
-        ? { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
-        : { year: "numeric", month: "2-digit", day: "2-digit" },
-      props.timeZone,
-    );
+  const timeText = (sec: number) => numericDateText(sec * 1000, props.intraday, props.timeZone);
 
   // ── Test data ──
   const loaded = createMemo(() => {

@@ -29,7 +29,7 @@ import { CtxIcons, type CtxNode } from "../ChartContextMenu";
 import { TIMEZONES } from "../../../data/timezones";
 import { isDeletedList, isPluginList, watchlistStore } from "../../../data/watchlist-store";
 import { isFavoriteIndicator, toggleFavoriteIndicator } from "../../../data/indicator-favorites";
-import { menuPrice, roundedPrice } from "./helpers";
+import { menuPrice, roundedOnSeries, roundedPrice } from "./helpers";
 import { PANE_MENU_ICONS } from "./pane-icons";
 import { COMMUNITY_ENABLED } from "../../../data/community/api";
 import { ALERTS_AVAILABLE } from "../../../data/alerts-available";
@@ -47,7 +47,8 @@ import { shownTicker } from "../../../data/symbol-name";
 // Context for the right-click menu's dynamic pieces (price/symbol/counts).
 type ChartMenuCtx = {
   symbol: string;
-  price: string;
+  /** The price at the pointer as shown; null = none (no bars loaded): no price rows. */
+  price: string | null;
   /** Right click in a study pane: the study title (the alert is on it, the
    *  trading rows are the price pane's only). */
   study?: string | null;
@@ -89,15 +90,11 @@ type ChartMenuActions = {
 /** Build the chart context-menu node list: static order/separators/
  *  shortcuts/icons; the price/symbol/counts are interpolated from the live
  *  chart. */
-function buildChartContextMenu(ctx: ChartMenuCtx, a: ChartMenuActions): CtxNode[] {
+export function buildChartContextMenu(ctx: ChartMenuCtx, a: ChartMenuActions): CtxNode[] {
   const sym = ctx.symbol;
   const p = ctx.price;
-  const nodes: CtxNode[] = [
-    { kind: "item", id: "reset", label: "Reset chart view", shortcut: "Alt + R", icon: CtxIcons.reset, onSelect: a.resetView },
-    { kind: "separator" },
-    { kind: "item", id: "copy-price", label: translateWith("Copy price {0}", p), onSelect: a.copyPrice },
-    { kind: "item", id: "paste", label: "Paste", shortcut: "Ctrl + V", disabled: !ctx.canPaste, onSelect: a.paste },
-    { kind: "separator" },
+  // Without a price (an empty chart) there is nothing to copy, set an alert at or trade at.
+  const priceRows: CtxNode[] = p == null ? [] : [
     ...(ctx.noAlerts ? [] : [
       { kind: "item", id: "alert", label: ctx.alertLabel ?? translateWith("Add alert on {0} at {1}…", ctx.study ?? sym, p), shortcut: "Alt + A", icon: CtxIcons.alert, onSelect: a.addAlert } as CtxNode,
     ]),
@@ -111,7 +108,14 @@ function buildChartContextMenu(ctx: ChartMenuCtx, a: ChartMenuActions): CtxNode[
       { kind: "item", id: "sell", label: translateWith("Sell 1 {0} @ {1} stop", sym, p), icon: CtxIcons.sell, onSelect: a.sell },
       { kind: "item", id: "order", label: translateWith("Add order on {0} at {1}…", sym, p), shortcut: "Shift + T", icon: CtxIcons.order, onSelect: a.addOrder },
     ] as CtxNode[]),
+  ];
+  const nodes: CtxNode[] = [
+    { kind: "item", id: "reset", label: "Reset chart view", shortcut: "Alt + R", icon: CtxIcons.reset, onSelect: a.resetView },
     { kind: "separator" },
+    ...(p == null ? [] : [{ kind: "item", id: "copy-price", label: translateWith("Copy price {0}", p), onSelect: a.copyPrice } as CtxNode]),
+    { kind: "item", id: "paste", label: "Paste", shortcut: "Ctrl + V", disabled: !ctx.canPaste, onSelect: a.paste },
+    { kind: "separator" },
+    ...(priceRows.length ? [...priceRows, { kind: "separator" } as CtxNode] : []),
     // The focused chart swaps its place with the next / previous chart.
     ...(ctx.canMoveChart ? [
       { kind: "item", id: "move-chart", label: "Move chart", submenu: [
@@ -745,11 +749,13 @@ export function createMenus(cx: ChartCx): MenusApi {
     const bars = cx.raw;
     const last = bars.length ? bars[bars.length - 1].close : null;
     const openTicket = (side: "buy" | "sell" | undefined) =>
-      tradeOrConnect(() => tradingUi.openOrderTicket({ side, price: rawPrice ?? undefined, last }));
+      tradeOrConnect(() => tradingUi.openOrderTicket({ side, price: price ?? undefined, last }));
     const rawPrice = (studyPane ? studyPane.coords.yToPrice(yRel - studyPane.top) : coords()?.yToPrice(yRel - mainTop)) ?? null;
-    const a = Math.abs(rawPrice ?? 0);
-    const decimals = a >= 1 ? 2 : a >= 0.01 ? 4 : 6;
-    const priceStr = rawPrice == null ? "—" : rawPrice.toFixed(decimals);
+    // The alert and the order take the price rounded as the pane's series writes it (the symbol's price step), as
+    // the Alt + A crosshair price does; null = no bars, no price rows.
+    const paneSeries = studyId ? cx.controller?.studySeries(studyId) : cx.series;
+    const price = rawPrice == null ? null : paneSeries ? roundedOnSeries(paneSeries, rawPrice) : rawPrice;
+    const priceStr = price == null ? null : menuPrice(price);
     const openPanel = (id: string) => emitAppEvent("chart-open-panel", { id });
     const noop = () => {};
     const ds = props.drawings ?? [];
@@ -757,7 +763,7 @@ export function createMenus(cx: ChartCx): MenusApi {
       {
         symbol: splitSymbol(props.symbol ?? "").ticker,
         // Shown in the interface language's marks; copied in English.
-        price: localNumber(priceStr),
+        price: priceStr == null ? null : localNumber(priceStr),
         study: studyTitle,
         aboveLast: rawPrice != null && last != null && rawPrice > last,
         alertLabel: studyId && rawPrice != null ? studyAlertRow(studyId, rawPrice)?.label : undefined,
@@ -771,10 +777,10 @@ export function createMenus(cx: ChartCx): MenusApi {
       },
       {
         resetView: () => cx.resetChartView(),
-        copyPrice: () => { if (rawPrice != null) void navigator.clipboard?.writeText(priceStr); },
+        copyPrice: () => { if (priceStr != null) void navigator.clipboard?.writeText(priceStr); },
         paste: pasteClipboard,
         addAlert: () =>
-          emitAppEvent("chart-open-alert-dialog", { symbol: props.symbol ?? "", price: rawPrice ?? undefined, indicatorId: studyId ?? undefined }),
+          emitAppEvent("chart-open-alert-dialog", { symbol: props.symbol ?? "", price: price ?? undefined, indicatorId: studyId ?? undefined }),
         // Buy / Sell / Add order: the order ticket at this price (Bar Replay or a broker connected), else the broker
         // selection.
         buy: () => openTicket("buy"),

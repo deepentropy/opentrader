@@ -97,6 +97,7 @@ export function ProfilerGutter(props: Props) {
       <For each={rows()}>
         {(row) => {
           const pct = () => roundPercent(row.percent);
+          const label = () => formatted(`${numberText(pct(), { maximumFractionDigits: 1 })}%`);
           const y = () => top(row.line);
           return (
             <Show when={y() > -lineHeight() && y() < height()}>
@@ -113,7 +114,14 @@ export function ProfilerGutter(props: Props) {
                   onMouseLeave={leave}
                 >
                   <div class="oak-profiler__rest" style={{ width: `${Math.max(0, 100 - pct())}%` }} />
-                  <span class="oak-profiler__text ot-value">{formatted(`${numberText(pct(), { maximumFractionDigits: 1 })}%`)}</span>
+                  <span class="oak-profiler__text ot-value">{label()}</span>
+                  {/* A share wider than its bar runs onto the editor background: the text there takes the editor's
+                      colour, and this light copy, cut to the bar, shows over the bar only. */}
+                  <Show when={pct() >= 1}>
+                    <div class="oak-profiler__on-bar" style={{ "clip-path": `inset(0 0 0 ${Math.max(0, 100 - pct())}%)` }} aria-hidden="true">
+                      <span class="oak-profiler__text ot-value">{label()}</span>
+                    </div>
+                  </Show>
                 </div>
               </div>
             </Show>

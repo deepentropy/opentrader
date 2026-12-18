@@ -41,6 +41,16 @@ type Props = {
   strategyName?: string;
 };
 
+/** The properties the toolbar shows: the report's, else (before the first report) the script's strategy() declaration
+ *  with the user's overrides. */
+export function shownProperties(
+  report: BacktestReport | null,
+  defaults: StrategyProperties | undefined,
+  overrides: Record<string, unknown>,
+): StrategyProperties {
+  return report?.properties ?? ({ ...DEFAULT_PROPERTIES, ...defaults, ...overrides } as StrategyProperties);
+}
+
 export function ReportToolbar(props: Props) {
   /** A new Community post with the chart and the report's headline figures. */
   const shareReport = () => {
@@ -69,11 +79,10 @@ export function ReportToolbar(props: Props) {
   let detalRef: HTMLButtonElement | undefined;
   let execRef: HTMLButtonElement | undefined;
   const [open, setOpen] = createSignal<"detal" | "exec" | null>(null);
-  const effective = (): StrategyProperties =>
-    props.report?.properties ?? ({ ...DEFAULT_PROPERTIES, ...props.defaults, ...props.properties } as StrategyProperties);
+  const effective = () => shownProperties(props.report, props.defaults, props.properties);
   const synthetic = () => SYNTHETIC_STYLES.includes(props.chartStyle ?? "");
   const executions = () => executionOptions(effective(), synthetic(), props.historyTicks !== false);
-  const capital = () => props.report?.properties.initialCapital ?? (props.properties.initialCapital as number | undefined) ?? DEFAULT_PROPERTIES.initialCapital;
+  const capital = () => effective().initialCapital;
   const currency = () => props.report?.currency ?? "USD";
   const period = () => {
     const r = props.report;

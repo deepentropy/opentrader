@@ -20,7 +20,7 @@ import * as oakScript from "oakscriptjs/script";
 // built-in runs as a user script with the same module.
 import * as indicatorHelpers from "lightweight-charts-indicators/helpers";
 import type { OakCompiledMeta, OakRequest, OakResponse, OakScriptError } from "./engine-types";
-import { isConventionStyle, readsVisibleRange, SCRIPT_LINE_OFFSET, wrapScriptStyle } from "./script-transform";
+import { isConventionStyle, readsVisibleRange, SCRIPT_LINE_OFFSET, syntaxErrorPlace, wrapScriptStyle } from "./script-transform";
 import { StrategyRuntimeError } from "../../backtester/broker";
 import { BrokerEngine, brokerProperties, chartWithSymbols, DECLARATION_CHART, drawnResult } from "../../backtester/oakscript";
 import { DEFAULT_SYMBOL } from "../../backtester/types";
@@ -87,11 +87,14 @@ function blobFrame(stack: string): { line: number; col: number } | undefined {
 }
 
 /** Best-effort mapping of a thrown value to user-source coordinates.
- *  `lineOffset` subtracts the wrap transform's shift for script-style code. */
-function toScriptError(err: unknown, lineOffset = 0): OakScriptError {
+ *  `lineOffset` subtracts the wrap transform's shift for script-style code. A syntax error's stack has no frame in
+ *  the script: `source` (the user's own, when compiling) gives its place. */
+function toScriptError(err: unknown, lineOffset = 0, source?: string): OakScriptError {
   const message = err instanceof Error ? err.message : String(err);
   const frame = blobFrame(err instanceof Error ? (err.stack ?? "") : "");
   if (frame) return { message, line: Math.max(1, frame.line - lineOffset), col: frame.col };
+  const place = source !== undefined && err instanceof SyntaxError ? syntaxErrorPlace(source) : undefined;
+  if (place) return { message, ...place };
   return { message };
 }
 
@@ -251,7 +254,7 @@ async function handleCompile(req: Extract<OakRequest, { type: "compile" }>): Pro
     dropLiveRuns(req.scriptId);
     return { id: req.id, type: "compile", ok: true, meta: metaOf(mod, req.source) };
   } catch (err) {
-    return { id: req.id, type: "compile", ok: false, error: toScriptError(err, lineOffset) };
+    return { id: req.id, type: "compile", ok: false, error: toScriptError(err, lineOffset, req.source) };
   } finally {
     URL.revokeObjectURL(url);
   }

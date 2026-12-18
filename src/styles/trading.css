@@ -578,15 +578,26 @@ html.theme-light {
   gap: 8px;
   pointer-events: auto;
 }
+/* The pile's controls float over whatever is under the pile (a report, the chart): pills on the toasts' own surface. */
 .trd-toasts-more-btn,
 .trd-toasts-clear {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  border: 0;
-  background: transparent;
+  height: 28px;
+  padding-block: 0;
+  padding-inline: 11px 7px;
+  border: 1px solid var(--trd-toast-border);
+  border-radius: 14px;
+  background: var(--trd-toast-bg);
+  box-shadow: 0 2px 4px var(--trd-toast-shadow);
   color: var(--ot-text);
   font: 600 14px/20px var(--trd-font);
+}
+.trd-toasts-clear {
+  width: 28px;
+  padding: 0;
 }
 .trd-toasts-count {
   display: inline-flex;

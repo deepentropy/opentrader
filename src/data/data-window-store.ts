@@ -9,7 +9,8 @@
  */
 import { createSignal } from "solid-js";
 
-export type DataWindowPlot = { color: string; value: number };
+/** `title`: the plot's name, the row label. */
+export type DataWindowPlot = { color: string; value: number; title?: string };
 export type DataWindowIndicator = { id: string; title: string; plots: DataWindowPlot[] };
 
 export type DataWindowState = {

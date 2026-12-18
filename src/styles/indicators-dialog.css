@@ -55,6 +55,8 @@
 .indicators-title {
   font-size: 20px;
   font-weight: 600;
+  /* Own line height: the inherited 18px is shorter than the text and the ellipsis clip cuts the descenders. */
+  line-height: 28px;
   color: var(--ot-text);
   white-space: nowrap;
   overflow: hidden;

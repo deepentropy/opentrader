@@ -4,7 +4,7 @@
  */
 import { For, Match, Show, Switch } from "solid-js";
 import { Icon } from "../../components/Icon";
-import type { ThemeGroup, Themes } from "../../data/themes";
+import { listedMicros, type ThemeGroup, type Themes } from "../../data/themes";
 import { numberText } from "../../i18n/format";
 import { changeText, corrText, moveClass } from "./themes-format";
 
@@ -28,8 +28,9 @@ export function MicroList(props: Props) {
   };
   const micros = (): ThemeGroup[] => {
     const g = props.group;
+    // A price theme lists all it gathers (the purity filter, which the counts follow, is off for price themes).
     if (g?.kind === "price") return (g.micros ?? []).flatMap((id) => props.themes.groups.get(id) ?? []);
-    return props.themes.children.get(tag()?.id ?? "") ?? [];
+    return listedMicros(props.themes.children.get(tag()?.id ?? "") ?? [], props.counts, g?.id);
   };
   /** The group the column describes: the tag of a micro-tag, else the group itself. */
   const head = () => tag() ?? props.group;

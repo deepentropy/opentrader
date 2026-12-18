@@ -7,11 +7,12 @@ import { For, Show, createMemo, createSignal } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { labEpoch, labProbe } from "../../data/script-lab";
-import { dateText, numberText } from "../../i18n/format";
+import { numberText } from "../../i18n/format";
 import { formatted, translate, translatePlural, translateWith } from "../../i18n/translator";
 import { SelectControl } from "../../components/form";
 import { CHECK_COUNTS, repaintCheck, runRepaintCheck, stopRepaintCheck, type CheckValue, type OrderMark } from "./repaint-check";
 import { inspectorValue } from "./LabPanel";
+import { numericDateText } from "./run-format";
 
 type Props = {
   /** The Lab chart (its pane id). */
@@ -37,12 +38,7 @@ export function RepaintCheckView(props: Props) {
     const setup = probe()?.setup();
     if (s && setup) void runRepaintCheck(s, setup, count());
   };
-  const timeText = (sec: number) =>
-    dateText(
-      sec * 1000,
-      props.intraday ? { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : { year: "numeric", month: "2-digit", day: "2-digit" },
-      props.timeZone,
-    );
+  const timeText = (sec: number) => numericDateText(sec * 1000, props.intraday, props.timeZone);
   const order = (m: OrderMark) => {
     const side = m.buy === undefined ? translate("Exit") : m.buy ? translate("Buy") : translate("Sell");
     if (m.filled) return translateWith("{0} filled: {1} {2} at {3}", m.id, side, inspectorValue(m.qty), inspectorValue(m.price));

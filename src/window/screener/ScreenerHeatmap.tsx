@@ -1,4 +1,4 @@
-import { translateWith } from "../../i18n/translator";
+import { translate, translateWith } from "../../i18n/translator";
 /*
  * Screener Heatmap view (the reference app 3.5): every result as a tile, its
  * area by the "Size by" column, its colour by the "Color by" column, grouped
@@ -27,6 +27,7 @@ import {
   colorScale,
   heatColors,
   heatGroup,
+  heatGroupOf,
   heatGroups,
   heatOption,
   heatSizes,
@@ -162,6 +163,8 @@ export function ScreenerHeatmap(props: Props) {
     const si = ix(sizeField()!);
     const ci = ix(colorField()!);
     const gi = groupField() ? ix(groupField()!) : -1;
+    // Results without a value get a group of their own, named after what they lack (drawn on the canvas: translated here).
+    const none = translate(groupOpt().none ?? "—");
     const di = ix("description");
     const ki = ix("currency");
     const out: Tile[] = [];
@@ -176,7 +179,7 @@ export function ScreenerHeatmap(props: Props) {
         size,
         sizeRaw: typeof sv === "number" ? sv : null,
         color: typeof cv === "number" ? cv : null,
-        group: gi >= 0 && typeof row.d[gi] === "string" && row.d[gi] ? (row.d[gi] as string) : "—",
+        group: heatGroupOf(gi >= 0 ? row.d[gi] : null, none),
         currency: ki >= 0 && typeof row.d[ki] === "string" ? (row.d[ki] as string) : null,
       });
     }
