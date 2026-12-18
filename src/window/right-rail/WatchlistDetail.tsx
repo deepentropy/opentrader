@@ -43,7 +43,7 @@ import { lastNoteOf } from "../../data/symbol-notes";
 import { AllNotesPage, NotesCard, SymbolNotesPage } from "./notes/SymbolNotes";
 import { serverNow } from "../../data/server-clock";
 import { tickerOf } from "../../data/symbol-name";
-import { DetailThemes } from "./DetailThemes";
+import { DetailClass, DetailThemes } from "./DetailThemes";
 
 const DASH = "—";
 
@@ -491,8 +491,7 @@ export function WatchlistDetail(props: Props) {
             <span class="watchlist-detail-exchange">{exchangeName(i()?.exchange)}</span>
           </Show>
         </div>
-        {/* Sector, industry, then the themes as a tree. */}
-        <DetailThemes ticker={short()} sector={i()?.sector} industry={i()?.industry} />
+        <DetailClass sector={i()?.sector} industry={i()?.industry} />
 
         {/* Price line — big 28px price, then currency, ±change and ±change% all
             inline and left-packed at the price's baseline. (No realtime "R"
@@ -555,6 +554,9 @@ export function WatchlistDetail(props: Props) {
           <span class="watchlist-detail-range-label">52wk Range</span>
           <span class="watchlist-detail-range-high">{localNumber(price(y()?.high))}</span>
         </div>
+
+        {/* The themes as a tree, then the companies that move with it. */}
+        <DetailThemes ticker={short()} onPickSymbol={props.onSymbolSelect} />
 
         <Show when={prefs().sections.keyStats}>
           <div class="watchlist-detail-section-heading">Key stats</div>

@@ -530,18 +530,41 @@
   color: var(--ot-purple-400);
 }
 
-/* The themes take the whole width under their title, so the long names keep their room. */
-.watchlist-detail-class dt.watchlist-detail-themes-title {
-  grid-column: 1 / -1;
-  margin-top: 4px;
-}
-
-.watchlist-detail-class dd.watchlist-detail-themes {
-  grid-column: 1 / -1;
+/* The themes and the companies that move with it: sections under the panel's own headings, the heading's right end
+ * naming the figure of the rows (purity, correlation). */
+.watchlist-detail-themes {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  white-space: normal;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.watchlist-detail-themes > .watchlist-detail-section-heading {
+  margin-bottom: 4px;
+}
+
+.watchlist-detail-themes-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.watchlist-detail-heading-unit {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ot-text-muted);
+}
+
+.watchlist-detail-theme-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.watchlist-detail-theme-branch + .watchlist-detail-theme-branch {
+  margin-top: 4px;
 }
 
 .watchlist-detail-theme {
@@ -584,4 +607,78 @@
 
 .watchlist-detail-theme-more:hover {
   color: var(--ot-text);
+}
+
+/* The companies that move with it: the window switch, then one row each (ticker, how close their businesses are,
+ * correlation); a click on the ticker shows the company on the chart. */
+.watchlist-detail-moves-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.watchlist-detail-moves-window.ot-segmented-control {
+  flex: none;
+  width: 168px;
+  height: 26px;
+  padding: 2px;
+}
+
+.watchlist-detail-moves-window .ot-segmented-control__segment {
+  height: 22px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.watchlist-detail-moves-none {
+  color: var(--ot-text-muted);
+}
+
+.watchlist-detail-move {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.watchlist-detail-move-ticker {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ot-accent);
+  cursor: pointer;
+}
+
+.watchlist-detail-move-ticker:hover {
+  text-decoration: underline;
+}
+
+.watchlist-detail-move-ticker:disabled {
+  color: var(--ot-text);
+  cursor: default;
+  text-decoration: none;
+}
+
+.watchlist-detail-move-badge {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 11px;
+  background: var(--ot-surface-accent-faint);
+  color: var(--ot-accent);
+}
+
+.watchlist-detail-move-badge--sub {
+  background: color-mix(in srgb, var(--ot-up-text) 16%, transparent);
+  color: var(--ot-up-text);
+}
+
+.watchlist-detail-move-corr {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--ot-text-muted);
 }
