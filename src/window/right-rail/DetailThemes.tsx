@@ -1,10 +1,10 @@
 /*
- * The company's place in the Details panel: its sector and industry under its name (DetailClass), and before the key
- * stats two sections under the panel's usual headings (DetailThemes): its themes as a tree, each theme with its
- * subthemes under it and every row with its purity (the share of the company's business in it, the Themes screen's
- * figures), rows below 5% of the business folded under "+N"; then the companies whose prices move with it (the Themes
- * screen's neighbours, over the window picked there or here), a click on a ticker showing it on the chart. A symbol
- * the themes do not know shows neither section.
+ * The company's place in the Details panel: its sector and industry under its name (DetailClass), and two sections
+ * under the panel's usual headings: its themes as a tree (DetailThemes), each theme with its subthemes under it and
+ * every row with its purity (the share of the company's business in it, the Themes screen's figures), rows below 5% of
+ * the business folded under "+N"; and the companies whose prices move with it (DetailMoves: the Themes screen's
+ * neighbours, over the window picked there or here), a click on a ticker showing it on the chart. A symbol the themes
+ * do not know shows neither section.
  */
 import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -67,7 +67,8 @@ export function DetailClass(props: { sector: string | null | undefined; industry
   );
 }
 
-export function DetailThemes(props: Props) {
+/** The themes as a tree, when the themes know the symbol. */
+export function DetailThemes(props: { ticker: string }) {
   // The index is the Themes screen's, loaded once and kept an hour; without it (offline) the tree is left out.
   const [themes] = createResource(() => loadThemes().catch((): Themes | undefined => undefined));
   const tree = createMemo((): Branch[] => {
@@ -108,37 +109,42 @@ export function DetailThemes(props: Props) {
   );
 
   return (
-    <>
-      <Show when={tree().length > 0}>
-        <section class="watchlist-detail-themes">
-          <div class="watchlist-detail-section-heading watchlist-detail-themes-heading">
-            <span>Themes</span>
-            <span class="watchlist-detail-heading-unit">Purity</span>
-          </div>
-          <For each={shown()}>
-            {(b) => (
-              <div class="watchlist-detail-theme-branch">
-                <Node share={b.theme} />
-                <For each={b.subthemes}>{(s) => <Node share={s} sub />}</For>
-              </div>
-            )}
-          </For>
-          <Show when={open() || folded() > 0}>
-            <button
-              type="button"
-              class="watchlist-detail-theme-more"
-              title={open() ? "Show less" : "Show more"}
-              onClick={() => setOpenFor(open() ? null : props.ticker)}
-            >
-              <span data-no-translate>{open() ? "−" : `+${folded()}`}</span>
-            </button>
-          </Show>
-        </section>
-      </Show>
-      <Show when={themes()?.byTicker.get(props.ticker)} keyed>
-        {(stock) => <Moves themes={themes()!} stock={stock} onPickSymbol={props.onPickSymbol} />}
-      </Show>
-    </>
+    <Show when={tree().length > 0}>
+      <section class="watchlist-detail-themes">
+        <div class="watchlist-detail-section-heading watchlist-detail-themes-heading">
+          <span>Themes</span>
+          <span class="watchlist-detail-heading-unit">Purity</span>
+        </div>
+        <For each={shown()}>
+          {(b) => (
+            <div class="watchlist-detail-theme-branch">
+              <Node share={b.theme} />
+              <For each={b.subthemes}>{(s) => <Node share={s} sub />}</For>
+            </div>
+          )}
+        </For>
+        <Show when={open() || folded() > 0}>
+          <button
+            type="button"
+            class="watchlist-detail-theme-more"
+            title={open() ? "Show less" : "Show more"}
+            onClick={() => setOpenFor(open() ? null : props.ticker)}
+          >
+            <span data-no-translate>{open() ? "−" : `+${folded()}`}</span>
+          </button>
+        </Show>
+      </section>
+    </Show>
+  );
+}
+
+/** The companies that move with the symbol, when the themes know it. */
+export function DetailMoves(props: Props) {
+  const [themes] = createResource(() => loadThemes().catch((): Themes | undefined => undefined));
+  return (
+    <Show when={themes()?.byTicker.get(props.ticker)} keyed>
+      {(stock) => <Moves themes={themes()!} stock={stock} onPickSymbol={props.onPickSymbol} />}
+    </Show>
   );
 }
 

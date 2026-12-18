@@ -682,3 +682,52 @@
   margin-inline-start: auto;
   color: var(--ot-text-muted);
 }
+
+/* The sections below the price, in the user's order (flex `order`); each keeps the body's row spacing. A section's
+ * heading drags it: the section leaves the flow, a placeholder of its height marks where it lands and a ghost of its
+ * heading follows the pointer. */
+.watchlist-detail-blocks,
+.watchlist-detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.watchlist-detail-block:empty,
+.watchlist-detail-block.is-dragged {
+  display: none;
+}
+
+.watchlist-detail-blocks .watchlist-detail-section-heading {
+  cursor: grab;
+  user-select: none;
+}
+
+.watchlist-detail-blocks.is-dragging,
+.watchlist-detail-blocks.is-dragging .watchlist-detail-section-heading {
+  cursor: grabbing;
+}
+
+.watchlist-detail-block-placeholder {
+  box-sizing: border-box;
+  border: 1px dashed var(--ot-text-muted);
+  border-radius: 6px;
+  background: var(--ot-surface-press);
+}
+
+.watchlist-detail-block-ghost {
+  position: fixed;
+  z-index: 2000;
+  max-width: 260px;
+  padding: 4px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 6px;
+  background: var(--ot-surface-raised);
+  box-shadow: 0 2px 8px var(--ot-shadow-40);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ot-text);
+  pointer-events: none;
+}
