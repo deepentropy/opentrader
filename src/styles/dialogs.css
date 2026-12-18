@@ -175,6 +175,11 @@ html.theme-dark .ot-dlg-title-success { color: var(--ot-teal-400); }
 .ot-dlg-btn.is-success { background: var(--ot-teal-500); border-color: var(--ot-teal-500); color: var(--ot-white); }
 .ot-dlg-btn.is-danger { background: var(--ot-red-500); border-color: var(--ot-red-500); color: var(--ot-white); }
 .ot-dlg-btn.is-main[aria-disabled="true"] { background: var(--ot-surface-press); border-color: var(--ot-line); color: var(--ot-text-off); }
+/* showChoice: the answers one under the other, as wide as the dialog. */
+.ot-dlg-choices { display: flex; flex-direction: column; gap: 8px; }
+.ot-dlg-text + .ot-dlg-choices { margin-top: 16px; }
+.ot-dlg-choice { justify-content: center; }
+.ot-dlg-choice:hover { background: var(--ot-surface-hover); }
 
 /* "Don't show again" under a confirm text: 16 px gap above, 18 px box, 8 px
    to the 16 / 24 px label. */

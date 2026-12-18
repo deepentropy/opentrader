@@ -1,7 +1,7 @@
 /*
  * Prompt dialogs — `showRename` (a name field with the list of existing
- * names), `showConfirm`, `showNotice` and `showAsk` (a question with a
- * field, from a plugin): 480 px wide, #1F1F1F, r6, padding 40,
+ * names), `showConfirm`, `showNotice`, `showAsk` (a question with a
+ * field, from a plugin) and `showChoice` (one of a few answers): 480 px wide, #1F1F1F, r6, padding 40,
  * title 20/600, centred in the window, no dimming behind.
  * Used by the drawing / chart / indicator template menus.
  *
@@ -76,11 +76,19 @@ export type AskOptions = {
   onAnswer: (value: string | null) => void;
 };
 
+/** A question answered by one of a few buttons, one under the other, or cancelled. Enter picks the first. */
+export type ChoiceOptions = {
+  title: string;
+  text?: string;
+  choices: { label: string; onPick: () => void }[];
+};
+
 type Entry =
   | { id: number; kind: "confirm"; opts: ConfirmOptions }
   | { id: number; kind: "rename"; opts: RenameOptions }
   | { id: number; kind: "notice"; opts: NoticeOptions }
-  | { id: number; kind: "ask"; opts: AskOptions };
+  | { id: number; kind: "ask"; opts: AskOptions }
+  | { id: number; kind: "choice"; opts: ChoiceOptions };
 
 const [stack, setStack] = createSignal<Entry[]>([]);
 let nextId = 1;
@@ -115,6 +123,13 @@ export function showNotice(opts: NoticeOptions): () => void {
 export function showAsk(opts: AskOptions): () => void {
   const id = nextId++;
   setStack((s) => [...s, { id, kind: "ask", opts }]);
+  return () => close(id);
+}
+
+/** Opens a choice; returns a function that closes it without an answer. */
+export function showChoice(opts: ChoiceOptions): () => void {
+  const id = nextId++;
+  setStack((s) => [...s, { id, kind: "choice", opts }]);
   return () => close(id);
 }
 
@@ -313,6 +328,37 @@ function AskDialog(props: { entry: Extract<Entry, { kind: "ask" }> }) {
   );
 }
 
+function ChoiceDialog(props: { entry: Extract<Entry, { kind: "choice" }> }) {
+  const o = props.entry.opts;
+  const cancel = () => close(props.entry.id);
+  const pick = (i: number) => {
+    close(props.entry.id);
+    o.choices[i]?.onPick();
+  };
+  useKeys(props.entry.id, cancel, () => pick(0));
+  return (
+    <Frame title={o.title} label={o.title} onClose={cancel}>
+      <div class="ot-dlg-content">
+        <Show when={o.text}>
+          <div class="ot-dlg-text">{o.text}</div>
+        </Show>
+        <div class="ot-dlg-choices">
+          <For each={o.choices}>
+            {(c, i) => (
+              <button type="button" class="ot-dlg-btn is-secondary ot-dlg-choice" onClick={() => pick(i())}>
+                {c.label}
+              </button>
+            )}
+          </For>
+        </div>
+      </div>
+      <div class="ot-dlg-footer">
+        <button type="button" class="ot-dlg-btn is-secondary" onClick={cancel}>Cancel</button>
+      </div>
+    </Frame>
+  );
+}
+
 /** Escape / Enter for the TOP dialog only. */
 function useKeys(id: number, onEscape: () => void, onEnter: () => void) {
   onMount(() => {
@@ -338,6 +384,8 @@ export function DialogHost() {
             <RenameDialog entry={e} />
           ) : e.kind === "ask" ? (
             <AskDialog entry={e} />
+          ) : e.kind === "choice" ? (
+            <ChoiceDialog entry={e} />
           ) : (
             <NoticeDialog entry={e} />
           )

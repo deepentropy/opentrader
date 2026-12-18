@@ -1,12 +1,14 @@
 /*
  * Watchlist drag and drop: rows and section headers (the selection, or the
  * dragged item alone) moved inside the list, the insertion line, and the drag
- * image that follows the pointer.
+ * image that follows the pointer. The symbols dragged out onto a chart are
+ * compared there (ChartGrid).
  */
 import { createSignal, onCleanup } from "solid-js";
 import { watchlistStore, canMoveItems, canNestItems, canUnnestItems, isSectionId, sectionNameOf, withSectionContent } from "../../../data/watchlist-store";
 import { levelOf } from "../../../data/watchlist";
 import { isRtl } from "../../../components/reading-direction";
+import { setDraggedSymbols } from "../../../data/symbol-drag";
 
 /** Width of the list's start edge, the indent of a subsection's header: a subsection dragged there leaves its
  *  section. */
@@ -70,6 +72,8 @@ export function createDrag(cx: WatchlistCx): DragApi {
     if (e.dataTransfer) {
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", isSectionId(id) ? sectionNameOf(id) : id);
+      // Dropped on a chart, the symbols in flight are compared there.
+      setDraggedSymbols(e.dataTransfer, dragIds().filter((x) => !isSectionId(x)));
       e.dataTransfer.setDragImage(noDragImage, 0, 0);
     }
   };

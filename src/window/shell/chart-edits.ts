@@ -492,12 +492,12 @@ export function createChartEdits(
     recordRecentSymbol("compare", symbol);
     changeCompare(tabId, paneIndex, [...cur, entry], translateWith("insert {0}", tickerOf(symbol)));
   }
-  /** Watchlist row menu "Add … to compare": each symbol joins the focused
-   *  pane on the % scale, in list order. */
-  async function addCompareFromList(tickers: string[]) {
+  /** Watchlist row menu "Add … to compare" (the % scale), watchlist rows dropped on a chart (the place chosen): each
+   *  symbol joins the focused pane, in list order. */
+  async function addCompareFromList(tickers: string[], placement: ComparePlacement = "percent") {
     for (const s of tickers) {
       try {
-        addCompare(isFullSymbol(s) ? s.toUpperCase() : await toFullSymbol(s), "percent");
+        addCompare(isFullSymbol(s) ? s.toUpperCase() : await toFullSymbol(s), placement);
       } catch (e) {
         console.warn(`[symbol] ${s}: ${e}`);
       }
