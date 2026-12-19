@@ -9,7 +9,7 @@ export abstract class CloseFills extends TradeLedger {
   /** Close the whole position at tick price p (a market order, slippage included). */
   protected closePosition(id: string, p: number): void {
     const order: CloseOrder = { kind: 'close', seq: ++this.seq, orderId: id, entryId: null, qty: null, qtyPercent: null, comment: id };
-    this.fillClose(order, this.slip(p, this.positionSize < 0));
+    this.fillClose(order, this.marketFill(p, this.positionSize < 0));
   }
 
   /** Returns true when the order filled. */

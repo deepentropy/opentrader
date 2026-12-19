@@ -115,6 +115,26 @@
   line-height: 18px;
 }
 .rs-row .ind3-info { margin-inline-start: 2px; }
+.rs-body { max-height: calc(100vh - 200px); overflow-y: auto; }
+.rs-unit { min-width: 56px; color: var(--color-text-secondary); font-size: 13px; }
+.rs-rule-label { width: 190px; }
+.rs-check { margin-inline-start: 0; }
+.rs-section {
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider-line-primary);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.rs-locked {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--color-bg-primary-hover);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
 .rs-footer {
   display: flex;
   align-items: center;

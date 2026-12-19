@@ -164,9 +164,21 @@ export abstract class BrokerState {
   }
 
   openProfitAt(price: number): number {
+    // A short is bought back at the ask (spread, Bar Replay trading).
+    const ask = price + this.spread;
     let s = 0;
-    for (const t of this.openTrades) s += (t.direction === 'long' ? 1 : -1) * (price - t.price) * t.qty * this.sym.pointValue;
+    for (const t of this.openTrades) s += (t.direction === 'long' ? price - t.price : t.price - ask) * t.qty * this.sym.pointValue;
     return s;
+  }
+
+  /** The ask's distance above the bar prices (bids): props.spread, 0 without one. */
+  protected get spread(): number {
+    return this.props.spread ?? 0;
+  }
+
+  /** A fill price `p` (bid) of an order: the ask for a buy. */
+  protected dealPrice(p: number, buy: boolean): number {
+    return buy && this.spread ? p + this.spread : p;
   }
 
   /** Margin of the open trades valued at `price` (margin_long / margin_short percent of their value). */
@@ -268,6 +280,11 @@ export abstract class BrokerState {
   /** price is on the tick grid; slippage moves it against the trader (see ticks.ts). */
   protected slip(price: number, buy: boolean): number {
     return tick.slip(price, buy, this.sym.mintick, this.props.slippage);
+  }
+
+  /** A market fill at bid `price`: slippage, and the ask for a buy (spread). */
+  protected marketFill(price: number, buy: boolean): number {
+    return this.dealPrice(this.slip(price, buy), buy);
   }
 
   protected floorQty(q: number): number {

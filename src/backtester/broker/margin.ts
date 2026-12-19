@@ -225,7 +225,7 @@ export abstract class MarginBook extends CloseFills {
     const size = Math.min(Math.abs(pos), call.size);
     // The margin call is a market order: it fills with the slippage (pivot-points SPY 1h bar 1533: 204.32 on a
     // 204.35 open, 3 ticks).
-    const fill = Math.max(0, this.slip(p, !long));
+    const fill = Math.max(0, this.marketFill(p, !long));
     // It fills only if the margin of the position it leaves, at the fill price, fits in the equity it was sized
     // with (a short of 1,000 at 0.08, price 0.09, slippage 0.03: 312 fill with an equity of 82.90, 308 do not
     // with 83.00). A call that does not fill is dropped (not tried at the next tick).

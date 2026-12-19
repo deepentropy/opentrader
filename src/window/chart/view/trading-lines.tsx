@@ -83,10 +83,10 @@ const SELL_COLOR = "#f23645";
 
 /** A P&L text's colour, over the line's: green in profit, red in loss. */
 const toneClass = (tone: ReturnType<typeof plTone> | undefined) => ({ "is-profit": tone === "profit", "is-loss": tone === "loss" });
-/** The replay broker projects no market order (reference app: none on the
- *  chart while the ticket is on Market, whatever "Draft order for market
- *  orders" says; the setting adds Market to the draft order's types). */
-const MARKET_PROJECT = false;
+/** A market order is projected too, with "Draft order for market orders" (on by default): its line sits at the
+ *  price it would fill at, and its TP / SL lines, dragged, show the money at stake before the order is sent: without
+ *  them a stop loss is placed blind (the reference app draws none). */
+const MARKET_PROJECT = true;
 
 export interface TradingLinesApi {
   /** `epoch`: the chart's coord epoch (view changes re-project the lines). */
@@ -593,8 +593,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
     // ── Draft order: the open ticket's new order on the focused chart ──
     /** The ticket's order, its lines (the stop of a stop-limit, its limit
      *  dotted) and exits; null when the ticket is closed, sent, modifies an
-     *  order or is on another chart. A market order is not projected (the
-     *  replay broker of the reference app projects none). */
+     *  order or is on another chart. A market order only with "Draft order for market orders" (MARKET_PROJECT). */
     const project = createMemo(() => {
       const a = tradingUi.ticketActions();
       const d = tradingUi.draft();
@@ -605,7 +604,10 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
         const n = Number(v);
         return v !== "" && Number.isFinite(n) && n > 0 ? n : null;
       };
-      const main = r.orderType === "limit" ? num(r.limitPrice) : r.orderType === "market" ? broker.quote()?.last ?? null : num(r.stopPrice);
+      // A market order fills at the ask (buy) or the bid (sell): with a spread its risk starts there.
+      const q = brokerOf(paneId).quote();
+      const market = (r.side === "buy" ? q?.ask : q?.bid) ?? q?.last ?? null;
+      const main = r.orderType === "limit" ? num(r.limitPrice) : r.orderType === "market" ? market : num(r.stopPrice);
       return {
         actions: a,
         side: r.side,
