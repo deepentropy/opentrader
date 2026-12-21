@@ -326,6 +326,8 @@ pub fn run() {
                 local_model::shutdown();
                 // The plugin programs the app started.
                 plugins::shutdown(app);
+                // An AppImage replaced by "Relaunch to update" starts again, once the rest is shut.
+                app_update::relaunch_if_asked(app);
             }
         });
 }

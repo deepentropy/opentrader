@@ -3,7 +3,9 @@
  * rules: .tmp/app-update/doc).
  *
  *  - Check at startup, then every hour (the reference app's appinstaller HoursBetweenUpdateChecks
- *    = 1), and again when Settings > About opens. Not on Linux (the reference app skips it too).
+ *    = 1), and again when Settings > About opens. On Linux, only a copy installed from
+ *    one of our packages (AppImage, .deb, .rpm): the reference app skips Linux, where its store
+ *    updates it, but ours comes from the releases page and would never hear of a new version.
  *  - A found update is downloaded silently (signature checked by the updater
  *    plugin). The user is told only when it is ready to install. The download
  *    is also kept on disk, so a later launch does not download it again (its
@@ -22,6 +24,10 @@
  *    its progress and the admin prompt (`configure`), and it installs only when
  *    the user asks: not on quit nor when idle, where the prompt would wait with
  *    the app gone.
+ *  - A .deb or .rpm copy is installed for the whole computer too: its update runs
+ *    `rpm -U` / `dpkg -i` behind the system's password prompt (pkexec), so it
+ *    also installs only when the user asks. An AppImage replaces its own file,
+ *    with no prompt, like the Windows per-user install.
  *  - The version being installed is written down before the installer runs; a
  *    next launch still on an older version tells the user the install did not
  *    take (`installFailed`).
@@ -151,6 +157,8 @@ pub struct BuildInfo {
     pub version: String,
     /// `YYYY-MM-DD` (UTC).
     pub build_date: String,
+    /// This copy updates itself (Settings > About shows the update status).
+    pub updates: bool,
 }
 
 pub struct AppUpdate {
@@ -170,6 +178,8 @@ pub struct AppUpdate {
     disabled: Mutex<Option<String>>,
     /// See `AppUpdateStatus::install_failed`.
     install_failed: Mutex<Option<String>>,
+    /// An AppImage was replaced: start it once this process has quit (`relaunch_appimage`).
+    relaunch: AtomicBool,
 }
 
 impl Default for AppUpdate {
@@ -185,6 +195,7 @@ impl Default for AppUpdate {
             required: AtomicBool::new(false),
             disabled: Mutex::new(None),
             install_failed: Mutex::new(None),
+            relaunch: AtomicBool::new(false),
         }
     }
 }
@@ -201,18 +212,31 @@ const FLUSH_TIMEOUT: Duration = Duration::from_secs(3);
 /// The settings store file (src/data/kv.ts STORE_FILE).
 const STORE_FILE: &str = "opentrader.json";
 
-/// Release builds on Windows / macOS. A dev build checks only with
-/// `OPENTRADER_DEV_UPDATE=1` (the reference app's forceDevUpdate).
+/// Release builds. A dev build checks only with `OPENTRADER_DEV_UPDATE=1`
+/// (the reference app's forceDevUpdate).
 fn enabled() -> bool {
-    if cfg!(target_os = "linux") {
-        return false;
-    }
-    !cfg!(debug_assertions) || std::env::var_os("OPENTRADER_DEV_UPDATE").is_some()
+    updates_itself() && (!cfg!(debug_assertions) || std::env::var_os("OPENTRADER_DEV_UPDATE").is_some())
+}
+
+/// Windows and macOS; on Linux a copy from one of our packages. Any other Linux
+/// binary (built from source, copied out) is left alone: the updater would
+/// write the AppImage over it.
+fn updates_itself() -> bool {
+    use tauri::utils::config::BundleType;
+    !cfg!(target_os = "linux")
+        || matches!(tauri::utils::platform::bundle_type(), Some(BundleType::AppImage | BundleType::Deb | BundleType::Rpm))
 }
 
 /// This copy was installed from the MSI package (the bundler marks the binary).
 fn msi_copy() -> bool {
     matches!(tauri::utils::platform::bundle_type(), Some(tauri::utils::config::BundleType::Msi))
+}
+
+/// The update asks for admin rights (MSI, .deb, .rpm): it installs only when the
+/// user asks, not on quit nor when idle, where the prompt would wait with the app gone.
+fn asks_admin() -> bool {
+    use tauri::utils::config::BundleType;
+    matches!(tauri::utils::platform::bundle_type(), Some(BundleType::Msi | BundleType::Deb | BundleType::Rpm))
 }
 
 /// Before the app is built: an MSI copy's installer shows its progress and asks
@@ -358,7 +382,7 @@ pub fn init(app: &AppHandle) {
             check(&handle);
         }
     });
-    if msi_copy() {
+    if asks_admin() {
         return;
     }
     let handle = app.clone();
@@ -528,8 +552,8 @@ pub(crate) fn verify(app: &AppHandle, bytes: &[u8], signature: &str) -> Result<(
 /// without starting the app again. Windows: the installer runs and this
 /// process exits.
 pub fn on_exit(app: &AppHandle) {
-    // An MSI copy's install asks for admin rights: not after the app is gone.
-    if msi_copy() {
+    // An install that asks for admin rights: not after the app is gone.
+    if asks_admin() {
         return;
     }
     let Some(state) = app.try_state::<AppUpdate>() else {
@@ -675,15 +699,85 @@ async fn install_now(app: &AppHandle) -> Result<(), String> {
     save_before_exit(&app, Some(version.clone())).await;
 
     // 3. Install. Windows: runs the installer and exits. macOS: replaces the app bundle.
+    // Linux: replaces the AppImage, or waits for the password prompt of `rpm -U` / `dpkg -i`
+    // (off the async threads).
     mark_installing(&app, &version);
-    if let Err(e) = update.install(&bytes) {
+    let (update, bytes, installed) = tauri::async_runtime::spawn_blocking(move || {
+        let installed = update.install(&bytes);
+        (update, bytes, installed)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    if let Err(e) = installed {
         eprintln!("[app-update] install {version}: {e}");
         unmark_installing(&app);
         *state.ready.locked() = Some((update, bytes));
         set_status(&app, UpdateState::ReadyToInstall, Some(version));
         return Err(e.to_string());
     }
+    if std::env::var_os("APPIMAGE").is_some() {
+        state.relaunch.store(true, Ordering::Relaxed);
+        app.exit(0);
+        return Ok(());
+    }
     app.restart();
+}
+
+/// Last thing before the process ends: the replaced AppImage starts (after "Relaunch to update").
+/// Not the framework's restart: it would hand the new version this one's environment, where the
+/// AppImage's start script put the paths of this version's mount (libraries, data, plugins). The
+/// new version then read files from the old mount and kept it, and the paths piled up at each update.
+pub fn relaunch_if_asked(app: &AppHandle) {
+    let asked = app.try_state::<AppUpdate>().is_some_and(|s| s.relaunch.load(Ordering::Relaxed));
+    let Some(appimage) = std::env::var_os("APPIMAGE").filter(|_| asked) else {
+        return;
+    };
+    let mut cmd = std::process::Command::new(&appimage);
+    cmd.args(std::env::args_os().skip(1));
+    if let Some(dir) = std::env::var_os("APPDIR") {
+        for (key, value) in std::env::vars_os() {
+            let kept = without_dir(value.as_encoded_bytes(), dir.as_encoded_bytes());
+            if kept.len() != value.len() {
+                match kept.is_empty() {
+                    true => cmd.env_remove(&key),
+                    // SAFETY: parts of a value from this process's environment.
+                    false => cmd.env(&key, unsafe { std::ffi::OsString::from_encoded_bytes_unchecked(kept) }),
+                };
+            }
+        }
+    }
+    // The folder the user started the app from (the start script moves into the mount).
+    if let Some(owd) = std::env::var_os("OWD") {
+        cmd.current_dir(&owd).env("PWD", &owd);
+    }
+    for key in ["APPDIR", "APPIMAGE", "ARGV0", "OWD"] {
+        cmd.env_remove(key);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        // SAFETY: one system call between fork and exec. The AppImage runtime hands its program a
+        // handle on its mount; passed on, it kept the old mount alive until the new version quit.
+        unsafe {
+            cmd.pre_exec(|| {
+                libc::syscall(libc::SYS_close_range, 3u32, u32::MAX, libc::CLOSE_RANGE_CLOEXEC);
+                Ok(())
+            });
+        }
+    }
+    if let Err(e) = cmd.spawn() {
+        eprintln!("[app-update] start {}: {e}", appimage.to_string_lossy());
+    }
+}
+
+/// A `:`-separated value without its parts under `dir` (all of it when it is one such path).
+fn without_dir(value: &[u8], dir: &[u8]) -> Vec<u8> {
+    let under = |part: &[u8]| part.starts_with(dir) && matches!(part.get(dir.len()), None | Some(b'/'));
+    let parts: Vec<&[u8]> = value.split(|b| *b == b':').filter(|p| !under(p)).collect();
+    if parts.len() == value.split(|b| *b == b':').count() {
+        return value.to_vec();
+    }
+    parts.join(&b':')
 }
 
 #[tauri::command]
@@ -692,6 +786,7 @@ pub fn app_build_info(app: AppHandle) -> BuildInfo {
     BuildInfo {
         version: app.package_info().version.to_string(),
         build_date: env!("OPENTRADER_BUILD_DATE").to_string(),
+        updates: updates_itself(),
     }
 }
 
@@ -817,6 +912,18 @@ mod tests {
         assert_eq!(mode(&updater), ["/quiet"]);
         show_installer(&mut updater);
         assert_eq!(mode(&updater), ["/passive"]);
+    }
+
+    #[test]
+    fn the_relaunch_drops_the_old_mount_paths() {
+        let dir = b"/tmp/.mount_OpenTrAbc";
+        assert_eq!(without_dir(b"/tmp/.mount_OpenTrAbc/usr/bin/:/usr/bin:/bin", dir), b"/usr/bin:/bin");
+        assert_eq!(without_dir(b"/tmp/.mount_OpenTrAbc/usr/share/glib-2.0/schemas", dir), b"");
+        assert_eq!(without_dir(b"/usr/share::/home/me/.local/share", dir), b"/usr/share::/home/me/.local/share");
+        // Another mount whose name starts the same stays.
+        assert_eq!(without_dir(b"/tmp/.mount_OpenTrAbcd/usr/lib:/usr/lib", dir), b"/tmp/.mount_OpenTrAbcd/usr/lib:/usr/lib");
+        // Trailing separators are kept as written.
+        assert_eq!(without_dir(b"/tmp/.mount_OpenTrAbc/usr/share/perl5/:/opt/perl:", dir), b"/opt/perl:");
     }
 
     #[test]

@@ -10,6 +10,7 @@ import { ECONOMIC_DATA_NOTICE, ECONOMIC_DATA_TERMS_URL } from "../../../data/eco
 import { CHART_LIBRARY_NOTICE, COMMUNITY_INDICATOR_LICENCES_URL, OPEN_SOURCE_CREDITS } from "../../../data/open-source-notices";
 import { diagnosticsText } from "../../../data/diagnostics";
 import { openLink } from "./io";
+import { isTauri } from "../../shell/window-bridge";
 import { translateWith } from "../../../i18n/translator";
 
 export function AboutTab() {
@@ -27,8 +28,9 @@ export function AboutTab() {
       <Show when={info()}>
         {(i) => <div class="app-settings-about-version">{translateWith("Version {0} · {1}", i().version, date(i().buildDate))}</div>}
       </Show>
-      {/* The reference app hides its update block on Linux (no in-app update there). */}
-      <Show when={!/Linux/.test(navigator.userAgent)}>
+      {/* Hidden for a copy that doesn't update itself (Linux outside our packages); the web version has no build
+          info and keeps the block. */}
+      <Show when={info() ? info()!.updates : !isTauri()}>
         <UpdateAppBlock />
       </Show>
       <div class="app-settings-about-copyright">Copyright © 2026 OpenTrader</div>
