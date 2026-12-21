@@ -33,7 +33,9 @@ async-trait = "0.1"
 tokio-tungstenite = { version = "0.24", features = ["native-tls"] }
 futures-util = "0.3"
 flate2 = "1"
-reqwest = { version = "0.12", features = ["json", "gzip", "socks"] }
+# native-tls-alpn: HTTP/2 with the gateway, so parallel requests share one connection. Without it every request
+# in flight opened its own (450+ at start), past the 1024 open files a desktop launch gets.
+reqwest = { version = "0.12", features = ["json", "gzip", "socks", "native-tls-alpn"] }
 # WebSocket connections through a SOCKS5 proxy (Settings > Network).
 tokio-socks = "0.5"
 # Encode/decode the bare ticker logo URL into the icon proxy path so the

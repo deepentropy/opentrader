@@ -79,6 +79,9 @@ keyring = { version = "3", features = ["async-secret-service", "tokio", "crypto-
 # machine's libssl.so.3 did not start on distributions that moved to OpenSSL 4 (Fedora 45). The system's
 # certificates are still found (openssl-probe in native-tls).
 openssl = { version = "0.10", features = ["vendored"] }
+# The open-files limit raised at start (main.rs).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 # The updater's HTTP client in tests (app_update.rs): its crypto provider, which the updater installs itself.
