@@ -31,13 +31,15 @@ function emphasis(s: string): string {
 export function renderInline(src: string): string {
   const kept: string[] = [];
   const keep = (html: string) => `\u0000${kept.push(html) - 1}\u0000`;
+  const putBack = (html: string) => html.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)]);
   // Code spans and links first: nothing inside them is formatted again.
   let s = src.replace(/\u0000/g, "").replace(/`([^`\n]+)`/g, (_m, code: string) => keep(`<code>${esc(code)}</code>`));
-  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, text: string, url: string) => keep(link(esc(url), emphasis(esc(text)))));
+  // The code in a link's text is put back here, in the text alone: never in an address, where its HTML would end the attribute.
+  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, text: string, url: string) => keep(link(esc(url), putBack(emphasis(esc(text))))));
   s = s.replace(AUTOLINK, (url) => keep(link(esc(url), esc(url))));
   s = s.replace(TICKER, (_m, before: string, t: string) => before + keep(`<a href="/t/${t}" data-ticker="${t}" class="cm-ticker">$${t}</a>`));
   s = emphasis(esc(s));
-  return s.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)]);
+  return putBack(s);
 }
 
 const FENCE = /^\s*```/;

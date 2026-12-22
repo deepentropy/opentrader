@@ -23,6 +23,18 @@ describe("community markdown", () => {
     expect(renderInline('[a](https://x.com/"onmouseover="y)')).not.toContain('"onmouseover');
   });
 
+  it("shows the code in a link's text", () => {
+    const a = (html: string) => `<a href="https://example.com/rsi" data-external="1" rel="noopener noreferrer">${html}</a>`;
+    expect(renderInline("See [`ta.rsi`](https://example.com/rsi) for it.")).toBe(`See ${a("<code>ta.rsi</code>")} for it.`);
+    expect(renderInline("[the **`a*b*c`** and `<b>` pages](https://example.com/rsi)")).toBe(a("the <strong><code>a*b*c</code></strong> and <code>&lt;b&gt;</code> pages"));
+  });
+
+  it("puts no HTML in an address holding code or a link", () => {
+    for (const src of ["https://x.com/`code`", "[x](https://x.com/`code`)", "https://x.com/[a](https://y/onmouseover=alert(1)//)", "[`c`](https://x.com/`\"onmouseover=alert(1)`)"]) {
+      for (const [, href] of renderInline(src).matchAll(/href="([^"]*)"/g)) expect(href, src).not.toMatch(/[<>]/);
+    }
+  });
+
   it("renders blocks", () => {
     expect(renderMarkdown("# Title\n\nline one\nline two\n\n- a\n- b\n\n1. x\n2. y")).toBe(
       "<h3>Title</h3><p>line one<br>line two</p><ul><li>a</li><li>b</li></ul><ol><li>x</li><li>y</li></ol>",
