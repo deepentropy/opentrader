@@ -85,7 +85,7 @@ export function parseTime(cell: string, timeZone: string, order: DateOrder = "md
   if (!st) return null;
   if (st.kind === "utc") return { sec: st.sec, dateOnly: false };
   const day = Date.UTC(st.y, st.m, st.d) / 86400000;
-  return { sec: localToUtc(timeZone, day, 0) + st.h * 3600 + st.mi * 60 + st.s, dateOnly: st.dateOnly };
+  return { sec: localToUtc(timeZone, day, st.h * 60 + st.mi) + st.s, dateOnly: st.dateOnly };
 }
 
 /** Header cell → its column role. */

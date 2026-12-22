@@ -16,6 +16,17 @@ describe("parseTime", () => {
     expect(parseTime("open", NY)).toBeNull();
   });
 
+  it("reads wall times on the days the zone changes its clock", () => {
+    const utc = (iso: string) => Date.parse(iso) / 1000;
+    expect(parseTime("2024-03-10 01:30:15", NY)?.sec).toBe(utc("2024-03-10T06:30:15Z"));
+    expect(parseTime("2024-03-10 09:30", NY)?.sec).toBe(utc("2024-03-10T13:30:00Z"));
+    expect(parseTime("2024-11-03 09:30", NY)?.sec).toBe(utc("2024-11-03T14:30:00Z"));
+    // Hourly bars of a 24-hour market over the spring change stay one hour apart.
+    const hours = ["00", "01", "03", "04", "05"].map((h) => `2024-03-10 ${h}:00,1`).join("\n");
+    const r = parseBarsCsv(`time,close\n${hours}`, NY);
+    expect(r.rows.filter((_, i) => i % ROW === 0)).toEqual(["05", "06", "07", "08", "09"].map((h) => utc(`2024-03-10T${h}:00:00Z`)));
+  });
+
   it("reads a time marked UTC or GMT at that time in any zone", () => {
     for (const cell of ["2024-01-02T14:30:00Z", "2024-01-02 14:30:00 UTC", "2024-01-02 14:30:00 GMT"]) expect(parseTime(cell, NY)?.sec).toBe(1704205800);
   });
