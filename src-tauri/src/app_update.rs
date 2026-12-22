@@ -447,9 +447,20 @@ fn check(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         if let Err(e) = check_and_download(&app).await {
             eprintln!("[app-update] {:?}: {}", e.reason, e.detail);
-            set_status_with(&app, UpdateState::Error, None, Some(e));
+            let ready = app.state::<AppUpdate>().ready.locked().as_ref().map(|(u, _)| u.version.clone());
+            let (state, version, error) = after_failure(ready, e);
+            set_status_with(&app, state, version, error);
         }
     });
+}
+
+/// The state after a failed check or download: an update downloaded before (`ready`: its version) can still be
+/// installed, on request, on quit or when idle; the next check tries again.
+fn after_failure(ready: Option<String>, error: UpdateError) -> (UpdateState, Option<String>, Option<UpdateError>) {
+    match ready {
+        Some(version) => (UpdateState::ReadyToInstall, Some(version), None),
+        None => (UpdateState::Error, None, Some(error)),
+    }
 }
 
 async fn check_and_download(app: &AppHandle) -> Result<(), UpdateError> {
@@ -1051,6 +1062,13 @@ mod tests {
         assert_eq!(without_dir(b"/tmp/.mount_OpenTrAbcd/usr/lib:/usr/lib", dir), b"/tmp/.mount_OpenTrAbcd/usr/lib:/usr/lib");
         // Trailing separators are kept as written.
         assert_eq!(without_dir(b"/tmp/.mount_OpenTrAbc/usr/share/perl5/:/opt/perl:", dir), b"/opt/perl:");
+    }
+
+    #[test]
+    fn a_failed_check_keeps_an_update_that_is_ready() {
+        let error = UpdateError { reason: UpdateFailure::Connection, detail: "offline".into() };
+        assert_eq!(after_failure(Some("9.9.9".into()), error.clone()), (UpdateState::ReadyToInstall, Some("9.9.9".into()), None));
+        assert_eq!(after_failure(None, error.clone()), (UpdateState::Error, None, Some(error)));
     }
 
     #[test]
