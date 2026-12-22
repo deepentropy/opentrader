@@ -39,15 +39,17 @@ export type AggregatePeriod = { unit: "day" | AggregateUnit; n: number };
  *  month containing the daily bar stamped `sec`, its date read in `timeZone`
  *  (the exchange zone). periodStart() moves it to the first trading day. */
 export function bucketStart(sec: number, unit: AggregateUnit, timeZone: string): number {
-  const d = new Date(localDay(timeZone, sec) * 86400000);
+  return bucketStartDay(localDay(timeZone, sec), unit) * 86400;
+}
+
+/** bucketStart() of a day, both as day numbers (days since 1970-01-01). */
+function bucketStartDay(day: number, unit: AggregateUnit): number {
+  const d = new Date(day * 86400000);
   if (unit === "month") {
-    return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000);
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 86400000;
   }
   // Week — back up to Monday. getUTCDay(): 0=Sun … 6=Sat.
-  const dow = d.getUTCDay();
-  const daysSinceMonday = (dow + 6) % 7;
-  const midnight = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  return Math.floor(midnight / 1000) - daysSinceMonday * 86400;
+  return day - ((d.getUTCDay() + 6) % 7);
 }
 
 /** Day number (days since 1970-01-01) of 1 January of `year`. */
@@ -86,31 +88,35 @@ function firstTradingDay(spec: SessionSpec, from: number, to: number): number {
  *  bar stamped `sec`; trading days and the date come from `spec` (the
  *  symbol's session and exchange zone). */
 export function periodStart(sec: number, p: AggregatePeriod, spec: SessionSpec): number {
-  const day = localDay(spec.timeZone, sec);
+  return periodStartDay(localDay(spec.timeZone, sec), p, spec) * 86400;
+}
+
+/** periodStart() of a trading day, both as day numbers (days since 1970-01-01). */
+export function periodStartDay(day: number, p: AggregatePeriod, spec: SessionSpec): number {
   const year = new Date(day * 86400000).getUTCFullYear();
   if (p.unit === "month") {
     const month = new Date(day * 86400000).getUTCMonth();
     const m0 = p.n <= 1 ? month : month - (month % p.n);
-    return firstTradingDay(spec, Date.UTC(year, m0, 1) / 86400000, Date.UTC(year, m0 + Math.max(1, p.n), 1) / 86400000) * 86400;
+    return firstTradingDay(spec, Date.UTC(year, m0, 1) / 86400000, Date.UTC(year, m0 + Math.max(1, p.n), 1) / 86400000);
   }
   if (p.unit === "week") {
     if (p.n <= 1) {
-      const monday = bucketStart(sec, "week", spec.timeZone) / 86400;
-      return firstTradingDay(spec, monday, monday + 7) * 86400;
+      const monday = bucketStartDay(day, "week");
+      return firstTradingDay(spec, monday, monday + 7);
     }
     let y = year;
     let first = firstMonday(y);
     if (day < first) first = firstMonday(--y);
     const index = Math.floor((day - first) / 7);
     const g = first + 7 * (index - (index % p.n));
-    return firstTradingDay(spec, g, Math.min(g + 7 * p.n, firstMonday(y + 1))) * 86400;
+    return firstTradingDay(spec, g, Math.min(g + 7 * p.n, firstMonday(y + 1)));
   }
   // Days: index of the day among the year's trading days (a bar on a day the
   // spec calls closed takes the index of the next trading day).
   const days = tradingDaysOf(spec, year);
   const lo = lowerBound(days, day);
   const group = lo - (lo % p.n);
-  return (days[group] ?? day) * 86400;
+  return days[group] ?? day;
 }
 
 /**

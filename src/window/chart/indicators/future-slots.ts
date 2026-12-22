@@ -12,6 +12,7 @@ import type { FutureSlots } from "lightweight-charts-indicators/render";
 import type { FutureAxis } from "lightweight-charts-drawing/runtime/coords";
 import { localDay, localToUtc, type SessionInterval, type SessionSpec } from "../../../data/session";
 import { intervalSeconds, parseInterval } from "../../../data/interval";
+import { periodStartDay } from "../chart-aggregate";
 
 /** Days scanned at most after the last bar (a decade of pivots on a daily chart). */
 const MAX_DAYS = 3700;
@@ -53,18 +54,23 @@ function barIntervals(spec: SessionSpec, step: number, grid: BarGrid | undefined
   };
 }
 
-/** Week number of a local day (weeks from Monday; day 0 = Thursday 01/01/1970). */
-const weekOf = (day: number) => Math.floor((day + 3) / 7);
-/** Month number of a local day. */
-function monthOf(day: number): number {
-  const d = new Date(day * 86400000);
-  return d.getUTCFullYear() * 12 + d.getUTCMonth();
+/** Day (days since 1970-01-01) of a bar time of the daily family. Bars of several days, weeks and months are stamped at
+ *  00:00 UTC of their first trading day (chart-aggregate.ts), daily bars at its local midnight: read in the exchange's
+ *  zone, a US week's Monday is the Sunday before (as view/helpers.ts barTimeZone). */
+const dayOfStamp = (tz: string, sec: number) => (sec % 86400 === 0 ? sec / 86400 : localDay(tz, sec));
+
+/** The bars of `iv` (daily and longer) on the trading days of `spec`: the first day of the bar that holds a trading day,
+ *  and the time of the bar starting on a day, as the chart builds and stamps its bars. */
+function dayBars(iv: Slots, spec: SessionSpec): { startOf: (day: number) => number; stamp: (day: number) => number } {
+  if (iv.unit === "D" && iv.n === 1) return { startOf: (day) => day, stamp: (day) => localToUtc(spec.timeZone, day, 0) };
+  const p = { unit: iv.unit === "D" ? "day" : iv.unit === "W" ? "week" : "month", n: iv.n } as const;
+  return { startOf: (day) => periodStartDay(day, p, spec), stamp: (day) => day * 86400 };
 }
 
 /**
  * Slot counter of a chart: bars of `interval` in the sessions of `spec`, times in UNIX seconds (the chart's bar times:
- * intraday bars at their open, daily and longer bars at the local midnight of their first trading day). null when the
- * interval is not a time interval (the renderer then counts calendar time).
+ * intraday bars at their open, daily bars at the local midnight of their day, longer bars at 00:00 UTC of their first
+ * trading day). null when the interval is not a time interval (the renderer then counts calendar time).
  */
 export function sessionFutureSlots(interval: string, spec: SessionSpec, grid?: BarGrid): FutureSlots | null {
   const iv = slotsOf(interval);
@@ -91,31 +97,27 @@ export function sessionFutureSlots(interval: string, spec: SessionSpec, grid?: B
     };
   }
   // daily and longer: one bar per n trading days, weeks or months
-  const bucket = iv.unit === "D" ? null : iv.unit === "W" ? weekOf : monthOf;
+  const { startOf } = dayBars(iv, spec);
   return (time, lastTime) => {
-    const lastDay = localDay(tz, lastTime);
-    const lastKey = bucket ? Math.floor(bucket(lastDay) / iv.n) : 0;
-    let key = lastKey;
-    let days = 0;
+    const lastDay = dayOfStamp(tz, lastTime);
+    const to = Math.min(dayOfStamp(tz, time), lastDay + MAX_DAYS);
+    let start = startOf(lastDay);
     let k = 0;
-    for (let day = lastDay + 1; day <= lastDay + MAX_DAYS; day++) {
-      if (localToUtc(tz, day, 0) > time) break;
+    for (let day = lastDay + 1; day <= to; day++) {
       if (!spec.isTradingDay(day)) continue;
-      days++;
-      const b = bucket ? Math.floor(bucket(day) / iv.n) : key;
-      if (b !== key) {
-        key = b;
-        k++;
-      }
+      const s = startOf(day);
+      if (s === start) continue;
+      start = s;
+      k++;
     }
-    return bucket ? k : Math.floor(days / iv.n);
+    return k;
   };
 }
 
 /**
  * Open time of the k-th future bar (k >= 1) after the bar opening at `lastTime`, the inverse of the slot counter:
- * the next bars of the session, then each later session's bars from its open; daily and longer bars at the local
- * midnight of their first trading day. null past the scanned range or when the interval is not a time interval.
+ * the next bars of the session, then each later session's bars from its open; daily bars at the local midnight of their
+ * day, longer bars at 00:00 UTC of their first trading day. null past the scanned range or when the interval is not a time interval.
  */
 export function sessionFutureTime(interval: string, spec: SessionSpec, grid?: BarGrid): ((k: number, lastTime: number) => number | null) | null {
   const iv = slotsOf(interval);
@@ -143,24 +145,18 @@ export function sessionFutureTime(interval: string, spec: SessionSpec, grid?: Ba
       return null;
     };
   }
-  const bucket = iv.unit === "D" ? null : iv.unit === "W" ? weekOf : monthOf;
+  const { startOf, stamp } = dayBars(iv, spec);
   return (k, lastTime) => {
     if (!(k >= 1)) return null;
-    const lastDay = localDay(tz, lastTime);
-    let key = bucket ? Math.floor(bucket(lastDay) / iv.n) : 0;
-    let days = 0;
+    const lastDay = dayOfStamp(tz, lastTime);
+    let start = startOf(lastDay);
     let n = 0;
     for (let day = lastDay + 1; day <= lastDay + MAX_DAYS; day++) {
       if (!spec.isTradingDay(day)) continue;
-      days++;
-      if (bucket) {
-        const b = Math.floor(bucket(day) / iv.n);
-        if (b === key) continue;
-        key = b;
-        n++;
-      } else if (days % iv.n === 0) n++;
-      else continue;
-      if (n === k) return localToUtc(tz, day, 0);
+      const s = startOf(day);
+      if (s === start) continue;
+      start = s;
+      if (++n === k) return stamp(s);
     }
     return null;
   };
@@ -192,19 +188,15 @@ export function sessionFutureTimes(interval: string, spec: SessionSpec, lastTime
     }
     return out;
   }
-  const bucket = iv.unit === "D" ? null : iv.unit === "W" ? weekOf : monthOf;
-  const lastDay = localDay(tz, lastTime);
-  let key = bucket ? Math.floor(bucket(lastDay) / iv.n) : 0;
-  let days = 0;
+  const { startOf, stamp } = dayBars(iv, spec);
+  const lastDay = dayOfStamp(tz, lastTime);
+  let start = startOf(lastDay);
   for (let day = lastDay + 1; day <= lastDay + MAX_PAST_DAYS; day++) {
     if (!spec.isTradingDay(day)) continue;
-    days++;
-    if (bucket) {
-      const b = Math.floor(bucket(day) / iv.n);
-      if (b === key) continue;
-      key = b;
-    } else if (days % iv.n !== 0) continue;
-    out.push(localToUtc(tz, day, 0));
+    const s = startOf(day);
+    if (s === start) continue;
+    start = s;
+    out.push(stamp(s));
     if (out.length === count) break;
   }
   return out;
@@ -274,8 +266,11 @@ export function sessionFutureAxis(interval: string, spec: SessionSpec, regular: 
       }
       return n;
     };
+    /** A point placed on a weekly or monthly chart after its last bar is at 00:00 UTC of a day, the evening before in
+     *  a zone west of UTC: it stands for that day. A time a bar can open at is that bar's. */
+    const dayStart = (t: number) => (t % 86400 === 0 && !spec.at(t) ? localToUtc(tz, t / 86400, 0) : t);
     return {
-      slots: (t, last) => slots(timeKey(t), last),
+      slots: (t, last) => slots(timeKey(dayStart(t)), last),
       time,
       // the bar that holds the time, then every bar opening after it and before the first bar
       pastSlots: memo((t, first) => 1 + opensBetween(timeKey(t), first)),
@@ -299,62 +294,51 @@ export function sessionFutureAxis(interval: string, spec: SessionSpec, regular: 
       timeKey,
     };
   }
+  const daily = iv.unit === "D" && iv.n === 1;
   // daily and longer: a time is on the daily bar whose regular open is at or before it
   const open = (day: number) => regular.dayBounds(day)?.start ?? localToUtc(tz, day, 0);
   /** Trading day of the daily bar that holds a time. */
   const holderDay = (t: number) => {
+    // a bar of several days, weeks or months before the first one, by its own stamp
+    if (!daily && t % 86400 === 0) return t / 86400;
     const k = timeKey(t);
     const d0 = localDay(tz, k);
     for (let day = d0; day >= d0 - 30; day--) if (spec.isTradingDay(day) && open(day) <= k) return day;
     return d0;
   };
-  const bucket = iv.unit === "D" ? null : iv.unit === "W" ? weekOf : monthOf;
-  const keyOf = (day: number) => (bucket ? Math.floor(bucket(day) / iv.n) : day);
+  const { startOf, stamp } = dayBars(iv, spec);
   return {
     // after the last bar: the calendar day of the time (measured on the reference for #60: a time before the
     // regular open of a future day counts that day); the holding-bar rule applies to the loaded bars and before them
-    slots: (t, last) => slots(t, last),
+    slots: memo(slots),
     time,
     pastSlots: memo((t, first) => {
       const from = holderDay(t);
-      const firstDay = localDay(tz, first);
-      let key = keyOf(from);
-      let days = 0;
+      const firstDay = dayOfStamp(tz, first);
+      let start = startOf(from);
       let k = 0;
       for (let day = Math.max(from + 1, firstDay - MAX_PAST_DAYS); day <= firstDay; day++) {
         if (!spec.isTradingDay(day)) continue;
-        days++;
-        const b = keyOf(day);
-        if (bucket && b !== key) {
-          key = b;
-          k++;
-        }
+        const s = startOf(day);
+        if (s === start) continue;
+        start = s;
+        k++;
       }
-      return bucket ? Math.max(1, k) : Math.max(1, Math.ceil(days / iv.n));
+      return Math.max(1, k);
     }),
     pastTime: (k, first) => {
       if (!(k >= 1)) return null;
-      const firstDay = localDay(tz, first);
-      let key = keyOf(firstDay);
-      let changes = 0;
-      let days = 0;
-      let found: number | null = null;
+      const firstDay = dayOfStamp(tz, first);
+      let start = startOf(firstDay);
+      let n = 0;
       for (let day = firstDay - 1; day >= firstDay - MAX_PAST_DAYS; day--) {
         if (!spec.isTradingDay(day)) continue;
-        if (!bucket) {
-          days++;
-          if (days === k * iv.n) return localToUtc(tz, day, 0);
-          continue;
-        }
-        const b = keyOf(day);
-        if (b !== key) {
-          key = b;
-          changes++;
-          if (changes > k) break;
-        }
-        if (changes === k) found = day;
+        const s = startOf(day);
+        if (s === start) continue;
+        start = s;
+        if (++n === k) return stamp(s);
       }
-      return found == null ? null : localToUtc(tz, found, 0);
+      return null;
     },
     timeKey,
   };

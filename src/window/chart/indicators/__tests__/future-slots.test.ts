@@ -6,7 +6,8 @@ import { makeCoords, type FutureAxis } from "lightweight-charts-drawing/runtime/
 import type { OHLC } from "lightweight-charts-drawing/core/coords";
 import { SessionSpec } from "../../../../data/session/spec";
 import { localToUtc } from "../../../../data/session/zone";
-import { sessionFutureAxis, sessionFutureTimes } from "../future-slots";
+import { aggregateCandles, type AggregatePeriod } from "../../chart-aggregate";
+import { sessionFutureAxis, sessionFutureSlots, sessionFutureTimes } from "../future-slots";
 
 const NY = "America/New_York";
 const HOLIDAYS = "20260907,20261126,20261225";
@@ -130,8 +131,9 @@ describe("future bars of the time scale (#184)", () => {
     ["60", rth, ny(2026, 10, 14, 9, 30)],
     ["1D", rth, ny(2026, 11, 20)],
     ["2D", rth, ny(2026, 11, 20)],
-    ["1W", rth, ny(2026, 10, 12)],
-    ["1M", rth, ny(2026, 10, 1)],
+    // Weekly and monthly bars are stamped at 00:00 UTC of their first trading day (chart-aggregate.ts).
+    ["1W", rth, dayOf(2026, 10, 12) * 86400],
+    ["1M", rth, dayOf(2026, 10, 1) * 86400],
   ];
   it.each(cases)("%s lists the bars of the slot counter", (interval, spec, last) => {
     const count = interval === "1M" ? 100 : 400; // the slot counter scans about ten years
@@ -184,5 +186,68 @@ describe("future bars of a source whose bars ignore the session open (#340)", ()
     const last = ny(2026, 11, 10, 16, 55);
     expect(axis.slots(ny(2026, 11, 10, 18, 7), last)).toBe(2);
     expect(axis.time(2, last)).toBe(ny(2026, 11, 10, 18, 5));
+  });
+});
+
+describe("future bars of the bars built from daily ones: the bars that will come", () => {
+  const specs: [string, SessionSpec][] = [
+    ["New York", rth],
+    ["Chicago futures", new SessionSpec("America/Chicago", "1700-1600", "20261225,20270101")],
+    ["London", new SessionSpec("Europe/London", "0800-1630", "20261225,20261228,20270101")],
+    ["Tokyo", new SessionSpec("Asia/Tokyo", "0900-1130,1230-1530", "20261231,20270101")],
+    ["Auckland", new SessionSpec("Pacific/Auckland", "1000-1645")],
+    ["24x7", new SessionSpec("Etc/UTC", "24x7")],
+  ];
+  const intervals: [string, AggregatePeriod][] = [
+    ["1W", { unit: "week", n: 1 }],
+    ["2W", { unit: "week", n: 2 }],
+    ["1M", { unit: "month", n: 1 }],
+    ["3M", { unit: "month", n: 3 }],
+    ["5M", { unit: "month", n: 5 }],
+    ["2D", { unit: "day", n: 2 }],
+    ["5D", { unit: "day", n: 5 }],
+  ];
+  for (const [zone, spec] of specs) {
+    it.each(intervals)(`${zone} %s: every last bar of two years, year ends included`, (interval, period) => {
+      const days: number[] = [];
+      for (let d = dayOf(2026, 1, 1); d < dayOf(2028, 1, 1); d++) if (spec.isTradingDay(d)) days.push(d);
+      const daily = days.map((d) => ({ time: localToUtc(spec.timeZone, d, 0), open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+      const bars = aggregateCandles(daily, period, spec).map((b) => b.time as number);
+      const axis = sessionFutureAxis(interval, spec)!;
+      const slots = sessionFutureSlots(interval, spec)!;
+      for (let i = 0; i + 3 < bars.length; i++) {
+        const next = bars.slice(i + 1, i + 4);
+        expect(sessionFutureTimes(interval, spec, bars[i], 3)).toEqual(next);
+        expect([1, 2, 3].map((k) => axis.time(k, bars[i]))).toEqual(next);
+        // A point placed on a future bar stays on it; so does one an earlier version stored at the local midnight.
+        expect(next.map((t) => slots(t, bars[i]))).toEqual([1, 2, 3]);
+        expect(next.map((t) => slots(localToUtc(spec.timeZone, t / 86400, 0), bars[i]))).toEqual([1, 2, 3]);
+        // Before the first loaded bar, the bars it had.
+        expect([1, 2, 3].map((k) => axis.pastTime!(k, bars[i + 3]))).toEqual([bars[i + 2], bars[i + 1], bars[i]]);
+        expect([1, 2, 3].map((k) => axis.pastSlots!(bars[i + 3 - k], bars[i + 3]))).toEqual([1, 2, 3]);
+      }
+    });
+  }
+
+  it("a New York week: the next bar is next Monday's, a time of that week is on it", () => {
+    const last = dayOf(2026, 10, 12) * 86400;
+    expect(sessionFutureTimes("1W", rth, last, 2)).toEqual([dayOf(2026, 10, 19) * 86400, dayOf(2026, 10, 26) * 86400]);
+    const slots = sessionFutureSlots("1W", rth)!;
+    expect(slots(ny(2026, 10, 16, 15, 0), last)).toBe(0);
+    expect(slots(ny(2026, 10, 19, 9, 30), last)).toBe(1);
+    expect(slots(ny(2026, 10, 21, 12, 0), last)).toBe(1);
+    // What an earlier version stored for the first bar after the last one: the current week's own Monday.
+    expect(slots(ny(2026, 10, 12), last)).toBe(0);
+    expect(sessionFutureSlots("1M", rth)!(ny(2026, 11, 16, 12, 0), dayOf(2026, 10, 1) * 86400)).toBe(1);
+  });
+
+  it("a point placed after the last bar of a weekly chart is on its day on daily and intraday charts", () => {
+    const [monday] = sessionFutureTimes("1W", rth, dayOf(2026, 10, 12) * 86400, 1);
+    const day = sessionFutureAxis("1D", rth)!;
+    const friday = ny(2026, 10, 16);
+    expect(day.time(day.slots(monday, friday), friday)).toBe(ny(2026, 10, 19));
+    const five = sessionFutureAxis("5", eth, rth)!;
+    const close = ny(2026, 10, 16, 19, 55);
+    expect(five.time(five.slots(monday, close), close)).toBe(ny(2026, 10, 19, 9, 30));
   });
 });
