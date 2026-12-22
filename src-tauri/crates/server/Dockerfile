@@ -28,7 +28,7 @@ COPY --from=web /web /app/web
 # The cache volume must be writable by the unprivileged user.
 RUN mkdir -p /data/cache && chown -R nobody:nogroup /data
 # Two allocator pools instead of one per thread: the server's freed memory goes back to them instead of staying spread
-# over dozens of pools. Measured under the same load: 651 MB instead of 901 MB, in a 1 GB container.
+# over dozens of pools (the server also hands it back to the system every minute).
 ENV OPENTRADER_BIND=0.0.0.0:8080 \
     OPENTRADER_STATIC_DIR=/app/web \
     OPENTRADER_CACHE_DIR=/data/cache \

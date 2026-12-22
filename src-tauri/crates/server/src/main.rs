@@ -26,6 +26,7 @@
  *   OPENTRADER_ALLOWED_ORIGINS comma-separated page origins; unset = any
  *   OPENTRADER_STATIC_DIR      serve the built frontend from this folder
  *   OPENTRADER_CACHE_DIR       disk cache folder (see `opentrader_core::data`)
+ *   OPENTRADER_KEEP_LARGE      bar histories and company statements kept in memory, each (40)
  *   OPENTRADER_RATE_PER_MIN    API calls a minute per visitor IP (600; 0 = no limit)
  *   OPENTRADER_RATE_BURST      burst of API calls per IP (120)
  *   OPENTRADER_MAX_CLIENTS     visitors connected at once (500; 0 = no limit)
@@ -75,6 +76,22 @@ pub struct AppState {
 
 type Shared = Arc<AppState>;
 
+/// Give the memory freed since the last pass back to the system, every minute. The allocator keeps it for itself
+/// otherwise, spread between the answers still held: under load the process only grew, up to the container's limit.
+fn return_freed_memory() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    {
+        extern "C" {
+            fn malloc_trim(pad: usize) -> i32;
+        }
+        std::thread::spawn(|| loop {
+            std::thread::sleep(std::time::Duration::from_secs(60));
+            // SAFETY: glibc's own function, callable from any thread at any time.
+            unsafe { malloc_trim(0) };
+        });
+    }
+}
+
 #[tokio::main]
 async fn main() {
     opentrader_core::data::gateway::set_client_name("OpenTrader-Server");
@@ -86,6 +103,10 @@ async fn main() {
     if opentrader_core::data::gateway::token().is_none() {
         eprintln!("[server] {}", opentrader_core::data::gateway::NO_TOKEN);
     }
+
+    // One small machine for every visitor: fewer histories in memory than an app of one user, the disk cache has them.
+    opentrader_core::memo::limit_large(std::env::var("OPENTRADER_KEEP_LARGE").ok().and_then(|v| v.parse().ok()).unwrap_or(40));
+    return_freed_memory();
 
     market_rest::set_icon_proxy_base(format!("{}/api/ticker-icon/", public.trim_end_matches('/')));
     let host = Arc::new(ServerHost::new());

@@ -278,13 +278,14 @@ mod tests {
             rows: Vec<serde_json::Map<String, serde_json::Value>>,
         }
         let f: Fixture = serde_json::from_str(include_str!("candles_fixture.json")).unwrap();
-        let mut s = StateFile { version: 1, asof: chrono::NaiveDate::from_ymd_opt(2026, 11, 16).unwrap(), tickers: vec![], num: Default::default(), text: Default::default() };
-        for r in &f.rows {
-            s.tickers.push(r["ticker"].as_str().unwrap().to_string());
-            for (k, v) in r.iter().filter(|(k, _)| k.starts_with("candle.")) {
-                s.num.entry(k.clone()).or_default().push(v.as_f64());
-            }
-        }
+        let keys = f.rows[0].keys().filter(|k| k.starts_with("candle."));
+        let s = StateFile {
+            version: 1,
+            asof: chrono::NaiveDate::from_ymd_opt(2026, 11, 16).unwrap(),
+            tickers: f.rows.iter().map(|r| r["ticker"].as_str().unwrap().to_string()).collect(),
+            num: keys.map(|k| (k.clone(), f.rows.iter().map(|r| r[k].as_f64()).collect())).collect(),
+            text: Default::default(),
+        };
         let m = MarketRow { ticker: String::new(), last: 0.0, change: 0.0, change_percent: 0.0, open: 0.0, high: 0.0, low: 0.0, volume: 0.0, prev_close: None, live: false, updated_ms: 0.0, ext: Default::default() };
         for (i, r) in f.rows.iter().enumerate() {
             let want: Vec<&str> = r["patterns"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
@@ -331,18 +332,18 @@ mod tests {
         let mut s = StateFile {
             version: 1,
             asof: chrono::NaiveDate::from_ymd_opt(2026, 11, 16).unwrap(),
-            tickers: vec!["AAA".into()],
+            tickers: vec!["AAA".to_string()].into(),
             num: Default::default(),
             text: Default::default(),
         };
         for (k, (o, h, l, c, size, trend)) in [(11.0, 11.2, 9.8, 10.0, -1.0, -1.0)].into_iter().enumerate() {
             for (f, v) in [("o", o), ("h", h), ("l", l), ("c", c), ("size", size), ("trend", trend)] {
-                s.num.insert(format!("candle.{f}{k}"), vec![Some(v)]);
+                s.num.insert(format!("candle.{f}{k}"), [Some(v)].into_iter().collect());
             }
         }
-        s.num.insert("candle.avg".into(), vec![Some(1.5)]);
+        s.num.insert("candle.avg".into(), [Some(1.5)].into_iter().collect());
         // 49 closes summing to 49 * 13: the live close 12 is below the SMA.
-        s.num.insert("SMA50|next".into(), vec![Some(49.0 * 13.0)]);
+        s.num.insert("SMA50|next".into(), [Some(49.0 * 13.0)].into_iter().collect());
         let m = MarketRow { ticker: "AAA".into(), last: 12.0, change: 0.0, change_percent: 0.0, open: 9.0, high: 12.5, low: 8.9, volume: 1.0, prev_close: Some(10.0), live: true, updated_ms: 0.0, ext: Default::default() };
         // Body 3 against the EMA 1.5 + 2/15 * 1.5 = 1.7: long; close 12 < SMA 12.98: downtrend.
         assert!(patterns(&s, 0, &m, true).unwrap().contains(&"engulfing_bullish"));

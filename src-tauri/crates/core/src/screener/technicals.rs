@@ -695,8 +695,8 @@ mod tests {
         StateFile {
             version: 1,
             asof,
-            tickers: vec![ticker.to_string()],
-            num: cols.iter().map(|(k, v)| (k.clone(), vec![*v])).collect(),
+            tickers: vec![ticker.to_string()].into(),
+            num: cols.iter().map(|(k, v)| (k.clone(), [*v].into_iter().collect())).collect(),
             text: HashMap::new(),
         }
     }

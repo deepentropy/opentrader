@@ -29,7 +29,7 @@ use crate::data::market_rest::{self, MarketRow, RefTicker};
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use state::StateFile;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
@@ -49,6 +49,9 @@ const FEED_RETRY: Duration = Duration::from_secs(60);
 const STATE_RECHECK: Duration = Duration::from_secs(15 * 60);
 /// Wait before asking again for a reference list that failed.
 const REFS_RETRY: Duration = Duration::from_secs(5 * 60);
+/// Custom lengths kept in the table: past it the one asked for longest ago leaves (each is up to three columns of the
+/// whole market, and the web server gathers every visitor's).
+const CUSTOM_MAX: usize = 60;
 
 /// Sent after every poll (new table or error).
 #[derive(Clone, Serialize, Deserialize, specta::Type)]
@@ -84,8 +87,9 @@ struct Inner {
     /// Wakes the task when a panel closes, so it need not wait for the next
     /// feed message to see that none is left.
     closed: tokio::sync::Notify,
-    /// Custom lengths the screens asked for ("EMA137"): computed from the closes file into the state.
-    custom: Mutex<BTreeSet<String>>,
+    /// Custom lengths the screens asked for ("EMA137"), the last one asked for at the end: computed from the closes
+    /// file into the state.
+    custom: Mutex<Vec<String>>,
     /// What the first complete table waits on, for the loading wheel.
     downloads: progress::Downloads,
 }
@@ -108,6 +112,18 @@ fn keep_extended_hours(rows: &mut [MarketRow], before: Option<&Table>) {
             row.ext = *ext;
         }
     }
+}
+
+/// `asked` put at the end of the custom lengths kept (each once), the first ones dropped past `CUSTOM_MAX`.
+fn keep_asked(kept: &mut Vec<String>, asked: &[String]) {
+    kept.retain(|id| !asked.contains(id));
+    for id in asked {
+        if !kept.contains(id) {
+            kept.push(id.clone());
+        }
+    }
+    let over = kept.len().saturating_sub(CUSTOM_MAX);
+    kept.drain(..over);
 }
 
 impl Screener {
@@ -160,7 +176,7 @@ impl Screener {
     /// columns join the table from its next update (the closes file is fetched first when needed).
     pub fn request_custom(&self, ids: Vec<String>) -> Vec<String> {
         let ok: Vec<String> = ids.into_iter().filter(|id| closes::custom_id(id).is_some()).collect();
-        self.inner.custom.locked().extend(ok.iter().cloned());
+        keep_asked(&mut self.inner.custom.locked(), &ok);
         ok
     }
 
@@ -392,7 +408,9 @@ async fn run(app: HostRef, inner: Arc<Inner>) {
         }
         let started = Instant::now();
         let today = clock::ny_date_ms(crate::clock::utc().timestamp_millis() as f64);
-        let wanted: Vec<String> = inner.custom.locked().iter().cloned().collect();
+        // Sorted: the same lengths asked for in another order change nothing in the table.
+        let mut wanted: Vec<String> = inner.custom.locked().clone();
+        wanted.sort();
         src.start(today, &wanted, &inner.downloads).await;
 
         // No table yet: the REST snapshot starts now and races the feed's connection. Either can take from 1 s to
@@ -608,5 +626,24 @@ fn write_refs_cache(day: Option<NaiveDate>, list: &[RefTicker]) {
     let Some(day) = day else { return };
     if let Ok(bytes) = serde_json::to_vec(&RefsCache { day, tickers: list.to_vec() }) {
         let _ = crate::files::write_atomic(&refs_cache_path(), &bytes);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn custom_lengths_asked_for_longest_ago_leave_first() {
+        let ids = |r: std::ops::Range<usize>| r.map(|n| format!("EMA{n}")).collect::<Vec<_>>();
+        let mut kept = Vec::new();
+        keep_asked(&mut kept, &ids(1..CUSTOM_MAX + 1));
+        // Asked for again: kept once, as the last one.
+        keep_asked(&mut kept, &["EMA1".into(), "EMA1".into()]);
+        assert_eq!(kept.len(), CUSTOM_MAX);
+        keep_asked(&mut kept, &["RSI21".into()]);
+        assert_eq!(kept.len(), CUSTOM_MAX);
+        assert!(!kept.contains(&"EMA2".to_string()) && kept.contains(&"EMA1".to_string()));
+        assert_eq!(kept.last().unwrap(), "RSI21");
     }
 }

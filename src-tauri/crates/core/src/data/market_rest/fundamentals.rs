@@ -195,7 +195,7 @@ fn yes() -> bool {
 }
 
 /// Companies' fundamentals fetched within `TTL`; one is tens of kilobytes.
-static MEMO: Memo<String, Instant, Arc<Fundamentals>> = Memo::new(500);
+static MEMO: Memo<String, Instant, Arc<Fundamentals>> = Memo::large(500);
 
 /// The fundamentals of `ticker` (the source's spelling). An error when the
 /// company has none (`NOT_FOUND`) or the gateway could not answer.

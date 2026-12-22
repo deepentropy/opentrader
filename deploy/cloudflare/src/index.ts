@@ -36,7 +36,7 @@ interface Env {
  * name so a fresh container starts (the old one stops once idle). Also the way
  * to restart a hung server: the new one starts with an empty disk.
  */
-const INSTANCE = "main-4";
+const INSTANCE = "main-5";
 
 export class OpenTraderServer extends Container<Env> {
   defaultPort = 8080;

@@ -39,7 +39,7 @@ use symbol_chain::chained_aggs;
 /// corrected live by the poller, so a slightly stale snapshot here is harmless.
 /// The series is split-adjusted; the dividend adjustment is applied on a copy.
 /// One series is up to 30 years of daily bars (a few hundred kilobytes).
-static DAILY_MEM: DayMemo<(String, u32), Vec<Candle>> = DayMemo::new(300);
+static DAILY_MEM: DayMemo<(String, u32), Vec<Candle>> = DayMemo::large(300);
 
 /// Daily sessions the dividend factors are computed from: the window of the
 /// daily chart, so the series is the memoised one.

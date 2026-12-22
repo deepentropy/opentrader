@@ -58,7 +58,7 @@ struct CachedFile {
 /// Per-ticker memo of the archive (`None` = the gateway has none), stamped with
 /// the day it was validated.
 /// The archives are decades of daily bars: a few hundred kilobytes each.
-static ARCHIVES: DayMemo<String, Option<Archive>> = DayMemo::new(300);
+static ARCHIVES: DayMemo<String, Option<Archive>> = DayMemo::large(300);
 
 /// Full file downloads of this run (a 304 is not one).
 #[cfg(test)]

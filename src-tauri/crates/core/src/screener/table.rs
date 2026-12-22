@@ -173,6 +173,7 @@ fn join_mode(asof: NaiveDate, shown: NaiveDate) -> Join {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::screener::state::NumColumn;
 
     fn d(y: i32, m: u32, day: u32) -> NaiveDate {
         NaiveDate::from_ymd_opt(y, m, day).unwrap()
@@ -181,8 +182,8 @@ mod tests {
     #[test]
     fn symbols_without_a_trade_show_their_last_bar() {
         // OTCX last traded on Wed 18/11/2026 (day 20775 since 1970-01-01); AAPL is in the snapshot.
-        let col = |v: Vec<Option<f64>>| v;
-        let num: HashMap<String, Vec<Option<f64>>> = [
+        let col = |v: Vec<Option<f64>>| v.into_iter().collect::<NumColumn>();
+        let num: HashMap<String, NumColumn> = [
             ("close", col(vec![Some(1.4), Some(200.0)])),
             ("bar.day", col(vec![Some(20775.0), Some(20779.0)])),
             ("bar.open", col(vec![Some(1.1), Some(199.0)])),
@@ -194,7 +195,7 @@ mod tests {
         .into_iter()
         .map(|(k, v)| (k.to_string(), v))
         .collect();
-        let state = StateFile { version: 1, asof: d(2026, 11, 20), tickers: vec!["OTCX".into(), "AAPL".into()], num, text: HashMap::new() };
+        let state = StateFile { version: 1, asof: d(2026, 11, 20), tickers: vec!["OTCX".to_string(), "AAPL".into()].into(), num, text: HashMap::new() };
         let live = MarketRow {
             ticker: "AAPL".into(), last: 201.0, change: 1.0, change_percent: 0.5, open: 200.0, high: 202.0, low: 199.0, volume: 5e5,
             prev_close: Some(200.0), live: true, updated_ms: 1_795_800_000_000.0, ext: ExtHours::default(),

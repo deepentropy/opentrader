@@ -175,7 +175,7 @@ pub fn rsi(c: &[f64], n: usize) -> Option<(f64, f64, f64)> {
 /// The state with the columns of the custom ids added (the ids the state already holds are left as they are). The
 /// closes must be of the state's session; tickers are matched by name.
 pub fn with_custom(state: &StateFile, closes: &Closes, ids: &[String]) -> StateFile {
-    let mut out = StateFile { version: state.version, asof: state.asof, tickers: state.tickers.clone(), num: state.num.clone(), text: state.text.clone() };
+    let mut out = state.clone();
     if closes.asof != state.asof {
         return out;
     }
@@ -263,13 +263,14 @@ mod tests {
         let state = StateFile {
             version: 1,
             asof: NaiveDate::from_ymd_opt(2026, 11, 2).unwrap(),
-            tickers: vec!["AAA".into(), "BBB".into(), "CCC".into()],
+            tickers: vec!["AAA".to_string(), "BBB".into(), "CCC".into()].into(),
             num: HashMap::new(),
             text: HashMap::new(),
         };
         let s = with_custom(&state, &closes, &["SMA3".into(), "nope".into()]);
-        assert_eq!(s.num["SMA3"], vec![Some(3.0), Some(12.0), None]);
-        assert_eq!(s.num["SMA3|next"], vec![Some(7.0), Some(25.0), None]);
+        let values = |k: &str| (0..3).map(|i| s.num(k, i)).collect::<Vec<_>>();
+        assert_eq!(values("SMA3"), vec![Some(3.0), Some(12.0), None]);
+        assert_eq!(values("SMA3|next"), vec![Some(7.0), Some(25.0), None]);
         assert!(!s.num.contains_key("nope"));
         let old = StateFile { asof: NaiveDate::from_ymd_opt(2026, 10, 30).unwrap(), ..state };
         assert!(with_custom(&old, &closes, &["SMA3".into()]).num.is_empty());

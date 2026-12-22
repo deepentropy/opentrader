@@ -15,26 +15,139 @@ use crate::data::gateway::{self, BASE, NO_TOKEN};
 use crate::screener::progress::{self, Download};
 use anyhow::{anyhow, Context, Result};
 use chrono::NaiveDate;
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use serde::de::{SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer};
+use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 /// Contract version the app reads. A file with another version is ignored.
 pub const STATE_VERSION: u32 = 1;
 
-#[derive(Deserialize, Serialize)]
+/// The values of a numeric column, NaN where the ticker has none. The state holds hundreds of columns of the whole
+/// market: eight bytes a value and not the sixteen of an `Option<f64>`, and a copy of the state (the custom lengths')
+/// shares them.
+#[derive(Clone, Debug)]
+pub struct NumColumn(Arc<[f64]>);
+
+impl NumColumn {
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn get(&self, i: usize) -> Option<f64> {
+        self.0.get(i).copied().filter(|v| v.is_finite())
+    }
+}
+
+impl FromIterator<Option<f64>> for NumColumn {
+    fn from_iter<I: IntoIterator<Item = Option<f64>>>(values: I) -> Self {
+        Self(values.into_iter().map(|v| v.unwrap_or(f64::NAN)).collect())
+    }
+}
+
+impl<'de> Deserialize<'de> for NumColumn {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        struct Values;
+        impl<'de> Visitor<'de> for Values {
+            type Value = NumColumn;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a list of numbers and nulls")
+            }
+
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> std::result::Result<NumColumn, A::Error> {
+                let mut out: Vec<f64> = Vec::new();
+                while let Some(v) = seq.next_element::<Option<f64>>()? {
+                    out.push(v.unwrap_or(f64::NAN));
+                }
+                Ok(NumColumn(out.into()))
+            }
+        }
+        d.deserialize_seq(Values)
+    }
+}
+
+/// The values of a text column. A column repeats a few of them (sector, country): each is kept once.
+#[derive(Clone, Debug)]
+pub struct TextColumn(Arc<[Option<Arc<str>>]>);
+
+impl TextColumn {
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn get(&self, i: usize) -> Option<&str> {
+        self.0.get(i)?.as_deref()
+    }
+}
+
+/// `value` as the copy of it already in `kept`, else a new one.
+fn kept_once(kept: &mut HashSet<Arc<str>>, value: &str) -> Arc<str> {
+    if let Some(v) = kept.get(value) {
+        return v.clone();
+    }
+    let v: Arc<str> = value.into();
+    kept.insert(v.clone());
+    v
+}
+
+impl<'a> FromIterator<Option<&'a str>> for TextColumn {
+    fn from_iter<I: IntoIterator<Item = Option<&'a str>>>(values: I) -> Self {
+        let mut kept = HashSet::new();
+        Self(values.into_iter().map(|v| v.map(|v| kept_once(&mut kept, v))).collect())
+    }
+}
+
+impl<'de> Deserialize<'de> for TextColumn {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        struct Values;
+        impl<'de> Visitor<'de> for Values {
+            type Value = TextColumn;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a list of texts and nulls")
+            }
+
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> std::result::Result<TextColumn, A::Error> {
+                let mut kept = HashSet::new();
+                let mut out: Vec<Option<Arc<str>>> = Vec::new();
+                while let Some(v) = seq.next_element::<Option<std::borrow::Cow<str>>>()? {
+                    out.push(v.map(|v| kept_once(&mut kept, &v)));
+                }
+                Ok(TextColumn(out.into()))
+            }
+        }
+        d.deserialize_seq(Values)
+    }
+}
+
+fn shared_list<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Arc<[String]>, D::Error> {
+    Ok(Vec::<String>::deserialize(d)?.into())
+}
+
+#[derive(Clone, Deserialize)]
 pub struct StateFile {
     pub version: u32,
     /// New York date of the last close the values include (D).
     pub asof: NaiveDate,
-    pub tickers: Vec<String>,
+    #[serde(deserialize_with = "shared_list")]
+    pub tickers: Arc<[String]>,
     /// Numeric columns, one value per ticker (null = not enough history).
     #[serde(default)]
-    pub num: HashMap<String, Vec<Option<f64>>>,
+    pub num: HashMap<String, NumColumn>,
     /// Text columns (sector, industry), one value per ticker.
     #[serde(default)]
-    pub text: HashMap<String, Vec<Option<String>>>,
+    pub text: HashMap<String, TextColumn>,
 }
 
 impl StateFile {
@@ -62,11 +175,11 @@ impl StateFile {
     }
 
     pub fn num(&self, key: &str, i: usize) -> Option<f64> {
-        self.num.get(key)?.get(i).copied().flatten().filter(|v| v.is_finite())
+        self.num.get(key)?.get(i)
     }
 
     pub fn text(&self, key: &str, i: usize) -> Option<&str> {
-        self.text.get(key)?.get(i)?.as_deref()
+        self.text.get(key)?.get(i)
     }
 }
 
@@ -167,6 +280,21 @@ fn read_answer(body: Vec<u8>, gzipped: bool) -> Result<StateFile> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn columns_read_with_their_gaps_and_repeated_texts_once() {
+        let s: StateFile = serde_json::from_str(
+            r#"{"version":1,"asof":"2026-11-25","tickers":["A","B","C"],"num":{"close":[1.5,null,3]},"text":{"sector":["Energy",null,"Energy"]}}"#,
+        )
+        .unwrap();
+        s.check().unwrap();
+        assert_eq!((0..4).map(|i| s.num("close", i)).collect::<Vec<_>>(), [Some(1.5), None, Some(3.0), None]);
+        assert_eq!((0..4).map(|i| s.text("sector", i)).collect::<Vec<_>>(), [Some("Energy"), None, Some("Energy"), None]);
+        let kept = &s.text["sector"].0;
+        assert!(Arc::ptr_eq(kept[0].as_ref().unwrap(), kept[2].as_ref().unwrap()));
+        // A copy shares the columns.
+        assert!(Arc::ptr_eq(&s.num["close"].0, &s.clone().num["close"].0));
+    }
 
     #[test]
     fn asof_from_the_file_head() {
