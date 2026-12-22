@@ -52,6 +52,8 @@ export abstract class TradeLedger extends BrokerState {
       exitQty: new Map(),
       trail: new Map(),
     };
+    // The first trade of a position: the trades of the position a reversal closed in the same fill keep no legs.
+    if (this.openTrades.length === 0) this.displaced = [];
     this.openTrades.push(t);
     this.maxMarginUsed = Math.max(this.maxMarginUsed, this.marginAt(price));
     this.noteMarginFill(price);

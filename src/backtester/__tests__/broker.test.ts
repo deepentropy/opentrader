@@ -252,6 +252,30 @@ describe("pyramiding and reversals", () => {
     expect(r.filledOrders[1]).toMatchObject({ bar: 3, buy: false, entry: true, qty: 7, price: 106 });
   });
 
+  it.each(["entry", "order"] as const)("a strategy.%s reversal ends the exit legs of the trades it closed", (call) => {
+    const bars = [
+      bar(0, 100, 100, 100, 100),
+      bar(1, 100, 100, 100, 100), // short 1 at 100
+      bar(2, 100, 100, 100, 100), // short 4 more at 100
+      bar(3, 100, 100, 98.5, 99), // the second short's take profit of half: closes the first short and 1 of the second
+      bar(4, 99, 99, 99, 99), // reversed: long 1 at 99
+      bar(5, 99.5, 103, 99.2, 102.5), // 2.00 above the closed short's entry, never near the long's stop loss at 97
+      bar(6, 102.5, 103, 102, 102.5),
+    ];
+    const r = run(bars, (i, s) => {
+      if (i === 0) s.entry("S", "short", { qty: 1 });
+      if (i === 1) s.entry("S", "short", { qty: 4 });
+      if (i === 2) s.exit("TP", { qtyPercent: 50, limit: 99 });
+      if (i === 3 && call === "entry") s.entry("L", "long", { qty: 1 });
+      if (i === 3 && call === "order") s.order("L", "long", { qty: 4 });
+      if (i === 4) s.exit("SL", { loss: 200 });
+    }, { pyramiding: 2 });
+    expect(r.filledOrders.map((f) => f.id)).toEqual(["S", "S", "TP", "L"]);
+    expect(r.trades.filter((t) => t.open)).toMatchObject([{ direction: "long", entryId: "L", qty: 1 }]);
+    // The fills net to the position.
+    expect(r.filledOrders.reduce((q, f) => q + (f.buy ? f.qty : -f.qty), 0)).toBe(1);
+  });
+
   it("strategy.order nets against the position and is reported with entry = null", () => {
     const r = run(rising(5), (i, s) => {
       if (i === 0) s.order("buy", "long", { qty: 5 });
