@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barSizesOfWord, detectBase, fileStemName, parseBarsCsv, parseSeedSymbolInfo, parseTime, seriesNameFromFile } from "../local-series-csv";
+import { barSizesOfWord, detectBase, fileStemName, parseBarsCsv, parseSeedSymbolInfo, parseTime, ROW, seriesNameFromFile } from "../local-series-csv";
 
 const NY = "America/New_York";
 const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 1000;
@@ -14,6 +14,10 @@ describe("parseTime", () => {
     expect(parseTime("20210101T", "Etc/UTC")).toEqual({ sec: day("2021-01-01"), dateOnly: true });
     expect(parseTime("02.01.2024 09:30:00.000", "Etc/UTC", "dmy")?.sec).toBe(day("2024-01-02") + 9.5 * 3600);
     expect(parseTime("open", NY)).toBeNull();
+  });
+
+  it("reads a time marked UTC or GMT at that time in any zone", () => {
+    for (const cell of ["2024-01-02T14:30:00Z", "2024-01-02 14:30:00 UTC", "2024-01-02 14:30:00 GMT"]) expect(parseTime(cell, NY)?.sec).toBe(1704205800);
   });
 });
 
@@ -113,6 +117,12 @@ describe("parseBarsCsv", () => {
     const r = parseBarsCsv("Date,Open,High,Low,Close,Adj Close,Volume\n2024-01-02 16:00,1,2,0.5,1.5,1.4,10\n2024-01-03 16:00,1,2,0.5,1.5,1.4,10", NY);
     expect(r.base).toBe("1D");
     expect(r.rows[0]).toBe(parseTime("2024-01-02", NY)!.sec);
+  });
+
+  it("keeps the dates of daily bars written at 00:00 UTC in a zone west of it", () => {
+    const r = parseBarsCsv("time,close\n2024-01-02 00:00:00 UTC,1\n2024-01-03 00:00:00 UTC,2", NY);
+    expect(r.base).toBe("1D");
+    expect([r.rows[0], r.rows[ROW]]).toEqual([parseTime("2024-01-02", NY)!.sec, parseTime("2024-01-03", NY)!.sec]);
   });
 
   it("counts lines that are not bars and refuses a file of none", () => {

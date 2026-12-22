@@ -216,7 +216,8 @@ const validDate = (y: number, m: number, d: number) => {
 const fullYear = (y: number) => (y < 100 ? 2000 + y : y);
 
 /** A date or date-time cell. Read: epoch seconds / milliseconds, ISO with
- *  "T" and an offset or "Z" (an instant), "2024-01-05[ 09:35[:00]]",
+ *  "T" and an offset or "Z" (an instant), "2024-01-05[ 09:35[:00]]" (an
+ *  instant when "UTC" or "GMT" follows the time),
  *  "2024/01/05", "20240105", "05/01/2024 9:35 PM" (in `order`),
  *  "5 Jan 2024", "Jan 5, 2024". Null when unreadable. */
 export function parseStamp(cell: string, order: DateOrder = "mdy"): Stamp | null {
@@ -251,6 +252,8 @@ export function parseStamp(cell: string, order: DateOrder = "mdy"): Stamp | null
   if (!validDate(y, m, d)) return null;
   const clock = rest.trim() === "" ? 0 : parseClock(rest.replace(/\s*(UTC|GMT)$/i, ""));
   if (clock === null) return null;
+  // A time marked UTC is an instant, whatever zone the file's other times are in.
+  if (/(UTC|GMT)$/i.test(rest.trim())) return { kind: "utc", sec: Date.UTC(y, m, d) / 1000 + clock, dateOnly: false };
   return {
     kind: "wall",
     y,

@@ -242,8 +242,10 @@ export function parseBarsCsv(text: string, timeZone: string): ParsedBars {
   // Daily, weekly and monthly bars stamp the local midnight of their day (the app's daily-bar convention).
   if ((base === "1D" || base === "1W" || base === "1M") && !dateOnly) {
     const byDay = new Map<number, number[]>();
+    // Every bar at 00:00 UTC: dates written as UTC times, not the evening before in a zone west of it.
+    const dates = bars.every((b) => b[0] % 86400 === 0);
     for (const b of bars) {
-      const t = localToUtc(timeZone, localDay(timeZone, b[0]), 0);
+      const t = localToUtc(timeZone, dates ? b[0] / 86400 : localDay(timeZone, b[0]), 0);
       byDay.set(t, [t, ...b.slice(1)]);
     }
     bars = [...byDay.values()];

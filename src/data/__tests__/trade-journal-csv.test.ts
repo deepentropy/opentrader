@@ -12,6 +12,7 @@ import {
   parseSide,
   parseStamp,
 } from "../trade-journal-csv";
+import { stampToUtc } from "../trade-journal-calc";
 
 describe("parseCsv", () => {
   it("reads quotes, CRLF, BOM and skips blank lines", () => {
@@ -51,6 +52,14 @@ describe("parseStamp", () => {
     expect(parseStamp("2024-01-05 09:35:10")).toMatchObject({ h: 9, mi: 35, s: 10, dateOnly: false });
     expect(parseStamp("2024-01-05T14:30:00Z")).toEqual({ kind: "utc", sec: Date.UTC(2024, 0, 5, 14, 30) / 1000, dateOnly: false });
     expect(parseStamp("2024-01-05T09:30:00-05:00")).toEqual({ kind: "utc", sec: Date.UTC(2024, 0, 5, 14, 30) / 1000, dateOnly: false });
+  });
+  it("reads a time marked UTC or GMT as an instant, whatever zone the import reads wall times in", () => {
+    const at = Date.UTC(2024, 0, 5, 14, 35) / 1000;
+    expect(parseStamp("2024-01-05 14:35:00 UTC")).toEqual({ kind: "utc", sec: at, dateOnly: false });
+    expect(stampToUtc(parseStamp("2024-01-05 14:35:00 UTC")!, "America/New_York")).toBe(at);
+    expect(stampToUtc(parseStamp("05/01/2024 2:35 PM GMT", "dmy")!, "America/New_York")).toBe(at);
+    expect(stampToUtc(parseStamp("2024-01-05 09:35:00")!, "America/New_York")).toBe(at);
+    expect(parseStamp("2024-01-05 UTC")).toBeNull();
   });
   it("reads numeric dates in the given order, with AM/PM", () => {
     expect(parseStamp("05/01/2024", "dmy")).toMatchObject({ y: 2024, m: 0, d: 5 });
