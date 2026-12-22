@@ -11,7 +11,6 @@ import type { LabRunSetup } from "../../data/script-lab";
 import { recordRun, runMetrics, type LabRunMetrics } from "../../data/lab-runs";
 import * as scripts from "../../data/oakscript-store";
 import { isIntradayInterval } from "../../data/datafeed";
-import { tickerOf } from "../../data/symbol-name";
 import { scriptChartContext, symbolDetailsLoaded } from "../chart/indicators/script-chart";
 import { runStrategyOnce } from "../chart/indicators/strategy-entries";
 import { scriptIdOfStudy } from "../chart/indicators/script-studies";
@@ -124,8 +123,8 @@ export async function runSymbolList(studyId: string, name: string, inputs: Recor
   const runOne = async (symbol: string) => {
     patchRow(id, symbol, { state: "running" });
     try {
-      // The Lab chart's own symbol runs on its bars.
-      const same = tickerOf(symbol).toUpperCase() === tickerOf(setup.symbol).toUpperCase() && symbol.includes(":") === setup.symbol.includes(":");
+      // The Lab chart's own symbol runs on its bars; the same ticker on another exchange is another symbol.
+      const same = symbol.toUpperCase() === setup.symbol.toUpperCase();
       const bars: Bar[] = same
         ? setup.bars
         : await rangeBars(symbol, setup.interval, setup.session, setup.range, wanted).catch(() => {
