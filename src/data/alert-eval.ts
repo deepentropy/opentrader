@@ -446,9 +446,10 @@ export class AlertEvalEngine {
    *  replayed then). */
   constructor(private previous: Map<string, number> | null = null) {}
 
-  /** Time of each symbol's last sample, this run. */
-  get last(): Map<string, number> {
-    return this.ranges.last;
+  /** Up to when each symbol's rules were evaluated (UNIX seconds), what the next run replays from: this run's last
+   *  sample or replayed bar, else what the previous run left (a run without a quote of a symbol evaluated nothing). */
+  get evaluated(): Map<string, number> {
+    return new Map([...(this.previous ?? []), ...this.ranges.last]);
   }
 
   /** Replace the rules. A rule whose `sig` is unchanged keeps its memory. Returns the replays to run for the rules
@@ -501,6 +502,9 @@ export class AlertEvalEngine {
       current.st = out.state;
       fires.push(...out.fires);
     }
+    // The bars read are evaluated: the next run goes on after them, even without a quote in this one.
+    const to = (bars ?? []).reduce((t, b) => Math.max(t, b.time), job.from);
+    if (to > job.from) this.ranges.last.set(job.symbol, Math.max(to, this.ranges.last.get(job.symbol) ?? to));
     return fires;
   }
 

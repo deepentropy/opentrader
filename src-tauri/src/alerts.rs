@@ -118,7 +118,7 @@ fn write(path: &Path, file: &EngineFile) {
 
 impl AlertEngine {
     fn snapshot(&self) -> EngineFile {
-        EngineFile { symbols: self.engine.locked().last.clone() }
+        EngineFile { symbols: self.engine.locked().evaluated() }
     }
 
     /// Save now, on the calling thread (a window closing).

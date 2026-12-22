@@ -430,11 +430,10 @@ function runWindowEngine(deliver: (fire: BackendFire) => void, previous: Record<
       });
     }
   };
-  // This run's last quotes over the previous run's: a symbol without a quote this time keeps its time.
   let savedAt = Date.now();
   const save = () => {
     savedAt = Date.now();
-    kv.setItem(LAST_QUOTES_KEY, JSON.stringify({ ...previous, ...Object.fromEntries(engine.last) }));
+    kv.setItem(LAST_QUOTES_KEY, JSON.stringify(Object.fromEntries(engine.evaluated)));
   };
   if (typeof window !== "undefined" && typeof window.addEventListener === "function") window.addEventListener("pagehide", save);
   createRoot(() => {

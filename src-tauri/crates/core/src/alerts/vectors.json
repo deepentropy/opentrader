@@ -1,5 +1,5 @@
 {
-  "about": "Alert evaluation vectors run by engine.rs (cargo test) and by src/data/__tests__/alert-eval.test.ts (vitest): both must give these fires. A rule lists only what differs from ruleDefaults (its `and` conditions too). Steps: quote {symbol, last, bar: [time, open, high, low, close] | null, now}; set {rules, now} (expect `jobs`); finishReplay {bars | null} (every job of the last set); replay {rule, grid, from, bars}. Fires: [ruleId, price, time, barTime], sorted by rule id.",
+  "about": "Alert evaluation vectors run by engine.rs (cargo test) and by src/data/__tests__/alert-eval.test.ts (vitest): both must give these fires. A rule lists only what differs from ruleDefaults (its `and` conditions too). Steps: quote {symbol, last, bar: [time, open, high, low, close] | null, now}; set {rules, now} (expect `jobs`); finishReplay {bars | null} (every job of the last set); replay {rule, grid, from, bars}; evaluated {symbol: time} (what the next run replays from). Fires: [ruleId, price, time, barTime], sorted by rule id.",
   "constants": { "everyTimeSec": 60, "replayMaxSec": 2592000, "replayMinGapSec": 120, "replayMaxFires": 50 },
   "ruleDefaults": {
     "id": "r",
@@ -429,6 +429,42 @@
         { "set": { "rules": [{ "op": "crossing", "values": [100], "sig": "at 100" }], "now": 1000005 }, "jobs": [] },
         { "quote": { "symbol": "X:A", "last": 105, "bar": null, "now": 1000010 }, "fires": [] },
         { "quote": { "symbol": "X:A", "last": 99, "bar": null, "now": 1000020 }, "fires": [["r", 99, 1000020, null]] }
+      ]
+    },
+    {
+      "name": "a run without a quote keeps the previous run's times, moved on by the bars it replayed",
+      "previous": { "X:A": 996400, "X:B": 990000 },
+      "setAt": 1000000,
+      "jobs": [["X:A", 996400], ["X:B", 990000]],
+      "rules": [{ "op": "crossing_up", "values": [100] }, { "id": "b", "symbol": "X:B", "op": "crossing_up", "values": [100] }],
+      "steps": [
+        { "evaluated": { "X:A": 996400, "X:B": 990000 } },
+        { "finishReplay": { "bars": null }, "fires": [] },
+        { "evaluated": { "X:A": 996400, "X:B": 990000 } }
+      ]
+    },
+    {
+      "name": "the bars a run replayed are not replayed by the next one",
+      "previous": { "X:A": 996400, "X:B": 990000 },
+      "setAt": 1000000,
+      "jobs": [["X:A", 996400]],
+      "rules": [{ "op": "crossing_up", "values": [100] }],
+      "steps": [
+        { "finishReplay": { "bars": [[996000, 99, 99, 99, 99], [998140, 99, 99, 99, 99], [998200, 99, 101, 99, 101]] }, "fires": [["r", 101, 998200, null]] },
+        { "evaluated": { "X:A": 998200, "X:B": 990000 } },
+        { "quote": { "symbol": "X:A", "last": 101, "bar": null, "now": 1000010 }, "fires": [] },
+        { "evaluated": { "X:A": 1000010, "X:B": 990000 } }
+      ]
+    },
+    {
+      "name": "no bar since the previous run: its time stays",
+      "previous": { "X:A": 996400 },
+      "setAt": 1000000,
+      "jobs": [["X:A", 996400]],
+      "rules": [{ "op": "crossing_up", "values": [100] }],
+      "steps": [
+        { "finishReplay": { "bars": [[996000, 99, 99, 99, 99]] }, "fires": [] },
+        { "evaluated": { "X:A": 996400 } }
       ]
     },
     {

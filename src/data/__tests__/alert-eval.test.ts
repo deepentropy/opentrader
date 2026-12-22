@@ -77,6 +77,8 @@ describe("shared alert vectors (same as the backend's engine)", () => {
           const grid = grids.find((g) => g.key === r.grid);
           const more = rule.and.map((a) => grids.find((g) => g.key === a.grid));
           expectFires(replayGridRule(rule, grid, more, barsOf(r.bars), r.from).fires, step.fires, where);
+        } else if (step.evaluated) {
+          expect(Object.fromEntries(engine.evaluated), where).toEqual(step.evaluated);
         } else throw new Error(`${where}: unknown step`);
       });
     });

@@ -374,7 +374,7 @@ pub struct Engine {
     pub(super) held: HashSet<String>,
     pub(super) grids: HashMap<String, EngineGrid>,
     pub(super) seen: HashMap<String, SeenBar>,
-    /// Time of each symbol's last sample, this run (saved for the next one).
+    /// Time of each symbol's last sample or replayed bar, this run.
     pub last: HashMap<String, f64>,
     /// The same map as the previous run left it; None on the very first run
     /// (nothing is replayed then).
@@ -385,6 +385,15 @@ impl Engine {
     /// An engine without rules, on what the previous run saved.
     pub fn with_previous(previous: Option<HashMap<String, f64>>) -> Self {
         Engine { previous, ..Engine::default() }
+    }
+
+    /// Up to when each symbol's rules were evaluated, what the next run
+    /// replays from: this run's last sample or replayed bar, else what the
+    /// previous run left (a run without a quote of a symbol evaluated nothing).
+    pub fn evaluated(&self) -> HashMap<String, f64> {
+        let mut out = self.previous.clone().unwrap_or_default();
+        out.extend(self.last.iter().map(|(symbol, t)| (symbol.clone(), *t)));
+        out
     }
 
     /// Replace the rules. A rule whose `sig` is unchanged keeps its memory.
@@ -436,6 +445,13 @@ impl Engine {
             let (state, fired) = bars.map(|b| replay_rule(rule, grid.as_ref(), more, b, from)).unwrap_or_default();
             *st = state;
             fires.extend(fired);
+        }
+        // The bars read are evaluated: the next run goes on after them, even
+        // without a quote in this one.
+        let to = bars.unwrap_or_default().iter().map(|b| b.time).fold(job.from, f64::max);
+        if to > job.from {
+            let last = self.last.entry(job.symbol.clone()).or_insert(to);
+            *last = last.max(to);
         }
         fires
     }
@@ -853,6 +869,9 @@ mod tests {
                     let more: Vec<Option<EngineGrid>> = rule.and.iter().map(|c| grids.iter().find(|g| g.key == c.grid).cloned()).collect();
                     let (_, fires) = replay_rule(rule, grid, &more, &bars_of(&r["bars"]), r["from"].as_f64().unwrap());
                     check(name, i, fires, &step["fires"]);
+                } else if let Some(want) = step.get("evaluated") {
+                    let want: HashMap<String, f64> = serde_json::from_value(want.clone()).unwrap();
+                    assert_eq!(e.evaluated(), want, "{name}, step {i}");
                 } else {
                     panic!("{name}, step {i}: unknown step");
                 }
