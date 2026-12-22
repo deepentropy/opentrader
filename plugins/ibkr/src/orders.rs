@@ -315,6 +315,12 @@ pub fn exit_total(left: f64, had: f64, filled: f64) -> f64 {
     }
 }
 
+/// A market order that closes the whole of a position of `held` (signed), and may open one the other way.
+pub fn turns_over(t: &OrderTicket, held: f64) -> bool {
+    let other_way = if held > 0.0 { t.side == Side::Sell } else { t.side == Side::Buy };
+    t.order_type == OrderType::Market && held != 0.0 && other_way && t.qty >= held.abs()
+}
+
 /// What is left to protect of `qty` once `filled` of its exits did; none left: None.
 pub fn left_after(qty: f64, filled: f64) -> Option<f64> {
     Some(qty - filled).filter(|left| *left > 1e-9)
@@ -577,6 +583,19 @@ mod tests {
         // Filled on the way, or changed by the user: refused rather than guessed.
         assert!(modified_total(60.0, None, 100.0, 50.0).is_err());
         assert!(modified_total(100.0, None, 100.0, 10.0).is_err());
+    }
+
+    #[test]
+    fn market_orders_that_turn_a_position_over() {
+        let sell = |qty: f64| OrderTicket { side: Side::Sell, qty, ..ticket(OrderType::Market, None, None) };
+        assert!(turns_over(&sell(200.0), 100.0));
+        assert!(turns_over(&sell(100.0), 100.0));
+        assert!(!turns_over(&sell(50.0), 100.0));
+        // The same way as the position, or no position.
+        assert!(!turns_over(&sell(200.0), -100.0) && !turns_over(&sell(200.0), 0.0));
+        assert!(turns_over(&OrderTicket { qty: 200.0, ..ticket(OrderType::Market, None, None) }, -100.0));
+        // A limit order fills when it does: the position keeps its exits.
+        assert!(!turns_over(&OrderTicket { side: Side::Sell, qty: 200.0, ..ticket(OrderType::Limit, Some(1.0), None) }, 100.0));
     }
 
     #[test]

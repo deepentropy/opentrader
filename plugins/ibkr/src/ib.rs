@@ -930,7 +930,8 @@ impl Ibkr {
         })
     }
 
-    pub async fn place(&self, ticket: OrderTicket) -> Result<String, String> {
+    /// `held`: a market order's turn, kept until the position it changes shows it.
+    pub async fn place(self: &Arc<Self>, ticket: OrderTicket, held: Option<Held>) -> Result<String, String> {
         orders::validate(&ticket)?;
         let conn = self.current()?;
         let account = self.account()?;
@@ -945,7 +946,60 @@ impl Ibkr {
         }
         let mut ids = ids.into_iter();
         let legs = orders::bracket(&ticket, &account, || ids.next().unwrap_or_default());
-        self.send(&conn, &contract, &legs).await
+        let before = self.store.read(|t| t.positions.get(&contract.contract_id).cloned()).filter(|_| ticket.order_type == OrderType::Market);
+        let key = self.send(&conn, &contract, &legs).await?;
+        match before {
+            Some(p) if orders::turns_over(&ticket, p.qty) => self.drop_exits_after(conn, account, p, key.clone(), held),
+            Some(p) => self.keep_turn(p, key.clone(), held),
+            None => {}
+        }
+        Ok(key)
+    }
+
+    /// Order `key` turns the position `p` over (the app's Reverse): once it filled, the exits of `p` are cancelled, or
+    /// they would add to the new position. Not before: a refused order, or one waiting for the market to open, leaves
+    /// the position as it was, and its stop loss with it.
+    fn drop_exits_after(self: &Arc<Self>, conn: Arc<Conn>, account: String, p: PosRow, key: String, held: Option<Held>) {
+        let me = self.clone();
+        tokio::spawn(async move {
+            let ended = |t: &Tables| t.turned_over(&p, &key) || t.orders.get(&key).is_none_or(|o| !o.status.active());
+            // The tables are the selected account's: another one selected meanwhile has its own exits.
+            let same_account = |t: &Tables| t.account.as_deref() == Some(account.as_str());
+            let mut held = held;
+            if !me.store.wait_until(SETTLE, ended).await {
+                // It waits (the market is closed): so do the exits, and other requests may run.
+                held = None;
+                while !me.store.wait_until(Duration::from_secs(60), ended).await {
+                    if !me.is_current(conn.generation) {
+                        return;
+                    }
+                }
+                if me.store.read(|t| same_account(t) && t.turned_over(&p, &key)) {
+                    held = me.turns.queue(&p.ticker).come(Duration::from_secs(60)).await.ok();
+                    // The position may have changed since the order was sent: only one that is gone needs no exits.
+                    if !me.store.wait_until(SETTLE, |t| t.off_side(&p)).await {
+                        return me.store.update(|t| {
+                            t.alarm("warn", format!("{}: the take profit and stop loss were kept after the reversing order filled: check them", p.ticker))
+                        });
+                    }
+                }
+            }
+            if !me.is_current(conn.generation) || !me.store.read(|t| same_account(t) && t.turned_over(&p, &key)) {
+                return;
+            }
+            let (mine, others): (Vec<OrdRow>, Vec<OrdRow>) = me.store.read(|t| t.exit_legs(&p).into_iter().cloned().partition(|o| o.mine));
+            if !others.is_empty() {
+                me.store.update(|t| {
+                    t.alarm("warn", format!("{}: the previous position's take profit or stop loss was placed in TWS or by another program and is still working: cancel it there", p.ticker))
+                });
+            }
+            if !mine.is_empty() {
+                if let Err(e) = me.cancel_all(&conn, &mine).await {
+                    me.store.update(|t| t.alarm("error", format!("{}: the previous position's take profit or stop loss may still be working: {e}", p.ticker)));
+                }
+            }
+            me.keep_turn(p, key, held);
+        });
     }
 
     /// What an order would do (`broker.previewOrder`): the broker's what-if answer for the order itself (its take profit

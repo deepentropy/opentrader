@@ -537,6 +537,10 @@ With `snapshot: true` (or left out) the levels are the whole book. With `snapsho
 
 `broker.setPositionBrackets` has no quantity: its exits cover the whole position. An exit that is itself an order at the broker and is partly filled follows the same rule there.
 
+#### A position closed or reversed
+
+The app's Reverse is a `broker.place` of a market order of twice the position. The position's exits go with the position: a broker where they are orders of their own must cancel them once the order has filled, or they add to the new position. Cancel them after the fill, not before: if the order is refused, or waits for the market to open, the position is still there and needs its stop loss.
+
 There are also two notifications (app → plugin), each with the whole set of tickers the app wants; an empty list stops them:
 
 - `broker.watchQuote`: `{"tickers":["EURUSD"]}`, the tickers whose `broker.quote` the order ticket shows;

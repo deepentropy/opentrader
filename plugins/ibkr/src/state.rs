@@ -324,6 +324,11 @@ impl Tables {
     /// A position's working exit orders: other side, same contract, from a filled bracket or a one-cancels-all
     /// group.
     pub fn exits(&self, p: &PosRow) -> (Option<&OrdRow>, Option<&OrdRow>) {
+        pick_legs(self.exit_legs(p))
+    }
+
+    /// All of them: a position made of several filled brackets has several pairs.
+    pub fn exit_legs(&self, p: &PosRow) -> Vec<&OrdRow> {
         let exit = p.side().opposite();
         let mut legs: Vec<&OrdRow> = self
             .orders
@@ -332,7 +337,18 @@ impl Tables {
             .filter(|o| !o.oca_group.is_empty() || ((o.parent_id > 0 || o.parent_perm != 0) && !self.parent(o).is_some_and(|q| q.status.active())))
             .collect();
         legs.sort_by(|a, b| a.key.cmp(&b.key));
-        pick_legs(legs)
+        legs
+    }
+
+    /// Order `key`, as large as the position `p` or larger and the other way, has filled that much: nothing of `p` is
+    /// left. Before that (refused, waiting for the market to open, filled in part) `p` still needs its exits.
+    pub fn turned_over(&self, p: &PosRow, key: &str) -> bool {
+        self.orders.get(key).is_some_and(|o| o.status == OrderStatus::Filled || o.filled >= p.qty.abs())
+    }
+
+    /// The account holds nothing any more on the side of `p`.
+    pub fn off_side(&self, p: &PosRow) -> bool {
+        self.positions.get(&p.contract_id).is_none_or(|now| now.qty * p.qty <= 0.0)
     }
 
     /// Order `key` is done, and the position `p`, as it was before it, shows its fill.
@@ -685,6 +701,34 @@ mod tests {
         let p = &s.positions[0];
         assert_eq!((p.side, p.take_profit, p.stop_loss), (Side::Sell, None, Some(110.0)));
         assert_eq!(s.orders.iter().map(|o| o.id.as_str()).collect::<Vec<_>>(), ["17:9"]);
+    }
+
+    #[test]
+    fn a_reversed_position_leaves_its_exits_once_the_order_filled() {
+        let mut t = bracket(OrderStatus::Filled);
+        let long = position(10.0);
+        t.positions.insert(265598, long.clone());
+        // A second filled bracket: its pair protects the position too.
+        let second = OrdRow { parent_perm: 700, ..row("17:7", 7, 0, Side::Sell, OrderType::Stop, 91.0, OrderStatus::Working) };
+        t.orders.insert(second.key.clone(), second);
+        t.upsert_order(OrdRow { qty: 20.0, ..row("17:9", 9, 0, Side::Sell, OrderType::Market, 0.0, OrderStatus::Working) });
+        let turned = |t: &Tables| t.turned_over(&long, "17:9");
+        assert!(!turned(&t), "accepted, not filled: the stop loss stays");
+        t.update_status("17:9", 0, |o| o.filled = 4.0);
+        assert!(!turned(&t), "part of the long is still held");
+        t.update_status("17:9", 0, |o| o.filled = 10.0);
+        assert!(turned(&t));
+        t.update_status("17:9", 0, |o| (o.status, o.filled) = (OrderStatus::Filled, 20.0));
+        assert!(turned(&t));
+        assert!(!t.off_side(&long), "the portfolio lags");
+        t.positions.insert(265598, position(-10.0));
+        assert!(t.off_side(&long));
+        // The long's exits, all of them, and not the order that reversed it.
+        assert_eq!(t.exit_legs(&long).iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["17:2", "17:3", "17:7"]);
+
+        // Refused: never.
+        t.upsert_order(row("17:10", 10, 0, Side::Sell, OrderType::Market, 0.0, OrderStatus::Rejected));
+        assert!(!t.turned_over(&long, "17:10"));
     }
 
     #[test]

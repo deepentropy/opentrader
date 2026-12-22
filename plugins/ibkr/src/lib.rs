@@ -253,7 +253,7 @@ async fn request(ib: &Arc<Ibkr>, method: &str, p: Value, held: Option<Held>) -> 
         }
         "broker.place" => {
             let t: OrderTicket = params(method, p)?;
-            Ok(json!({ "orderId": ib.place(t).await? }))
+            Ok(json!({ "orderId": ib.place(t, held).await? }))
         }
         "broker.previewOrder" => {
             let t: OrderTicket = params(method, p)?;
