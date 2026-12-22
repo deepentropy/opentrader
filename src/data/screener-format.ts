@@ -8,7 +8,7 @@
  */
 import type { Fmt } from "./screener-catalog";
 import { volumeFormat } from "./volume-format";
-import { localNumber } from "../i18n/format";
+import { localNumber, typedNumber } from "../i18n/format";
 import { patternsOf, type CandlePattern } from "./candle-patterns";
 
 export const DASH = "—";
@@ -122,9 +122,9 @@ function englishValueText(fmt: Fmt, n: number): string {
   }
 }
 
-/** Parse a typed filter value; accepts K/M/B/T suffixes and the U+2212 minus. */
+/** Parse a typed filter value, in the marks of the interface language; accepts K/M/B/T suffixes and the U+2212 minus. */
 export function parseValue(s: string): number | null {
-  const t = s.trim().replace(MINUS, "-").replace(/[\s,% ]/g, "");
+  const t = typedNumber(s.trim()).replace(MINUS, "-").replace(/[\s,% ]/g, "");
   if (!t) return null;
   const m = /^(-?\d*\.?\d+)([kmbt])?$/i.exec(t);
   if (!m) return null;

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LANGUAGES } from "../../i18n/languages";
+import { setDictionary } from "../../i18n/translator";
 import { DASH, abbrev, formatCell, parseValue, priceText, ratingOf, valueText } from "../screener-format";
 
 const NNBSP = " ";
@@ -176,5 +178,29 @@ describe("technical ratings", () => {
     expect([0.51, 0.5, 0.11, 0.1, 0, -0.1, -0.11, -0.5, -0.51].map(ratingOf)).toEqual(["StrongBuy", "Buy", "Buy", "Neutral", "Neutral", "Neutral", "Sell", "Sell", "StrongSell"]);
     expect(formatCell("rating", 0.6, null)).toEqual({ text: "Strong buy", rating: "StrongBuy" });
     expect(formatCell("rating", null, null)).toEqual({ text: DASH });
+  });
+});
+
+describe.each(["fr", "de", "es"])("parseValue in a language with a decimal comma (%s)", (id) => {
+  const language = LANGUAGES.find((l) => l.id === id)!;
+  beforeAll(() => setDictionary({ Save: "x" }, [], language.pluralLocale, language.formats));
+  afterAll(() => setDictionary({}));
+
+  it("reads the decimal comma, and the dot", () => {
+    expect(valueText("percent", 2.5)).toBe("2,5%");
+    expect(parseValue("2,5")).toBe(2.5);
+    expect(parseValue("0,5 %")).toBe(0.5);
+    expect(parseValue("1,25")).toBe(1.25);
+    expect(parseValue("-0,75")).toBe(-0.75);
+    expect(parseValue("1,5 M")).toBe(1_500_000);
+    expect(parseValue("2.5")).toBe(2.5);
+    expect(parseValue("1 234,5")).toBe(1234.5);
+    expect(parseValue("1.234,5")).toBe(1234.5);
+    expect(parseValue("1000")).toBe(1000);
+    expect(parseValue("abc")).toBeNull();
+  });
+
+  it("reads the pill's text back", () => {
+    for (const n of [5, 500_000, 1e10, -2.5, 1.74e9]) expect(parseValue(valueText("money", n))).toBeCloseTo(n, 6);
   });
 });
