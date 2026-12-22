@@ -1,6 +1,6 @@
 [package]
 name = "opentrader"
-version = "0.6.13"
+version = "0.6.14"
 description = "OpenTrader: desktop charting app"
 authors = ["OpenTrader contributors"]
 license = "MIT"
