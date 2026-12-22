@@ -162,7 +162,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  follow the window's last bar with a gap. */
   let pastWindowEnd: number | null = null;
   /** Read-ahead of the next newer page of a window of past bars. */
-  let newerPrefetch: { gen: number; from: number; to: number; rows: Promise<Candle[] | null> } | null = null;
+  let newerPrefetch: { gen: number; from: number; to: number; toNow: boolean; rows: Promise<Candle[] | null> } | null = null;
   /** Run once the latest bars are back (returnToLive). */
   let afterLive: (() => void) | null = null;
   /** A window of past bars handed to the next load (series key, end, null when it reaches now), told when applied. */
@@ -362,14 +362,28 @@ export function createHistory(cx: ChartCx): HistoryApi {
       });
   }
 
-  /** Newer page of a window of past bars: [from, to), `to` at most now. */
+  /** End of a whole newer page starting at `from`. */
+  const newerPageEnd = (int: string, from: number) => from + Math.ceil((historyPageDays(int) * 7) / 5 + 1) * 86400;
+
+  /** Newer page of a window of past bars: [from, to), `to` at most now (`toNow`: the page asked every bar up to the
+   *  moment of the request, the clock has moved on when it lands). */
   function newerPage(sym: string, int: string, gen: number, from: number) {
-    const to = Math.min(serverNow() / 1000, from + Math.ceil((historyPageDays(int) * 7) / 5 + 1) * 86400);
     if (!newerPrefetch || newerPrefetch.gen !== gen || newerPrefetch.from !== from) {
+      const now = serverNow() / 1000;
+      const end = newerPageEnd(int, from);
+      const toNow = end >= now;
+      const to = toNow ? now : end;
       // The trading days from `from`'s day on, holidays counted in.
-      newerPrefetch = { gen, from, to, rows: fetchOlder(sym, int, to, tradingDaysBetween(from, to)) };
+      newerPrefetch = { gen, from, to, toNow, rows: fetchOlder(sym, int, to, tradingDaysBetween(from, to)) };
     }
     return newerPrefetch;
+  }
+
+  /** Read the newer page from `from` ahead. Not the one that reaches now: the live bars follow it, so it is asked
+   *  when the view gets there (read ahead, it would miss the bars opened since). */
+  function readNewerAhead(gen: number, from: number) {
+    const int = props.interval ?? "1D";
+    if (newerPageEnd(int, from) < serverNow() / 1000) newerPage(props.symbol ?? "", int, gen, from);
   }
 
   /** Scroll forward in a window of past bars: when the view nears its last
@@ -390,14 +404,18 @@ export function createHistory(cx: ChartCx): HistoryApi {
     void page.rows
       .then((rows) => {
         if (gen !== fetchGen || pastWindowEnd !== page.from || !cx.chart || !cx.series) return;
-        if (rows === null) return; // transient error: the next scroll tries again
+        if (rows === null) {
+          newerPrefetch = null; // transient error: the next scroll asks again
+          return;
+        }
         empty = !landNewer(page, rows);
       })
       .finally(() => {
         loadingMore = false;
         // A page without bars (holidays): the next one, the view is still at
-        // the end. Else the older side, which waited for this page.
-        if (empty) maybeLoadNewer();
+        // the end (none after the page that reached now). Else the older side,
+        // which waited for this page.
+        if (empty && pastWindowEnd !== null) maybeLoadNewer();
         else maybeLoadOlder();
       });
   }
@@ -405,14 +423,15 @@ export function createHistory(cx: ChartCx): HistoryApi {
   /** A newer page of the window of past bars landed: its bars go at the end,
    *  and the window ends once a page reaches now (live bars come again), else
    *  the following page is read ahead. False when the page had no new bars. */
-  function landNewer(page: { gen: number; to: number }, rows: Candle[]): boolean {
+  function landNewer(page: { gen: number; to: number; toNow: boolean }, rows: Candle[]): boolean {
     newerPrefetch = null;
     const lastSec = cx.allBars[cx.allBars.length - 1].time as number;
     const newer = rows.filter((r) => (r.time as number) > lastSec);
-    pastWindowEnd = page.to < serverNow() / 1000 ? page.to : null;
+    // As asked, not by the clock now: the request took time, and no page would ever reach now.
+    pastWindowEnd = page.toNow ? null : page.to;
     if (newer.length > 0) appendNewer(newer);
     if (pastWindowEnd === null) cx.refreshControlBars();
-    else newerPage(props.symbol ?? "", props.interval ?? "1D", page.gen, pastWindowEnd);
+    else readNewerAhead(page.gen, pastWindowEnd);
     return newer.length > 0;
   }
 
@@ -906,7 +925,10 @@ export function createHistory(cx: ChartCx): HistoryApi {
         loadingMore = false;
       }
       if (gen !== fetchGen || !cx.chart || !cx.series) return false;
-      if (rows === null) break; // transient error: frame what is loaded
+      if (rows === null) {
+        newerPrefetch = null; // transient error: frame what is loaded, the next scroll asks again
+        break;
+      }
       if (pastWindowEnd === page.from) landNewer(page, rows);
     }
     return true;
@@ -1011,7 +1033,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
   function loadApplied() {
     const load = pendingLoad;
     pendingLoad = null;
-    if (pastWindowEnd !== null) newerPage(props.symbol ?? "", props.interval ?? "1D", fetchGen, pastWindowEnd);
+    if (pastWindowEnd !== null) readNewerAhead(fetchGen, pastWindowEnd);
     cx.refreshControlBars();
     load?.resolve(landedWindow);
     // The Go to frames the date right after (its awaited continuation), painted in the next frame.
