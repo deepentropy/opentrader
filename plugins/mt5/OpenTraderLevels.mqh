@@ -406,7 +406,10 @@ string ModifyGroup(CJ *p, const ulong ticket, string &error)
       total += mLots[i];
      }
    double size = ContractSize(t);
-   if(JHasNum(p, "qty") && MathAbs(JNum(p, "qty") - total * size) > size * SymbolInfoDouble(t, SYMBOL_VOLUME_STEP) / 2)
+   // A plain order's quantity comes whole, its filled part included (BrokerModify); a group is listed by what its parts
+   // have left.
+   double whole = JHasNum(p, "filledQty") && !IsOt(magic) && OrderSelect(members[0]) ? OrderGetDouble(ORDER_VOLUME_INITIAL) : total;
+   if(JHasNum(p, "qty") && MathAbs(JNum(p, "qty") - whole * size) > size * SymbolInfoDouble(t, SYMBOL_VOLUME_STEP) / 2)
      {
       error = "MetaTrader 5 cannot change an order's quantity: cancel it and place a new one";
       return "";

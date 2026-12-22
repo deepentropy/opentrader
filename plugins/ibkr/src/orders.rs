@@ -287,6 +287,34 @@ pub fn bracket(t: &OrderTicket, account: &str, mut next_id: impl FnMut() -> i32)
     legs
 }
 
+/// The broker's quantity (the whole order, its filled part included) of a modified order that has `filled` of `had`.
+/// `qty` is the whole quantity too when the app says what it had seen filled (`app_filled`). An older app sends what was
+/// left to fill: the order keeps its quantity when that is what is left here; otherwise it filled on the way or the user
+/// changed the quantity, and nothing tells which, so it is refused.
+pub fn modified_total(qty: f64, app_filled: Option<f64>, had: f64, filled: f64) -> Result<f64, String> {
+    let total = if app_filled.is_some() || filled <= 0.0 {
+        qty
+    } else if (qty - (had - filled)).abs() < 1e-9 {
+        had
+    } else {
+        return Err(format!("{filled} of this order is filled: this version of OpenTrader cannot change its quantity. Update OpenTrader, or cancel the order and place a new one"));
+    };
+    if total <= filled {
+        return Err(format!("{filled} of this order is already filled: its quantity must be above that"));
+    }
+    Ok(total)
+}
+
+/// The broker's quantity of an exit order that is to have `left` working: what it filled counts in it. A partly filled
+/// one never grows: the position may not show that fill yet, and the exit would close more than is held.
+pub fn exit_total(left: f64, had: f64, filled: f64) -> f64 {
+    if filled > 0.0 {
+        (filled + left).min(had)
+    } else {
+        left
+    }
+}
+
 /// Row id of an order: "<client id>:<order id>", or "p<perm id>" for an order the broker reports without an order
 /// id (placed in TWS: 0, or read back from the completed orders: -1).
 pub fn order_key(client_id: i32, order_id: i32, perm_id: i64) -> String {
@@ -522,6 +550,42 @@ mod tests {
         assert_eq!(p["warnings"].as_array().unwrap().len(), 2);
         let refused = preview_of(&OrderState { reject_reason: "Insufficient buying power".into(), ..Default::default() }, vec![]);
         assert_eq!(refused["errors"][0], "Insufficient buying power");
+    }
+
+    #[test]
+    fn a_modified_order_keeps_its_filled_part() {
+        // An order of 100 with 40 filled, its price moved: still 100. 80 more asked for: 120.
+        assert_eq!(modified_total(100.0, Some(40.0), 100.0, 40.0), Ok(100.0));
+        assert_eq!(modified_total(120.0, Some(40.0), 100.0, 40.0), Ok(120.0));
+        // 10 more filled on the way: they are part of the 100.
+        assert_eq!(modified_total(100.0, Some(40.0), 100.0, 50.0), Ok(100.0));
+        // Already filled that far: refused.
+        assert!(modified_total(50.0, Some(40.0), 100.0, 50.0).is_err());
+        // Nothing filled: the quantity as it comes, from any app.
+        assert_eq!(modified_total(30.0, Some(0.0), 100.0, 0.0), Ok(30.0));
+        assert_eq!(modified_total(30.0, None, 100.0, 0.0), Ok(30.0));
+    }
+
+    #[test]
+    fn an_older_app_sends_what_is_left_of_an_order() {
+        assert_eq!(modified_total(60.0, None, 100.0, 40.0), Ok(100.0));
+        // Filled on the way, or changed by the user: refused rather than guessed.
+        assert!(modified_total(60.0, None, 100.0, 50.0).is_err());
+        assert!(modified_total(100.0, None, 100.0, 10.0).is_err());
+    }
+
+    #[test]
+    fn a_partly_filled_exit_covers_what_is_held() {
+        assert_eq!(exit_total(100.0, 100.0, 0.0), 100.0);
+        // The position grew, or was cut.
+        assert_eq!(exit_total(150.0, 100.0, 0.0), 150.0);
+        assert_eq!(exit_total(50.0, 100.0, 0.0), 50.0);
+        // 40 of the take profit filled, 60 held: 60 left of 100.
+        assert_eq!(exit_total(60.0, 100.0, 40.0), 100.0);
+        // Half of what is left closed.
+        assert_eq!(exit_total(30.0, 100.0, 40.0), 70.0);
+        // The position does not show the fill yet: never more than before.
+        assert_eq!(exit_total(100.0, 100.0, 40.0), 100.0);
     }
 
     #[test]

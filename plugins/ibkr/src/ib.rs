@@ -1019,10 +1019,12 @@ impl Ibkr {
         refused.map_or(Ok(()), Err)
     }
 
-    pub async fn modify(&self, key: &str, ticket: OrderTicket) -> Result<(), String> {
+    /// `app_filled`: what the app had seen filled (`orders::modified_total`).
+    pub async fn modify(&self, key: &str, ticket: OrderTicket, app_filled: Option<f64>) -> Result<(), String> {
         orders::validate(&ticket)?;
         let conn = self.current()?;
         let row = self.own_order(key)?;
+        let ticket = OrderTicket { qty: orders::modified_total(ticket.qty, app_filled, row.qty, row.filled)?, ..ticket };
         // A modified order keeps the venue it was routed to (reference: Routing can't be changed on a working order).
         let contract = self.contract_by_id(&conn, row.contract_id).await?;
         let contract = if row.exchange.is_empty() { contract } else { Contract { exchange: row.exchange.as_str().into(), ..contract } };
@@ -1110,11 +1112,12 @@ impl Ibkr {
             for (leg, price, row) in [(Leg::TakeProfit, want.0, tp), (Leg::StopLoss, want.1, sl)] {
                 let (Some(price), Some(row)) = (price, row) else { continue };
                 let now = if leg == Leg::TakeProfit { row.limit } else { row.stop };
-                if now == Some(price) && row.qty == qty {
+                let total = orders::exit_total(qty, row.qty, row.filled);
+                if now == Some(price) && row.qty == total {
                     continue;
                 }
                 self.resubmit(conn, contract, &row, |o| {
-                    o.total_quantity = qty;
+                    o.total_quantity = total;
                     match leg {
                         Leg::TakeProfit => o.limit_price = Some(price),
                         Leg::StopLoss => o.aux_price = Some(price),
@@ -1193,7 +1196,8 @@ impl Ibkr {
             let done = if left <= 0.0 {
                 self.cancel_row(&conn, &exit).await
             } else {
-                self.resubmit(&conn, &contract, &exit, |o| o.total_quantity = left).await
+                let total = orders::exit_total(left, exit.qty, exit.filled);
+                self.resubmit(&conn, &contract, &exit, |o| o.total_quantity = total).await
             };
             if let Err(e) = done {
                 self.store.update(|t| t.alarm("warn", format!("{}: the exit order {} was not updated: {e}", p.ticker, exit.key)));

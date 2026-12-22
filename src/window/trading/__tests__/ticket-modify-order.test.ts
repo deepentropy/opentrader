@@ -85,6 +85,16 @@ describe("order ticket: a modified order differs from the working one", () => {
     expect(ticketOn(order, patch).changed()).toBe(true);
   });
 
+  it("a fill since the ticket opened is no change, and the quantity sent stays tied to what was filled then", () => {
+    const half: TradingOrder = { ...LIMIT, qty: 600, filledQty: 400 };
+    ticketOn(half, {});
+    world.order = { ...half, qty: 500, filledQty: 500 };
+    expect(createRoot(() => createTicketModel()).changed()).toBe(false);
+    tradingUi.patchDraft({ limitPrice: "1.0960" });
+    createRoot(() => createTicketModel()).submit();
+    expect(world.modified[0]).toMatchObject(["8813", { qty: 600, filledQty: 400, limitPrice: 1.096 }, PANE]);
+  });
+
   it("Confirm sends the new price with the rest of the order as it was", () => {
     ticketOn(LIMIT, { limitPrice: "1.0960" }).submit();
     expect(world.modified).toHaveLength(1);

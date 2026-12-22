@@ -429,6 +429,7 @@ The whole account. Send it once after `hello`, then whenever any part changes: a
 | `connected` | The plugin is logged in to its broker. While it is `false`, the app shows the broker as not connected. |
 | `capabilities` | What the broker supports. The order ticket, the chart and the DOM offer only that: `orderTypes` are the ticket's order types; without `brackets` a new order has no take profit / stop loss; without `positionBrackets` there is no Protect position; without `partialClose` a position closes whole; without `modifyOrders` orders are not dragged or modified. A field left out is supported. |
 | `positionMode` | `netting` gives one position per symbol. `hedging` allows several, each closed on its own. A chart draws each of a hedging account's positions of a symbol on its own line, with its own take profit / stop loss and close, and offers no reverse; the order ticket and the DOM read them as one net position. |
+| `orders[].qty`, `filledQty` | The order's whole quantity, and the part of it that is filled. The app shows what is left. |
 | `orders[].status` | `placing`, `working`, `inactive`, `filled`, `cancelled` or `rejected`. Keep recent filled, cancelled and rejected orders for the account manager's filters. |
 | `capabilities.ticketFields` | The broker's own choices for each order, for example `[{"id":"product","label":"Product","options":[{"value":"MIS","label":"Intraday"},{"value":"CNC","label":"Delivery"}],"default":"MIS"}]` or `[{"id":"outsideRth","label":"Fill order outside RTH","type":"checkbox","orderTypes":["limit"]}, {"id":"tpOutsideRth","label":"Fill take profit outside RTH","type":"checkbox","exit":"takeProfit"}]`. `type` is `select` (when left out) or `checkbox`. `default` is the value picked at first (the first option, `"false"` for a checkbox, when left out). `orderTypes` are the order types it applies to (all when left out); `exit` (`takeProfit` or `stopLoss`) shows it only while the order has that exit. Leave it out or empty when there are none. |
 | `capabilities.orderPreview` | `true`: the broker answers `broker.previewOrder`, and the ticket shows the order confirmation page. `false` when left out. |
@@ -521,10 +522,20 @@ With `snapshot: true` (or left out) the levels are the whole book. With `snapsho
 | `broker.selectAccount` | `{"account":"51234567"}` | `{}`. Then send the new account's `broker.state`. |
 | `broker.place` | `{"ticker","side","type","qty","limitPrice","stopPrice","takeProfit","stopLoss","fields","duration","confirmId","exitLevels"}` | `{"orderId":"8813"}`. An error answer is shown as a rejected order with its message. `fields` holds the ticket fields' values (`{"product":"CNC"}`), `{}` without any. `duration` is a `durations` id, left out when the broker declares none. `confirmId` is the preview's, for an order the user confirmed on the confirmation page; left out otherwise. |
 | `broker.previewOrder` | the same as `broker.place`, without `confirmId` | What the order would do, nothing placed: `{"sections":[{"rows":[{"label":"Commission","value":"1.00","currency":"USD"}]},{"title":"Initial margin","rows":[{"label":"Current","value":"0.00"},{"label":"Change","value":"262.38"},{"label":"After","value":"262.38"}]}],"warnings":["…"],"errors":[],"confirmId":"p-17"}`. Every field optional. Rows show as written (`currency` in small letters after the value); `warnings` show above them; `errors` mean the broker would refuse the order: they are shown and Send Order is off. Only asked of a broker with `capabilities.orderPreview`. |
-| `broker.modify` | the same as `broker.place`, plus `"orderId"` | `{}` |
+| `broker.modify` | the same as `broker.place`, plus `"orderId"` and `"filledQty"` | `{}`. `qty` is the order's whole quantity, as in `orders[].qty`: what is filled and what is left. See [Modifying a partly filled order](#modifying-a-partly-filled-order). |
 | `broker.cancel` | `{"orderId":"8813"}` | `{}` |
 | `broker.closePosition` | `{"positionId":"8812","qty":null}` | `{}`. `qty` null closes the whole position. |
 | `broker.setPositionBrackets` | `{"positionId":"8812","takeProfit":1.09,"stopLoss":null}`, or `{"positionId","takeProfit":null,"stopLoss":null,"exitLevels":[{"qty","takeProfit","stopLoss"}]}` | `{}`. A null removes that bracket. With `exitLevels` the position's levels are those (they replace its take profit / stop loss); both prices null and no `exitLevels` remove every exit. |
+
+#### Modifying a partly filled order
+
+`qty` of `broker.modify` counts like `orders[].qty`: the whole order, filled part included. For an order of 100 with 40 filled, a new price alone sends `"qty":100,"filledQty":40`; the user asking for 80 more sends `"qty":120,"filledQty":40`. `filledQty` is what the app had seen filled, always sent (0 when nothing is).
+
+- A broker that takes the quantity still to fill gets `qty` minus what is filled at the broker at that moment, not minus `filledQty`: the order may have filled further on the way.
+- If the broker has already filled `qty` or more, refuse the change with an error.
+- An app older than `filledQty` leaves it out and sends in `qty` what was left to fill (60 above). If `qty` is what is left at the broker, keep the order's whole quantity; if it is not and part of the order is filled, the order filled on the way or the user changed the quantity, and nothing tells which: refuse.
+
+`broker.setPositionBrackets` has no quantity: its exits cover the whole position. An exit that is itself an order at the broker and is partly filled follows the same rule there.
 
 There are also two notifications (app → plugin), each with the whole set of tickers the app wants; an empty list stops them:
 

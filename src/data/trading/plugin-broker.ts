@@ -19,6 +19,7 @@ import { translate } from "../../i18n/translator";
 import { ticketDurationPref, ticketFieldPrefs } from "./trading-ui";
 import { ANY_INSTRUMENT, capabilitiesOf, fieldsFor, instrumentOf, pickDuration, type Instrument, type TradingCapabilities } from "./capabilities";
 import { applyDepth, type DepthBook } from "./depth-book";
+import { leftOf, wholeOf } from "./order-total";
 import { qtyMessage } from "./qty-message";
 import type { Tradability } from "./replay-broker";
 import { ORDER_LABEL, parentPosition, positionParent, type ExitLevel, type OrderRequest, type Side, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
@@ -260,7 +261,8 @@ export const pluginBroker = createRoot(() => {
     symbol,
     side: o.side,
     type: o.type,
-    qty: Math.max(0, o.qty - (o.filledQty ?? 0)),
+    qty: leftOf(o.qty, o.filledQty ?? 0),
+    filledQty: o.filledQty ?? 0,
     limitPrice: o.limitPrice ?? null,
     stopPrice: o.stopPrice ?? null,
     kind: "order",
@@ -401,8 +403,8 @@ export const pluginBroker = createRoot(() => {
   });
 
   /** An order quantity the broker would refuse (not whole lots…): refused here, with the quantities it takes. */
-  const badQty = (req: OrderRequest, ticker: string, symbol: string): boolean => {
-    const msg = qtyMessage(req.qty, instrumentOfTicker(ticker));
+  const badQty = (req: OrderRequest, ticker: string, symbol: string, qty = req.qty): boolean => {
+    const msg = qtyMessage(qty, instrumentOfTicker(ticker));
     if (msg) refused({ ...req, symbol, price: req.limitPrice ?? req.stopPrice }, msg);
     return msg !== null;
   };
@@ -587,11 +589,14 @@ export const pluginBroker = createRoot(() => {
         refused({ ...req, price: req.limitPrice ?? req.stopPrice }, translate("Select a chart to trade its symbol."));
         return "sent";
       }
-      if (badQty(req, r.ticker, r.symbol)) return "sent";
+      // The broker takes the whole quantity; the request's is what is left to fill.
+      const filled = req.filledQty ?? order?.filledQty ?? 0;
+      const whole = wholeOf(req.qty, filled);
+      if (badQty(req, r.ticker, r.symbol, whole)) return "sent";
       // A modified order keeps the fields and the time in force it was placed with.
       const fields = req.fields ?? order?.fields ?? {};
       const duration = req.duration ?? order?.duration;
-      guarded(summary(req, r.symbol), () => report(commands.brokerModify(id, ticketOf(req, r.ticker, fields, duration)), { ...req, symbol: r.symbol, price: req.limitPrice ?? req.stopPrice }));
+      guarded(summary(req, r.symbol), () => report(commands.brokerModify(id, { ...ticketOf({ ...req, qty: whole }, r.ticker, fields, duration), filledQty: filled }), { ...req, symbol: r.symbol, price: req.limitPrice ?? req.stopPrice }));
       return "sent";
     },
     cancel(id: string, paneId = activePane() ?? undefined): string | null {
@@ -611,7 +616,7 @@ export const pluginBroker = createRoot(() => {
         const o = findOrder(base);
         if (o && pane !== null) {
           const w = toOrder(o, symbol);
-          api.modify(o.id, { symbol, side: w.side, type: w.type, qty: w.qty, limitPrice: w.limitPrice, stopPrice: w.stopPrice, takeProfit: null, stopLoss: null, exitLevels: rest(w.exitLevels) }, paneId);
+          api.modify(o.id, { symbol, side: w.side, type: w.type, qty: w.qty, filledQty: w.filledQty, limitPrice: w.limitPrice, stopPrice: w.stopPrice, takeProfit: null, stopLoss: null, exitLevels: rest(w.exitLevels) }, paneId);
         }
         return "sent";
       }
@@ -624,7 +629,7 @@ export const pluginBroker = createRoot(() => {
         const o = findOrder(base);
         if (o && pane !== null) {
           const w = toOrder(o, symbol);
-          api.modify(o.id, { symbol, side: w.side, type: w.type, qty: w.qty, limitPrice: w.limitPrice, stopPrice: w.stopPrice, takeProfit: leg === "tp" ? null : w.takeProfit, stopLoss: leg === "sl" ? null : w.stopLoss }, paneId);
+          api.modify(o.id, { symbol, side: w.side, type: w.type, qty: w.qty, filledQty: w.filledQty, limitPrice: w.limitPrice, stopPrice: w.stopPrice, takeProfit: leg === "tp" ? null : w.takeProfit, stopLoss: leg === "sl" ? null : w.stopLoss }, paneId);
         }
         return "sent";
       }

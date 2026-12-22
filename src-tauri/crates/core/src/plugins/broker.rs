@@ -502,6 +502,10 @@ pub struct OrderTicket {
     /// Exit levels, in place of `takeProfit` / `stopLoss` (then null); left out without any.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exit_levels: Vec<ExitLevel>,
+    /// `broker.modify` only: the part of `qty` the app has seen filled. `qty` is then the order's whole quantity, as
+    /// in `orders[].qty`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filled_qty: Option<f64>,
 }
 
 /// What the broker says of an order before it is sent (`broker.previewOrder`): the order ticket's confirmation page.
@@ -662,5 +666,15 @@ mod tests {
         assert!(serde_json::to_value(&t).unwrap().get("exitLevels").is_none());
         let t = OrderTicket { exit_levels: vec![ExitLevel { id: None, qty: 1.0, take_profit: Some(11.0), stop_loss: Some(9.0) }], ..t };
         assert_eq!(serde_json::to_value(&t).unwrap()["exitLevels"][0], serde_json::json!({ "qty": 1.0, "takeProfit": 11.0, "stopLoss": 9.0 }));
+    }
+
+    #[test]
+    fn the_filled_part_goes_with_a_modified_order() {
+        let t: OrderTicket = serde_json::from_value(serde_json::json!({ "ticker": "X", "side": "buy", "type": "limit", "qty": 100, "limitPrice": 1, "stopPrice": null, "takeProfit": null, "stopLoss": null })).unwrap();
+        // A new order has none.
+        assert!(serde_json::to_value(&t).unwrap().get("filledQty").is_none());
+        // 0 is sent too: a plugin tells an app that counts the whole order from an older one by the field.
+        let t = OrderTicket { filled_qty: Some(0.0), ..t };
+        assert_eq!(serde_json::to_value(&t).unwrap()["filledQty"], 0.0);
     }
 }

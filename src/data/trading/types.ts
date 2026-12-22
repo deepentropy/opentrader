@@ -18,7 +18,10 @@ export type TradingOrder = {
   symbol: string;
   side: Side;
   type: OrderType;
+  /** What is left to fill. */
   qty: number;
+  /** What was already filled when `qty` was read (a connected broker's order). */
+  filledQty?: number;
   limitPrice: number | null;
   stopPrice: number | null;
   /** "order": a placed order; "tp" / "sl": a bracket of an order or of the
@@ -96,6 +99,8 @@ export type OrderRequest = {
   duration?: string;
   /** The broker's preview id of an order the user confirmed on the confirmation page. */
   confirmId?: string;
+  /** A modified order: what was filled when its `qty` (what is left) was read. */
+  filledQty?: number;
   /** Exit levels (#330), in place of `takeProfit` / `stopLoss` (then null): each its quantity, take profit and stop
    *  loss. */
   exitLevels?: ExitLevel[];

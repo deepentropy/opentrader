@@ -1671,7 +1671,9 @@ string BrokerModify(CJ *p, string &error)
         }
      }
    double size = ContractSize(t);
-   double now = OrderGetDouble(ORDER_VOLUME_CURRENT) * size;
+   // The app's quantity is the order's whole one, its filled part included; an older app (no `filledQty`) sends what is
+   // left to fill.
+   double now = OrderGetDouble(JHasNum(p, "filledQty") ? ORDER_VOLUME_INITIAL : ORDER_VOLUME_CURRENT) * size;
    if(JHasNum(p, "qty") && MathAbs(JNum(p, "qty") - now) > size * SymbolInfoDouble(t, SYMBOL_VOLUME_STEP) / 2)
      {
       error = "MetaTrader 5 cannot change an order's quantity: cancel it and place a new one";

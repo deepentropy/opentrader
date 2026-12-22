@@ -25,6 +25,8 @@ export type TicketDraft = {
   stopLoss: string;
   /** Id of the order being modified, null for a new order. */
   editing: string | null;
+  /** The order being modified: what was filled when the ticket took its quantity (what was left). */
+  filledQty?: number;
   /** Chart of the order being modified. */
   paneId: number | null;
   /** Protect position: the position whose brackets the ticket edits (one of a hedging account's, #446). */
@@ -331,6 +333,7 @@ export const tradingUi = createRoot(() => {
         slOn: o.stopLoss != null,
         stopLoss: o.stopLoss != null ? String(o.stopLoss) : "",
         editing: o.id,
+        filledQty: o.filledQty,
         paneId,
         levels: draftLevels(o.exitLevels),
       });

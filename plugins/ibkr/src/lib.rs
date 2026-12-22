@@ -114,6 +114,9 @@ struct AccountParams {
 #[serde(rename_all = "camelCase")]
 struct ModifyParams {
     order_id: String,
+    /// What the app had seen filled (`qty` is then the whole order); left out by an older app.
+    #[serde(default)]
+    filled_qty: Option<f64>,
     #[serde(flatten)]
     ticket: OrderTicket,
 }
@@ -226,7 +229,7 @@ async fn request(ib: &Arc<Ibkr>, method: &str, p: Value) -> Result<Value, RpcErr
         }
         "broker.modify" => {
             let r: ModifyParams = params(method, p)?;
-            ib.modify(&r.order_id, r.ticket).await?;
+            ib.modify(&r.order_id, r.ticket, r.filled_qty).await?;
             Ok(json!({}))
         }
         "broker.cancel" => {
@@ -300,7 +303,9 @@ mod tests {
         )
         .unwrap();
         assert_eq!(r.order_id, "17:4");
-        assert_eq!((r.ticket.limit_price, r.ticket.stop_loss), (Some(1.01), Some(0.5)));
+        assert_eq!((r.ticket.limit_price, r.ticket.stop_loss, r.filled_qty), (Some(1.01), Some(0.5), None));
+        let r: ModifyParams = params("broker.modify", json!({ "orderId": "17:4", "ticker": "AAPL", "side": "buy", "type": "market", "qty": 100, "filledQty": 40 })).unwrap();
+        assert_eq!((r.ticket.qty, r.filled_qty), (100.0, Some(40.0)));
         let bad = params::<OrderTicket>("broker.place", json!({ "ticker": "AAPL" })).unwrap_err();
         assert_eq!(bad.code, rpc::BAD_PARAMS);
     }

@@ -222,6 +222,7 @@ export function requestWithPrice(o: TradingOrder, price: number | null, patch: P
     stopPrice: o.stopPrice,
     takeProfit: o.takeProfit,
     stopLoss: o.stopLoss,
+    ...(o.filledQty !== undefined ? { filledQty: o.filledQty } : {}),
     // A modified order keeps its exit levels (#330).
     ...(o.exitLevels?.length ? { exitLevels: o.exitLevels } : {}),
   };

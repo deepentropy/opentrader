@@ -232,6 +232,12 @@ class Source:
         order = self.orders.get(p["orderId"])
         if not order or order["status"] != "working":
             raise PluginError("The order is no longer working")
+        # `qty` is the order's whole quantity, its filled part included, as in broker.state (PROTOCOL.md, "Modifying a
+        # partly filled order"). This simulation fills an order at once; a broker that fills in parts needs both checks.
+        if order["filledQty"] and p.get("filledQty") is None:
+            raise PluginError("This order is partly filled: update OpenTrader to modify it")
+        if p["qty"] <= order["filledQty"]:
+            raise PluginError("The order has already filled this quantity")
         for k in ("qty", "limitPrice", "stopPrice", "takeProfit", "stopLoss", "duration"):
             if k in p:
                 order[k] = p[k]
