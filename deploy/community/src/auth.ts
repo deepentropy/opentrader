@@ -384,18 +384,30 @@ export async function mailSend(env: Env, request: Request): Promise<Response> {
   const address = await sha256Hex(`mail:${mail}`);
   const sender = await senderHash(request);
   await env.DB.prepare("DELETE FROM mail_sends WHERE created_at < ?").bind(at - 86_400).run();
-  const counts = await env.DB.prepare(
-    `SELECT
-       (SELECT COUNT(*) FROM mail_sends WHERE address_hash = ?1 AND created_at >= ?3) AS hour,
-       (SELECT COUNT(*) FROM mail_sends WHERE address_hash = ?1) AS day,
-       (SELECT COUNT(*) FROM mail_sends WHERE sender_hash = ?2 AND created_at >= ?3) AS sender`,
+  // Counted before the sending (a failed one counts too), in one statement with the limits: requests handled at once
+  // cannot all pass them.
+  const slot = await env.DB.prepare(
+    `INSERT INTO mail_sends (address_hash, sender_hash, created_at) SELECT ?1, ?2, ?3
+      WHERE (SELECT COUNT(*) FROM mail_sends WHERE address_hash = ?1 AND created_at >= ?4) < ?5
+        AND (SELECT COUNT(*) FROM mail_sends WHERE address_hash = ?1) < ?6
+        AND (SELECT COUNT(*) FROM mail_sends WHERE sender_hash = ?2 AND created_at >= ?4) < ?7
+      RETURNING rowid AS id`,
   )
-    .bind(address, sender, at - 3600)
-    .first<{ hour: number; day: number; sender: number }>();
-  if (!counts || counts.hour >= MAIL_PER_HOUR || counts.day >= MAIL_PER_DAY) {
+    .bind(address, sender, at, at - 3600, MAIL_PER_HOUR, MAIL_PER_DAY, MAIL_PER_SENDER_HOUR)
+    .first<{ id: number }>();
+  if (!slot) {
+    const counts = await env.DB.prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM mail_sends WHERE address_hash = ?1 AND created_at >= ?2) AS hour,
+         (SELECT COUNT(*) FROM mail_sends WHERE address_hash = ?1) AS day`,
+    )
+      .bind(address, at - 3600)
+      .first<{ hour: number; day: number }>();
+    if (counts && counts.hour < MAIL_PER_HOUR && counts.day < MAIL_PER_DAY) {
+      return page("Too many codes", "<p>Your connection asked for too many codes. Try again in an hour.</p>", 429);
+    }
     return page("Too many codes", "<p>This address received too many codes. Try again later, or sign in another way.</p>", 429);
   }
-  if (counts.sender >= MAIL_PER_SENDER_HOUR) return page("Too many codes", "<p>Your connection asked for too many codes. Try again in an hour.</p>", 429);
 
   const code = mailCode();
   // Taken in one statement: two forms sent at once cannot both pass the limits of the sign-in.
@@ -405,9 +417,11 @@ export async function mailSend(env: Env, request: Request): Promise<Response> {
   )
     .bind(mail, await mailCodeHash(state, code), at, state, MAIL_PER_LOGIN, at - MAIL_RESEND_AFTER)
     .run();
-  if (!took.meta.changes) return mailForm(state, "A code was just sent. Wait a minute before asking for another one.", mail, 429);
-  // Counted before the sending: a failed one counts too.
-  await env.DB.prepare("INSERT INTO mail_sends (address_hash, sender_hash, created_at) VALUES (?, ?, ?)").bind(address, sender, at).run();
+  if (!took.meta.changes) {
+    // Nothing is sent: it does not count.
+    await env.DB.prepare("DELETE FROM mail_sends WHERE rowid = ?").bind(slot.id).run();
+    return mailForm(state, "A code was just sent. Wait a minute before asking for another one.", mail, 429);
+  }
   try {
     await env.EMAIL!.send({
       to: mail,
@@ -521,18 +535,22 @@ async function upsertUser(env: Env, provider: string, profile: Profile, sender: 
     if (admin && found.role !== "admin") await env.DB.prepare("UPDATE users SET role = 'admin' WHERE id = ?").bind(found.id).run();
     return found.id;
   }
-  const made = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE signup_hash = ? AND created_at >= ?").bind(sender, now() - 86_400).first<{ n: number }>();
-  if ((made?.n ?? 0) >= SIGNUPS_PER_DAY && !admin) return null;
+  const max = admin ? Number.MAX_SAFE_INTEGER : SIGNUPS_PER_DAY;
   const base = nameFromProfile(profile.name || `${provider}_user`);
   const id = newId(12);
   for (let attempt = 0; attempt < 20; attempt++) {
     const name = attempt === 0 ? base : `${base.slice(0, 15)}${Math.floor(Math.random() * 10_000)}`;
+    // The day's limit is in the INSERT itself: sign-ins finished at once cannot all pass it.
     const ok = await env.DB.prepare(
-      "INSERT INTO users (id, name, name_key, provider, provider_id, role, created_at, signup_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (name_key) DO NOTHING",
+      `INSERT INTO users (id, name, name_key, provider, provider_id, role, created_at, signup_hash) SELECT ?, ?, ?, ?, ?, ?, ?, ?
+        WHERE (SELECT COUNT(*) FROM users WHERE signup_hash = ? AND created_at >= ?) < ? ON CONFLICT (name_key) DO NOTHING`,
     )
-      .bind(id, name, name.toLowerCase(), provider, profile.id, admin ? "admin" : "user", now(), sender)
+      .bind(id, name, name.toLowerCase(), provider, profile.id, admin ? "admin" : "user", now(), sender, sender, now() - 86_400, max)
       .run();
     if (ok.meta.changes) return id;
+    // Refused by the limit, or the name is taken: then another one.
+    const made = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE signup_hash = ? AND created_at >= ?").bind(sender, now() - 86_400).first<{ n: number }>();
+    if ((made?.n ?? 0) >= max) return null;
   }
   throw new HttpError(500, "could not pick a user name");
 }

@@ -312,12 +312,33 @@ export async function feed(env: Env, user: User | null, url: URL): Promise<Respo
 /** Posts and comments a connection may send a day, whatever the account. */
 const PER_CONNECTION = { posts: 30, comments: 300 } as const;
 
+/** What the member may send a day. */
+function dayLimit(u: User, table: "posts" | "comments"): { young: boolean; max: number } {
+  const young = now() - u.created_at < LIMITS.newAccountSeconds;
+  return { young, max: table === "posts" ? (young ? LIMITS.postsPerDayNew : LIMITS.postsPerDay) : young ? LIMITS.commentsPerDayNew : LIMITS.commentsPerDay };
+}
+
+/** The limits of rateLimit as a condition of the INSERT itself: requests handled at once cannot all pass them. */
+function withinLimits(u: User, table: "posts" | "comments", sender: string): { sql: string; binds: unknown[] } {
+  if (u.role === "admin") return { sql: "1", binds: [] };
+  const since = now() - 86_400;
+  return {
+    sql: `(SELECT COUNT(*) FROM ${table} WHERE sender_hash = ? AND created_at >= ?) < ? AND (SELECT COUNT(*) FROM ${table} WHERE author_id = ? AND created_at >= ?) < ?`,
+    binds: [sender, since, PER_CONNECTION[table], u.id, since, dayLimit(u, table).max],
+  };
+}
+
+/** The INSERT found the day's limits reached: the same answer as before it. */
+async function refused(env: Env, u: User, table: "posts" | "comments", sender: string): Promise<never> {
+  await rateLimit(env, u, table, sender);
+  throw new HttpError(429, `Too many ${table} from your connection today. Try again tomorrow.`);
+}
+
 async function rateLimit(env: Env, u: User, table: "posts" | "comments", sender: string): Promise<void> {
   if (u.role === "admin") return;
   const fromHere = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE sender_hash = ? AND created_at >= ?`).bind(sender, now() - 86_400).first<{ n: number }>();
   if ((fromHere?.n ?? 0) >= PER_CONNECTION[table]) throw new HttpError(429, `Too many ${table} from your connection today. Try again tomorrow.`);
-  const young = now() - u.created_at < LIMITS.newAccountSeconds;
-  const max = table === "posts" ? (young ? LIMITS.postsPerDayNew : LIMITS.postsPerDay) : young ? LIMITS.commentsPerDayNew : LIMITS.commentsPerDay;
+  const { young, max } = dayLimit(u, table);
   const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE author_id = ? AND created_at >= ?`).bind(u.id, now() - 86_400).first<{ n: number }>();
   if ((row?.n ?? 0) >= max) {
     throw new HttpError(429, `You reached today's limit of ${max} ${table}${young ? " for new accounts" : ""}. Try again later.`);
@@ -419,14 +440,22 @@ export async function createPost(env: Env, user: User | null, request: Request, 
   // The bell of the community: once per member, a watcher of the author already hears of the idea.
   const watching = new Set(watchers.map((w) => w.user_id));
   const rung = (await bellNotices(env, community.id, { id: postId, authorId: u.id, author: u.name, title })).filter((b) => !watching.has(b.userId));
-  await env.DB.batch([
-    env.DB.prepare(`INSERT INTO posts (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`).bind(...keys.map((k) => cols[k])),
-    env.DB.prepare("UPDATE communities SET post_count = post_count + 1 WHERE id = ?").bind(community.id),
-    ...(suggestion ? [env.DB.prepare("INSERT INTO ratings (user_id, target_type, target_id, reason, created_at) VALUES (?, 'post', ?, 'support', ?)").bind(u.id, postId, at)] : []),
+  const limits = withinLimits(u, "posts", sender);
+  // What goes with the post is written only when the post was: the limits may refuse it.
+  const [inserted] = await env.DB.batch([
+    env.DB.prepare(`INSERT INTO posts (${keys.join(", ")}) SELECT ${keys.map(() => "?").join(", ")} WHERE ${limits.sql}`).bind(...keys.map((k) => cols[k]), ...limits.binds),
+    env.DB.prepare("UPDATE communities SET post_count = post_count + 1 WHERE id = ? AND EXISTS (SELECT 1 FROM posts WHERE id = ?)").bind(community.id, postId),
+    ...(suggestion
+      ? [env.DB.prepare("INSERT INTO ratings (user_id, target_type, target_id, reason, created_at) SELECT ?1, 'post', ?2, 'support', ?3 WHERE EXISTS (SELECT 1 FROM posts WHERE id = ?2)").bind(u.id, postId, at)]
+      : []),
     // "Notify me of new ideas".
     ...watchers.map((w) => notifyStatement(env, w.user_id, { kind: "idea", postId, actor: u.name, text: title })!),
     ...rung.map((b) => b.statement),
   ]);
+  if (!inserted.meta.changes) {
+    if (image) await deleteImages(env, [postId]);
+    await refused(env, u, "posts", sender);
+  }
   await flagSameText(env, contentHash);
   const mail = mailAdmins(env, u, { kind: "post", postId, title, community: community.title, communityId: community.id, body: content });
   if (ctx) ctx.waitUntil(mail);
@@ -613,12 +642,17 @@ export async function createComment(env: Env, user: User | null, request: Reques
   await rateLimit(env, u, "comments", sender);
   const id = newId();
   if (image) await saveImage(env, id, image, "comments");
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO comments (id, post_id, parent_id, author_id, body, score, created_at, sender_hash, kind, chart, has_image) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)").bind(
-      id, postId, parentId, u.id, content, now(), sender, kind, chart ? JSON.stringify(chart) : null, image ? 1 : 0,
-    ),
-    env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE id = ?").bind(postId),
+  const limits = withinLimits(u, "comments", sender);
+  const [inserted] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO comments (id, post_id, parent_id, author_id, body, score, created_at, sender_hash, kind, chart, has_image) SELECT ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ? WHERE ${limits.sql}`,
+    ).bind(id, postId, parentId, u.id, content, now(), sender, kind, chart ? JSON.stringify(chart) : null, image ? 1 : 0, ...limits.binds),
+    env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE id = ? AND EXISTS (SELECT 1 FROM comments WHERE id = ?)").bind(postId, id),
   ]);
+  if (!inserted.meta.changes) {
+    if (image) await deleteImages(env, [id], "comments");
+    await refused(env, u, "comments", sender);
+  }
   const row = await env.DB.prepare("SELECT c.*, ? AS author_name, 0 AS my_useful, 0 AS my_down FROM comments c WHERE c.id = ?").bind(u.name, id).first<Row>();
   const record = (await recordsOf(env, [u.id])).get(u.id) ?? emptyRecord();
   // The person replied to hears of it; the post's readers see it come in.
@@ -957,11 +991,14 @@ export async function contact(env: Env, user: User | null, request: Request, bod
   const url = str(body?.url).trim().slice(0, 500);
   const day = Math.floor(now() / 86_400);
   const sender = await sha256Hex(`${request.headers.get("CF-Connecting-IP") ?? "unknown"}:${day}`);
-  const sent = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE sender_hash = ? AND created_at >= ?").bind(sender, now() - 86_400).first<{ n: number }>();
-  if ((sent?.n ?? 0) >= CONTACTS_PER_DAY) throw new HttpError(429, "Too many messages today. Try again tomorrow.");
-  await env.DB.prepare("INSERT INTO messages (id, kind, email, url, body, user_id, sender_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(newId(), kind, email || null, url, message, user?.id ?? null, sender, now())
+  // The day's limit is in the INSERT itself: messages sent at once cannot all pass it.
+  const sent = await env.DB.prepare(
+    `INSERT INTO messages (id, kind, email, url, body, user_id, sender_hash, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM messages WHERE sender_hash = ? AND created_at >= ?) < ?`,
+  )
+    .bind(newId(), kind, email || null, url, message, user?.id ?? null, sender, now(), sender, now() - 86_400, CONTACTS_PER_DAY)
     .run();
+  if (!sent.meta.changes) throw new HttpError(429, "Too many messages today. Try again tomorrow.");
   return json({ ok: true }, 201);
 }
 

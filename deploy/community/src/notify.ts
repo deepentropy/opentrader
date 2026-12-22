@@ -11,16 +11,18 @@ import { HttpError, json, newId, now } from "./util";
 
 const KEEP = 90 * 86_400;
 
-/** A notification for `userId` (none for one's own actions). */
+/** A notification for `userId` (none for one's own actions). One about a post is made only when the post is there: a
+ *  new post and its notices are one batch, and the day's limit may refuse the post (api.ts createPost). */
 export function notifyStatement(
   env: Env,
   userId: string | null | undefined,
   n: { kind: NoticeKind; postId?: string | null; commentId?: string | null; actor?: string | null; text?: string },
 ): D1PreparedStatement | null {
   if (!userId) return null;
-  return env.DB.prepare("INSERT INTO notifications (id, user_id, kind, post_id, comment_id, actor, text, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(
-    newId(), userId, n.kind, n.postId ?? null, n.commentId ?? null, n.actor ?? null, (n.text ?? "").slice(0, 300), now(),
-  );
+  return env.DB.prepare(
+    `INSERT INTO notifications (id, user_id, kind, post_id, comment_id, actor, text, created_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+      WHERE ?4 IS NULL OR EXISTS (SELECT 1 FROM posts WHERE id = ?4)`,
+  ).bind(newId(), userId, n.kind, n.postId ?? null, n.commentId ?? null, n.actor ?? null, (n.text ?? "").slice(0, 300), now());
 }
 
 export async function notify(env: Env, userId: string | null | undefined, n: Parameters<typeof notifyStatement>[2]): Promise<void> {
