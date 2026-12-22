@@ -130,6 +130,23 @@ describe("parseBarsCsv", () => {
     expect(r.rows[0]).toBe(parseTime("2024-01-02", NY)!.sec);
   });
 
+  it("reads a time column written 0930 in a file without a header", () => {
+    const r = parseBarsCsv(["20240102,0930,10,12,9,11,100", "20240102,0931,11,13,10,12,200", "20240102,1000,12,14,11,13,300"].join("\n"), "Etc/UTC");
+    expect(r.base).toBe("1");
+    expect(r.rows.slice(0, ROW)).toEqual([day("2024-01-02") + 9.5 * 3600, 10, 12, 9, 11, 100]);
+    expect(r.rows).toHaveLength(3 * ROW);
+    expect(parseBarsCsv("20240102,093000,5\n20240102,093030,6", "Etc/UTC").base).toBe("30S");
+  });
+
+  it("does not take a price for a time in a file without a header", () => {
+    // Prices that all read as clocks (15:00, 15:10...).
+    const r = parseBarsCsv("20240102,1500,1512,1495,1510,900\n20240103,1510,1520,1500,1515,800", "Etc/UTC");
+    expect(r.base).toBe("1D");
+    expect(r.rows.slice(0, ROW)).toEqual([day("2024-01-02"), 1500, 1512, 1495, 1510, 900]);
+    // One price that is no clock.
+    expect(parseBarsCsv("20240102,0930,1512,900,1510,900\n20240103,1575,1580,1500,1515,800", "Etc/UTC").rows[1]).toBe(930);
+  });
+
   it("reads numbers with thousands separators", () => {
     const csv = ["Date,Open,High,Low,Close,Volume", '2024-01-02,998,999,997,998.5,"900,000"', '2024-01-03,999.5,"1,001.5",998,"1,000.5","1,234,567"'].join("\n");
     const r = parseBarsCsv(csv, "Etc/UTC");

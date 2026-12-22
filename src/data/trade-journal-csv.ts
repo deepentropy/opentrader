@@ -189,11 +189,11 @@ export function detectDateOrder(values: string[]): DateOrder | null {
   return null;
 }
 
-/** A clock "9:35", "09:35:10", "9:35 PM", "0935" → seconds of the day; null when unreadable. */
+/** A clock "9:35", "09:35:10", "9:35 PM", "0935", "093510" → seconds of the day; null when unreadable. */
 export function parseClock(s: string): number | null {
   const t = s.trim();
   if (t === "") return null;
-  const m = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?\s*([ap]\.?m\.?)?$/i.exec(t);
+  const m = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?\s*([ap]\.?m\.?)?$/i.exec(t) ?? /^(\d{2})(\d{2})(\d{2})?$/.exec(t);
   if (!m) return null;
   let h = Number(m[1]);
   const mi = Number(m[2]);

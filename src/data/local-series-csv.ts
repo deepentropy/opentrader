@@ -126,9 +126,18 @@ function headerLayout(cells: Cell[]): Layout | null {
   return { date, time, open: find("open"), high: find("high"), low: find("low"), close, volume: vols };
 }
 
-/** Columns of a file without a header, from its first line. */
-function positionalLayout(cells: Cell[]): Layout | null {
-  const timeCol = cells.length > 2 && parseClock(cells[1]) !== null ? 1 : -1;
+/** Whether the second column of a file without a header is the time of day: "09:30", or "0930" / "093000" when every
+ *  whole line has one and some start with a zero, which no price does ("1500" alone may be one). */
+function secondIsClock(rows: Cell[][]): boolean {
+  if (rows[0][1]?.includes(":")) return parseClock(rows[0][1]) !== null;
+  const whole = rows.filter((r) => r.length === rows[0].length);
+  return whole.every((r) => /^(\d{4}|\d{6})$/.test(r[1] ?? "") && parseClock(r[1]) !== null) && whole.some((r) => r[1].startsWith("0"));
+}
+
+/** Columns of a file without a header. */
+function positionalLayout(rows: Cell[][]): Layout | null {
+  const cells = rows[0];
+  const timeCol = cells.length > 2 && secondIsClock(rows) ? 1 : -1;
   const at = timeCol >= 0 ? 2 : 1;
   const n = cells.length - at;
   if (n === 1) return { date: 0, time: timeCol, open: -1, high: -1, low: -1, close: at, volume: [] };
@@ -214,7 +223,7 @@ export function parseBarsCsv(text: string, timeZone: string): ParsedBars {
   let start = 1;
   if (!layout) {
     if (!parseTime(first[0], timeZone)) throw new Error("No time column: the first line must be a header (time, open, high, low, close, volume) or a bar.");
-    layout = positionalLayout(first);
+    layout = positionalLayout(table);
     start = 0;
     if (!layout) throw new Error("A bar needs a time and either one value or open, high, low and close.");
   }

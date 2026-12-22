@@ -91,7 +91,9 @@ describe("values", () => {
   it("reads clocks, numbers and sides", () => {
     expect(parseClock("12:05 AM")).toBe(300);
     expect(parseClock("9:30")).toBe(9 * 3600 + 1800);
-    expect(parseClock("25:00")).toBeNull();
+    expect(parseClock("0935")).toBe(9 * 3600 + 35 * 60);
+    expect(parseClock("093510")).toBe(9 * 3600 + 35 * 60 + 10);
+    expect(["25:00", "2500", "0960", "935"].map(parseClock)).toEqual([null, null, null, null]);
     expect(parseNumber("$1,234.50")).toBe(1234.5);
     expect(parseNumber("(12.30)")).toBe(-12.3);
     expect(parseNumber("1.234,5", true)).toBe(1234.5);
