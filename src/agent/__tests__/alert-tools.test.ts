@@ -202,6 +202,24 @@ describe("alert tools", () => {
     await expect(run("create_alert", { condition: "greater", symbol: "TSLA", value: { symbol: "MSFT" } })).rejects.toThrow(/focused chart's symbol/);
   });
 
+  it("reads an expiry in the user's time zone, a date alone as the start of that day", async () => {
+    try {
+      for (const zone of ["America/New_York", "Asia/Tokyo"]) {
+        vi.stubEnv("TZ", zone);
+        expect(new Date(2031, 5, 16).getTimezoneOffset()).toBe(zone === "Asia/Tokyo" ? -540 : 240);
+        const { id } = (await run("create_alert", { condition: "greater", value: 1, expires: "2031-06-16" })) as { id: string };
+        const expiresAt = () => alertStore.rule(id)!.expiresAt;
+        expect(expiresAt()).toBe(new Date(2031, 5, 16).getTime());
+        await run("update_alert", { id, expires: "2031-06-17 10:30" });
+        expect(expiresAt()).toBe(new Date(2031, 5, 17, 10, 30).getTime());
+        await run("update_alert", { id, expires: "2031-06-18" });
+        expect(expiresAt()).toBe(new Date(2031, 5, 18).getTime());
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("refuses unknown conditions and past expiries", async () => {
     await expect(run("create_alert", { condition: "above", value: 1 })).rejects.toThrow(/condition/);
     await expect(run("create_alert", { condition: "greater", value: 1, expires: "2001-01-01" })).rejects.toThrow(/future date/);

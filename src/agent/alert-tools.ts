@@ -76,10 +76,12 @@ const num = (v: unknown, what: string): number => {
 
 const same = (a: string, b: unknown) => typeof b === "string" && a.toLowerCase() === b.trim().toLowerCase();
 
-/** "YYYY-MM-DD[ HH:MM]" (local time) or UNIX seconds → epoch ms. */
+/** "YYYY-MM-DD[ HH:MM]" (local time; a date alone: its start) or UNIX seconds → epoch ms. */
 function expiryOf(v: unknown): number | null {
   if (v === undefined || v === null || v === "") return null;
-  const ms = typeof v === "number" ? v * 1000 : Date.parse(String(v).replace(" ", "T"));
+  const s = String(v).trim();
+  // A date alone is read as UTC by Date.parse, one with a time as local.
+  const ms = typeof v === "number" ? v * 1000 : Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00` : s.replace(" ", "T"));
   if (!Number.isFinite(ms) || ms <= serverNow()) throw new AgentError('"expires": a future date "YYYY-MM-DD", "YYYY-MM-DD HH:MM" or UNIX seconds.');
   return ms;
 }
@@ -341,7 +343,7 @@ export function createAlertTools(chart: () => AlertChart): AgentTool[] {
           frequency: { type: "string", enum: FREQUENCIES },
           name: { type: "string" },
           message: { type: "string" },
-          expires: { type: ["string", "number"], description: '"YYYY-MM-DD", "YYYY-MM-DD HH:MM" or UNIX seconds (default: no expiry).' },
+          expires: { type: ["string", "number"], description: '"YYYY-MM-DD" (the start of that day), "YYYY-MM-DD HH:MM", both in the user\'s time zone, or UNIX seconds (default: no expiry).' },
         },
         required: ["condition"],
       },
