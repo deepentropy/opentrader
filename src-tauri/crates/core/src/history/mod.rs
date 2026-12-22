@@ -11,11 +11,12 @@
 use crate::data::gateway;
 use crate::data::provider::capabilities::BarFamily;
 use crate::data::provider::{entitlements, Provider};
-use crate::data::market_rest::DayMemo;
+use crate::data::market_rest::split_day;
 use crate::data::symbol::SymbolRef;
 use crate::data::calendar::SessionCalendar;
 use crate::data::types::Candle;
 use crate::error::{Error, Result};
+use crate::memo::Memo;
 use chrono::{Duration, NaiveDate};
 use std::sync::Arc;
 
@@ -36,10 +37,11 @@ use symbol_chain::chained_aggs;
 /// re-displays instantly instead of re-reading ~1254 per-day cache files from
 /// disk. Keyed by (full symbol, days); rebuilt once per UTC day so new
 /// closed bars and today's bar are picked up — today's still-forming bar is
-/// corrected live by the poller, so a slightly stale snapshot here is harmless.
+/// corrected live by the poller, so a slightly stale snapshot here is harmless —
+/// and when the day's splits enter the prices (`split_day`).
 /// The series is split-adjusted; the dividend adjustment is applied on a copy.
 /// One series is up to 30 years of daily bars (a few hundred kilobytes).
-static DAILY_MEM: DayMemo<(String, u32), Vec<Candle>> = DayMemo::large(300);
+static DAILY_MEM: Memo<(String, u32), (NaiveDate, NaiveDate), Arc<Vec<Candle>>> = Memo::large(300);
 
 /// Daily sessions the dividend factors are computed from: the window of the
 /// daily chart, so the series is the memoised one.
@@ -125,7 +127,8 @@ async fn daily_series_read(
     let to = cal.window_end();
 
     // Instant path: same (ticker, days) already assembled today.
-    if let Some(series) = DAILY_MEM.get(&(sym.full(), days), |as_of| *as_of == to) {
+    let as_of = (to, split_day());
+    if let Some(series) = DAILY_MEM.get(&(sym.full(), days), |s| *s == as_of) {
         return Ok((series, false));
     }
 
@@ -141,7 +144,7 @@ async fn daily_series_read(
     }
     let bars = Arc::new(joined.bars);
     if joined.complete {
-        DAILY_MEM.insert((sym.full(), days), to, bars.clone());
+        DAILY_MEM.insert((sym.full(), days), as_of, bars.clone());
     }
     Ok((bars, joined.partial))
 }
@@ -188,12 +191,12 @@ pub async fn get_daily_history(
         // The whole listing at once (no scroll-back), without dividends (the
         // symbol's dividend list is the current security's).
         let key = (sym.full(), 0);
-        let today = crate::data::trading_calendar::ny_today();
-        if let Some(bars) = DAILY_MEM.get(&key, |as_of| *as_of == today) {
+        let as_of = (crate::data::trading_calendar::ny_today(), split_day());
+        if let Some(bars) = DAILY_MEM.get(&key, |s| *s == as_of) {
             return Ok(History { bars: (*bars).clone(), partial: false });
         }
         let bars = closed::closed_daily(provider, &sym).await?;
-        DAILY_MEM.insert(key, today, Arc::new(bars.clone()));
+        DAILY_MEM.insert(key, as_of, Arc::new(bars.clone()));
         return Ok(History { bars, partial: false });
     }
     let cal = calendar_of(provider, &sym).await?;

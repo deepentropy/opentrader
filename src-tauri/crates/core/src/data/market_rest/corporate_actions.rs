@@ -3,6 +3,7 @@
 use super::cache::{rest_cache_root, REST_CACHE_DIR};
 use super::{get_json, DayMemo, TICKER_MEMO_CAP};
 use crate::data::gateway::ApiError;
+use crate::data::trading_calendar;
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -15,6 +16,19 @@ use std::sync::Arc;
 // bars when a split executes, so the latest executed-split date is folded into
 // the cache namespace (`epoch_of`) and a fresh split transparently invalidates
 // every prior cached session.
+
+/// The day the splits are asked for at UNIX seconds `sec`: a split counts from 04:05 New York of its execution date.
+/// The gateway keeps the bars of closed ranges until 04:00 New York, so before it their prices are still those of
+/// before the split: under the new epoch they would be kept for good. The minutes after cover an answer on its way.
+fn split_day_at(sec: i64) -> Option<NaiveDate> {
+    trading_calendar::ny_date(sec - (4 * 60 + 5) * 60)
+}
+
+/// [`split_day_at`] now: the splits up to this day are in the prices of the bars.
+pub(crate) fn split_day() -> NaiveDate {
+    let now = crate::clock::utc();
+    split_day_at(now.timestamp()).unwrap_or_else(|| now.date_naive())
+}
 
 /// A `splits` answer (newest first).
 #[derive(Deserialize)]
@@ -127,7 +141,7 @@ pub async fn fetch_splits_cached(ticker: &str) -> Option<Arc<Splits>> {
 /// Memoised already-executed splits for `ticker` (newest-first), or the lookup error.
 async fn splits_cached(ticker: &str) -> Result<Arc<Splits>, ApiError> {
     let ticker = ticker.to_string();
-    let today = crate::clock::utc().date_naive();
+    let today = split_day();
     if let Some(splits) = SPLITS.get(&ticker, |as_of| *as_of == today) {
         return Ok(splits);
     }
@@ -149,7 +163,7 @@ async fn splits_cached(ticker: &str) -> Result<Arc<Splits>, ApiError> {
 /// executes after the archive file was cached).
 #[cfg(test)]
 pub(crate) async fn set_splits_for_test(ticker: &str, splits: Vec<Split>) {
-    SPLITS.insert(ticker.to_string(), crate::clock::utc().date_naive(), Arc::new(Splits { list: splits, corrected: None }));
+    SPLITS.insert(ticker.to_string(), split_day(), Arc::new(Splits { list: splits, corrected: None }));
 }
 
 /// The executed splits of `ticker` (newest-first) for the chart markers and
@@ -223,13 +237,21 @@ async fn fetch_dividends(ticker: &str, today: NaiveDate) -> Result<Vec<DividendE
     )
 }
 
+/// First day of the bar cache (`REST_CACHE_DIR`). Versions up to 0.6.14 changed the epoch at 00:00 UTC of a split's day
+/// and could keep bars of before it (see [`split_day_at`]): the epochs of the splits since that day have a new name,
+/// so their bars are read again once. An older split was in the prices before the cache was.
+const BAR_CACHE_SINCE: NaiveDate = NaiveDate::from_ymd_opt(2026, 9, 30).unwrap();
+
 /// The cache epoch implied by a splits list (newest-first): the latest executed
 /// split date, or `"none"` when the ticker has never split, and the revision
 /// of the corrections of its bars when it has any.
 pub(super) fn epoch_of(splits: &Splits) -> String {
     let split = splits
         .first()
-        .map(|s| s.execution_date.format("%Y-%m-%d").to_string())
+        .map(|s| {
+            let renamed = if s.execution_date >= BAR_CACHE_SINCE { "_2" } else { "" };
+            format!("{}{renamed}", s.execution_date.format("%Y-%m-%d"))
+        })
         .unwrap_or_else(|| "none".to_string());
     match &splits.corrected {
         // A folder name: the digits of the time.
@@ -267,4 +289,26 @@ async fn prune_stale_epochs(ticker: &str, current_epoch: &str) {
 pub(super) async fn split_epoch(ticker: &str) -> Option<String> {
     let splits = fetch_splits_cached(ticker).await?;
     Some(epoch_of(&splits))
+}
+
+#[cfg(test)]
+mod split_day_tests {
+    use super::split_day_at;
+    use chrono::NaiveDate;
+
+    #[test]
+    fn a_split_counts_from_four_in_the_morning_of_new_york() {
+        let at = |y, m, d, h, min| {
+            split_day_at(NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, min, 0).unwrap().and_utc().timestamp()).unwrap()
+        };
+        let d = |m, day| NaiveDate::from_ymd_opt(2026, m, day).unwrap();
+        // Winter: 19:00 New York the evening before, then 04:00 and 04:05 of the day itself.
+        assert_eq!(at(2026, 12, 15, 0, 0), d(12, 14));
+        assert_eq!(at(2026, 12, 15, 9, 0), d(12, 14));
+        assert_eq!(at(2026, 12, 15, 9, 5), d(12, 15));
+        assert_eq!(at(2026, 12, 15, 23, 59), d(12, 15));
+        // Summer time: an hour earlier in UTC.
+        assert_eq!(at(2026, 6, 10, 8, 4), d(6, 9));
+        assert_eq!(at(2026, 6, 10, 8, 5), d(6, 10));
+    }
 }

@@ -49,6 +49,7 @@ pub(crate) use cache::rest_cache_root;
 pub use corporate_actions::{
     dividend_events, fetch_splits_cached, split_events, DividendEvent, Split, SplitEvent, Splits,
 };
+pub(crate) use corporate_actions::split_day;
 #[cfg(test)]
 pub(crate) use corporate_actions::set_splits_for_test;
 pub use filings::{fetch_filing_text, fetch_filings, Filing, FilingList, FilingQuery, FilingSection, FilingText};
