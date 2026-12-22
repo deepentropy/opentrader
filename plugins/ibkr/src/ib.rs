@@ -25,6 +25,7 @@ use crate::prompt::Prompts;
 use crate::rpc::Out;
 use crate::state::{OrdRow, PosRow, Store, Tables};
 use crate::symbols;
+use crate::turns::{Held, Turns};
 use crate::wire::*;
 use ibapi::accounts::{AccountSummaryResult, AccountUpdate, PnL, PnLSingle};
 use ibapi::contracts::tick_types::TickType;
@@ -168,6 +169,8 @@ pub struct Ibkr {
     pub prompts: Arc<Prompts>,
     /// Chart data: symbols, bars.
     pub data: DataFeed,
+    /// The trading requests of a ticker, one at a time.
+    pub turns: Turns,
     /// The chart symbols whose quotes the app wants.
     streamed: Mutex<Vec<String>>,
     config: watch::Sender<Option<Config>>,
@@ -194,6 +197,7 @@ impl Ibkr {
         Arc::new(Self {
             prompts: Arc::new(Prompts::new(out.clone())),
             data: DataFeed::new(std::env::var_os("OPENTRADER_PLUGIN_DATA").filter(|d| !d.is_empty()).map(PathBuf::from)),
+            turns: Turns::default(),
             streamed: Mutex::new(Vec::new()),
             store: Arc::new(Store::new(out)),
             config: watch::Sender::new(None),
@@ -1058,9 +1062,9 @@ impl Ibkr {
             (tp.cloned(), sl.cloned())
         });
         let (exit, account, parent_id) = (ticket.side.opposite(), row.account.clone(), row.order_id);
-        self.reshape_exits(&conn, &contract, have, (ticket.take_profit, ticket.stop_loss), ticket.qty, |leg, price| IbOrder {
+        self.reshape_exits(&conn, &contract, have, (ticket.take_profit, ticket.stop_loss), ticket.qty, |leg, price, qty| IbOrder {
             parent_id,
-            ..orders::exit_order(leg, exit, ticket.qty, price, &account)
+            ..orders::exit_order(leg, exit, qty, price, &account)
         })
         .await?;
         let event = self.store.read(|t| t.orders.get(key).map(|r| r.event("modified", None)));
@@ -1091,6 +1095,14 @@ impl Ibkr {
         if done {
             Ok(())
         } else {
+            // Still working at the broker: they are the exits, as far as is known.
+            self.store.update(|t| {
+                for r in rows {
+                    if let Some(o) = t.orders.get_mut(&r.key).filter(|o| o.status.active()) {
+                        o.detached = false;
+                    }
+                }
+            });
             Err("IB did not confirm the cancellation of the previous take profit / stop loss in time".into())
         }
     }
@@ -1105,7 +1117,7 @@ impl Ibkr {
         have: (Option<OrdRow>, Option<OrdRow>),
         want: (Option<f64>, Option<f64>),
         qty: f64,
-        build: impl Fn(Leg, f64) -> IbOrder,
+        build: impl Fn(Leg, f64, f64) -> IbOrder,
     ) -> Result<(), String> {
         let (tp, sl) = have;
         if want.0.is_some() == tp.is_some() && want.1.is_some() == sl.is_some() {
@@ -1129,11 +1141,21 @@ impl Ibkr {
         }
         let old: Vec<OrdRow> = tp.into_iter().chain(sl).collect();
         self.cancel_all(conn, &old).await?;
-        for (leg, price) in [(Leg::TakeProfit, want.0), (Leg::StopLoss, want.1)] {
+        // One may have filled before its cancel reached the broker: the new ones are for what that left.
+        let filled = self.store.read(|t| old.iter().map(|r| t.orders.get(&r.key).map_or(0.0, |o| o.filled - r.filled)).sum::<f64>());
+        let qty = orders::left_after(qty, filled).ok_or("The take profit or the stop loss filled before it could be changed")?;
+        let had_stop = old.iter().any(|r| r.order_type != OrderType::Limit);
+        // The stop loss first: nothing protects the position meanwhile, and a refused take profit must not keep it away.
+        for (leg, price) in [(Leg::StopLoss, want.1), (Leg::TakeProfit, want.0)] {
             if let Some(price) = price {
-                let mut o = build(leg, price);
+                let mut o = build(leg, price, qty);
                 o.order_id = conn.client.next_order_id().await;
-                self.send(conn, contract, &[o]).await?;
+                if let Err(e) = self.send(conn, contract, &[o]).await {
+                    if leg == Leg::StopLoss && had_stop {
+                        self.store.update(|t| t.alarm("error", format!("{}: there is no stop loss any more, the new one was refused: {e}", contract.symbol)));
+                    }
+                    return Err(e);
+                }
             }
         }
         Ok(())
@@ -1164,7 +1186,8 @@ impl Ibkr {
 
     /// `broker.closePosition`: a market order the other way. Once the broker takes it, the position's exit orders
     /// are cancelled (whole close) or cut to what is left (partial close), so none is left to open a new position.
-    pub async fn close_position(&self, id: &str, qty: Option<f64>) -> Result<(), String> {
+    /// `held_turn`: the request's turn, kept until the position shows the close (`keep_turn`).
+    pub async fn close_position(self: &Arc<Self>, id: &str, qty: Option<f64>, held_turn: Option<Held>) -> Result<(), String> {
         let conn = self.current()?;
         let account = self.account()?;
         let p = self.position(id)?;
@@ -1185,7 +1208,7 @@ impl Ibkr {
         };
         let mut order = orders::build_order(&ticket, &account);
         order.order_id = conn.client.next_order_id().await;
-        self.send(&conn, &contract, &[order]).await?;
+        let key = self.send(&conn, &contract, &[order]).await?;
 
         let (tp, sl) = self.store.read(|t| {
             let (tp, sl) = t.exits(&p);
@@ -1203,7 +1226,18 @@ impl Ibkr {
                 self.store.update(|t| t.alarm("warn", format!("{}: the exit order {} was not updated: {e}", p.ticker, exit.key)));
             }
         }
+        self.keep_turn(p, key, held_turn);
         Ok(())
+    }
+
+    /// Keep a request's turn after its answer until order `key` is done and the position `p` shows it, at most SETTLE:
+    /// the next request would read the position as it was, and close it again or protect what is no longer held.
+    fn keep_turn(self: &Arc<Self>, p: PosRow, key: String, held: Option<Held>) {
+        let me = self.clone();
+        tokio::spawn(async move {
+            me.store.wait_until(SETTLE, |t| t.shows_order(&p, &key)).await;
+            drop(held);
+        });
     }
 
     /// `broker.setPositionBrackets`: the position's take profit (limit) and stop loss (stop) as exit orders for its
@@ -1223,7 +1257,7 @@ impl Ibkr {
         }
         let (qty, exit) = (p.qty.abs(), p.side().opposite());
         let group = format!("{EXIT_GROUP}{}-{}", p.contract_id, orders::now_ms() as u64);
-        self.reshape_exits(&conn, &contract, have, want, qty, |leg, price| orders::grouped_exit(leg, exit, qty, price, &account, &group))
+        self.reshape_exits(&conn, &contract, have, want, qty, |leg, price, qty| orders::grouped_exit(leg, exit, qty, price, &account, &group))
             .await
     }
 

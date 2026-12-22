@@ -12,6 +12,7 @@ pub mod prompt;
 pub mod rpc;
 pub mod state;
 pub mod symbols;
+pub mod turns;
 pub mod wire;
 
 use ib::{Config, Ibkr};
@@ -23,6 +24,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
+use turns::Held;
 use wire::OrderTicket;
 
 pub const API: u32 = 3;
@@ -31,6 +33,9 @@ const TOASTS_API: u64 = 8;
 /// The exchange of the plugin's chart symbols (`IBKR:AAPL`), as in the manifest.
 pub const EXCHANGE: &str = "IBKR";
 const HELLO_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long a trading request waits for the ones before it on the same ticker: with the time it takes itself, less than
+/// the app waits for its answer.
+const TURN_WAIT: Duration = Duration::from_secs(10);
 
 /// One session with the app: Ok when the app closed the connection, Err with the reason when it refused the plugin
 /// or could not be reached.
@@ -85,11 +90,22 @@ pub async fn run_session(addr: &str, plugin: &str, token: &str) -> Result<(), St
         let Some(method) = msg.get("method").and_then(Value::as_str).map(str::to_string) else { continue };
         let p = msg.get("params").cloned().unwrap_or(Value::Null);
         match msg.get("id").cloned() {
-            // Requests run on their own: an order waiting on the broker doesn't hold the others up.
+            // Requests run on their own: an order waiting on the broker doesn't hold the others up. Those that change a
+            // position's or an order's exits take turns (`turns`).
             Some(id) => {
                 let ib = ib.clone();
                 let out = out.clone();
-                tokio::spawn(async move { out.answer(id, request(&ib, &method, p).await) });
+                let turn = traded_ticker(&ib, &method, &p).map(|t| ib.turns.queue(&t));
+                tokio::spawn(async move {
+                    let held = match turn {
+                        Some(t) => match t.come(TURN_WAIT).await {
+                            Ok(held) => Some(held),
+                            Err(e) => return out.answer(id, Err(e.into())),
+                        },
+                        None => None,
+                    };
+                    out.answer(id, request(&ib, &method, p, held).await)
+                });
             }
             None => notification(&ib, &method, p),
         }
@@ -189,7 +205,23 @@ struct WatchParams {
     tickers: Vec<String>,
 }
 
-async fn request(ib: &Arc<Ibkr>, method: &str, p: Value) -> Result<Value, RpcError> {
+/// The ticker whose orders a request changes, for its turn: none for the requests that change no exits (a new order that
+/// is not a market one) and those that will be refused (an order or a position that is gone).
+fn traded_ticker(ib: &Ibkr, method: &str, p: &Value) -> Option<String> {
+    let text = |k: &str| p.get(k).and_then(Value::as_str);
+    match method {
+        "broker.place" if text("type") == Some("market") => text("ticker").map(str::to_string),
+        "broker.modify" | "broker.cancel" => ib.store.read(|t| t.orders.get(text("orderId")?).map(|o| o.ticker.clone())),
+        "broker.closePosition" | "broker.setPositionBrackets" => {
+            let cid: i32 = text("positionId")?.parse().ok()?;
+            ib.store.read(|t| t.positions.get(&cid).map(|q| q.ticker.clone()))
+        }
+        _ => None,
+    }
+}
+
+/// `held`: the request's turn on its ticker, let go once it is answered unless the request keeps it longer.
+async fn request(ib: &Arc<Ibkr>, method: &str, p: Value, held: Option<Held>) -> Result<Value, RpcError> {
     match method {
         "broker.resolveSymbol" => {
             let r: ResolveParams = params(method, p)?;
@@ -239,7 +271,7 @@ async fn request(ib: &Arc<Ibkr>, method: &str, p: Value) -> Result<Value, RpcErr
         }
         "broker.closePosition" => {
             let r: CloseParams = params(method, p)?;
-            ib.close_position(&r.position_id, r.qty).await?;
+            ib.close_position(&r.position_id, r.qty, held).await?;
             Ok(json!({}))
         }
         "broker.setPositionBrackets" => {
@@ -292,6 +324,25 @@ mod tests {
     fn bars_params_take_fractions() {
         let r: BarsParams = params("data.bars", json!({ "ticker": "AAPL", "resolution": "5", "from": 1794528000.0, "to": 1795212000, "countBack": 300.0 })).unwrap();
         assert_eq!((r.from as i64, r.to as i64, r.count_back), (1_794_528_000, 1_795_212_000, Some(300.0)));
+    }
+
+    #[test]
+    fn requests_that_change_the_same_exits_share_a_ticker() {
+        let (out, _queue) = Out::channel();
+        let ib = Ibkr::new(out);
+        ib.store.update(|t| {
+            let p = state::PosRow { contract_id: 265598, ticker: "AAPL".into(), qty: 100.0, avg_price: 200.0, last: None, unrealized: None, realized: None };
+            t.positions.insert(265598, p);
+        });
+        let ticker = |method: &str, p: Value| traded_ticker(&ib, method, &p);
+        assert_eq!(ticker("broker.setPositionBrackets", json!({ "positionId": "265598", "takeProfit": 210 })).as_deref(), Some("AAPL"));
+        assert_eq!(ticker("broker.closePosition", json!({ "positionId": "265598", "qty": null })).as_deref(), Some("AAPL"));
+        assert_eq!(ticker("broker.place", json!({ "ticker": "AAPL", "type": "market" })).as_deref(), Some("AAPL"));
+        // A limit order waiting for the broker holds nothing up; what is gone is refused by the request itself.
+        assert_eq!(ticker("broker.place", json!({ "ticker": "AAPL", "type": "limit" })), None);
+        assert_eq!(ticker("broker.closePosition", json!({ "positionId": "1" })), None);
+        assert_eq!(ticker("broker.modify", json!({ "orderId": "17:4" })), None);
+        assert_eq!(ticker("broker.getState", json!({})), None);
     }
 
     #[test]

@@ -315,6 +315,11 @@ pub fn exit_total(left: f64, had: f64, filled: f64) -> f64 {
     }
 }
 
+/// What is left to protect of `qty` once `filled` of its exits did; none left: None.
+pub fn left_after(qty: f64, filled: f64) -> Option<f64> {
+    Some(qty - filled).filter(|left| *left > 1e-9)
+}
+
 /// Row id of an order: "<client id>:<order id>", or "p<perm id>" for an order the broker reports without an order
 /// id (placed in TWS: 0, or read back from the completed orders: -1).
 pub fn order_key(client_id: i32, order_id: i32, perm_id: i64) -> String {
@@ -586,6 +591,10 @@ mod tests {
         assert_eq!(exit_total(30.0, 100.0, 40.0), 70.0);
         // The position does not show the fill yet: never more than before.
         assert_eq!(exit_total(100.0, 100.0, 40.0), 100.0);
+        // One that fills while it is replaced: the new ones are for the rest, none when all of it is closed.
+        assert_eq!(left_after(100.0, 0.0), Some(100.0));
+        assert_eq!(left_after(100.0, 40.0), Some(60.0));
+        assert_eq!(left_after(100.0, 100.0), None);
     }
 
     #[test]

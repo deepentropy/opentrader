@@ -335,6 +335,14 @@ impl Tables {
         pick_legs(legs)
     }
 
+    /// Order `key` is done, and the position `p`, as it was before it, shows its fill.
+    pub fn shows_order(&self, p: &PosRow, key: &str) -> bool {
+        let Some(o) = self.orders.get(key) else { return true };
+        // The status can come before the filled quantity.
+        let filled = o.status == OrderStatus::Filled || o.filled > 0.0;
+        !o.status.active() && (!filled || self.positions.get(&p.contract_id).is_none_or(|now| now.qty != p.qty))
+    }
+
     /// Left out of the order list: legs of a working bracket (on the order), a position's exits (on the
     /// position), the cancelled legs of a cancelled bracket, and the legs this plugin replaced or removed.
     fn folded(&self, o: &OrdRow, exits: &HashSet<&str>) -> bool {
@@ -677,6 +685,23 @@ mod tests {
         let p = &s.positions[0];
         assert_eq!((p.side, p.take_profit, p.stop_loss), (Side::Sell, None, Some(110.0)));
         assert_eq!(s.orders.iter().map(|o| o.id.as_str()).collect::<Vec<_>>(), ["17:9"]);
+    }
+
+    #[test]
+    fn a_close_shows_once_filled_and_out_of_the_position() {
+        let mut t = Tables::default();
+        let long = position(10.0);
+        t.positions.insert(265598, long.clone());
+        t.upsert_order(row("17:5", 5, 0, Side::Sell, OrderType::Market, 0.0, OrderStatus::Working));
+        assert!(!t.shows_order(&long, "17:5"));
+        t.update_status("17:5", 0, |o| o.status = OrderStatus::Filled);
+        assert!(!t.shows_order(&long, "17:5"), "the portfolio lags");
+        t.positions.remove(&265598);
+        assert!(t.shows_order(&long, "17:5"));
+        // Refused: nothing to wait for.
+        t.positions.insert(265598, long.clone());
+        t.upsert_order(row("17:6", 6, 0, Side::Sell, OrderType::Market, 0.0, OrderStatus::Rejected));
+        assert!(t.shows_order(&long, "17:6"));
     }
 
     #[test]
