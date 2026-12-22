@@ -8,6 +8,8 @@ import { createEffect, on, untrack } from "solid-js";
 import type { IChartApi, ISeriesApi, SeriesType } from "lightweight-charts";
 import { IndicatorController } from "../indicators/indicator-controller";
 import { scriptChartContext } from "../indicators/script-chart";
+import { releaseStrategyRuns } from "../indicators/strategy-entries";
+import { releaseUserScriptRuns } from "../indicators/user-scripts";
 import { compareSource } from "../compare/compare-style";
 import { readChartTokens } from "../chart-tokens";
 import { scriptChartType } from "../chart-types";
@@ -95,6 +97,10 @@ export function createStudySync(cx: ChartCx): StudySyncApi {
     // stayed behind their former pane once the series is back in its own.
     if (props.indicatorSettings) controller?.seedSettings(props.indicatorSettings);
     controller?.sync(ids);
+    // The runs of the studies removed from the chart go with them; hidden studies are still its studies.
+    const studies = props.indicators ?? [];
+    releaseUserScriptRuns(String(cx.paneId), studies);
+    releaseStrategyRuns(String(cx.paneId), studies);
     // The study pane the series was dragged into is gone (its studies were
     // removed): the saved place goes too ("Hide indicators" keeps it).
     if (!props.indicatorsHidden && controller?.seriesGroupGone()) untrack(() => cx.edits.setSeriesPane(null));

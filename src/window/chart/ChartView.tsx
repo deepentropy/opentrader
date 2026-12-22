@@ -53,7 +53,8 @@ import { type LegendValues } from "./ChartLegend";
 import { type DialogTab } from "./IndicatorSettingsDialog";
 import { PriceScaleWatch } from "./scale-watch";
 import { type IndicatorLegendRow } from "./indicators/indicator-controller";
-import { isStrategyId } from "./indicators/strategy-entries";
+import { isStrategyId, releaseStrategyRuns } from "./indicators/strategy-entries";
+import { releaseUserScriptRuns } from "./indicators/user-scripts";
 import { strategyTester } from "../../data/strategy-tester-store";
 import { registerChartState, type ChartBar } from "../../data/chart-state-registry";
 import { ChartContextMenu } from "./ChartContextMenu";
@@ -537,6 +538,9 @@ export function ChartView(props: ChartViewProps) {
       cx.chart?.timeScale().unsubscribeVisibleLogicalRangeChange(onStyleRange);
       cx.controller?.destroy();
       cx.controller = null;
+      // Nothing calculates for this chart any more (its id is not used again).
+      releaseUserScriptRuns(String(paneId));
+      releaseStrategyRuns(String(paneId));
       removeChart(cx.chart);
       cx.chart = null;
       cx.series = null;
