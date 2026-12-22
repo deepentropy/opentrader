@@ -1,6 +1,6 @@
 //! Unit tests of the disk cache sentinels and the split epoch.
 use super::*;
-use super::cache::empty_sentinel_days;
+use super::cache::{closed_day_slices, empty_sentinel_days, persist_packed_days, read_packed_days, rest_cache_root, REST_CACHE_DIR};
 use super::corporate_actions::epoch_of;
 
 fn c(time: i64, close: f64, volume: f64) -> Candle {
@@ -70,4 +70,62 @@ fn epoch_is_newest_split_or_none() {
 fn a_correction_of_the_bars_is_a_new_epoch() {
     let corrected = Some("2026-11-25T18:00:00Z".to_string());
     assert_eq!(epoch_of(&Splits { list: Vec::new(), corrected }), "none_c20261125180000");
+}
+
+#[test]
+fn closed_day_slices_keep_closed_days_and_sentinels() {
+    // Bars on 23 and 27/12/2024 (24 and 26 traded nothing), today the 27th: the 27th is still open.
+    let bars = vec![cd(2024, 12, 23), cd(2024, 12, 27)];
+    let got = closed_day_slices(&bars, nd(2024, 12, 23), nd(2024, 12, 27), false, nd(2024, 12, 27));
+    let days: Vec<(NaiveDate, usize)> = got.iter().map(|(d, b)| (*d, b.len())).collect();
+    assert_eq!(days, vec![(nd(2024, 12, 23), 1), (nd(2024, 12, 24), 0), (nd(2024, 12, 26), 0)]);
+    // Truncated: the oldest returned day is partial and left out, no sentinel before it.
+    let got = closed_day_slices(&bars, nd(2024, 12, 23), nd(2024, 12, 27), true, nd(2025, 1, 2));
+    assert_eq!(
+        got.iter().map(|(d, _)| *d).collect::<Vec<_>>(),
+        vec![nd(2024, 12, 27), nd(2024, 12, 24), nd(2024, 12, 26)]
+    );
+}
+
+#[tokio::test]
+async fn daily_bars_are_one_file_per_series() {
+    // A ticker no listing uses, its folder removed at the end.
+    let ticker = format!("ZZPACKTEST{}", std::process::id());
+    let dir = rest_cache_root().join(REST_CACHE_DIR).join(&ticker);
+    let legacy = dir.join("none").join("day1");
+    tokio::fs::create_dir_all(&legacy).await.unwrap();
+    tokio::fs::write(legacy.join("2024-12-20.json"), b"[]").await.unwrap();
+
+    let today = nd(2025, 1, 2);
+    persist_packed_days(
+        &ticker,
+        "none",
+        "day",
+        1,
+        &[cd(2024, 12, 23)],
+        nd(2024, 12, 23),
+        nd(2024, 12, 24),
+        false,
+        today,
+    )
+    .await;
+    persist_packed_days(
+        &ticker,
+        "none",
+        "day",
+        1,
+        &[cd(2024, 12, 27)],
+        nd(2024, 12, 26),
+        nd(2024, 12, 27),
+        false,
+        today,
+    )
+    .await;
+    let days = read_packed_days(&ticker, "none", "day", 1).await;
+    let _ = tokio::fs::remove_dir_all(&dir).await;
+
+    // Both writes kept, no-trade days as empty sessions, the per-session folder gone.
+    let got: Vec<(&str, usize)> = days.iter().map(|(d, b)| (d.as_str(), b.len())).collect();
+    assert_eq!(got, vec![("2024-12-23", 1), ("2024-12-24", 0), ("2024-12-26", 0), ("2024-12-27", 1)]);
+    assert!(!legacy.exists());
 }

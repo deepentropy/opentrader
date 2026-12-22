@@ -1,7 +1,7 @@
 //! Bars: the ranged request, the per-resolution fetchers, the entitlement
 //! probe and the cached ranged fetch (closed sessions from disk, the live
 //! tail from the network).
-use super::cache::{persist_closed_days, read_day_cache, remove_legacy_cache_once};
+use super::cache::{persist_closed_days, persist_packed_days, read_day_cache, read_packed_days, remove_legacy_cache_once};
 use super::corporate_actions::split_epoch;
 use super::{get_json, seg, Candle};
 use crate::data::trading_calendar;
@@ -279,19 +279,26 @@ async fn fetch_aggs_cached(
     let days = trading_calendar::trading_days_in_range(from, to);
     let closed: Vec<NaiveDate> = days.into_iter().filter(|&d| d < today).collect();
 
-    // Read every closed (< today) trading day from cache. A long daily range is
-    // ~1254 tiny files; reading them sequentially was the bulk of a warm load,
-    // so fan the reads out (per-day files are independent) and reassemble in
-    // date order afterwards.
-    let mut set = tokio::task::JoinSet::new();
-    for d in closed.iter().copied() {
-        let (t, e, ts) = (ticker.clone(), epoch.clone(), timespan_ns.to_string());
-        set.spawn(async move { (d, read_day_cache(&t, &e, &ts, mult, d).await) });
-    }
+    // Read every closed (< today) trading day from cache: daily bars from the series' one file, intraday bars from a
+    // file per session. A long intraday range is ~1254 small files; reading them sequentially was the bulk of a warm
+    // load, so fan the reads out (per-day files are independent) and reassemble in date order afterwards.
+    let packed = timespan == "day";
     let mut by_day: HashMap<NaiveDate, Option<Vec<Candle>>> = HashMap::new();
-    while let Some(joined) = set.join_next().await {
-        if let Ok((d, bars)) = joined {
-            by_day.insert(d, bars);
+    if packed {
+        let days = read_packed_days(&ticker, &epoch, timespan_ns, mult).await;
+        for d in &closed {
+            by_day.insert(*d, days.get(&d.to_string()).cloned());
+        }
+    } else {
+        let mut set = tokio::task::JoinSet::new();
+        for d in closed.iter().copied() {
+            let (t, e, ts) = (ticker.clone(), epoch.clone(), timespan_ns.to_string());
+            set.spawn(async move { (d, read_day_cache(&t, &e, &ts, mult, d).await) });
+        }
+        while let Some(joined) = set.join_next().await {
+            if let Ok((d, bars)) = joined {
+                by_day.insert(d, bars);
+            }
         }
     }
     let mut cached: Vec<Candle> = Vec::new();
@@ -306,13 +313,17 @@ async fn fetch_aggs_cached(
         let (all, truncated) =
             fetch_aggs(&ticker, mult, timespan, &from.to_string(), &to.to_string(), adjusted)
                 .await?;
-        // Populate the per-day disk cache in the background: the bars are already
+        // Populate the disk cache in the background: the bars are already
         // in hand, so blocking the chart on ~1254 sequential file writes
         // (~600-900ms) just to warm a cache for *next* time is wasted latency.
         let (t, e, ts, to_persist) =
             (ticker.clone(), epoch.clone(), timespan_ns.to_string(), all.clone());
         tokio::spawn(async move {
-            persist_closed_days(&t, &e, &ts, mult, &to_persist, from, to, truncated, today).await;
+            if packed {
+                persist_packed_days(&t, &e, &ts, mult, &to_persist, from, to, truncated, today).await;
+            } else {
+                persist_closed_days(&t, &e, &ts, mult, &to_persist, from, to, truncated, today).await;
+            }
         });
         return Ok(all);
     }

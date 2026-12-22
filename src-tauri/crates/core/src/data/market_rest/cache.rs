@@ -151,9 +151,40 @@ fn bar_date(bar: &Candle) -> Option<NaiveDate> {
     trading_calendar::ny_date(bar.time as i64)
 }
 
-/// Persist each *closed* day's slice of an oldest-first ranged response. Bars
-/// are sorted ascending, so same-date bars are contiguous; days dated today or
-/// later are skipped (the live tail is never cached).
+/// The *closed* days of an oldest-first ranged response, each with its bars, then the no-trade closed days with none
+/// (sentinels, so they read as cache hits instead of forcing a full-range refetch every load). Bars are sorted
+/// ascending, so same-date bars are contiguous; days dated today or later are left out (the live tail is never
+/// cached). A truncated response cuts its oldest returned day part way (only the newest minutes of it came back), so
+/// that day is left out too: caching it would serve the partial day as complete. Pure (no I/O).
+pub(super) fn closed_day_slices(
+    bars: &[Candle],
+    from: NaiveDate,
+    to: NaiveDate,
+    truncated: bool,
+    today: NaiveDate,
+) -> Vec<(NaiveDate, Vec<Candle>)> {
+    let partial = if truncated { bars.first().and_then(bar_date) } else { None };
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bars.len() {
+        let Some(d) = bar_date(&bars[i]) else {
+            i += 1;
+            continue;
+        };
+        let mut j = i + 1;
+        while j < bars.len() && bar_date(&bars[j]) == Some(d) {
+            j += 1;
+        }
+        if d < today && Some(d) != partial {
+            out.push((d, bars[i..j].to_vec()));
+        }
+        i = j;
+    }
+    out.extend(empty_sentinel_days(bars, from, to, truncated, today).into_iter().map(|d| (d, Vec::new())));
+    out
+}
+
+/// Persist each closed day of a ranged response in its own file (minute and second bars).
 #[allow(clippy::too_many_arguments)]
 pub(super) async fn persist_closed_days(
     ticker: &str,
@@ -166,31 +197,71 @@ pub(super) async fn persist_closed_days(
     truncated: bool,
     today: NaiveDate,
 ) {
-    // Write each closed day that has bars. A truncated response cuts its
-    // oldest returned day part way (only the newest minutes of it came back),
-    // so that day is not written: caching it would serve the partial day as
-    // complete.
-    let partial = if truncated { bars.first().and_then(bar_date) } else { None };
-    let mut i = 0;
-    while i < bars.len() {
-        let Some(d) = bar_date(&bars[i]) else {
-            i += 1;
-            continue;
-        };
-        let mut j = i + 1;
-        while j < bars.len() && bar_date(&bars[j]) == Some(d) {
-            j += 1;
-        }
-        if d < today && Some(d) != partial {
-            write_day_cache(ticker, epoch, timespan, mult, d, &bars[i..j]).await;
-        }
-        i = j;
+    for (d, day) in closed_day_slices(bars, from, to, truncated, today) {
+        write_day_cache(ticker, epoch, timespan, mult, d, &day).await;
     }
+}
 
-    // Sentinel the genuinely no-trade closed days so they read as cache hits
-    // instead of forcing a full-range refetch every load.
-    for d in empty_sentinel_days(bars, from, to, truncated, today) {
-        write_day_cache(ticker, epoch, timespan, mult, d, &[]).await;
+// ── Daily bars: one file per ticker ──────────────────────────────────────
+//
+// A daily series since 2003 is ~5,900 sessions: one file per session meant ~5,900 files per symbol, all opened at
+// once on every chart load, and on the web server (one cache for every visitor, a 4 GB disk) a few hundred symbols
+// filled the disk and stalled it (22/12/2026). Daily bars are kept as one file per ticker, epoch and basis instead,
+// holding every closed session; it is rewritten whole when sessions are added (about once a day per symbol).
+
+/// The closed sessions of a daily series, by date ("2026-12-21" → its bars, none for a no-trade session).
+type PackedDays = std::collections::BTreeMap<String, Vec<Candle>>;
+
+fn packed_path(ticker: &str, epoch: &str, timespan: &str, mult: u32) -> PathBuf {
+    rest_cache_root()
+        .join(REST_CACHE_DIR)
+        .join(ticker.to_uppercase())
+        .join(epoch)
+        .join(format!("{timespan}{mult}.json"))
+}
+
+/// Every closed session cached for the series, by date (empty when none is).
+pub(super) async fn read_packed_days(ticker: &str, epoch: &str, timespan: &str, mult: u32) -> PackedDays {
+    let Ok(bytes) = tokio::fs::read(packed_path(ticker, epoch, timespan, mult)).await else {
+        return PackedDays::new();
+    };
+    serde_json::from_slice(&bytes).unwrap_or_default()
+}
+
+/// Add the closed days of a ranged response to the series' file. Written to a temporary file then renamed, so a
+/// reader never sees half a file; two loads of one symbol at once both write and the last one stays (the other's
+/// days are fetched again next time). The per-session folder of earlier versions is deleted.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn persist_packed_days(
+    ticker: &str,
+    epoch: &str,
+    timespan: &str,
+    mult: u32,
+    bars: &[Candle],
+    from: NaiveDate,
+    to: NaiveDate,
+    truncated: bool,
+    today: NaiveDate,
+) {
+    let slices = closed_day_slices(bars, from, to, truncated, today);
+    if slices.is_empty() {
+        return;
+    }
+    let mut days = read_packed_days(ticker, epoch, timespan, mult).await;
+    for (d, day) in slices {
+        days.insert(d.to_string(), day);
+    }
+    let path = packed_path(ticker, epoch, timespan, mult);
+    let Ok(json) = serde_json::to_vec(&days) else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        let _ = tokio::fs::create_dir_all(parent).await;
+        let _ = tokio::fs::remove_dir_all(parent.join(format!("{timespan}{mult}"))).await;
+    }
+    let tmp = path.with_extension(format!("json.{}", std::process::id()));
+    if tokio::fs::write(&tmp, &json).await.is_ok() && tokio::fs::rename(&tmp, &path).await.is_err() {
+        let _ = tokio::fs::remove_file(&tmp).await;
     }
 }
 
