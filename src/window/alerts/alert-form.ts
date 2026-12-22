@@ -81,7 +81,7 @@ function boundOperand(c: ConditionChoices, sel: string, text: string, plot: numb
 export function buildRight(f: ConditionFields, c: ConditionChoices): Operand {
   // A study's condition compares nothing.
   if (isOwnCondition(f.op)) return { kind: "value", value: 0 };
-  if (isMovingOperator(f.op)) return { kind: "value", value: parseFloat(f.pct) || 0 };
+  if (isMovingOperator(f.op)) return { kind: "value", value: parseAmountText(f.pct) || 0 };
   if (isValueBand(f)) return boundOperand(c, f.upperSel, f.upperValue, f.upperPlot, c.seed?.right);
   switch (f.rightKind) {
     case "drawing":
@@ -120,7 +120,7 @@ export function conditionValid(f: ConditionFields, c: ConditionChoices, source: 
   if (f.op === "alert_condition") return !!c.studyCondition;
   if (isStrategyOperator(f.op)) return source.strategy && (f.op === "strategy_orders" || source.calls);
   if (f.op === "alert_function") return source.calls;
-  if (isMovingOperator(f.op)) return Number.isFinite(parseFloat(f.pct));
+  if (isMovingOperator(f.op)) return Number.isFinite(parseAmountText(f.pct));
   if (isValueBand(f)) {
     const ok = (sel: string, text: string) =>
       sel === "value" ? Number.isFinite(parseAmountText(text)) : sel === "price" || c.studies.some((o) => `ind:${o.id}` === sel) || c.compares.some((x) => `sym:${x.symbol}` === sel);

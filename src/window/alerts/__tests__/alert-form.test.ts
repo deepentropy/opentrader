@@ -21,12 +21,16 @@ import {
   buildRight2,
   conditionOf,
   conditionValid,
+  fieldText,
   isValidWebhookUrl,
   openPlaceholderGroups,
   saveOpenPlaceholderGroups,
   type ConditionChoices,
   type ConditionFields,
 } from "../alert-form";
+import { conditionFields } from "../alert-dialog-state";
+import { alertAmountText } from "../../../data/alert-condition";
+import type { AlertCondition, Operand } from "../../../data/alert-store";
 
 const fields = (over: Partial<ConditionFields> = {}): ConditionFields => ({
   leftKind: "price",
@@ -83,6 +87,15 @@ describe("alert form: the condition its fields describe", () => {
     expect(c).toEqual({ left: { kind: "price" }, op: "moving_up_pct", right: { kind: "value", value: 2.5 }, bars: 3, resolution: "1D" });
   });
 
+  it("a moving amount in a study's volume format is read with its unit, as the edited alert shows it", () => {
+    const volume: Operand = { kind: "indicator", indicatorId: "volume@1", plot: 0, label: "Vol", format: { type: "volume" } };
+    const saved: AlertCondition = { left: volume, op: "moving_up", right: { kind: "value", value: 5_000_000 }, bars: 2, resolution: "5" };
+    const shown = conditionFields(saved, { savedText: (v) => fieldText(alertAmountText("NASDAQ:AAPL", volume, v)), chartInterval: "5" });
+    expect(shown.pct).toMatch(/M$/);
+    expect(conditionValid(shown, choices({ seed: saved }), { strategy: false, calls: false })).toBe(true);
+    expect(buildRight(shown, choices({ seed: saved }))).toEqual({ kind: "value", value: 5_000_000 });
+    expect(buildRight(fields({ op: "moving_down", pct: "1,250.5" }), choices())).toEqual({ kind: "value", value: 1250.5 });
+  });
   it("a channel between two bounds: the upper one, then the lower one", () => {
     const f = fields({ op: "entering", upperSel: "value", upperValue: "110", lowerSel: "ind:rsi" });
     expect(buildRight(f, choices())).toEqual({ kind: "value", value: 110 });
