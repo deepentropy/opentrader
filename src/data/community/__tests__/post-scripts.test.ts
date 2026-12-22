@@ -10,7 +10,7 @@ vi.stubGlobal("localStorage", {
 });
 import { codeBlocks, renderMarkdown, replaceCodeBlock } from "../markdown";
 import { bodyWithScript, newerCode, openPostScript, scriptTitle, skipUpdate, takeUpdate, tieSharedPost } from "../post-scripts";
-import { createScript, loadScript, scriptsOfPost } from "../../oakscript-store";
+import { createScript, loadScript, scriptsOfPost, setScriptPost } from "../../oakscript-store";
 import type { Post } from "../api";
 
 const v1 = 'indicator("Gaps", { overlay: true });\nplot(close);';
@@ -34,6 +34,25 @@ describe("code blocks of a post", () => {
     expect(replaceCodeBlock(body(v1), 0, v2 + "\n\n")).toBe(body(v2));
     expect(replaceCodeBlock("a\n```\nold", 0, "new")).toBe("a\n```\nnew\n```");
     expect(replaceCodeBlock("no code", 0, "x")).toBe("no code");
+  });
+
+  it("gives each rendered block its own code, whatever is fenced elsewhere", () => {
+    const unescape = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    const rendered = (text: string) => [...renderMarkdown(text).matchAll(/<pre data-block="(\d+)"[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)].map((m, i) => (expect(Number(m[1])).toBe(i), unescape(m[2])));
+    const texts = {
+      "under a list's item": "How to use it:\n\n- install it:\n  ```\n  npm install something\n  ```\n- then add the script:\n\n```\n" + v1 + "\n```",
+      "under an item, its code not indented": "- step:\n  ```\ncode\n  ```\n\ntext\n```\n" + v1 + "\n```\nend",
+      "indented under a paragraph": "text\n  ```\n" + v1 + "\n  ```\n\n1. a\n\n   b\n\n```\nlast",
+      "in a table's row": "| A | B |\n|---|---|\n``` | x |\n\n```\n" + v1 + "\n```",
+    };
+    for (const [where, text] of Object.entries(texts)) {
+      expect(rendered(text).length, where).toBeGreaterThan(0);
+      expect(codeBlocks(text), where).toEqual(rendered(text));
+    }
+    // The author's update goes in the script's block, not in the list's.
+    const listed = texts["under a list's item"];
+    expect(codeBlocks(listed)).toEqual([v1]);
+    expect(replaceCodeBlock(listed, 0, v2)).toBe(listed.replace(v1, v2));
   });
 
   it("knows an OakScript indicator or strategy, not Pine or other code", () => {
@@ -72,6 +91,15 @@ describe("scripts tied to posts", () => {
     skipUpdate(id, 3000);
     expect(newerCode(loadScript(id)!, v3)).toBeNull();
     expect(newerCode(loadScript(id)!, { ...v3, deleted: true, edited_at: 4000 })).toBeNull();
+  });
+
+  it("finds the script of a post whose blocks were counted with a list's", () => {
+    const listed = "- install it:\n  ```\n  npm install something\n  ```\n\n```\n" + v1 + "\n```";
+    const p = post({ own: true, body: listed });
+    const s = createScript("Shared before", v2);
+    // As saved by the versions that counted the list's block too.
+    setScriptPost(s.id, { id: p.id, own: true, block: 1, code: v1, version: 1000 });
+    expect(bodyWithScript(p, loadScript(s.id)!)).toBe(listed.replace(v1, v2));
   });
 
   it("never offers the author their own post's code", () => {

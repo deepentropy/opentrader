@@ -56,8 +56,9 @@ function startsBlock(line: string, next: string | undefined): boolean {
   return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || ITEM.test(line) || (line.includes("|") && next !== undefined && TABLE_SEP.test(next));
 }
 
-/** `quoted`: inside a quote, whose code blocks are not numbered (codeBlocks does not see them). */
-export function renderMarkdown(src: string, quoted = false): string {
+/** `quoted`: inside a quote, whose code blocks are not numbered (codeBlocks does not see them). `found`: takes the
+ *  numbered code blocks instead of rendering them (codeBlocksOf: one reading of the lines gives both). */
+export function renderMarkdown(src: string, quoted = false, found?: CodeBlock[]): string {
   const lines = src.replace(/\r\n?/g, "\n").split("\n");
   const out: string[] = [];
   let i = 0;
@@ -70,10 +71,15 @@ export function renderMarkdown(src: string, quoted = false): string {
     }
     if (FENCE.test(line)) {
       const fence = FENCE_NAME.exec(line)![1];
+      const from = i;
       const code: string[] = [];
       for (i++; i < lines.length && !FENCE.test(lines[i]); i++) code.push(lines[i]);
       i++;
       const text = code.join("\n");
+      if (found) {
+        found.push({ code: text, from, to: Math.min(i, lines.length) - 1 });
+        continue;
+      }
       const lang = codeLanguage(fence, text);
       const attrs = (quoted ? "" : ` data-block="${block++}"`) + (lang.name ? ` data-lang="${esc(lang.name)}"` : "");
       out.push(`<pre${attrs}><code>${highlightCode(text, lang.grammar, !quoted && code.length > 1)}</code></pre>`);
@@ -142,14 +148,10 @@ export function renderMarkdown(src: string, quoted = false): string {
 /** A code block of a text: its code and its lines (the opening fence, the closing one or the text's end). */
 type CodeBlock = { code: string; from: number; to: number };
 
+/** The blocks renderMarkdown numbers, in its order: a fence it takes as the text of a list's item is not one. */
 function codeBlocksOf(lines: string[]): CodeBlock[] {
   const blocks: CodeBlock[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    if (!FENCE.test(lines[i])) continue;
-    const from = i;
-    for (i++; i < lines.length && !FENCE.test(lines[i]); i++);
-    blocks.push({ code: lines.slice(from + 1, i).join("\n"), from, to: Math.min(i, lines.length - 1) });
-  }
+  renderMarkdown(lines.join("\n"), false, blocks);
   return blocks;
 }
 
