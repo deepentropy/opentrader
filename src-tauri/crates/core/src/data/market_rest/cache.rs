@@ -4,7 +4,7 @@ use super::corporate_actions::{DIVIDENDS, SPLITS};
 use super::prior_close::PRIOR_CLOSES;
 use super::reference::{LISTING_DATES, TICKER_CHANGES};
 use super::Candle;
-use crate::data::trading_calendar;
+use crate::data::{ticker_case, trading_calendar};
 use chrono::NaiveDate;
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -99,6 +99,23 @@ pub(super) fn remove_legacy_cache_once() {
     });
 }
 
+/// Companies whose folder was shared with another one's preferred share by the versions up to 0.6.14, which named the
+/// folders in upper case (the source's TPC and TpC; symbol list of 22/12/2026): their sessions may be the other's, so
+/// they are read again once under a new name.
+const ONCE_SHARED: [&str; 3] = ["BCPC", "INNPF", "TPC"];
+
+/// Cache folder of a ticker in the source's spelling. A lower-case letter is a share class (`ticker_case`) and reads
+/// as in the app with `_` for the slash ("TpC" is `T_PC`, "TPC" is another company), so that two tickers keep two
+/// folders on a file system that ignores case too. Any other ticker is its own name.
+pub(super) fn ticker_folder(ticker: &str) -> String {
+    let name = ticker_case::to_app(ticker).replace('/', "_");
+    if ONCE_SHARED.contains(&name.as_str()) {
+        format!("{name}_2")
+    } else {
+        name
+    }
+}
+
 fn rest_cache_path(
     ticker: &str,
     epoch: &str,
@@ -108,7 +125,7 @@ fn rest_cache_path(
 ) -> PathBuf {
     rest_cache_root()
         .join(REST_CACHE_DIR)
-        .join(ticker.to_uppercase())
+        .join(ticker_folder(ticker))
         .join(epoch)
         .join(format!("{timespan}{mult}"))
         .join(format!("{}.json", date.format("%Y-%m-%d")))
@@ -217,7 +234,7 @@ type PackedDays = std::collections::BTreeMap<String, Vec<Candle>>;
 fn packed_path(ticker: &str, epoch: &str, timespan: &str, mult: u32) -> PathBuf {
     rest_cache_root()
         .join(REST_CACHE_DIR)
-        .join(ticker.to_uppercase())
+        .join(ticker_folder(ticker))
         .join(epoch)
         .join(format!("{timespan}{mult}.json"))
 }

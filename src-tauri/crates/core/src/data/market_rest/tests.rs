@@ -1,6 +1,6 @@
 //! Unit tests of the disk cache sentinels and the split epoch.
 use super::*;
-use super::cache::{closed_day_slices, empty_sentinel_days, persist_packed_days, read_packed_days, rest_cache_root, REST_CACHE_DIR};
+use super::cache::{closed_day_slices, empty_sentinel_days, persist_packed_days, read_packed_days, rest_cache_root, ticker_folder, REST_CACHE_DIR};
 use super::corporate_actions::epoch_of;
 
 fn c(time: i64, close: f64, volume: f64) -> Candle {
@@ -137,4 +137,32 @@ async fn daily_bars_are_one_file_per_series() {
     let got: Vec<(&str, usize)> = days.iter().map(|(d, b)| (d.as_str(), b.len())).collect();
     assert_eq!(got, vec![("2024-12-23", 1), ("2024-12-24", 0), ("2024-12-26", 0), ("2024-12-27", 1)]);
     assert!(!legacy.exists());
+}
+
+#[test]
+fn each_ticker_has_its_own_cache_folder() {
+    // The files of the other tickers stay where they are.
+    for t in ["AAPL", "BRK.B", "SNAP", "UBER", "BF-B"] {
+        assert_eq!(ticker_folder(t), t);
+    }
+    assert_eq!(ticker_folder("BACpB"), "BAC_PB");
+    assert_eq!(ticker_folder("DCOMp"), "DCOM_P");
+    // Not told apart by case alone (Windows, macOS), nor in the folder both used before.
+    for (preferred, company) in [("TpC", "TPC"), ("BCpC", "BCPC"), ("INNpF", "INNPF")] {
+        let (a, b) = (ticker_folder(preferred), ticker_folder(company));
+        assert_ne!(a.to_uppercase(), b.to_uppercase());
+        assert!(a != company && b != company, "{a} {b}");
+    }
+}
+
+#[tokio::test]
+async fn a_preferred_share_and_another_company_do_not_share_their_sessions() {
+    let id = std::process::id();
+    let (company, preferred) = (format!("ZZT{id}PC"), format!("ZZT{id}pC"));
+    let day = nd(2024, 12, 23);
+    persist_packed_days(&company, "none", "day", 1, &[cd(2024, 12, 23)], day, day, false, nd(2025, 1, 2)).await;
+    let (own, other) = (read_packed_days(&company, "none", "day", 1).await, read_packed_days(&preferred, "none", "day", 1).await);
+    let _ = tokio::fs::remove_dir_all(rest_cache_root().join(REST_CACHE_DIR).join(ticker_folder(&company))).await;
+    assert_eq!(own.len(), 1);
+    assert!(other.is_empty(), "the preferred share reads the other company's sessions");
 }
