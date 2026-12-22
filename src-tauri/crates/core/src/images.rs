@@ -49,10 +49,10 @@ fn save_image(dir: &Path, data_base64: &str, ext: &str, max: usize) -> Result<St
     let mut h = std::collections::hash_map::DefaultHasher::new();
     bytes.hash(&mut h);
     let name = format!("{:016x}.{ext}", h.finish());
-    std::fs::create_dir_all(dir)?;
     let path = dir.join(&name);
-    if !path.exists() {
-        std::fs::write(&path, &bytes)?;
+    // A file of another size is one whose write was cut short (a full disk, a crash): written again.
+    if !std::fs::metadata(&path).is_ok_and(|m| m.len() == bytes.len() as u64) {
+        crate::files::write_atomic(&path, &bytes)?;
     }
     Ok(name)
 }
@@ -80,7 +80,22 @@ pub fn delete_image(dir: &Path, name: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use base64::Engine as _;
+
+    #[test]
+    fn saving_an_image_again_repairs_a_file_cut_short() {
+        let dir = std::env::temp_dir().join(format!("ot-images-cut-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let data = base64::engine::general_purpose::STANDARD.encode(vec![7u8; 4096]);
+        let name = save_note_image(&dir, &data, "png").unwrap();
+        // What a write stopped by a full disk leaves.
+        for cut in [&b""[..], &[7u8; 100][..]] {
+            std::fs::write(dir.join(&name), cut).unwrap();
+            assert_eq!(save_note_image(&dir, &data, "png").unwrap(), name);
+            assert_eq!(read_image(&dir, &name).unwrap(), data);
+        }
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "no temporary file left");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn note_images_are_saved_by_content_read_and_deleted() {
