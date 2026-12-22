@@ -222,8 +222,9 @@ pub fn save(dir: &Path, meta: &LocalSeries, rows: &[f64]) -> Result<()> {
         bytes.extend_from_slice(&v.to_le_bytes());
     }
     let stem = stem_of(&meta.name, &meta.base);
-    // Bars first, description last: a bar size is listed only once both exist.
-    std::fs::write(dir.join(format!("{stem}.bin")), bytes)?;
+    // Bars first, description last: a bar size is listed only once both exist. Each file is replaced whole: a full disk
+    // or a crash leaves the bars stored before.
+    crate::files::write_atomic(&dir.join(format!("{stem}.bin")), &bytes)?;
     write_meta(dir, &stem, meta)?;
     // The series' file of the old naming: the same bar size is replaced,
     // another one moves to the current naming.
@@ -246,7 +247,7 @@ fn old_file(dir: &Path, name: &str) -> Option<Stored> {
 
 fn write_meta(dir: &Path, stem: &str, meta: &LocalSeries) -> Result<()> {
     let json = serde_json::to_string_pretty(meta).map_err(|e| Error::invalid(e.to_string()))?;
-    Ok(std::fs::write(dir.join(format!("{stem}.json")), json)?)
+    Ok(crate::files::write_atomic(&dir.join(format!("{stem}.json")), json.as_bytes())?)
 }
 
 /// Store a bar size under the series name `to` (the same name: moved to the
@@ -401,6 +402,30 @@ mod tests {
         assert_eq!(all, [("DEF".to_string(), "15".to_string()), ("DEF".to_string(), "1D".to_string())]);
         delete(&dir, "DEF", Some("15")).unwrap();
         assert_eq!(list(&dir).unwrap(), vec![meta("DEF")]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The stored files are replaced, never written into: a second name of each (a hard link) keeps what was there, as
+    /// the stored bars do when a write stops part way.
+    #[test]
+    fn saving_over_a_series_does_not_write_into_its_files() {
+        let dir = temp_dir("replace");
+        let before = [86400.0, 1.0, 2.0, 0.5, 1.5, 10.0];
+        let after = [86400.0, 3.0, 4.0, 2.5, 3.5, 20.0];
+        save(&dir, &meta("ABC"), &before).unwrap();
+        let kept: Vec<(std::path::PathBuf, Vec<u8>)> = ["bin", "json"]
+            .iter()
+            .map(|ext| {
+                let (file, link) = (dir.join(format!("ABC@1D.{ext}")), dir.join(format!("before.{ext}.link")));
+                std::fs::hard_link(&file, &link).unwrap();
+                (link, std::fs::read(&file).unwrap())
+            })
+            .collect();
+        save(&dir, &LocalSeries { description: "Changed".into(), ..meta("ABC") }, &after).unwrap();
+        assert_eq!(read(&dir, "ABC", "1D").unwrap(), after);
+        for (link, bytes) in kept {
+            assert_eq!(std::fs::read(&link).unwrap(), bytes, "{}", link.display());
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
