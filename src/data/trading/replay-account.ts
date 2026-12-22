@@ -562,11 +562,7 @@ export class ReplayAccount {
     ];
     this.posTp = next.tp;
     this.posSl = next.sl;
-    // One take profit / stop loss in place of the levels.
-    if (this.posLevels && (next.tp !== null || next.sl !== null)) {
-      for (const l of this.posLevels) this.emitLevel(l, side, "cancelled");
-      this.posLevels = null;
-    }
+    if (next.tp !== null || next.sl !== null) this.dropLevels();
     this.submitExits();
     for (const [leg, before, after] of legs) {
       const label = leg === "tp" ? "Take Profit" : "Stop Loss";
@@ -595,6 +591,12 @@ export class ReplayAccount {
     const same = (a: Level, b: Level) => a.qty === b.qty && a.tp === b.tp && a.sl === b.sl;
     for (const l of before) if (!next?.some((n) => same(n, l))) this.emitLevel(l, side, "cancelled");
     for (const l of next ?? []) if (!before.some((b) => same(b, l))) this.emitLevel(l, side, "placed");
+  }
+
+  /** One take profit / stop loss comes in place of the position's levels. */
+  private dropLevels() {
+    for (const l of this.posLevels ?? []) this.emitLevel(l, this.posSide > 0 ? "sell" : "buy", "cancelled");
+    this.posLevels = null;
   }
 
   /** Levels of a request, with new ids; none: null. Prices on the tick, quantities on the step. */
@@ -721,7 +723,7 @@ export class ReplayAccount {
         this.posLevels = w.levels;
         this.posTp = null;
         this.posSl = null;
-      }
+      } else if (w.tp !== null || w.sl !== null) this.dropLevels();
       if (w.tp !== null) this.posTp = w.tp;
       if (w.sl !== null) this.posSl = w.sl;
     }

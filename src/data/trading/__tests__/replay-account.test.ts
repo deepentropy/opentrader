@@ -328,6 +328,24 @@ describe("ReplayAccount: the exits follow the position", () => {
     expect(a.netProfit).toBeCloseTo(2 * 2 + 4 * 4, 9);
   });
 
+  it("an order's take profit / stop loss replaces the levels of the position it adds to", () => {
+    const a = account(100);
+    a.place(req({ qty: 5 }));
+    a.setPositionExitLevels([
+      { qty: 2, takeProfit: 110, stopLoss: 90 },
+      { qty: 3, takeProfit: 112, stopLoss: 90 },
+    ]);
+    a.place(req({ qty: 3, type: "limit", limitPrice: 99, takeProfit: 108, stopLoss: 97 }));
+    a.takeEvents();
+    a.update(bar(1, 100, 100.5, 98.5, 99.5));
+    expect(a.position()).toMatchObject({ qty: 8, takeProfit: 108, stopLoss: 97 });
+    expect(a.position()?.exitLevels).toBeUndefined();
+    expect(a.orders().map((o) => [o.id, o.qty])).toEqual([["position:tp", 8], ["position:sl", 8]]);
+    expect(a.takeEvents().map((e) => `${e.kind} ${e.label} ${e.qty}`)).toEqual(["executed Limit 3", "cancelled Take Profit 2", "cancelled Stop Loss 2", "cancelled Take Profit 3", "cancelled Stop Loss 3"]);
+    a.update(bar(2, 99.5, 99.8, 96, 96.5));
+    expect(a.position()).toBeNull();
+  });
+
   it("a partial close leaves no level larger than what is left of the position", () => {
     const a = account(100);
     a.place(req({ qty: 3, exitLevels: [{ qty: 2, takeProfit: 105, stopLoss: 95 }, { qty: 1, takeProfit: 110, stopLoss: 90 }] }));
