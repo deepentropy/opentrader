@@ -29,7 +29,7 @@ import { Icon } from "../../components/Icon";
 import { showConfirm } from "../../components/Dialogs";
 import * as kv from "../../data/kv";
 import { FLAG_HEX, FLAG_SORT_ORDER, type FlagColor } from "../../data/watchlist";
-import { isDeletedList, watchlistStore, type WatchList } from "../../data/watchlist-store";
+import { isColorListId, isDeletedList, watchlistStore, type WatchList } from "../../data/watchlist-store";
 import { FILTER_OPS, INDEXES } from "../../data/screener-catalog";
 import { allFlags, clearAllFlags, flagSymbols, lastFlagColor } from "../../data/symbol-flags";
 import {
@@ -381,7 +381,7 @@ export function ScriptScreener(props: Props) {
     return src.kind === "watchlist" ? watchlistStore.lists().find((l) => l.id === src.id)?.flag ?? null : null;
   };
   const watchlists = () => {
-    const isColor = (l: WatchList) => l.id.startsWith("color-");
+    const isColor = (l: WatchList) => isColorListId(l.id);
     const size = (l: WatchList) => l.extras.length + l.groups.reduce((n, g) => n + g.rows.length, 0);
     const at = (l: WatchList) => FLAG_SORT_ORDER.indexOf(l.flag!);
     const all = watchlistStore.lists();

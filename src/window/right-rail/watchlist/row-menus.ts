@@ -7,6 +7,7 @@ import { createSignal } from "solid-js";
 import { type Row } from "../../../data/watchlist";
 import {
   watchlistStore,
+  isColorListId,
   isSectionId,
   isDeletedList,
   isPluginList,
@@ -120,7 +121,7 @@ export function createRowMenus(cx: WatchlistCx): RowMenusApi {
   // misses.
   const ctxLists = () => {
     const id = watchlistStore.activeId();
-    const all = watchlistStore.lists().filter((l) => !l.id.startsWith("color-") && !isPluginList(l) && (l.id === id || !isDeletedList(l.id)));
+    const all = watchlistStore.lists().filter((l) => !isColorListId(l.id) && !isPluginList(l) && (l.id === id || !isDeletedList(l.id)));
     return [
       ...all.filter((l) => l.id === id),
       ...all.filter((l) => l.id !== id).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),

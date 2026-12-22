@@ -23,7 +23,7 @@ import { WL_ICONS } from "./watchlist/ui";
 import { EmojiImage } from "../../components/emoji-images";
 import { EmojiSelect } from "../../components/EmojiSelect";
 import { Icon } from "../../components/Icon";
-import { isDeletedList, isPluginList, watchlistStore, type WatchList } from "../../data/watchlist-store";
+import { isColorListId, isDeletedList, isPluginList, watchlistStore, type WatchList } from "../../data/watchlist-store";
 import { itemCount, listRows, openPluginList, pluginWatchlists } from "../../data/plugin-watchlists";
 import { promptCopyWatchlist } from "./watchlist-prompts";
 import { Dialog } from "../../components/Dialog";
@@ -79,7 +79,7 @@ export function OpenListDialog(props: Props) {
   // "Flagged lists": the colour lists (symbols flagged with that colour);
   // the Red list always, the others when they hold symbols (or are open).
   // "Created lists": the user's lists.
-  const isColorList = (l: WatchList) => l.id.startsWith("color-");
+  const isColorList = (l: WatchList) => isColorListId(l.id);
   const flagged = () => filtered().filter((l) => isColorList(l) && (l.flag === "red" || count(l) > 0 || l.id === props.activeId));
   const created = () => filtered().filter((l) => !isColorList(l) && !isDeletedList(l.id) && !isPluginList(l));
   const fromPlugins = () => filtered().filter(isPluginList);

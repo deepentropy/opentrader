@@ -18,7 +18,7 @@
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { FLAG_HEX, FLAG_SORT_ORDER } from "../../data/watchlist";
-import { isDeletedList, watchlistStore, type WatchList } from "../../data/watchlist-store";
+import { isColorListId, isDeletedList, watchlistStore, type WatchList } from "../../data/watchlist-store";
 import { COLUMN_BY_ID, FILTER_OPS, emptyFilter, isOffered, type ColumnRef, type Filter } from "../../data/screener-catalog";
 import { isActive, pillTexts } from "../../data/screener-query";
 import { screenerStore } from "../../data/screener-store";
@@ -91,7 +91,7 @@ export function FilterPills(props: Props) {
   // by name; the chosen one goes first. "Deleted symbols" is not one of them.
   const watchlistOptions = () => {
     const all = watchlistStore.lists();
-    const isColor = (l: WatchList) => l.id.startsWith("color-");
+    const isColor = (l: WatchList) => isColorListId(l.id);
     const size = (l: WatchList) => l.extras.length + l.groups.reduce((n, g) => n + g.rows.length, 0);
     const at = (l: WatchList) => FLAG_SORT_ORDER.indexOf(l.flag!);
     const lists = [

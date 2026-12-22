@@ -363,7 +363,9 @@ export const COLOR_LIST_TITLES: Partial<Record<FlagColor, string>> = {
 };
 const COLOR_ORDER: FlagColor[] = ["red", "blue", "green", "orange", "purple", "cyan", "pink"];
 export const colorListId = (c: FlagColor) => `color-${c}`;
-const colorOfList = (l: WatchList): FlagColor | null => (l.id.startsWith("color-") ? l.flag : null);
+/** One of the colour lists (a user's list named "Color picks" has the id "color-picks"). */
+export const isColorListId = (id: string): boolean => COLOR_ORDER.some((c) => colorListId(c) === id);
+const colorOfList = (l: WatchList): FlagColor | null => (isColorListId(l.id) ? l.flag : null);
 const rowsOf = (l: WatchList) => [...l.extras, ...l.groups.flatMap((g) => g.rows)];
 /** Where a row appended to a list goes: its last section, or the rows with
  *  no section when it has no section. */
@@ -771,7 +773,7 @@ export const watchlistStore = {
   /** Lists shown in pickers and menus: the colour lists only when they hold
    *  symbols (the Red list always) or are open. */
   shownLists: (): WatchList[] =>
-    state.lists.filter((l) => !l.id.startsWith("color-") || l.flag === "red" || l.id === state.activeId || rowsOf(l).length > 0),
+    state.lists.filter((l) => !isColorListId(l.id) || l.flag === "red" || l.id === state.activeId || rowsOf(l).length > 0),
   activeId: () => state.activeId,
   /** Recently opened lists, newest first (existing lists only). */
   recentLists: (): WatchList[] =>
@@ -837,7 +839,7 @@ export const watchlistStore = {
   deleteList(id: string): void {
     // Colour lists cannot be deleted (they are the flagged symbols), nor
     // can "Deleted symbols".
-    if (state.lists.length <= 1 || id.startsWith("color-") || isDeletedList(id)) return;
+    if (state.lists.length <= 1 || isColorListId(id) || isDeletedList(id)) return;
     const wasActive = state.activeId === id;
     setState("lists", (ls) => ls.filter((l) => l.id !== id));
     if (wasActive) setState("activeId", state.lists[0]?.id ?? "");

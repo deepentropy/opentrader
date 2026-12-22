@@ -53,6 +53,25 @@ function fresh(spec: string[]): string {
 }
 const S = sectionId;
 
+describe("a user's list named \"Color ...\"", () => {
+  it("is a list like the others: offered while empty, deleted", () => {
+    const id = wl.createList("Color picks");
+    expect(id).toBe("color-picks");
+    wl.setActive("watchlist");
+    expect(wl.shownLists().map((l) => l.id)).toContain(id);
+    wl.deleteList(id);
+    expect(wl.lists().map((l) => l.id)).not.toContain(id);
+  });
+  it("named as a colour, it does not take the colour list's place", () => {
+    const id = wl.createList("Color blue");
+    expect(id).not.toBe(colorListId("blue"));
+    wl.deleteList(id);
+    wl.deleteList(colorListId("blue"));
+    expect(wl.lists().map((l) => l.id)).toContain(colorListId("blue"));
+    expect(wl.lists().map((l) => l.id)).not.toContain(id);
+  });
+});
+
 describe("item ids", () => {
   it("section ids carry a ### prefix", () => {
     expect(sectionId("TECH")).toBe("###TECH");
