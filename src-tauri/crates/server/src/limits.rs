@@ -140,6 +140,14 @@ impl Drop for Place {
     }
 }
 
+/// The request header the server writes the visitor's address in (`front`), over whatever the visitor sent there.
+pub const ADDRESS: &str = "x-opentrader-address";
+
+/// The address `front` wrote.
+pub fn address(headers: &HeaderMap) -> Option<IpAddr> {
+    headers.get(ADDRESS)?.to_str().ok()?.parse().ok()
+}
+
 /// The visitor's address: its IP, or the /64 of an IPv6 one.
 pub fn client_ip(headers: &HeaderMap, peer: Option<SocketAddr>) -> Option<IpAddr> {
     visitor_ip(headers, peer).map(|ip| match ip.to_canonical() {

@@ -86,7 +86,12 @@ pub struct AppState {
     pub places: limits::PerAddress,
     /// Memory the bars of the history answers may take (see history_room.rs).
     pub history: history_room::HistoryRoom,
+    /// Turns of the scans: SCANS at once, half of them for one address.
+    pub scans: history_room::HistoryRoom,
 }
+
+/// Scans of the whole market computed at once: the container has a quarter of a processor.
+const SCANS: u32 = 2;
 
 type Shared = Arc<AppState>;
 
@@ -141,6 +146,7 @@ async fn main() {
         calls: limits::PerAddress::new(limits::MAX_CALLS),
         places: limits::PerAddress::clients_from_env(),
         history: history_room::HistoryRoom::from_env(),
+        scans: history_room::HistoryRoom::new(SCANS),
     });
 
     let cors = match &origins {
@@ -219,14 +225,18 @@ const BODY_WAIT: Duration = Duration::from_secs(30);
 
 /// Before a command or a logo is worked on, its body included: the calls of its address (limits.rs), a minute and at
 /// once. A call is under way until its answer, compressed, is sent.
-async fn front(State(state): State<Shared>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
+async fn front(State(state): State<Shared>, ConnectInfo(peer): ConnectInfo<SocketAddr>, mut req: Request, next: Next) -> Response {
+    let ip = limits::client_ip(req.headers(), Some(peer));
+    match ip.and_then(|ip| ip.to_string().parse().ok()) {
+        Some(ip) => req.headers_mut().insert(limits::ADDRESS, ip),
+        None => req.headers_mut().remove(limits::ADDRESS),
+    };
     let path = req.uri().path();
     let command = path.strip_prefix("/api/invoke/");
     if command.is_none() && !path.starts_with("/api/ticker-icon/") {
         return next.run(req).await;
     }
     let refuse = |status: StatusCode, why: &str| (status, Json(why.to_string())).into_response();
-    let ip = limits::client_ip(req.headers(), Some(peer));
     if !ip.is_none_or(|ip| state.limits.allow(ip)) {
         return refuse(StatusCode::TOO_MANY_REQUESTS, "too many requests, try again in a moment");
     }
@@ -274,7 +284,6 @@ struct EventsQuery {
 async fn events(
     State(state): State<Shared>,
     Query(q): Query<EventsQuery>,
-    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Response {
@@ -287,7 +296,7 @@ async fn events(
     if state.clients.over_cap(&q.client, state.limits.max_clients) {
         return (StatusCode::SERVICE_UNAVAILABLE, limits::TOO_MANY_VISITORS).into_response();
     }
-    let Some(place) = state.places.enter(limits::client_ip(&headers, Some(peer))) else {
+    let Some(place) = state.places.enter(limits::address(&headers)) else {
         return (StatusCode::SERVICE_UNAVAILABLE, limits::TOO_MANY_VISITORS).into_response();
     };
     // Nothing is read from a visitor here (its commands are HTTP calls): by default the library holds messages of 64 MB,
@@ -378,6 +387,7 @@ pub(crate) mod testing {
             calls: limits::PerAddress::new(0),
             places: limits::PerAddress::new(0),
             history: history_room::HistoryRoom::new(0),
+            scans: history_room::HistoryRoom::new(SCANS),
         }
     }
 

@@ -12,7 +12,7 @@ use crate::history_room::{self, max_days, Room};
 use crate::limits;
 use crate::Shared;
 use axum::body::Bytes;
-use axum::extract::{ConnectInfo, Path, State};
+use axum::extract::{Path, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -25,7 +25,6 @@ use opentrader_core::sync::LockExt;
 use opentrader_core::history;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
 /// Panes one client may chart at once (the largest layout has 16).
@@ -146,7 +145,6 @@ fn live_room(state: &Shared, client: &str, subs: &Arc<Mutex<Subs>>, adding: &[St
 pub async fn handle(
     State(state): State<Shared>,
     Path(command): Path<String>,
-    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
@@ -157,7 +155,7 @@ pub async fn handle(
     };
     let room = match sized {
         Ok(None) => None,
-        Ok(Some(bars)) => match state.history.enter(limits::client_ip(&headers, Some(peer)), bars).await {
+        Ok(Some(bars)) => match state.history.enter(limits::address(&headers), bars).await {
             Some(room) => Some(room),
             None => return Fail(StatusCode::TOO_MANY_REQUESTS, history_room::BUSY.into()).into_response(),
         },
@@ -514,9 +512,24 @@ async fn screener_close(state: &Shared, headers: &HeaderMap, body: &Bytes) -> An
     ok(())
 }
 
-async fn screener_scan(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
+async fn screener_scan(state: &Shared, headers: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Scan = args(body)?;
-    ok(core::screener_scan(&state.screener, &a.req)?)
+    let screener = state.screener.clone();
+    computed(state, headers, move || ok(core::screener_scan(&screener, &a.req)?)).await
+}
+
+/// Run `work` over the whole table off the server's own thread (the container has one, which every visitor's calls and
+/// live events go through), in its turn: one at a time for an address, SCANS in all.
+async fn computed(state: &Shared, headers: &HeaderMap, work: impl FnOnce() -> Answer + Send + 'static) -> Answer {
+    let busy = || Fail(StatusCode::TOO_MANY_REQUESTS, history_room::BUSY.into());
+    let turn = state.scans.enter(limits::address(headers), 1).await.ok_or_else(busy)?;
+    // The turn goes with the work: a visitor that leaves does not stop it.
+    tokio::task::spawn_blocking(move || {
+        let _turn = turn;
+        work()
+    })
+    .await
+    .map_err(|e| Fail(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
 }
 
 async fn screener_fields(state: &Shared, _: &HeaderMap, _: &Bytes) -> Answer {
@@ -528,9 +541,10 @@ async fn screener_custom_fields(state: &Shared, _: &HeaderMap, body: &Bytes) -> 
     ok(state.screener.request_custom(a.ids))
 }
 
-async fn screener_values(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
+async fn screener_values(state: &Shared, headers: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Field = args(body)?;
-    ok(core::screener_values(&state.screener, &a.field)?)
+    let screener = state.screener.clone();
+    computed(state, headers, move || ok(core::screener_values(&screener, &a.field)?)).await
 }
 
 async fn screener_progress(state: &Shared, _: &HeaderMap, _: &Bytes) -> Answer {
@@ -583,6 +597,37 @@ mod tests {
             n += 1;
         }
         assert_eq!(n, 2, "the two accepted subscriptions reach the live task");
+    }
+
+    #[tokio::test]
+    async fn one_scan_of_an_address_runs_at_a_time_and_the_server_goes_on() {
+        let state: Shared = Arc::new(crate::testing::state());
+        let mut headers = HeaderMap::new();
+        headers.insert(limits::ADDRESS, "10.0.0.1".parse().unwrap());
+        let (tx, rx) = std::sync::mpsc::channel::<()>();
+        let work = {
+            let (state, headers) = (state.clone(), headers.clone());
+            tokio::spawn(async move {
+                computed(&state, &headers, move || {
+                    let _ = rx.recv();
+                    ok(1)
+                })
+                .await
+                .is_ok()
+            })
+        };
+        // This test's one thread still runs, the address's next scan waits, another address's does not.
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        let short = std::time::Duration::from_millis(100);
+        assert!(tokio::time::timeout(short, computed(&state, &headers, || ok(2))).await.is_err());
+        let mut other = HeaderMap::new();
+        other.insert(limits::ADDRESS, "10.0.0.2".parse().unwrap());
+        assert!(tokio::time::timeout(short * 20, computed(&state, &other, || ok(3))).await.unwrap().is_ok());
+        // Its visitor gone, the work still holds its turn.
+        work.abort();
+        assert!(tokio::time::timeout(short, computed(&state, &headers, || ok(4))).await.is_err());
+        tx.send(()).unwrap();
+        assert!(tokio::time::timeout(short * 20, computed(&state, &headers, || ok(5))).await.unwrap().is_ok());
     }
 
     #[test]

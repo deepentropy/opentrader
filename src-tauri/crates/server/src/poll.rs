@@ -13,12 +13,11 @@
 use crate::clients::{valid_id, Outgoing};
 use opentrader_core::sync::LockExt;
 use crate::{client_gone, limits, origin_ok, Shared};
-use axum::extract::{ConnectInfo, Query, State};
+use axum::extract::{Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use std::collections::{HashMap, VecDeque};
-use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::broadcast::error::RecvError;
@@ -58,7 +57,6 @@ pub struct PollQuery {
 pub async fn handle(
     State(state): State<Shared>,
     Query(q): Query<PollQuery>,
-    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
 ) -> Response {
     if !valid_id(&q.client) {
@@ -70,7 +68,7 @@ pub async fn handle(
     // A new session takes one of the places, of all and of its address.
     let mut place = None;
     if !state.polls.map.locked().contains_key(&q.client) {
-        place = state.places.enter(limits::client_ip(&headers, Some(peer)));
+        place = state.places.enter(limits::address(&headers));
         if place.is_none() || state.clients.over_cap(&q.client, state.limits.max_clients) {
             return (StatusCode::SERVICE_UNAVAILABLE, limits::TOO_MANY_VISITORS).into_response();
         }
