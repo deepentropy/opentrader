@@ -32,6 +32,8 @@ type Page = {
   /** The page's own address, when this one differs (a member's name in other capitals; a post's address is always
    *  given, and redirected to when the one asked differs). */
   redirect?: string;
+  /** The address may change back (a removed post restored): browsers don't keep the redirect. */
+  moving?: boolean;
 };
 
 /** A reply or a page of the website, or null when the address isn't one of the website's. */
@@ -55,7 +57,7 @@ export async function page(env: Env, request: Request, url: URL): Promise<Respon
   const postId = postIdOf(parts);
   if (postId) {
     const p = await post(env, postId);
-    if (p.redirect && p.redirect !== path) return Response.redirect(`${env.PUBLIC_URL}${p.redirect}${url.search}`, 301);
+    if (p.redirect && p.redirect !== path) return Response.redirect(`${env.PUBLIC_URL}${p.redirect}${url.search}`, p.moving ? 302 : 301);
     return render(env, url, p, path);
   }
   const moved = canonicalPath(parts);
@@ -280,8 +282,9 @@ async function post(env: Env, id: string): Promise<Page> {
     .bind(id)
     .first<{ id: string; title: string; body: string; removed: number; deleted: number; created_at: number; community_id: string; community: string; author: string | null; indexed: number }>();
   if (!p) return { title: `Post not found · ${SITE}`, description: "This post doesn't exist.", content: `${nav()}<h1>Post not found</h1><p>This post doesn't exist.</p>`, noindex: true, status: 404 };
-  const redirect = postPath({ id: p.id, title: p.title, community: p.community_id });
-  if (p.removed) return { title: `Removed post · ${p.community} · ${SITE}`, description: "This post was removed by the moderators.", noindex: true, redirect };
+  // A removed post's address has no words: they are its title, hidden as in the API.
+  const redirect = postPath({ id: p.id, title: p.removed ? "" : p.title, community: p.community_id });
+  if (p.removed) return { title: `Removed post · ${p.community} · ${SITE}`, description: "This post was removed by the moderators.", noindex: true, redirect, moving: true };
   const where =
     p.community_id === SUGGESTIONS ? `<a href="/suggestions">Suggestions</a>` : p.community_id === BACKTESTS ? `<a href="/backtests">Backtests</a>` : p.community_id === ANNOUNCEMENTS ? `<a href="/announcements">Announcements</a>` : p.community_id.startsWith("t:") ? `<a href="/t/${h(encodeURIComponent(p.community_id.slice(2)))}">${h(p.community)}</a>` : `<a href="/c/general">${h(p.community)}</a>`;
   const { results: comments } = await env.DB.prepare(

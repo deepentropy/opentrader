@@ -21,12 +21,13 @@ export async function moderators(env: Env, id: string): Promise<Response> {
   return json({ moderators: results.map((r) => r.name) });
 }
 
-/** GET /communities/:id/log — the community's moderation decisions, public (no moderator or member names). */
+/** GET /communities/:id/log — the community's moderation decisions, public (no moderator or member names, nor the
+ *  title of a post that is removed). */
 export async function publicLog(env: Env, id: string): Promise<Response> {
   const c = await findCommunity(env, id);
   const { results } = await env.DB.prepare(
     `SELECT m.action, m.target_type, m.target_id, m.reason, m.created_at,
-            CASE m.target_type WHEN 'post' THEN p.title WHEN 'comment' THEN cp.title END AS post_title,
+            CASE m.target_type WHEN 'post' THEN CASE WHEN p.removed = 0 THEN p.title END WHEN 'comment' THEN CASE WHEN cp.removed = 0 THEN cp.title END END AS post_title,
             CASE m.target_type WHEN 'post' THEN m.target_id WHEN 'comment' THEN cm.post_id END AS post_id
        FROM mod_actions m
        LEFT JOIN posts p ON m.target_type = 'post' AND p.id = m.target_id

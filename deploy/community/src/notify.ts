@@ -47,11 +47,14 @@ export async function unread(env: Env, user: User | null): Promise<Response> {
   return json({ unread: (n.results[0] as { n: number } | undefined)?.n ?? 0, sync_rev: sync.rev, sync_epoch: sync.epoch });
 }
 
-/** GET /me/notifications — the latest 50, newest first. */
+/** GET /me/notifications — the latest 50, newest first. The title of a post removed since is left out, but for its
+ *  author, and so is the text of the notices that hold it (a new idea or post, a suggestion's status). */
 export async function list(env: Env, user: User | null): Promise<Response> {
   const u = requireUser(user);
   const { results } = await env.DB.prepare(
-    `SELECT n.id, n.kind, n.post_id, n.comment_id, n.actor, n.text, n.created_at, n.read_at, p.title AS post_title, c.title AS community_title
+    `SELECT n.id, n.kind, n.post_id, n.comment_id, n.actor, n.created_at, n.read_at, c.title AS community_title,
+            CASE WHEN p.removed = 1 AND p.author_id IS NOT n.user_id AND n.kind IN ('idea', 'post', 'status') THEN '' ELSE n.text END AS text,
+            CASE WHEN p.removed = 1 AND p.author_id IS NOT n.user_id THEN NULL ELSE p.title END AS post_title
        FROM notifications n LEFT JOIN posts p ON p.id = n.post_id LEFT JOIN communities c ON c.id = p.community_id
       WHERE n.user_id = ? ORDER BY n.created_at DESC, n.rowid DESC LIMIT 50`,
   )

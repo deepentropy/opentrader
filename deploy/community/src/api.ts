@@ -171,7 +171,7 @@ export async function setTickers(env: Env, user: User | null, body: any): Promis
 // ── Posts ───────────────────────────────────────────────────────────────
 
 export const POST_SELECT = `SELECT p.*, u.name AS author_name, u.role AS author_role, c.title AS community_title, c.kind AS community_kind,
-    l.status AS linked_status, l.result_r AS linked_r, l.title AS linked_title
+    l.status AS linked_status, l.result_r AS linked_r, CASE WHEN l.removed = 0 THEN l.title END AS linked_title
   FROM posts p
   JOIN communities c ON c.id = p.community_id
   LEFT JOIN users u ON u.id = p.author_id
