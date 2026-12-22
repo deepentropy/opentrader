@@ -31,7 +31,7 @@ import { showConfirm } from "../../components/Dialogs";
 import { labelForKind } from "./labels";
 import { applyDrawingStep } from "./drawing-step";
 import { loadDrawings, saveDrawings } from "./persistence";
-import { overOf, type PlacedDrawing } from "../chart/tree-order";
+import { byLevel, overOf, withLevels, type PlacedDrawing } from "../chart/tree-order";
 import type { ObjectsMode, SyncMode } from "./DrawingToolbar";
 import type { PaneChart } from "../shell/tabs";
 import type { AppTabs } from "../shell/app-tabs";
@@ -91,10 +91,10 @@ export function createDrawingStore(
   const [drawingStore, setDrawingStore] = createStore<Record<string, Drawing[]>>(
     Object.fromEntries(scopeKeys(activeDrawingKey()).map((k) => [k, loadDrawings(k)])),
   );
-  /** A scope key's drawings, or a view's drawings (global, layout, then
-   *  pane-only ones). */
+  /** A scope key's drawings, or a view's drawings (pane-only, layout, then
+   *  global ones, but for those put in another order: their `level`). */
   const drawingsFor = (key: string): Drawing[] =>
-    isViewKey(key) ? scopeKeys(key).flatMap((k) => drawingStore[k] ?? []) : drawingStore[key] ?? [];
+    isViewKey(key) ? byLevel(scopeKeys(key).flatMap((k) => drawingStore[k] ?? [])) : drawingStore[key] ?? [];
   /** Split a view's new list into its scope keys: each drawing stays in the
    *  scope it lives in; a drawing not in any (new) goes to `newScope`. */
   function splitView(view: string, next: Drawing[], newScope = modeScopeKey(view)): DrawingSlice[] {
@@ -102,7 +102,8 @@ export function createDrawingStore(
     const owner = new Map<string, string>();
     for (const k of keys) for (const d of drawingStore[k] ?? []) owner.set(d.id, k);
     const after = new Map(keys.map((k) => [k, [] as Drawing[]]));
-    for (const d of next) after.get(owner.get(d.id) ?? newScope)?.push(d);
+    const scopeOf = (d: Drawing) => owner.get(d.id) ?? newScope;
+    for (const d of withLevels(next, (x) => keys.indexOf(scopeOf(x)))) after.get(scopeOf(d))?.push(d);
     return keys
       .map((k) => ({ key: k, before: drawingStore[k] ?? [], after: after.get(k)! }))
       .filter((s) => s.before.length !== s.after.length || s.before.some((d, i) => d !== s.after[i]));
@@ -126,6 +127,8 @@ export function createDrawingStore(
     if (isViewKey(key)) {
       // A view: write each scope slice the change touches (one undo entry).
       const slices = splitView(key, next);
+      // Nothing moved (Bring to front of the front one): no undo step.
+      if (!slices.length) return;
       if (meta !== null) undo.recordDrawingChange(key, drawingsFor(key), next, meta ?? { label: translate("drawing change") }, slices);
       for (const s of slices) {
         setDrawingStore(s.key, s.after);
