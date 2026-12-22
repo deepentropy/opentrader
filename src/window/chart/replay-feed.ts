@@ -13,6 +13,7 @@
 import type { OHLC } from "./chart-types";
 import { lastAtOrBefore } from "./time-search";
 import { prependAll } from "./bulk-arrays";
+import { intervalSeconds } from "../../data/interval";
 
 const t = (b: { time: unknown }) => b.time as number;
 
@@ -37,6 +38,14 @@ function openFrom(bar: OHLC, sub: OHLC): OHLC {
  *  through (the sub-bar, the whole bar, or the jump from the forming bar to
  *  the real one), for the replay trading fills. */
 export type FeedChange = { bar: OHLC; appended: boolean; path: OHLC };
+
+/** Time the data shown ends at once the replay has moved to `time` with `last` as its last change: the end of the
+ *  bar that change showed (a whole bar of the chart's `interval`, else one of the `update` interval), before the
+ *  `next` update when it is known. The replay time is only that bar's open. */
+export function shownEnd(time: number, last: FeedChange, update: string, interval: string, next: number | null | undefined): number {
+  const length = intervalSeconds(last.path === last.bar ? interval : update) ?? 0;
+  return Math.max(time, Math.min(t(last.path) + length, next ?? Infinity) - 1);
+}
 
 /** The prices between a forming bar and the real bar that replaces it. */
 function finishPath(last: OHLC, real: OHLC): OHLC {

@@ -50,6 +50,7 @@ function pane(paneId: number, tab: string, stepSec: number): ReplayPane & { cut:
     advanceTo: (t) => {
       if (p.cut !== null && t > p.cut) p.cut = t;
     },
+    shownUntil: () => p.cut,
     stop: () => {
       p.cut = null;
     },

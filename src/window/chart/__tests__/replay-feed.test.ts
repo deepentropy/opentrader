@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Time } from "lightweight-charts";
-import { ReplayFeed } from "../replay-feed";
+import { ReplayFeed, shownEnd } from "../replay-feed";
 import type { OHLC } from "../chart-types";
 import { autoUpdateInterval, clampDelay, fallbackUpdateInterval, updateIntervals } from "../../../data/replay";
 
@@ -25,6 +25,32 @@ describe("ReplayFeed on the chart interval", () => {
     expect(f.nextTime()).toBe(2 * D);
     f.advanceTo(2 * D);
     expect(f.nextTime()).toBeNull();
+  });
+});
+
+describe("the time the data shown ends at", () => {
+  it("a daily bar shown whole: 5-minute bars go on with the next day", () => {
+    const f = new ReplayFeed(days.slice(), D - 1, false);
+    const ch = f.advanceTo(D);
+    const end = shownEnd(D, ch[ch.length - 1], "1D", "1D", f.nextTime());
+    expect(end).toBe(2 * D - 1);
+    const fives = [1, 2].flatMap((day) => Array.from({ length: 78 }, (_, i) => bar(day * D + 34200 + i * 300, 12, 13, 11, 12)));
+    const next = new ReplayFeed(fives, end, false);
+    expect(next.shown).toHaveLength(78);
+    expect(next.nextTime()).toBe(2 * D + 34200);
+  });
+
+  it("an update shorter than the bar ends with the update, never after the next one", () => {
+    const f = new ReplayFeed(days.slice(), D - 1, true);
+    const subs = hours(1, [[12, 13, 11, 12.5], [12.5, 15, 12, 14.5]]);
+    f.seed(subs, D - 1);
+    f.subDone = true;
+    const at = D + 34200;
+    const ch = f.advanceTo(at);
+    expect(shownEnd(at, ch[ch.length - 1], "60", "1D", f.nextTime())).toBe(at + 3600 - 1);
+    expect(shownEnd(at, ch[ch.length - 1], "60", "1D", at + 1800)).toBe(at + 1800 - 1);
+    // A tick ends where it is.
+    expect(shownEnd(at + 0.25, ch[ch.length - 1], "1T", "1D", at + 0.25)).toBe(at + 0.25);
   });
 });
 

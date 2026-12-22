@@ -41,7 +41,7 @@ import { lastAtOrBefore } from "../time-search";
 import { barTimeToDate, dateToBarTime, utcToWall, wallTimeToUtc } from "../day-key";
 import { cachedSymbolSessions } from "../../../data/session";
 import { providerCapabilities } from "../../../data/providers/capabilities";
-import { ReplayFeed } from "../replay-feed";
+import { ReplayFeed, shownEnd } from "../replay-feed";
 import { ReplayWatermarkPrimitive } from "../replay-watermark";
 import { readFontFamily } from "../chart-tokens";
 import { iconNode } from "../inline-icon";
@@ -121,6 +121,10 @@ export function createReplay(cx: ChartCx): ReplayApi {
   /** Bumped by every start / stop: async loads of an older one are dropped. */
   let gen = 0;
   let update = "";
+  /** Interval of the feed's bars (the chart's may have changed, its bars not loaded yet). */
+  let feedInterval = "";
+  /** Time the data shown ends at. */
+  let shownUntil: number | null = null;
   /** Start of the next sub-bar request. */
   let nextFrom = 0;
   /** Start of the next request of newer chart bars (a window around an old
@@ -358,6 +362,8 @@ export function createReplay(cx: ChartCx): ReplayApi {
     active = true;
     update = upd;
     const iv = interval();
+    feedInterval = iv;
+    shownUntil = point;
     const ticks = tickCount(iv);
     if (ticks !== null) return startTicks(point, ticks, g);
     const daily = cx.rawDaily.length > 0;
@@ -453,6 +459,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
     const changes = f.advanceTo(time);
     cx.raw = f.shown;
     if (changes.length === 0) return;
+    shownUntil = shownEnd(time, changes[changes.length - 1], update, feedInterval, f.nextTime());
     replayBroker.paneUpdates(paneId, changes.map((c) => asBar(c.path)), lastShown());
     cx.controller?.setReplayCutoff(time);
     if (changes.length === 1) cx.paintLive(changes[0].bar, changes[0].appended);
@@ -468,6 +475,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
     feed = null;
     active = false;
     loading = null;
+    shownUntil = null;
     if (was) {
       exitScroll = true;
       cx.setReloadTick((n) => n + 1);
@@ -493,6 +501,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
     },
     next,
     advanceTo,
+    shownUntil: () => shownUntil,
     stop: () => {
       stop();
       replayBroker.paneStopped(paneId);

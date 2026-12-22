@@ -16,15 +16,20 @@ import {
   registerReplayPane,
   replayEnabled,
   replayOfTab,
+  replayPaneReloaded,
   replayPlaying,
   replayPoint,
   replaySelecting,
+  saveReplaySession,
   selectBar,
   setReplayActivePane,
   setReplayResetHook,
+  setReplaySessionStore,
   setReplayTabSource,
+  step,
   togglePlay,
   type ReplayPane,
+  type SavedReplay,
 } from "../replay";
 
 const DAY = 86400;
@@ -48,6 +53,7 @@ function pane(paneId: number, tab: string): ReplayPane & { cut: number | null } 
     advanceTo: (t) => {
       p.cut = t;
     },
+    shownUntil: () => p.cut,
     stop: () => {
       p.cut = null;
     },
@@ -123,6 +129,34 @@ describe("Bar Replay per tab", () => {
     expect(isPaneInReplay(1)).toBe(false);
     expect(isPaneInReplay(2)).toBe(true);
     expect(replayOfTab("B").point()).toBe(T0 + 10 * DAY - 1);
+  });
+
+  it("a chart that loads new bars goes on after everything it has shown, not at the open of its last update", async () => {
+    const { a } = setup();
+    let saved: SavedReplay | null = null;
+    setReplaySessionStore({ load: () => saved, save: (_, s) => (saved = s), restoreCharts: () => {} });
+    cleanups.push(() => setReplaySessionStore(null));
+    a.uid = () => "uid-1";
+    setTab("A");
+    openReplay();
+    selectBar(1, T0);
+    await flush();
+    // Nothing shown after the start point yet: cut there again.
+    replayPaneReloaded(1);
+    expect(a.cut).toBe(T0 - 1);
+    // One update shown, whose bar runs a day past the replay time, then the chart's interval changes.
+    await step();
+    const end = replayPoint()! + DAY - 1;
+    a.shownUntil = () => end;
+    replayPaneReloaded(1);
+    expect(a.cut).toBe(end);
+    // A replay saved now is continued there too.
+    saveReplaySession();
+    expect(saved).toMatchObject({ time: end });
+    // A new start point is taken as it is.
+    selectBar(1, T0);
+    await flush();
+    expect(a.cut).toBe(T0 - 1);
   });
 
   it("play / pause act on the shown tab only, and a tab left while playing keeps playing", async () => {

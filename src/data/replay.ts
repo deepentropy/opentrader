@@ -184,6 +184,8 @@ export type ReplayPane = {
   next: () => Promise<number | null>;
   /** Show the data up to `time` (inclusive). */
   advanceTo: (time: number) => void;
+  /** Time the data shown ends at: the replay time is the open of the last update, its bar runs on. */
+  shownUntil: () => number | null;
   /** Back to the live chart. */
   stop: () => void;
   /** Daily, weekly or monthly chart (dates without a time). */
@@ -514,13 +516,16 @@ function saveSession(s: Session) {
     return;
   }
   const charts: SavedReplay["charts"] = [];
+  // Continued after what every chart has shown (see continueAt).
+  let time = Infinity;
   for (const id of s.inReplay()) {
     const p = panes.get(id);
     const uid = p?.uid();
     if (!p || !uid) continue;
+    time = Math.min(time, continueAt(p, pt));
     charts.push({ uid, symbol: p.symbol(), interval: p.interval(), session: p.session(), trading: tradingSave?.snapshot(id) ?? undefined });
   }
-  sessionStore.save(s.tab, charts.length ? { time: pt, mode: s.mode(), charts } : null);
+  sessionStore.save(s.tab, charts.length ? { time, mode: s.mode(), charts } : null);
 }
 export const saveReplaySession = () => saveSession(cur());
 
@@ -697,6 +702,10 @@ function updateIntervalFor(s: Session, ps: ReplayPane[], pt: number): string {
   return autoUpdateInterval(list, ps[0].interval());
 }
 
+/** Where a chart in replay is cut again: after everything it has shown, not at the open of the last update (a day
+ *  shown whole, then 5-minute bars: the next day, not that day again, whose prices the trading account has had). */
+const continueAt = (p: ReplayPane, pt: number) => Math.max(pt, p.shownUntil() ?? pt);
+
 /** Re-cut the panes in replay at the current point (update interval or
  *  chart data changed). Autoplay resumes after. */
 function restartPanes(s: Session) {
@@ -709,7 +718,7 @@ function restartPanes(s: Session) {
   const ps = s.inReplay().map((id) => panes.get(id)).filter((p): p is ReplayPane => !!p);
   const update = updateIntervalFor(s, ps, pt);
   s.update = update;
-  void Promise.all(ps.map((p) => p.start(pt, update))).then(() => {
+  void Promise.all(ps.map((p) => p.start(continueAt(p, pt), update))).then(() => {
     if (wasPlaying && started(s)) {
       if (driving) setPlay(s, true);
       else s.setPlaying(true);
@@ -727,7 +736,7 @@ export function replayPaneReloaded(paneId: number) {
   if (!s || pt === null || !p || !s.inReplay().includes(paneId)) return;
   s.setEpoch((n) => n + 1);
   const update = updateIntervalFor(s, [p], pt);
-  void p.start(pt, update).then((ok) => {
+  void p.start(continueAt(p, pt), update).then((ok) => {
     if (!ok) {
       if (p.unavailable() === null) s.setTooDeep((l) => (l.includes(paneId) ? l : [...l, paneId]));
       leavePane(paneId);
