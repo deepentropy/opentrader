@@ -210,6 +210,11 @@ const READY_BEFORE_IDLE_INSTALL: Duration = Duration::from_secs(3 * 24 * 60 * 60
 const IDLE_CHECK_EVERY: Duration = Duration::from_secs(5 * 60);
 /// Longest wait for the windows to write their settings before installing.
 const FLUSH_TIMEOUT: Duration = Duration::from_secs(3);
+/// Longest wait for the connection to the update server.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+/// Longest wait for the next bytes of an answer or a download: a stalled connection fails instead of holding every
+/// later check. Not a limit on the whole download, which can take as long as a slow line needs.
+const STALL_TIMEOUT: Duration = Duration::from_secs(90);
 /// The settings store file (src/data/kv.ts STORE_FILE).
 const STORE_FILE: &str = "opentrader.json";
 
@@ -292,6 +297,11 @@ fn install_did_not_take(marked: &str, running: &semver::Version) -> bool {
     semver::Version::parse(marked).is_ok_and(|v| v > *running)
 }
 
+/// The updater's HTTP client, for the check and the download: it gives up on a connection that says nothing for `stall`.
+fn without_stalls(client: reqwest_updater::ClientBuilder, stall: Duration) -> reqwest_updater::ClientBuilder {
+    client.connect_timeout(CONNECT_TIMEOUT).read_timeout(stall)
+}
+
 fn updater(app: &AppHandle) -> Result<Updater, UpdateError> {
     #[allow(unused_mut)]
     let mut builder = app.updater_builder();
@@ -304,6 +314,7 @@ fn updater(app: &AppHandle) -> Result<Updater, UpdateError> {
     if let Some(proxy) = opentrader_core::net::proxy_url() {
         builder = builder.proxy(proxy);
     }
+    builder = builder.configure_client(|client| without_stalls(client, STALL_TIMEOUT));
     builder.build().map_err(|e| UpdateError::other(e.to_string()))
 }
 
@@ -956,6 +967,42 @@ mod tests {
         conn.read_exact(&mut first).await.unwrap();
         request.abort();
         assert_eq!(first[0], 5, "the updater's HTTP client did not greet the proxy in SOCKS5");
+    }
+
+    /// An HTTP server sending `chunks` parts, one every `every`, then nothing more on the open connection; its URL.
+    async fn slow_server(chunks: usize, total: usize, every: Duration) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://127.0.0.1:{}/app.bin", listener.local_addr().unwrap().port());
+        tokio::spawn(async move {
+            let (mut conn, _) = listener.accept().await.unwrap();
+            let _ = conn.read(&mut [0u8; 4096]).await;
+            if total > 0 {
+                conn.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {total}\r\n\r\n").as_bytes()).await.unwrap();
+            }
+            for _ in 0..chunks {
+                tokio::time::sleep(every).await;
+                conn.write_all(b"x").await.unwrap();
+            }
+            tokio::time::sleep(Duration::from_secs(60)).await;
+        });
+        url
+    }
+
+    /// A check or a download on a stalled connection ends with a timeout; one that is only slow goes on.
+    #[tokio::test]
+    async fn the_updater_client_gives_up_on_a_stall_not_on_a_slow_download() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let stall = Duration::from_millis(500);
+        let get = |url: String| async move {
+            let client = without_stalls(reqwest_updater::Client::builder().no_proxy(), stall).build().unwrap();
+            let read = async { client.get(url).send().await?.bytes().await };
+            tokio::time::timeout(Duration::from_secs(10), read).await.expect("the request never ended")
+        };
+        let ms = Duration::from_millis;
+        assert!(get(slow_server(0, 0, ms(0)).await).await.unwrap_err().is_timeout(), "no answer at all");
+        assert!(get(slow_server(3, 10, ms(10)).await).await.unwrap_err().is_timeout(), "stopped part way");
+        assert_eq!(get(slow_server(10, 10, ms(150)).await).await.unwrap().len(), 10, "1.5 s in all, never 0.5 s without a byte");
     }
 
     #[test]
