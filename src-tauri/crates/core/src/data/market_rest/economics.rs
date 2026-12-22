@@ -428,8 +428,8 @@ struct SeriesAnswer {
     v: Vec<Option<f64>>,
 }
 
-/// Series fetched within `SERIES_TTL`; the longest are a few thousand observations.
-static SERIES_MEMO: Memo<String, Instant, Arc<EconomicSeries>> = Memo::new(300);
+/// Series fetched within `SERIES_TTL`; a daily one can hold 26,000 observations (400 KB), so a server keeps fewer.
+static SERIES_MEMO: Memo<String, Instant, Arc<EconomicSeries>> = Memo::large(300);
 
 /// The observations of series `id`.
 pub async fn fetch_series(id: &str) -> Result<Arc<EconomicSeries>, ApiError> {

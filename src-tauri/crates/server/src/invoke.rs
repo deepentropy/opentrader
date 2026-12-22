@@ -151,7 +151,10 @@ pub async fn handle(
     // A history call or a scan waits for its share of the memory the answers may take (history_room.rs).
     let sized = match command.as_str() {
         "screener_scan" => scan_size(&body, state.screener.table().rows.len()).map(Some),
-        _ => history_bars(&command, &body),
+        other => match company_size(other) {
+            None => history_bars(other, &body),
+            size => Ok(size),
+        },
     };
     let room = match sized {
         Ok(None) => None,
@@ -177,6 +180,19 @@ fn respond(reply: Reply, room: Option<Room>) -> Response {
         res.headers_mut().insert(history_room::REST_HEADER, value);
     }
     res
+}
+
+/// The memory of the other answers that can be large, in bars (600 bytes each): the values and their JSON.
+fn company_size(command: &str) -> Option<u32> {
+    match command {
+        // Every company with its weights: some megabytes.
+        "get_themes_index" => Some(20_000),
+        // The name of every symbol, for the fields that tell each apart.
+        "screener_values" => Some(10_000),
+        // The statements of a company, its revenue by segment; up to 1,400 matches.
+        "get_fundamentals" | "get_revenue_breakdown" | "search_tickers" => Some(2_000),
+        _ => None,
+    }
 }
 
 /// The memory of a scan's answer, in bars; an error when it asks for more than a screen can (a page of its table, the
@@ -675,6 +691,9 @@ mod tests {
         assert!(size("get_second_history_tail", tail(now - 30.0)).unwrap().unwrap() < 100, "the refresh of a seconds chart is small");
         assert_eq!(size("get_second_history_tail", tail(0.0)), Ok(Some(history_room::MAX_ANSWER_BARS)));
         assert_eq!(size("get_ticker_info", serde_json::json!({ "symbol": "A" })), Ok(None));
+        // The largest other answer: ten at once for an address.
+        assert_eq!(company_size("get_themes_index").map(|n| 10 * n), Some(history_room::MAX_ANSWER_BARS));
+        assert_eq!(company_size("get_ticker_info"), None);
         assert_eq!(size("get_daily_history", serde_json::json!({ "symbol": "A".repeat(5000), "days": 1, "adjusted": true })), Err(StatusCode::PAYLOAD_TOO_LARGE));
     }
 
