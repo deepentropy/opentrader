@@ -130,6 +130,13 @@ describe("parseBarsCsv", () => {
     expect(r.rows[0]).toBe(parseTime("2024-01-02", NY)!.sec);
   });
 
+  it("keeps a file of UNIX ms that spans 2001 in one time scale", () => {
+    const days = ["2001-09-06", "2001-09-07", "2001-09-10"].map(day);
+    const r = parseBarsCsv("time,close\n" + days.map((t) => `${t * 1000},1`).join("\n"), "Etc/UTC");
+    expect(r.rows.filter((_, i) => i % ROW === 0)).toEqual(days);
+    expect(r.base).toBe("1D");
+  });
+
   it("keeps the dates of daily bars written at 00:00 UTC in a zone west of it", () => {
     const r = parseBarsCsv("time,close\n2024-01-02 00:00:00 UTC,1\n2024-01-03 00:00:00 UTC,2", NY);
     expect(r.base).toBe("1D");

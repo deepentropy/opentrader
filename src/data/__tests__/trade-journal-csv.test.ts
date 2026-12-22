@@ -72,6 +72,8 @@ describe("parseStamp", () => {
     expect(parseStamp("Jan 5, 2024 10:00")).toMatchObject({ y: 2024, m: 0, d: 5, h: 10 });
     expect(parseStamp("1704465000")).toEqual({ kind: "utc", sec: 1704465000, dateOnly: false });
     expect(parseStamp("1704465000000")).toEqual({ kind: "utc", sec: 1704465000, dateOnly: false });
+    // Milliseconds of 03/01/2000: below 1e12.
+    expect(parseStamp("946857600000")).toEqual({ kind: "utc", sec: 946857600, dateOnly: false });
   });
   it("rejects invalid dates", () => {
     expect(parseStamp("2024-02-30")).toBeNull();

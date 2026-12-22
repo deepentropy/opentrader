@@ -225,7 +225,8 @@ export function parseStamp(cell: string, order: DateOrder = "mdy"): Stamp | null
   if (s === "") return null;
   if (/^\d{9,13}(\.\d+)?$/.test(s)) {
     const n = Number(s);
-    return { kind: "utc", sec: Math.floor(n >= 1e12 ? n / 1000 : n), dateOnly: false };
+    // 1e11: March 1973 in milliseconds, the year 5138 in seconds.
+    return { kind: "utc", sec: Math.floor(n >= 1e11 ? n / 1000 : n), dateOnly: false };
   }
   if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
     const ms = Date.parse(s);
