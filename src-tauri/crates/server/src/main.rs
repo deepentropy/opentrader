@@ -238,8 +238,16 @@ async fn events(
     let Some(place) = state.places.enter(limits::client_ip(&headers, Some(peer))) else {
         return (StatusCode::SERVICE_UNAVAILABLE, limits::TOO_MANY_VISITORS).into_response();
     };
-    ws.on_upgrade(move |socket| run_events(state, q.client, socket, place))
+    // Nothing is read from a visitor here (its commands are HTTP calls): by default the library holds messages of 64 MB,
+    // and 128 KB of buffer for each connection.
+    ws.max_message_size(MAX_WS_MESSAGE)
+        .max_frame_size(MAX_WS_MESSAGE)
+        .read_buffer_size(MAX_WS_MESSAGE)
+        .on_upgrade(move |socket| run_events(state, q.client, socket, place))
 }
+
+/// Longest WebSocket message taken from a visitor, bytes.
+const MAX_WS_MESSAGE: usize = 4096;
 
 /// `_place`: the address's, held while the connection is open.
 async fn run_events(state: Shared, client: String, mut socket: WebSocket, _place: limits::Place) {
@@ -371,6 +379,22 @@ mod tests {
         drop(first);
         tokio::time::sleep(Duration::from_millis(200)).await;
         assert!(poll("b").await.starts_with("HTTP/1.1 200"));
+    }
+
+    #[tokio::test]
+    async fn a_large_message_of_a_visitor_ends_its_connection() {
+        use futures_util::{SinkExt, StreamExt};
+        let address = serve(state()).await;
+        let mut ws = connect_ws(&events_url(address, "a")).await.unwrap();
+        ws.send("x".repeat(100_000).into()).await.unwrap();
+        let end = tokio::time::timeout(Duration::from_secs(5), async {
+            while let Some(Ok(m)) = ws.next().await {
+                if m.is_close() {
+                    break;
+                }
+            }
+        });
+        assert!(end.await.is_ok(), "the message was taken");
     }
 
     #[tokio::test]
