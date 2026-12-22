@@ -437,6 +437,8 @@ export function quoteSample(range: { lo: number; hi: number; time: number }, las
  *  build runs this one in the window. */
 export class AlertEvalEngine {
   private rules = new Map<string, { rule: GridRule; st: RuleState }>();
+  /** The ids of every rule held since the start: their missed bars were looked at. */
+  private held = new Set<string>();
   private grids = new Map<string, Grid>();
   private ranges = new QuoteRanges();
 
@@ -450,7 +452,8 @@ export class AlertEvalEngine {
   }
 
   /** Replace the rules. A rule whose `sig` is unchanged keeps its memory. Returns the replays to run for the rules
-   *  seen for the first time. */
+   *  seen for the first time; a rule that changed (its drawing was moved) or comes back (its drawing was deleted,
+   *  then restored) starts again from its next sample: what it reads now was not there when the past bars traded. */
   set(rules: GridRule[], grids: Grid[], now: number): ReplayJob[] {
     this.grids = new Map(grids.map((g) => [g.key, g]));
     const old = this.rules;
@@ -460,7 +463,8 @@ export class AlertEvalEngine {
       const was = old.get(rule.id);
       const kept = was && was.rule.sig === rule.sig ? was.st : null;
       const st = kept ?? newRuleState();
-      if (!kept) {
+      if (!this.held.has(rule.id)) {
+        this.held.add(rule.id);
         const from = this.replayFrom(rule, now);
         if (from != null) {
           st.replaying = true;

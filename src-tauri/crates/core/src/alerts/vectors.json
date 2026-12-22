@@ -403,6 +403,35 @@
       ]
     },
     {
+      "name": "after a previous run, a moved drawing starts again from its next sample; a new rule is replayed",
+      "previous": { "X:A": 996400 },
+      "setAt": 1000000,
+      "jobs": [["X:A", 996400]],
+      "rules": [{ "op": "crossing", "frequency": "only_once", "values": [110], "sig": "at 110" }],
+      "steps": [
+        { "finishReplay": { "bars": [[997000, 95, 95, 95, 95], [997060, 95, 105, 95, 105]] }, "fires": [] },
+        { "quote": { "symbol": "X:A", "last": 105, "bar": null, "now": 1000010 }, "fires": [] },
+        { "set": { "rules": [{ "op": "crossing", "frequency": "only_once", "values": [100], "sig": "at 100" }], "now": 1000600 }, "jobs": [] },
+        { "quote": { "symbol": "X:A", "last": 104, "bar": null, "now": 1000610 }, "fires": [] },
+        { "quote": { "symbol": "X:A", "last": 99, "bar": null, "now": 1000620 }, "fires": [["r", 99, 1000620, null]] },
+        { "set": { "rules": [], "now": 1000700 }, "jobs": [] },
+        { "set": { "rules": [{ "op": "crossing", "values": [100], "sig": "at 100" }, { "id": "new", "op": "crossing", "values": [100] }], "now": 1000800 }, "jobs": [["X:A", 996400]] },
+        { "finishReplay": { "bars": [[997000, 95, 95, 95, 95], [997060, 95, 105, 95, 105]] }, "fires": [["new", 105, 997060, null]] }
+      ]
+    },
+    {
+      "name": "a drawing moved while its missed bars are fetched is not replayed on them",
+      "previous": { "X:A": 996400 },
+      "setAt": 1000000,
+      "jobs": [["X:A", 996400]],
+      "rules": [{ "op": "crossing", "values": [110], "sig": "at 110" }],
+      "steps": [
+        { "set": { "rules": [{ "op": "crossing", "values": [100], "sig": "at 100" }], "now": 1000005 }, "jobs": [] },
+        { "quote": { "symbol": "X:A", "last": 105, "bar": null, "now": 1000010 }, "fires": [] },
+        { "quote": { "symbol": "X:A", "last": 99, "bar": null, "now": 1000020 }, "fires": [["r", 99, 1000020, null]] }
+      ]
+    },
+    {
       "name": "no previous run: nothing to replay",
       "setAt": 1000000,
       "jobs": [],

@@ -2,7 +2,7 @@
 //! and the engine that holds them.
 use crate::data::types::Candle;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Oldest time a replay goes back to.
 const REPLAY_MAX: f64 = 30.0 * 86_400.0;
@@ -369,6 +369,9 @@ pub(super) struct SeenBar {
 #[derive(Default)]
 pub struct Engine {
     pub(super) rules: HashMap<String, (EngineRule, RuleState)>,
+    /// The ids of every rule held since the start: their missed bars were
+    /// looked at.
+    pub(super) held: HashSet<String>,
     pub(super) grids: HashMap<String, EngineGrid>,
     pub(super) seen: HashMap<String, SeenBar>,
     /// Time of each symbol's last sample, this run (saved for the next one).
@@ -385,15 +388,18 @@ impl Engine {
     }
 
     /// Replace the rules. A rule whose `sig` is unchanged keeps its memory.
-    /// Returns the replays to run for the rules seen for the first time.
+    /// Returns the replays to run for the rules seen for the first time; a
+    /// rule that changed (its drawing was moved) or comes back (its drawing
+    /// was deleted, then restored) starts again from its next sample: what it
+    /// reads now was not there when the past bars traded.
     pub fn set(&mut self, rules: Vec<EngineRule>, grids: Vec<EngineGrid>, now: f64) -> Vec<ReplayJob> {
         self.grids = grids.into_iter().map(|g| (g.key.clone(), g)).collect();
         let mut old = std::mem::take(&mut self.rules);
         let mut jobs: HashMap<String, ReplayJob> = HashMap::new();
         for rule in rules {
             let kept = old.remove(&rule.id).filter(|(r, _)| r.sig == rule.sig).map(|(_, st)| st);
-            let mut st = kept.clone().unwrap_or_default();
-            if kept.is_none() {
+            let mut st = kept.unwrap_or_default();
+            if self.held.insert(rule.id.clone()) {
                 if let Some(from) = self.replay_from(&rule, now) {
                     st.replaying = true;
                     let job = jobs.entry(rule.symbol.clone()).or_insert_with(|| ReplayJob { symbol: rule.symbol.clone(), from, rules: Vec::new() });
