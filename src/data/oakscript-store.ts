@@ -319,3 +319,10 @@ export function onScriptDeleted(listener: (id: string) => void): () => void {
   }
   return () => deletedListeners.delete(listener);
 }
+
+/** A stored script was saved in another window or on another computer. Returns what stops listening. */
+export function onScriptSavedElsewhere(listener: (id: string) => void): () => void {
+  return kv.onExternalChangePrefix(SCRIPT_PREFIX, (key, raw) => {
+    if (raw !== null) listener(key.slice(SCRIPT_PREFIX.length));
+  });
+}

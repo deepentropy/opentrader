@@ -12,6 +12,7 @@ import { currentWindowLabel } from "../shell/window-bridge";
 import { DialogHost } from "../../components/Dialogs";
 import { SavedFileToast } from "../shell/SavedFileToast";
 import { emitAppEvent } from "../../data/app-events";
+import { flushKv } from "../../data/kv";
 import * as scripts from "../../data/oakscript-store";
 import { OakScriptPanel } from "./OakScriptPanel";
 import { shownScriptName } from "./editor-state";
@@ -97,11 +98,16 @@ export function OakScriptWindow() {
         onClose={() => void win.close()}
         onOpenEditor={(where) => {
           if (where !== "in-place") return;
-          ask({ op: "in-place", scriptId: scripts.currentScriptId() ?? "" });
-          void win.close();
+          // The chart window has the last text before it opens its editor.
+          void flushKv().then(() => {
+            ask({ op: "in-place", scriptId: scripts.currentScriptId() ?? "" });
+            void win.close();
+          });
         }}
         onLogs={(scriptId) => ask({ op: "logs", scriptId })}
-        onScriptChange={(c) => ask(c.kind === "compiled" ? { op: "compiled", scriptId: c.scriptId, source: c.source } : { op: c.kind, scriptId: c.scriptId })}
+        // The saved script first: the chart window saves what it compiled beside the source it has, and an older one
+        // would come back over this window's.
+        onScriptChange={(c) => void flushKv().then(() => ask(c.kind === "compiled" ? { op: "compiled", scriptId: c.scriptId, source: c.source } : { op: c.kind, scriptId: c.scriptId }))}
       />
       <DialogHost />
       <SavedFileToast />

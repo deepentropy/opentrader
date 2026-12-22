@@ -765,7 +765,11 @@ export function OakScriptPanel(props: Props) {
                       ? ["window", "tab"]
                       : ["tab"]
               }
-              onOpenEditor={(where) => props.onOpenEditor?.(where)}
+              onOpenEditor={(where) => {
+                // The editor opened there starts from the text shown here.
+                editorApi?.flush();
+                props.onOpenEditor?.(where);
+              }}
               onEditorSettings={() => setSettingsOpen(true)}
               onProfiler={toggleProfiler}
               onLogs={() => (props.onLogs ? props.onLogs(currentScript().id) : openScriptLogs({ scriptId: currentScript().id }))}
