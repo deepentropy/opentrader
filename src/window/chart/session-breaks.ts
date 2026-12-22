@@ -25,7 +25,7 @@ import type {
   SeriesType,
 } from 'lightweight-charts';
 import type { CanvasRenderingTarget2D } from 'fancy-canvas';
-import type { SessionSpec } from '../../data/session';
+import type { SessionInterval, SessionSpec } from '../../data/session';
 
 /** Day boundaries (bar times where a new session starts), as UTC seconds. */
 export class SessionBreaksPrimitive implements ISeriesPrimitive<Time> {
@@ -115,6 +115,16 @@ class SessionBreaksRenderer implements IPrimitivePaneRenderer {
   }
 }
 
+/** Returns `dayOf(sec)`: the trading day of a bar time in `spec` (outside every session: the next one's), for scans
+ *  over all bars: the bars of one session are answered by the interval found for its first one. */
+export function tradingDayKeyer(spec: SessionSpec): (sec: number) => number {
+  let iv: SessionInterval | null = null;
+  return (sec) => {
+    if (!iv || sec < iv.start || sec >= iv.end) iv = spec.at(sec);
+    return iv?.day ?? spec.tradingDay(sec);
+  };
+}
+
 /**
  * Session boundaries for {@link SessionBreaksPrimitive}: the time of every
  * bar whose trading day (in `spec`, the chart's session of the symbol)
@@ -127,7 +137,7 @@ export function computeSessionBoundaries(
   spec: SessionSpec,
 ): number[] {
   if (!intraday || bars.length < 2) return [];
-  const dayOf = (sec: number) => spec.at(sec)?.day ?? spec.tradingDay(sec);
+  const dayOf = tradingDayKeyer(spec);
   const out: number[] = [];
   let prevDay = dayOf(bars[0].time);
   for (let i = 1; i < bars.length; i++) {

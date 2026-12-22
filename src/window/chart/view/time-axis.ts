@@ -9,7 +9,7 @@ import { createEffect } from "solid-js";
 import { LineSeries, type TickMarkType, type Time, type UTCTimestamp } from "lightweight-charts";
 import { isIntradayInterval, isIntradayResolution, isSecondResolution, isTickResolution } from "../../../data/datafeed";
 import { cachedSymbolSessions } from "../../../data/session";
-import { SessionBreaksPrimitive, computeSessionBoundaries } from "../session-breaks";
+import { SessionBreaksPrimitive, computeSessionBoundaries, tradingDayKeyer } from "../session-breaks";
 import { SessionBackgroundsPrimitive, computeSessionRuns } from "../session-backgrounds";
 import { EmbedHighlightsPrimitive, type HighlightBand } from "../embed-highlights";
 import { chartTimeContext, embedHighlights as pageHighlights, highlightBars, onChart } from "../../../embed/annotations";
@@ -21,7 +21,7 @@ import { type ChartCx } from "./context";
 
 /** What createTimeAxis adds to the chart context. */
 export interface TimeAxisApi {
-  /** Per-bar close of the previous trading day (tz-aware), for the legend's "Last day change". */
+  /** Per-bar close of the symbol's previous trading day, for the legend's "Last day change". */
   readonly prevDayClose: (number | null)[];
   /** Session-breaks separators and the pre / post-market tint, attached to the main series. */
   sessionBreaks: SessionBreaksPrimitive;
@@ -75,15 +75,23 @@ export function createTimeAxis(cx: ChartCx): TimeAxisApi {
   }
 
   /** Rebuild {@link prevDayClose}: for each bar, the close of the last bar of the
-   *  PREVIOUS trading day (in the chart timezone). O(n) per data change, so the
-   *  legend's "Last day change" is an O(1) lookup per crosshair move. On daily+
-   *  frames the day always changes, so it equals the prior bar's close. */
+   *  PREVIOUS trading day of the symbol, whatever the display time zone (as the
+   *  session breaks; midnight of the chart's zone can fall inside a session). O(n)
+   *  per data change, so the legend's "Last day change" is an O(1) lookup per
+   *  crosshair move. On daily+ frames every bar is another day: the prior bar's
+   *  close. */
   function recomputePrevDayClose() {
     const { raw } = cx;
     const n = raw.length;
     prevDayClose = new Array(n).fill(null);
     if (n === 0) return;
-    const dayOf = dayKeyer(props.timeZone ?? "UTC");
+    if (!isIntradayInterval(props.interval ?? "1D")) {
+      for (let i = 1; i < n; i++) prevDayClose[i] = raw[i - 1].close;
+      return;
+    }
+    const spec = cachedSymbolSessions(props.symbol ?? "")?.spec(props.session ?? "RTH");
+    // The calendar day while the symbol's sessions are not known.
+    const dayOf = spec ? tradingDayKeyer(spec) : dayKeyer(props.timeZone ?? "UTC");
     let curDay = dayOf(raw[0].time as number);
     let lastClosePrevDay: number | null = null;
     for (let i = 0; i < n; i++) {
