@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { dayKeyer, utcToWall, wallTimeToUtc } from "../day-key";
+import { SessionSpec } from "../../../data/session/spec";
+import { localToUtc } from "../../../data/session/zone";
+import { aggregateCandles, type AggregatePeriod } from "../chart-aggregate";
+import { barTimeToDate, dateToBarTime, dayKeyer, utcToWall, wallTimeToUtc } from "../day-key";
+import { ReplayFeed } from "../replay-feed";
+import type { OHLC } from "../chart-types";
+import { lowerBound } from "../time-search";
 
 const NY = "America/New_York";
 const PARIS = "Europe/Paris";
@@ -88,5 +94,63 @@ describe("wallTimeToUtc", () => {
 
   it("a repeated fall-back time takes its first occurrence (Paris 02:30, 25/10/2026)", () => {
     expect(wallTimeToUtc(PARIS, 2026, 9, 25, 2, 30)).toBe(utc(2026, 10, 25, 0, 30));
+  });
+});
+
+describe("a date picked on a chart of daily or longer bars (Go to, Bar Replay)", () => {
+  const zones: [string, string][] = [
+    [NY, "0930-1600"],
+    ["America/Sao_Paulo", "1000-1700"],
+    ["Europe/London", "0800-1630"],
+    [PARIS, "0900-1730"],
+    [TOKYO, "0900-1530"],
+    ["Pacific/Auckland", "1000-1645"],
+    ["Etc/UTC", "24x7"],
+  ];
+  /** Bars of the year 2026 as the chart has them: daily at the exchange's midnight, longer ones built from them. */
+  const barsOf = (zone: string, session: string, period: AggregatePeriod | null) => {
+    const spec = new SessionSpec(zone, session);
+    const daily = [];
+    for (let d = dayNo(2026, 1, 1); d < dayNo(2027, 1, 1); d++) {
+      if (spec.isTradingDay(d)) daily.push({ time: localToUtc(zone, d, 0), open: 1, high: 1, low: 1, close: 1, volume: 1 });
+    }
+    return (period ? aggregateCandles(daily, period, spec) : daily) as unknown as OHLC[];
+  };
+  const wallOf = (day: number) => {
+    const d = new Date(day * 86400000);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate() };
+  };
+
+  it.each(zones)("%s, daily: each trading day is its own bar, and the bar gives its date back", (zone, session) => {
+    const spec = new SessionSpec(zone, session);
+    const bars = barsOf(zone, session, null);
+    let i = 0;
+    for (let day = dayNo(2026, 1, 1); day < dayNo(2027, 1, 1); day++) {
+      const sec = dateToBarTime("1D", zone, wallOf(day));
+      // Go to: the first bar at or after the date.
+      expect(lowerBound(bars, sec)).toBe(i);
+      if (!spec.isTradingDay(day)) continue;
+      expect(barTimeToDate(zone, bars[i].time as number)).toEqual({ ...wallOf(day), minutes: 0 });
+      i++;
+    }
+  });
+
+  it.each(zones)("%s, daily: a replay from a date hides that day's bar", (zone, session) => {
+    const bars = barsOf(zone, session, null);
+    const sec = dateToBarTime("1D", zone, { y: 2026, m: 9, d: 14 });
+    // As data/replay.ts selectDate: the bar opening at the time is the first hidden one.
+    const shown = new ReplayFeed(bars.slice(), sec - 1, false).shown;
+    expect(barTimeToDate(zone, shown[shown.length - 1].time as number)).toEqual({ y: 2026, m: 9, d: 13, minutes: 0 });
+  });
+
+  it.each(zones)("%s, bars of two days, weeks and months: their first day is their bar", (zone, session) => {
+    for (const [interval, period] of [["2D", { unit: "day", n: 2 }], ["1W", { unit: "week", n: 1 }], ["1M", { unit: "month", n: 1 }]] as [string, AggregatePeriod][]) {
+      const bars = barsOf(zone, session, period);
+      for (const [i, b] of bars.entries()) {
+        const date = barTimeToDate(zone, b.time as number);
+        expect(date).toEqual({ ...wallOf((b.time as number) / 86400), minutes: 0 });
+        expect(lowerBound(bars, dateToBarTime(interval, zone, date))).toBe(i);
+      }
+    }
   });
 });

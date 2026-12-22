@@ -38,7 +38,7 @@ import {
 import { tickBarMs, tickBars, type TickRow } from "../../../data/tick-bars";
 import { TickReplayFeed } from "../tick-replay-feed";
 import { lastAtOrBefore } from "../time-search";
-import { utcToWall, wallTimeToUtc } from "../day-key";
+import { barTimeToDate, dateToBarTime, utcToWall, wallTimeToUtc } from "../day-key";
 import { cachedSymbolSessions } from "../../../data/session";
 import { providerCapabilities } from "../../../data/providers/capabilities";
 import { ReplayFeed } from "../replay-feed";
@@ -474,6 +474,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
     }
   };
 
+  const exchangeZone = () => cachedSymbolSessions(props.symbol ?? "")?.timeZone ?? "UTC";
   const unregister = registerReplayPane({
     paneId,
     tab: props.tabId ?? "",
@@ -503,12 +504,12 @@ export function createReplay(cx: ChartCx): ReplayApi {
     dateOnly: () => !timeBased(),
     wallToTime: (d, minutes) =>
       !timeBased()
-        ? Date.UTC(d.y, d.m, d.d) / 1000
+        ? dateToBarTime(interval(), exchangeZone(), d)
         : wallTimeToUtc(props.timeZone ?? "UTC", d.y, d.m, d.d, Math.floor(minutes / 60), minutes % 60),
     inSession: (sec) => cachedSymbolSessions(props.symbol ?? "")?.spec(props.session ?? "RTH").contains(sec) ?? true,
     timeToWall: (sec) =>
       !timeBased()
-        ? { ...utcToWall("UTC", sec + 43200), minutes: 0 }
+        ? barTimeToDate(exchangeZone(), sec)
         : utcToWall(props.timeZone ?? "UTC", sec),
   });
   onCleanup(unregister);

@@ -4,7 +4,8 @@
  * per-zone finder (data/session/zone.ts): one Intl call per 15-minute UTC
  * slot, then one Map lookup + arithmetic per bar.
  */
-import { zoneOffsetFinder as offsetFinder } from "../../data/session/zone";
+import { localToUtc, zoneOffsetFinder as offsetFinder } from "../../data/session/zone";
+import { parseInterval } from "../../data/interval";
 
 /** Returns `dayKey(sec)`: the day number (days since 1970-01-01) of the local
  *  calendar date of UNIX-seconds `sec` in `timeZone`. Two times share a key iff
@@ -41,4 +42,18 @@ export function wallTimeToUtc(timeZone: string, y: number, mo: number, d: number
   if (before === after) return wall - before;
   const u = wall - before;
   return offsetFor(u) === before ? u : wall - after;
+}
+
+/** Bar time of a date picked for a chart of daily or longer bars (`interval`): a daily bar is stamped at the
+ *  exchange's midnight of its day (the evening before in UTC for a zone east of it), a bar of several days, a week or
+ *  a month at 00:00 UTC (chart-aggregate.ts). */
+export function dateToBarTime(interval: string, exchangeZone: string, date: WallDate): number {
+  const day = Date.UTC(date.y, date.m, date.d) / 86400000;
+  const iv = parseInterval(interval);
+  return iv?.unit === "day" && iv.count === 1 ? localToUtc(exchangeZone, day, 0) : day * 86400;
+}
+
+/** The date of a daily or longer bar stamped `sec`, the other way round. */
+export function barTimeToDate(exchangeZone: string, sec: number): WallTime {
+  return { ...utcToWall(sec % 86400 === 0 ? "UTC" : exchangeZone, sec), minutes: 0 };
 }
