@@ -77,6 +77,14 @@ describe("watchlist tools", () => {
     await run("delete_watchlist", { name: "Tech" });
   });
 
+  it("renames and deletes a user's list named like a colour list, not a colour list itself", async () => {
+    await run("create_watchlist", { name: "Color picks", symbols: ["AMD"] });
+    expect(await run("rename_watchlist", { name: "Color picks", newName: "Color ideas" })).toMatchObject({ to: "Color ideas" });
+    expect(await run("delete_watchlist", { name: "Color ideas" })).toEqual({ deleted: "Color ideas" });
+    await expect(run("rename_watchlist", { name: "Red list", newName: "Mine" })).rejects.toThrow(/cannot be renamed/);
+    await expect(run("delete_watchlist", { name: "Blue list" })).rejects.toThrow(/cannot be deleted/);
+  });
+
   it("moves symbols in the order given to the top, the bottom, a section or next to a symbol; adds at the top (#441)", async () => {
     await run("create_watchlist", { name: "Order", symbols: ["A", "B", "C", "D"], sections: [{ name: "S1", symbols: ["E", "F"] }, { name: "S2", symbols: ["G"] }] });
     const order = async () => {

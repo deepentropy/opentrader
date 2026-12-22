@@ -9,6 +9,7 @@ import { levelOf, namedItem, type Group, type Row } from "../data/watchlist";
 import {
   canMoveItems,
   canNestItems,
+  isColorListId,
   isDeletedList,
   isPluginList,
   isSectionId,
@@ -498,7 +499,7 @@ export function createWatchlistTools(): AgentTool[] {
         const l = listNamed(args.name);
         const next = typeof args.newName === "string" ? args.newName.trim() : "";
         if (!next) throw new AgentError('"newName" is required.');
-        if (isDeletedList(l.id) || l.id.startsWith("color-") || isPluginList(l)) throw new AgentError(`"${l.name}" cannot be renamed.`);
+        if (isDeletedList(l.id) || isColorListId(l.id) || isPluginList(l)) throw new AgentError(`"${l.name}" cannot be renamed.`);
         if (watchlistStore.lists().some((x) => x.id !== l.id && x.name.toLowerCase() === next.toLowerCase())) throw new AgentError(`A watchlist is already named "${next}".`);
         watchlistStore.renameList(l.id, next);
         return { renamed: l.name, to: next };
@@ -512,8 +513,8 @@ export function createWatchlistTools(): AgentTool[] {
       annotations: { destructiveHint: true },
       run: async (args) => {
         const l = listNamed(args.name);
-        if (l.id.startsWith("color-") || isDeletedList(l.id)) throw new AgentError(`"${l.name}" cannot be deleted.`);
-        if (watchlistStore.lists().filter((x) => !x.id.startsWith("color-") && !isDeletedList(x.id)).length <= 1) throw new AgentError("The last watchlist cannot be deleted.");
+        if (isColorListId(l.id) || isDeletedList(l.id)) throw new AgentError(`"${l.name}" cannot be deleted.`);
+        if (watchlistStore.lists().filter((x) => !isColorListId(x.id) && !isDeletedList(x.id)).length <= 1) throw new AgentError("The last watchlist cannot be deleted.");
         watchlistStore.deleteList(l.id);
         return { deleted: l.name };
       },
