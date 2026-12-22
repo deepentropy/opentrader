@@ -8,11 +8,12 @@
  * not served: the web frontend has its own backing for them.
  */
 use crate::clients::{valid_id, valid_name, valid_symbol, Subs, CLIENT_HEADER};
+use crate::history_room::{self, max_days, Room};
 use crate::limits;
 use crate::Shared;
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use opentrader_core::commands::{self as core, args};
@@ -29,21 +30,8 @@ use std::sync::{Arc, Mutex};
 const MAX_PANES: usize = 16;
 /// Watchlist symbols one client may stream.
 const MAX_WATCHLIST: usize = 500;
-
-/// Trading days one daily or minute call may span: more than the calendar holds (it starts in 2000), so all the
-/// history the app asks for (7560 sessions of daily bars) and nothing beyond.
-const MAX_DAYS: u32 = 10_000;
-/// The same for one seconds call. The longest the app asks: 30-second bars under a 9-minute chart of 100 000 bars, the
-/// most it loads to reach a date (SYNC_LOAD_MAX_BARS, src/window/chart/view/helpers.ts).
-const MAX_SECOND_DAYS: u32 = 2_400;
-/// Trading days per second of the bar size: the bar magnifier reads 10-second bars under a 4-minute chart of 100 000
-/// bars, 1026 sessions of regular hours.
-const DAYS_PER_BAR_SECOND: u32 = 110;
-
-/// The trading days one call for bars of `secs` seconds may span.
-fn second_days(days: u32, secs: u32) -> u32 {
-    days.min(secs.max(1).saturating_mul(DAYS_PER_BAR_SECOND).min(MAX_SECOND_DAYS))
-}
+/// Longest arguments of a history call, bytes.
+const MAX_HISTORY_ARGS: usize = 4096;
 
 /// A failed call: its status and the error string the command returns.
 struct Fail(StatusCode, String);
@@ -68,10 +56,19 @@ impl IntoResponse for Fail {
     }
 }
 
-type Answer = Result<serde_json::Value, Fail>;
+/// A command's value as JSON, written at once: a tree of values first takes six times the memory of the bars.
+#[derive(Debug)]
+struct Reply {
+    json: Vec<u8>,
+    /// What is left of a history window longer than one answer (`history_room::REST_HEADER`).
+    rest: Option<history::Rest>,
+}
+
+type Answer = Result<Reply, Fail>;
 
 fn ok<T: Serialize>(v: T) -> Answer {
-    serde_json::to_value(v).map_err(|e| Fail(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+    let json = serde_json::to_vec(&v).map_err(|e| Fail(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    Ok(Reply { json, rest: None })
 }
 
 fn args<T: DeserializeOwned>(body: &Bytes) -> Result<T, Fail> {
@@ -148,10 +145,72 @@ pub async fn handle(
             return Fail(StatusCode::TOO_MANY_REQUESTS, "too many requests, try again in a moment".into()).into_response();
         }
     }
+    // A history call waits for its share of the memory the bars may take (history_room.rs).
+    let room = match history_bars(&command, &body) {
+        Ok(None) => None,
+        Ok(Some(bars)) => match state.history.enter(limits::client_ip(&headers, Some(peer)), bars).await {
+            Some(room) => Some(room),
+            None => return Fail(StatusCode::TOO_MANY_REQUESTS, history_room::BUSY.into()).into_response(),
+        },
+        Err(f) => return f.into_response(),
+    };
     match dispatch(&state, &command, &headers, &body).await {
-        Ok(v) => Json(v).into_response(),
+        Ok(reply) => respond(reply, room),
         Err(f) => f.into_response(),
     }
+}
+
+fn respond(reply: Reply, room: Option<Room>) -> Response {
+    let mut res = (
+        [(header::CONTENT_TYPE, HeaderValue::from_static("application/json"))],
+        history_room::body(reply.json, room, history_room::SEND_STALL),
+    )
+        .into_response();
+    if let Some(value) = reply.rest.and_then(|r| HeaderValue::from_str(&format!("{},{}", r.before_sec, r.span_days)).ok()) {
+        res.headers_mut().insert(history_room::REST_HEADER, value);
+    }
+    res
+}
+
+/// The most bars the answer of a history command can hold; `None` for another command.
+fn history_bars(command: &str, body: &Bytes) -> Result<Option<u32>, Fail> {
+    use history_room::{bars_of, daily_bars, tail_bars};
+    if !command.contains("_history") && command != "get_aggregates_before" {
+        return Ok(None);
+    }
+    // A few short arguments: they are kept while the call waits.
+    if body.len() > MAX_HISTORY_ARGS {
+        return Err(Fail(StatusCode::PAYLOAD_TOO_LARGE, "arguments too long".into()));
+    }
+    Ok(match command {
+        "get_daily_history" => Some(daily_bars(args::<args::Daily>(body)?.days)),
+        "get_daily_history_before" => Some(daily_bars(args::<args::DailyBefore>(body)?.span_days)),
+        "get_minute_history" => {
+            let a: args::Minute = args(body)?;
+            Some(bars_of(a.days, minutes(a.interval_min)))
+        }
+        "get_second_history" => {
+            let a: args::Second = args(body)?;
+            Some(bars_of(a.days, a.mult))
+        }
+        "get_second_history_tail" => {
+            let a: args::SecondTail = args(body)?;
+            Some(tail_bars(opentrader_core::clock::now() - a.since_sec, a.mult))
+        }
+        "get_aggregates_before" => {
+            let a: args::AggregatesBefore = args(body)?;
+            Some(bars_of(a.span_days, bar_secs(&a)))
+        }
+        _ => None,
+    })
+}
+
+fn minutes(n: u32) -> u32 {
+    n.max(1).saturating_mul(60)
+}
+
+fn bar_secs(a: &args::AggregatesBefore) -> u32 {
+    if a.timespan == "second" { a.mult } else { minutes(a.mult) }
 }
 
 /// One route per served command: `ROUTES` names them (checked against
@@ -212,17 +271,17 @@ routes!(
 
 async fn get_daily_history(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Daily = args(body)?;
-    ok(history::get_daily_history(&state.provider, a.symbol, a.days.min(MAX_DAYS), a.adjusted).await?)
+    ok(history::get_daily_history(&state.provider, a.symbol, a.days.min(history_room::MAX_DAYS), a.adjusted).await?)
 }
 
 async fn get_minute_history(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Minute = args(body)?;
-    ok(history::get_minute_history(&state.provider, a.symbol, a.days.min(MAX_DAYS), a.interval_min, a.adjusted).await?)
+    ok(history::get_minute_history(&state.provider, a.symbol, a.days.min(max_days(minutes(a.interval_min))), a.interval_min, a.adjusted).await?)
 }
 
 async fn get_second_history(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Second = args(body)?;
-    ok(history::get_second_history(&state.provider, a.symbol, a.mult, second_days(a.days, a.mult), a.adjusted).await?)
+    ok(history::get_second_history(&state.provider, a.symbol, a.mult, a.days.min(max_days(a.mult)), a.adjusted).await?)
 }
 
 async fn get_second_history_tail(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
@@ -232,13 +291,20 @@ async fn get_second_history_tail(state: &Shared, _: &HeaderMap, body: &Bytes) ->
 
 async fn get_aggregates_before(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::AggregatesBefore = args(body)?;
-    let days = if a.timespan == "second" { second_days(a.span_days, a.mult) } else { a.span_days.min(MAX_DAYS) };
-    ok(history::get_aggregates_before(&state.provider, a.symbol, a.timespan, a.mult, a.before_sec, days, a.adjusted).await?)
+    // A window longer than one answer: its newest part, and where the rest starts.
+    let days = max_days(bar_secs(&a));
+    let rest = if a.span_days > days {
+        history::rest_of_window(&state.provider, &a.symbol, &a.timespan, a.before_sec, a.span_days.min(history_room::MAX_DAYS), days).await?
+    } else {
+        None
+    };
+    let bars = history::get_aggregates_before(&state.provider, a.symbol, a.timespan, a.mult, a.before_sec, a.span_days.min(days), a.adjusted).await?;
+    Ok(Reply { rest, ..ok(bars)? })
 }
 
 async fn get_daily_history_before(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::DailyBefore = args(body)?;
-    ok(history::get_daily_history_before(&state.provider, a.symbol, a.before_sec, a.span_days.min(MAX_DAYS), a.adjusted).await?)
+    ok(history::get_daily_history_before(&state.provider, a.symbol, a.before_sec, a.span_days.min(history_room::MAX_DAYS), a.adjusted).await?)
 }
 
 /// The cache is shared by every visitor: a visitor's "Clear cache" leaves it.
@@ -448,19 +514,6 @@ mod tests {
         assert_eq!(routes, served);
     }
 
-    /// Every window the app asks for passes as it is (the lookback tables of src/data/datafeed.ts, the bar magnifier
-    /// under the deepest chart); a longer one is cut.
-    #[test]
-    fn history_windows_of_the_app_pass_and_longer_ones_are_cut() {
-        for (secs, days) in [(1, 1), (5, 1), (10, 2), (15, 2), (30, 3), (45, 3), (5, 200), (10, 1031), (30, 2313)] {
-            assert_eq!(second_days(days, secs), days, "{secs}S over {days} sessions");
-        }
-        assert!(7560 < MAX_DAYS);
-        assert_eq!(second_days(u32::MAX, 1), 110);
-        assert_eq!(second_days(u32::MAX, 0), 110);
-        assert_eq!(second_days(u32::MAX, u32::MAX), MAX_SECOND_DAYS);
-    }
-
     /// Names and symbols a client sends are kept while it is connected: endless ones are refused before.
     #[tokio::test]
     async fn long_names_of_subscriptions_are_refused() {
@@ -474,6 +527,7 @@ mod tests {
             origins: None,
             polls: Default::default(),
             limits: limits::Limits::new(0, 1, 0, 0),
+            history: history_room::HistoryRoom::new(0),
         });
         let subs = state.clients.connect("tab");
         let mut headers = HeaderMap::new();
@@ -481,7 +535,7 @@ mod tests {
         let long = "x".repeat(100_000);
         let call = |command: &'static str, body: serde_json::Value| {
             let (state, headers) = (state.clone(), headers.clone());
-            async move { dispatch(&state, command, &headers, &Bytes::from(body.to_string())).await.map_err(|f| f.0) }
+            async move { dispatch(&state, command, &headers, &Bytes::from(body.to_string())).await.map(|_| ()).map_err(|f| f.0) }
         };
         let refused = Err(StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(call("screener_open", serde_json::json!({ "owner": long })).await, refused);
@@ -501,6 +555,33 @@ mod tests {
             n += 1;
         }
         assert_eq!(n, 2, "the two accepted subscriptions reach the live task");
+    }
+
+    #[test]
+    fn a_history_call_is_sized_by_its_window() {
+        let size = |command: &str, body: serde_json::Value| history_bars(command, &Bytes::from(body.to_string())).map_err(|f| f.0);
+        assert_eq!(size("get_daily_history", serde_json::json!({ "symbol": "A", "days": 7560, "adjusted": true })), Ok(Some(7560)));
+        // Five sessions and today of 960 minutes.
+        assert_eq!(size("get_minute_history", serde_json::json!({ "symbol": "A", "days": 5, "intervalMin": 1, "adjusted": true })), Ok(Some(5760)));
+        let before = |span: u32, timespan: &str| serde_json::json!({ "symbol": "A", "timespan": timespan, "mult": 10, "beforeSec": 1.0, "spanDays": span, "adjusted": true });
+        assert_eq!(size("get_aggregates_before", before(2, "second")), Ok(Some(3 * 5760)));
+        assert_eq!(size("get_aggregates_before", before(u32::MAX, "second")), Ok(Some(history_room::MAX_ANSWER_BARS)));
+        let now = opentrader_core::clock::now();
+        let tail = |since: f64| serde_json::json!({ "symbol": "A", "mult": 1, "sinceSec": since, "adjusted": true });
+        assert!(size("get_second_history_tail", tail(now - 30.0)).unwrap().unwrap() < 100, "the refresh of a seconds chart is small");
+        assert_eq!(size("get_second_history_tail", tail(0.0)), Ok(Some(history_room::MAX_ANSWER_BARS)));
+        assert_eq!(size("get_ticker_info", serde_json::json!({ "symbol": "A" })), Ok(None));
+        assert_eq!(size("get_daily_history", serde_json::json!({ "symbol": "A".repeat(5000), "days": 1, "adjusted": true })), Err(StatusCode::PAYLOAD_TOO_LARGE));
+    }
+
+    #[tokio::test]
+    async fn an_answer_in_part_says_what_is_left() {
+        let part = Reply { rest: Some(history::Rest { before_sec: 1_768_000_000, span_days: 46 }), ..ok([1.5, 2.0]).ok().unwrap() };
+        let res = respond(part, None);
+        assert_eq!(res.headers()[history_room::REST_HEADER], "1768000000,46");
+        assert_eq!(res.headers()[header::CONTENT_TYPE], "application/json");
+        assert_eq!(&axum::body::to_bytes(res.into_body(), 1000).await.unwrap()[..], b"[1.5,2.0]");
+        assert!(!respond(ok(()).ok().unwrap(), None).headers().contains_key(history_room::REST_HEADER));
     }
 
     #[test]

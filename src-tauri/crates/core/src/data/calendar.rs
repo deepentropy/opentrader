@@ -158,6 +158,11 @@ impl SessionCalendar {
         local.map_or(utc, |l| (l + self.open.min(0) as i64 * 60).min(utc))
     }
 
+    /// UNIX seconds of the exchange's midnight starting the date `d`.
+    pub fn midnight(&self, d: NaiveDate) -> Option<i64> {
+        Some(self.tz.from_local_datetime(&d.and_hms_opt(0, 0, 0)?).earliest()?.timestamp())
+    }
+
     pub fn is_trading_day(&self, d: NaiveDate) -> bool {
         self.days[d.weekday().num_days_from_monday() as usize] && !self.closed.contains(&d)
     }

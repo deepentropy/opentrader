@@ -31,6 +31,39 @@ fn before_window_jumps_the_weekend() {
     assert_eq!(aggregates_before_window(&us(), mon, 2), (thu, mon));
 }
 
+/// A window answered in parts (the web server) covers the sessions of the whole one, each once and none left out.
+#[test]
+fn the_parts_of_a_window_make_the_whole() {
+    let cal = us();
+    // 12/01/2026 09:30 New York, across Christmas, New Year and the weekends; then a window ending on a Sunday.
+    for (before, span) in [(1_768_228_200.0, 256), (1_768_228_200.0, 35), (1_768_228_200.0, 34), (1_768_140_000.0, 100)] {
+        for days in [2u32, 33] {
+            let sessions = |before: f64, n: u32| cal.trading_days_before(cal.date_of(before as i64 - 1).unwrap(), n as usize + 1);
+            let whole = sessions(before, span);
+            let (mut parts, mut next) = (Vec::new(), Some(Rest { before_sec: before as i64, span_days: span }));
+            while let Some(r) = next {
+                let taken = sessions(r.before_sec as f64, r.span_days.min(days));
+                parts.splice(0..0, taken.iter().copied());
+                // The parts meet at New York's midnight: the post-market of the day before (up to 20:00) is in the next one.
+                next = if r.span_days > days { rest_after(&cal, None, r.before_sec as f64, r.span_days, days) } else { None };
+                if let Some(n) = next {
+                    let evening = n.before_sec - 4 * 3600 - 1;
+                    assert_eq!(cal.date_of(n.before_sec), taken.first().copied());
+                    assert!(cal.date_of(evening) < cal.date_of(n.before_sec));
+                }
+            }
+            // At most one session more than asked, at the old end.
+            assert!(parts.len() <= whole.len() + 1, "{span} by {days}");
+            assert_eq!(parts[parts.len() - whole.len()..], whole[..], "{span} by {days}");
+        }
+    }
+    // Nothing is left past the start of the history: the calendar's or the plan's.
+    let first = *cal.trading_days_before(cal.date_of(1_768_228_199).unwrap(), 34).first().unwrap();
+    assert_eq!(rest_after(&cal, Some(first), 1_768_228_200.0, 256, 33), None);
+    assert!(rest_after(&cal, first.pred_opt(), 1_768_228_200.0, 256, 33).is_some());
+    assert_eq!(rest_after(&cal, None, 946_900_000.0, 256, 33), None);
+}
+
 /// A recent seconds or minutes window holds its past sessions whatever the
 /// day it is opened: on a Sunday, on a Monday before the first bars, the day
 /// after a holiday (#429).

@@ -137,3 +137,47 @@ describe("a tab left in the background", () => {
     expect(FakeSocket.all[0].closed).toBe(true);
   });
 });
+
+describe("a history window longer than one answer", () => {
+  const ARGS = { symbol: "NASDAQ:AAPL", timespan: "second", mult: 10, beforeSec: 1000, spanDays: 80, adjusted: true };
+  let asked: { beforeSec: number; spanDays: number }[];
+
+  /** The server's answers in turn: the bars' times and what is left of the window. */
+  async function serverWith(answers: { bars: number[] | string; rest?: string; status?: number }[]) {
+    vi.resetModules();
+    asked = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: { body: string }) => {
+        const { beforeSec, spanDays } = JSON.parse(init.body);
+        asked.push({ beforeSec, spanDays });
+        const a = answers.shift()!;
+        const body = typeof a.bars === "string" ? a.bars : a.bars.map((time) => ({ time }));
+        return new Response(JSON.stringify(body), { status: a.status ?? 200, headers: a.rest ? { "x-opentrader-rest": a.rest } : {} });
+      }),
+    );
+    return import("../server");
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is asked in parts and given whole, oldest first, across a part without bars", async () => {
+    const server = await serverWith([{ bars: [800, 900], rest: "700,46" }, { bars: [], rest: "400,12" }, { bars: [100, 200] }]);
+    const bars = await server.call("get_aggregates_before", ARGS);
+    expect(bars).toEqual([100, 200, 800, 900].map((time) => ({ time })));
+    expect(asked).toEqual([{ beforeSec: 1000, spanDays: 80 }, { beforeSec: 700, spanDays: 46 }, { beforeSec: 400, spanDays: 12 }]);
+  });
+
+  it("fails when a part fails: no window with a hole", async () => {
+    const busy = "too many history requests, try again in a moment (RATE_LIMITED)";
+    const server = await serverWith([{ bars: [800], rest: "700,46" }, { bars: busy, status: 429 }]);
+    await expect(server.call("get_aggregates_before", ARGS)).rejects.toBe(busy);
+    const { isTransientError } = await import("../../data/connection");
+    expect(isTransientError(busy)).toBe(true);
+  });
+
+  it("does not turn in circles", async () => {
+    const server = await serverWith([{ bars: [800], rest: "1000,46" }]);
+    await expect(server.call("get_aggregates_before", ARGS)).rejects.toContain("not older");
+  });
+});

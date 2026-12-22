@@ -30,9 +30,11 @@
  *   OPENTRADER_RATE_PER_MIN    API calls a minute per visitor IP (600; 0 = no limit)
  *   OPENTRADER_RATE_BURST      burst of API calls per IP (120)
  *   OPENTRADER_MAX_CLIENTS     visitors connected at once (500; 0 = no limit)
+ *   OPENTRADER_MAX_HISTORY_BARS bars in the history answers under way (600000, about 360 MB; 0 = no limit)
  *   OPENTRADER_MAX_LIVE_SYMBOLS distinct symbols streamed for all visitors (2000; 0 = no limit)
  */
 mod clients;
+mod history_room;
 mod invoke;
 mod limits;
 mod poll;
@@ -72,6 +74,8 @@ pub struct AppState {
     pub polls: poll::Sessions,
     /// Public server limits (see limits.rs).
     pub limits: limits::Limits,
+    /// Memory the bars of the history answers may take (see history_room.rs).
+    pub history: history_room::HistoryRoom,
 }
 
 type Shared = Arc<AppState>;
@@ -124,6 +128,7 @@ async fn main() {
         origins: origins.clone(),
         polls: poll::Sessions::default(),
         limits: limits::Limits::from_env(),
+        history: history_room::HistoryRoom::from_env(),
     });
 
     let cors = match &origins {
@@ -137,6 +142,7 @@ async fn main() {
                 .allow_origin(AllowOrigin::list(values))
                 .allow_methods([axum::http::Method::GET, axum::http::Method::POST])
                 .allow_headers([header::CONTENT_TYPE, header::HeaderName::from_static(clients::CLIENT_HEADER)])
+                .expose_headers([header::HeaderName::from_static(history_room::REST_HEADER)])
         }
     };
 

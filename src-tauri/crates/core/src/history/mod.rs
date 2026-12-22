@@ -363,6 +363,46 @@ pub async fn get_aggregates_before(
     with_dividends(provider, &cal, &sym, bars, adjusted).await
 }
 
+/// What is left of a scroll-back window answered in part: the `before_sec` and
+/// `span_days` of the next call of [`get_aggregates_before`].
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub struct Rest {
+    pub before_sec: i64,
+    pub span_days: u32,
+}
+
+/// The window of `span_days` before `before_sec`, when only its newest `days`
+/// are asked for (the web server bounds one answer): what is left of it. None
+/// when they reach the start of the history.
+pub async fn rest_of_window(
+    provider: &Provider,
+    symbol: &str,
+    timespan: &str,
+    before_sec: f64,
+    span_days: u32,
+    days: u32,
+) -> Result<Option<Rest>> {
+    let sym = SymbolRef::parse(symbol);
+    if daily_only(&sym) {
+        return Ok(None);
+    }
+    let cal = calendar_of(provider, &sym).await?;
+    let floor = entitlements::history_floor(if timespan == "second" { BarFamily::Second } else { BarFamily::Minute }).await;
+    Ok(rest_after(&cal, floor, before_sec, span_days, days))
+}
+
+fn rest_after(cal: &SessionCalendar, floor: Option<NaiveDate>, before_sec: f64, span_days: u32, days: u32) -> Option<Rest> {
+    // The dates of the answer (see `aggregates_before_window`): the one it ends on and `days` sessions.
+    let to = cal.date_of(before_sec as i64 - 1)?;
+    let dates = cal.trading_days_before(to, days as usize + 1);
+    let first = *dates.first()?;
+    if dates.len() <= days as usize || floor.is_some_and(|f| first <= f) {
+        return None;
+    }
+    // The next call counts the session it ends on too.
+    Some(Rest { before_sec: cal.midnight(first)?, span_days: span_days.saturating_sub(days + 1).max(1) })
+}
+
 /// Scroll-back pager for the daily family (1D/1W/1M): older daily candles
 /// strictly before `before_sec`, from the same REST daily source as the initial
 /// load (so 1W/1M re-aggregate against a single consistent source). The frontend

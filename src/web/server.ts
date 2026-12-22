@@ -49,7 +49,10 @@ const STICKY: Record<string, (args: Record<string, unknown>) => string | null> =
 };
 const sticky = new Map<string, { cmd: string; args: Record<string, unknown> }>();
 
-async function post(cmd: string, args: Record<string, unknown>): Promise<unknown> {
+/** What is left of a history window longer than one answer: `<beforeSec>,<spanDays>` of the next call. */
+const REST_HEADER = "x-opentrader-rest";
+
+async function send(cmd: string, args: Record<string, unknown>): Promise<{ body: unknown; rest: string | null }> {
   let res: Response;
   try {
     res = await fetch(`${BASE}/api/invoke/${cmd}`, {
@@ -69,7 +72,24 @@ async function post(cmd: string, args: Record<string, unknown>): Promise<unknown
     body = text;
   }
   if (!res.ok) throw typeof body === "string" ? body : `${cmd} failed (${res.status})`;
-  return body;
+  return { body, rest: res.headers.get(REST_HEADER) };
+}
+
+/** A command's value. The server answers a long history window by its newest part and says what is left: the parts are
+ *  asked one after the other (an empty one too, a quiet stock trades little) and joined, so the caller gets the window it
+ *  asked for, or the error of the part that failed. */
+async function post(cmd: string, args: Record<string, unknown>): Promise<unknown> {
+  let { body, rest } = await send(cmd, args);
+  if (!rest || !Array.isArray(body)) return body;
+  const parts: unknown[][] = [body];
+  for (let before = Number(args.beforeSec); rest; ) {
+    const [beforeSec, spanDays] = rest.split(",").map(Number);
+    if (!(beforeSec < before) || !(spanDays > 0)) throw `${cmd}: the server's next part is not older (${rest})`;
+    before = beforeSec;
+    ({ body, rest } = await send(cmd, { ...args, beforeSec, spanDays }));
+    parts.push(body as unknown[]);
+  }
+  return parts.reverse().flat();
 }
 
 /** Run a server command. Its error string rejects the promise. */
