@@ -21,6 +21,7 @@ import {
   canNestItems,
   canUnnestItems,
   colorListId,
+  giveFullNames,
   isDeletedList,
   isSectionId,
   listItems,
@@ -69,6 +70,17 @@ describe("a user's list named \"Color ...\"", () => {
     wl.deleteList(colorListId("blue"));
     expect(wl.lists().map((l) => l.id)).toContain(colorListId("blue"));
     expect(wl.lists().map((l) => l.id)).not.toContain(id);
+  });
+});
+
+describe("bare tickers", () => {
+  it("take their full name, or go when the list holds the symbol already", () => {
+    fresh(["NASDAQ:NFLX", "NASDAQ:ADBE", "#MORE", "NASDAQ:AMD"]);
+    // Pasted from elsewhere: two already there (one in a section), one new between them.
+    wl.addSymbols(["NFLX", "MU", "AMD"].map(row), null);
+    const l = JSON.parse(JSON.stringify(wl.active()!));
+    giveFullNames(l, new Map(["NFLX", "MU", "AMD"].map((t) => [t, `NASDAQ:${t}`])));
+    expect(listItems(l)).toEqual(["NASDAQ:NFLX", "NASDAQ:ADBE", S("MORE"), "NASDAQ:AMD", "NASDAQ:MU"]);
   });
 });
 

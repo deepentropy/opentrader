@@ -238,6 +238,21 @@ createRoot(() => {
   );
 });
 
+/** Gives the rows of `l` holding a bare ticker its full name (`names`: bare → full); a row whose symbol the list
+ *  already holds under that name goes: it is the same symbol twice. */
+export function giveFullNames(l: WatchList, names: ReadonlyMap<string, string>): void {
+  const held = new Set([...l.extras, ...l.groups.flatMap((g) => g.rows)].map((r) => r.ticker));
+  for (const rows of [l.extras, ...l.groups.map((g) => g.rows)]) {
+    for (let i = 0; i < rows.length; i++) {
+      const full = names.get(rows[i].ticker);
+      if (!full) continue;
+      if (held.has(full)) rows.splice(i--, 1);
+      else rows[i] = { ...rows[i], ticker: full, short: shownTicker(full) };
+      held.add(full);
+    }
+  }
+}
+
 // Rows holding a bare ticker (lists saved before full names, imported files)
 // get their primary listing: quotes, sessions and the chart key on the full
 // name. Runs again whenever such a row appears. Each name is asked once, a few
@@ -265,16 +280,7 @@ createRoot(() => {
     if (!found.size) return;
     const names = new Map(found);
     found.clear();
-    const fix = (rows: Row[]) => {
-      rows.forEach((r, i) => {
-        const full = names.get(r.ticker);
-        if (full) rows[i] = { ...r, ticker: full, short: shownTicker(full) };
-      });
-    };
-    setState("lists", (l) => [...l.extras, ...l.groups.flatMap((g) => g.rows)].some((r) => names.has(r.ticker)), produce((l: WatchList) => {
-      fix(l.extras);
-      for (const g of l.groups) fix(g.rows);
-    }));
+    setState("lists", (l) => [...l.extras, ...l.groups.flatMap((g) => g.rows)].some((r) => names.has(r.ticker)), produce((l: WatchList) => giveFullNames(l, names)));
   };
   const later = (bare: string, full: string) => {
     found.set(bare, full);
