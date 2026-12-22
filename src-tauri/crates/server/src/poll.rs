@@ -12,12 +12,13 @@
  */
 use crate::clients::{valid_id, Outgoing};
 use opentrader_core::sync::LockExt;
-use crate::{client_gone, origin_ok, Shared};
-use axum::extract::{Query, State};
+use crate::{client_gone, limits, origin_ok, Shared};
+use axum::extract::{ConnectInfo, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use std::collections::{HashMap, VecDeque};
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::broadcast::error::RecvError;
@@ -35,6 +36,8 @@ const QUEUE_MAX: usize = 2000;
 const GATHER: Duration = Duration::from_millis(300);
 
 pub struct Session {
+    /// Held by the one call that waits for an event.
+    waiting: tokio::sync::Mutex<()>,
     queue: Mutex<VecDeque<Arc<Outgoing>>>,
     ready: Notify,
     last_poll: Mutex<Instant>,
@@ -52,15 +55,25 @@ pub struct PollQuery {
     wait: Option<u32>,
 }
 
-pub async fn handle(State(state): State<Shared>, Query(q): Query<PollQuery>, headers: HeaderMap) -> Response {
+pub async fn handle(
+    State(state): State<Shared>,
+    Query(q): Query<PollQuery>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Response {
     if !valid_id(&q.client) {
         return (StatusCode::BAD_REQUEST, "invalid client id").into_response();
     }
     if !origin_ok(&state, &headers) {
         return (StatusCode::FORBIDDEN, "origin not allowed").into_response();
     }
-    if !state.polls.map.locked().contains_key(&q.client) && state.clients.over_cap(&q.client, state.limits.max_clients) {
-        return (StatusCode::SERVICE_UNAVAILABLE, crate::limits::TOO_MANY_VISITORS).into_response();
+    // A new session takes one of the places, of all and of its address.
+    let mut place = None;
+    if !state.polls.map.locked().contains_key(&q.client) {
+        place = state.places.enter(limits::client_ip(&headers, Some(peer)));
+        if place.is_none() || state.clients.over_cap(&q.client, state.limits.max_clients) {
+            return (StatusCode::SERVICE_UNAVAILABLE, limits::TOO_MANY_VISITORS).into_response();
+        }
     }
     let (session, new) = {
         let mut map = state.polls.map.locked();
@@ -68,6 +81,7 @@ pub async fn handle(State(state): State<Shared>, Query(q): Query<PollQuery>, hea
             Some(s) => (s.clone(), false),
             None => {
                 let s = Arc::new(Session {
+                    waiting: tokio::sync::Mutex::new(()),
                     queue: Mutex::new(VecDeque::new()),
                     ready: Notify::new(),
                     last_poll: Mutex::new(Instant::now()),
@@ -80,12 +94,14 @@ pub async fn handle(State(state): State<Shared>, Query(q): Query<PollQuery>, hea
     if new {
         // Connected before answering, so the tab may subscribe right after.
         let subs = state.clients.connect(&q.client);
-        tokio::spawn(run_session(state.clone(), q.client.clone(), session.clone(), subs));
+        tokio::spawn(run_session(state.clone(), q.client.clone(), session.clone(), subs, place));
     }
     *session.last_poll.locked() = Instant::now();
 
     // The queue's lock is released before the wait (a guard in the condition would live across it).
-    let nothing_yet = q.wait != Some(0) && session.queue.locked().is_empty();
+    // One call of a session waits at a time; another one is answered at once.
+    let turn = session.waiting.try_lock();
+    let nothing_yet = q.wait != Some(0) && turn.is_ok() && session.queue.locked().is_empty();
     if nothing_yet && tokio::time::timeout(WAIT, session.ready.notified()).await.is_ok() {
         tokio::time::sleep(GATHER).await;
     }
@@ -99,12 +115,13 @@ pub async fn handle(State(state): State<Shared>, Query(q): Query<PollQuery>, hea
     res
 }
 
-/// Queues the client's events until its lease ends, then releases it.
+/// Queues the client's events until its lease ends, then releases it. `_place`: its address's, held meanwhile.
 async fn run_session(
     state: Shared,
     client: String,
     session: Arc<Session>,
     subs: Arc<Mutex<crate::clients::Subs>>,
+    _place: Option<limits::Place>,
 ) {
     let mut rx = state.host.subscribe();
     let mut check = tokio::time::interval(Duration::from_secs(5));

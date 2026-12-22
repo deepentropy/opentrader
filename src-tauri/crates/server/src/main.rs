@@ -30,6 +30,7 @@
  *   OPENTRADER_RATE_PER_MIN    API calls a minute per visitor IP (600; 0 = no limit)
  *   OPENTRADER_RATE_BURST      burst of API calls per IP (120)
  *   OPENTRADER_MAX_CLIENTS     visitors connected at once (500; 0 = no limit)
+ *   OPENTRADER_MAX_CLIENTS_PER_ADDRESS visitors connected at once from one address (100; 0 = no limit)
  *   OPENTRADER_MAX_HISTORY_BARS bars in the history answers under way (600000, about 360 MB; 0 = no limit)
  *   OPENTRADER_MAX_LIVE_SYMBOLS distinct symbols streamed for all visitors (2000; 0 = no limit)
  */
@@ -40,7 +41,7 @@ mod limits;
 mod poll;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{Path, Query, State};
+use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -53,6 +54,7 @@ use opentrader_core::host::HostRef;
 use opentrader_core::screener::Screener;
 use opentrader_core::sync::LockExt;
 use serde::Deserialize;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::sync::broadcast::error::RecvError;
 use tower::ServiceBuilder;
@@ -74,6 +76,8 @@ pub struct AppState {
     pub polls: poll::Sessions,
     /// Public server limits (see limits.rs).
     pub limits: limits::Limits,
+    /// Open connections (WebSockets and poll sessions) of each address.
+    pub places: limits::PerAddress,
     /// Memory the bars of the history answers may take (see history_room.rs).
     pub history: history_room::HistoryRoom,
 }
@@ -128,6 +132,7 @@ async fn main() {
         origins: origins.clone(),
         polls: poll::Sessions::default(),
         limits: limits::Limits::from_env(),
+        places: limits::PerAddress::clients_from_env(),
         history: history_room::HistoryRoom::from_env(),
     });
 
@@ -146,14 +151,7 @@ async fn main() {
         }
     };
 
-    let mut app = Router::new()
-        .route("/api/health", get(|| async { "ok" }))
-        .route("/api/invoke/{command}", post(invoke::handle))
-        .route("/api/events", get(events))
-        .route("/api/poll", get(poll::handle))
-        .route("/api/ticker-icon/{*encoded}", get(icon))
-        .with_state(state)
-        .layer(cors);
+    let mut app = api(state).layer(cors);
     if let Ok(dir) = std::env::var("OPENTRADER_STATIC_DIR") {
         let dir = std::path::Path::new(&dir);
         // Hashed build assets never change under their name: cached for good.
@@ -188,6 +186,16 @@ async fn main() {
     }
 }
 
+fn api(state: Shared) -> Router {
+    Router::new()
+        .route("/api/health", get(|| async { "ok" }))
+        .route("/api/invoke/{command}", post(invoke::handle))
+        .route("/api/events", get(events))
+        .route("/api/poll", get(poll::handle))
+        .route("/api/ticker-icon/{*encoded}", get(icon))
+        .with_state(state)
+}
+
 /// SIGTERM (or Ctrl+C). In a container the server is process 1, which the
 /// system spares from signals it does not handle: without this, a host
 /// stopping the idle container (SIGTERM) left it running.
@@ -214,6 +222,7 @@ struct EventsQuery {
 async fn events(
     State(state): State<Shared>,
     Query(q): Query<EventsQuery>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Response {
@@ -226,10 +235,14 @@ async fn events(
     if state.clients.over_cap(&q.client, state.limits.max_clients) {
         return (StatusCode::SERVICE_UNAVAILABLE, limits::TOO_MANY_VISITORS).into_response();
     }
-    ws.on_upgrade(move |socket| run_events(state, q.client, socket))
+    let Some(place) = state.places.enter(limits::client_ip(&headers, Some(peer))) else {
+        return (StatusCode::SERVICE_UNAVAILABLE, limits::TOO_MANY_VISITORS).into_response();
+    };
+    ws.on_upgrade(move |socket| run_events(state, q.client, socket, place))
 }
 
-async fn run_events(state: Shared, client: String, mut socket: WebSocket) {
+/// `_place`: the address's, held while the connection is open.
+async fn run_events(state: Shared, client: String, mut socket: WebSocket, _place: limits::Place) {
     let subs = state.clients.connect(&client);
     let mut rx = state.host.subscribe();
     loop {
@@ -283,5 +296,92 @@ async fn icon(State(state): State<Shared>, Path(encoded): Path<String>) -> Respo
         )
             .into_response(),
         Err(e) => (StatusCode::BAD_GATEWAY, e.to_string()).into_response(),
+    }
+}
+
+/// The server on a local port, without a gateway token: a call that would ask the gateway answers its error.
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::*;
+
+    pub fn state() -> AppState {
+        std::env::remove_var("OPENTRADER_GATEWAY_TOKEN");
+        AppState {
+            provider: provider::build(),
+            live: WsHandle { tx: tokio::sync::mpsc::channel(64).0 },
+            screener: Default::default(),
+            host: Arc::new(ServerHost::new()),
+            clients: Default::default(),
+            origins: None,
+            polls: Default::default(),
+            limits: limits::Limits::new(0, 1, 0, 0),
+            places: limits::PerAddress::new(0),
+            history: history_room::HistoryRoom::new(0),
+        }
+    }
+
+    pub async fn serve(state: AppState) -> SocketAddr {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let app = api(Arc::new(state));
+        tokio::spawn(async move { axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await });
+        address
+    }
+
+    /// The whole answer to `request` (its head and body, the connection closed after it).
+    pub async fn ask(address: SocketAddr, request: String) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut tcp = tokio::net::TcpStream::connect(address).await.unwrap();
+        tcp.write_all(request.as_bytes()).await.unwrap();
+        let mut answer = Vec::new();
+        let _ = tcp.read_to_end(&mut answer).await;
+        String::from_utf8_lossy(&answer).to_string()
+    }
+
+    pub fn get_request(path: &str, more: &str) -> String {
+        format!("GET {path} HTTP/1.1\r\nHost: test\r\nConnection: close\r\n{more}\r\n")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testing::*;
+    use super::*;
+    use opentrader_core::net::connect_ws;
+    use std::time::Duration;
+
+    fn events_url(address: SocketAddr, client: &str) -> String {
+        format!("ws://{address}/api/events?client={client}")
+    }
+
+    #[tokio::test]
+    async fn an_address_opens_a_bounded_number_of_connections() {
+        let address = serve(AppState { places: limits::PerAddress::new(2), ..state() }).await;
+        let first = connect_ws(&events_url(address, "a")).await.unwrap();
+        // A second connection of the same client counts too.
+        let _second = connect_ws(&events_url(address, "a")).await.unwrap();
+        assert!(connect_ws(&events_url(address, "a")).await.is_err());
+        let poll = |client: &str| ask(address, get_request(&format!("/api/poll?client={client}&wait=0"), ""));
+        let refused = poll("b").await;
+        assert!(refused.starts_with("HTTP/1.1 503") && refused.contains(limits::TOO_MANY_VISITORS), "{refused}");
+        // The visitor behind another address of the proxy.
+        let other = ask(address, get_request("/api/poll?client=c&wait=0", "CF-Connecting-IP: 203.0.113.5\r\n")).await;
+        assert!(other.starts_with("HTTP/1.1 200"), "{other}");
+        // A closed connection gives its place back.
+        drop(first);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(poll("b").await.starts_with("HTTP/1.1 200"));
+    }
+
+    #[tokio::test]
+    async fn one_poll_of_a_session_waits_at_a_time() {
+        let address = serve(state()).await;
+        assert!(ask(address, get_request("/api/poll?client=a&wait=0", "")).await.ends_with("[]"));
+        let waiting = tokio::spawn(ask(address, get_request("/api/poll?client=a", "")));
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let second = tokio::time::timeout(Duration::from_secs(2), ask(address, get_request("/api/poll?client=a", ""))).await;
+        assert!(second.expect("the second poll waits too").ends_with("[]"));
+        assert!(!waiting.is_finished());
+        waiting.abort();
     }
 }

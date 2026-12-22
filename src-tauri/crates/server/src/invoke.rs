@@ -562,17 +562,7 @@ mod tests {
     #[tokio::test]
     async fn long_names_of_subscriptions_are_refused() {
         let (tx, mut sent) = tokio::sync::mpsc::channel(8);
-        let state: Shared = Arc::new(crate::AppState {
-            provider: opentrader_core::data::provider::build(),
-            live: opentrader_core::data::types::WsHandle { tx },
-            screener: Default::default(),
-            host: Arc::new(crate::clients::ServerHost::new()),
-            clients: Default::default(),
-            origins: None,
-            polls: Default::default(),
-            limits: limits::Limits::new(0, 1, 0, 0),
-            history: history_room::HistoryRoom::new(0),
-        });
+        let state: Shared = Arc::new(crate::AppState { live: opentrader_core::data::types::WsHandle { tx }, ..crate::testing::state() });
         let subs = state.clients.connect("tab");
         let mut headers = HeaderMap::new();
         headers.insert(CLIENT_HEADER, "tab".parse().unwrap());
