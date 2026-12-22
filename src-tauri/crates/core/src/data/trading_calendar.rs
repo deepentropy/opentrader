@@ -181,7 +181,8 @@ fn is_trading_day(date: NaiveDate, holidays: &HashSet<NaiveDate>) -> bool {
 /// result as "history exhausted". The real data floor is the key's probed
 /// history floor (`provider::entitlements`), applied by the history commands.
 pub fn trading_days_before(end: NaiveDate, n: usize) -> Vec<NaiveDate> {
-    let mut out = Vec::with_capacity(n);
+    // As in `SessionCalendar::trading_days_before`: no room reserved from `n`.
+    let mut out = Vec::new();
     // The walk floors at CALENDAR_FLOOR_YEAR (below), so that span bounds the
     // holiday set.
     let holidays = holidays_for_years(CALENDAR_FLOOR_YEAR, end.year());

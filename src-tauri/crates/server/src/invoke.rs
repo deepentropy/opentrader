@@ -30,6 +30,21 @@ const MAX_PANES: usize = 16;
 /// Watchlist symbols one client may stream.
 const MAX_WATCHLIST: usize = 500;
 
+/// Trading days one daily or minute call may span: more than the calendar holds (it starts in 2000), so all the
+/// history the app asks for (7560 sessions of daily bars) and nothing beyond.
+const MAX_DAYS: u32 = 10_000;
+/// The same for one seconds call. The longest the app asks: 30-second bars under a 9-minute chart of 100 000 bars, the
+/// most it loads to reach a date (SYNC_LOAD_MAX_BARS, src/window/chart/view/helpers.ts).
+const MAX_SECOND_DAYS: u32 = 2_400;
+/// Trading days per second of the bar size: the bar magnifier reads 10-second bars under a 4-minute chart of 100 000
+/// bars, 1026 sessions of regular hours.
+const DAYS_PER_BAR_SECOND: u32 = 110;
+
+/// The trading days one call for bars of `secs` seconds may span.
+fn second_days(days: u32, secs: u32) -> u32 {
+    days.min(secs.max(1).saturating_mul(DAYS_PER_BAR_SECOND).min(MAX_SECOND_DAYS))
+}
+
 /// A failed call: its status and the error string the command returns.
 struct Fail(StatusCode, String);
 
@@ -188,17 +203,17 @@ routes!(
 
 async fn get_daily_history(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Daily = args(body)?;
-    ok(history::get_daily_history(&state.provider, a.symbol, a.days, a.adjusted).await?)
+    ok(history::get_daily_history(&state.provider, a.symbol, a.days.min(MAX_DAYS), a.adjusted).await?)
 }
 
 async fn get_minute_history(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Minute = args(body)?;
-    ok(history::get_minute_history(&state.provider, a.symbol, a.days, a.interval_min, a.adjusted).await?)
+    ok(history::get_minute_history(&state.provider, a.symbol, a.days.min(MAX_DAYS), a.interval_min, a.adjusted).await?)
 }
 
 async fn get_second_history(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Second = args(body)?;
-    ok(history::get_second_history(&state.provider, a.symbol, a.mult, a.days, a.adjusted).await?)
+    ok(history::get_second_history(&state.provider, a.symbol, a.mult, second_days(a.days, a.mult), a.adjusted).await?)
 }
 
 async fn get_second_history_tail(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
@@ -208,12 +223,13 @@ async fn get_second_history_tail(state: &Shared, _: &HeaderMap, body: &Bytes) ->
 
 async fn get_aggregates_before(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::AggregatesBefore = args(body)?;
-    ok(history::get_aggregates_before(&state.provider, a.symbol, a.timespan, a.mult, a.before_sec, a.span_days, a.adjusted).await?)
+    let days = if a.timespan == "second" { second_days(a.span_days, a.mult) } else { a.span_days.min(MAX_DAYS) };
+    ok(history::get_aggregates_before(&state.provider, a.symbol, a.timespan, a.mult, a.before_sec, days, a.adjusted).await?)
 }
 
 async fn get_daily_history_before(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::DailyBefore = args(body)?;
-    ok(history::get_daily_history_before(&state.provider, a.symbol, a.before_sec, a.span_days, a.adjusted).await?)
+    ok(history::get_daily_history_before(&state.provider, a.symbol, a.before_sec, a.span_days.min(MAX_DAYS), a.adjusted).await?)
 }
 
 /// The cache is shared by every visitor: a visitor's "Clear cache" leaves it.
@@ -414,6 +430,19 @@ mod tests {
         routes.sort_unstable();
         served.sort_unstable();
         assert_eq!(routes, served);
+    }
+
+    /// Every window the app asks for passes as it is (the lookback tables of src/data/datafeed.ts, the bar magnifier
+    /// under the deepest chart); a longer one is cut.
+    #[test]
+    fn history_windows_of_the_app_pass_and_longer_ones_are_cut() {
+        for (secs, days) in [(1, 1), (5, 1), (10, 2), (15, 2), (30, 3), (45, 3), (5, 200), (10, 1031), (30, 2313)] {
+            assert_eq!(second_days(days, secs), days, "{secs}S over {days} sessions");
+        }
+        assert!(7560 < MAX_DAYS);
+        assert_eq!(second_days(u32::MAX, 1), 110);
+        assert_eq!(second_days(u32::MAX, 0), 110);
+        assert_eq!(second_days(u32::MAX, u32::MAX), MAX_SECOND_DAYS);
     }
 
     #[test]

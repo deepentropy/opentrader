@@ -183,7 +183,8 @@ impl SessionCalendar {
     /// Up to `n` trading days ending at (and including) `end`, ascending.
     /// Stops at `FLOOR_YEAR` (deep look-backs come back shorter).
     pub fn trading_days_before(&self, end: NaiveDate, n: usize) -> Vec<NaiveDate> {
-        let mut out = Vec::with_capacity(n);
+        // No room reserved from `n`: it is a caller's number, the walk stops long before a large one.
+        let mut out = Vec::new();
         let mut cursor = end;
         while out.len() < n && cursor.year() >= FLOOR_YEAR {
             if self.is_trading_day(cursor) {
