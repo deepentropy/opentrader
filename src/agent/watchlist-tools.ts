@@ -28,10 +28,12 @@ import { shownTicker } from "../data/symbol-name";
 
 const names = () => watchlistStore.shownLists().map((l) => l.name).join(", ");
 
-/** A list by name (any case), or the one shown when no name is given. */
+/** A list by name, or the one shown when no name is given: the name as written first (two lists may differ only in
+ *  capitals), then in any case. */
 export function listNamed(name: unknown): WatchList {
-  const n = typeof name === "string" ? name.trim().toLowerCase() : "";
-  const l = n ? watchlistStore.lists().find((x) => x.name.toLowerCase() === n) : watchlistStore.active();
+  const n = typeof name === "string" ? name.trim() : "";
+  const lists = watchlistStore.lists();
+  const l = n ? (lists.find((x) => x.name === n) ?? lists.find((x) => x.name.toLowerCase() === n.toLowerCase())) : watchlistStore.active();
   if (!l) throw new AgentError(n ? `No watchlist named "${name}". Lists: ${names()}.` : "No watchlist yet: create_watchlist first.");
   return l;
 }

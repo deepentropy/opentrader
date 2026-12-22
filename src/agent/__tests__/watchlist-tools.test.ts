@@ -62,6 +62,21 @@ describe("watchlist tools", () => {
     await expect(run("get_watchlist", { name: "Chips" })).rejects.toThrow(/No watchlist named/);
   });
 
+  it("tells apart two lists named alike but for capitals", async () => {
+    await run("create_watchlist", { name: "Tech", symbols: ["AAPL", "MSFT"] });
+    const made = await run("create_watchlist", { name: "tech", symbols: ["ORCL"] });
+    expect(made).toMatchObject({ name: "tech", symbols: ["NASDAQ:ORCL"] });
+    expect(watchlistStore.active()?.name).toBe("tech");
+    await run("add_to_watchlist", { name: "tech", symbols: ["AMD"] });
+    await run("remove_from_watchlist", { name: "tech", symbols: ["ORCL"] });
+    expect((await run("get_watchlist", { name: "tech" })).symbols).toEqual(["NASDAQ:AMD"]);
+    expect((await run("get_watchlist", { name: "Tech" })).symbols).toEqual(["NASDAQ:AAPL", "NASDAQ:MSFT"]);
+    expect(await run("delete_watchlist", { name: "tech" })).toEqual({ deleted: "tech" });
+    // One left: any case finds it.
+    expect((await run("get_watchlist", { name: "TECH" })).symbols).toEqual(["NASDAQ:AAPL", "NASDAQ:MSFT"]);
+    await run("delete_watchlist", { name: "Tech" });
+  });
+
   it("moves symbols in the order given to the top, the bottom, a section or next to a symbol; adds at the top (#441)", async () => {
     await run("create_watchlist", { name: "Order", symbols: ["A", "B", "C", "D"], sections: [{ name: "S1", symbols: ["E", "F"] }, { name: "S2", symbols: ["G"] }] });
     const order = async () => {
