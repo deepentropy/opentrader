@@ -8,11 +8,13 @@ import { translate, translateWith } from "../../i18n/translator";
  * drawing store's setSlice records {key, before, after}; drag streams
  * (updateDrawing per pointer-move) coalesce into ONE entry via coalesceId + a
  * sliding 800ms window, so one gesture = one undo step. Applying an entry is
- * the caller's (`apply`, wired by App to the chart edits). Created once by App.
+ * the caller's (`apply`, wired by App to the chart edits), as the difference between the two sides
+ * (drawings/drawing-step.ts). Created once by App.
  */
 import { createSignal, onCleanup } from "solid-js";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
 import { onAppEvent } from "../../data/app-events";
+import { applyDrawingStep } from "../drawings/drawing-step";
 import type { CompareEntry, PaneChart } from "./tabs";
 import type { LayoutId } from "../chart/layouts";
 import type { Sizing } from "../chart/layout-sizes";
@@ -181,7 +183,8 @@ export function createUndoHistory(apply: (e: UndoEntry, side: "before" | "after"
         merged = [...(last.slices ?? [])];
         for (const s of slices) {
           const i = merged.findIndex((m) => m.key === s.key);
-          if (i >= 0) merged[i] = { ...merged[i], after: s.after };
+          // What changed elsewhere during the gesture is not part of the step: its `before` has it too.
+          if (i >= 0) merged[i] = { ...merged[i], before: applyDrawingStep(merged[i].before, merged[i].after, s.before), after: s.after };
           else merged.push(s);
         }
       }

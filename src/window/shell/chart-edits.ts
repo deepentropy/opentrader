@@ -378,7 +378,7 @@ export function createChartEdits(
         const key = d.drawingKeyFor(pane, tab.id);
         const list = d.drawingsFor(key);
         const kept = list.filter((x) => !x.owner || !removed.has(x.owner));
-        if (kept.length !== list.length) for (const sl of d.splitView(key, kept)) d.restoreSlice(sl.key, sl.after);
+        if (kept.length !== list.length) for (const sl of d.splitView(key, kept)) d.restoreSlice(sl.key, sl.after, sl.before);
         const studies = withoutStudies(pane.indicators, pane.indicatorSettings, removed);
         return { ...pane, indicators: studies.ids, indicatorSettings: studies.settings };
       };
@@ -593,6 +593,7 @@ export function createChartEdits(
 
   /** Apply one side of an undo entry. */
   function applyUndoEntry(e: UndoEntry, side: "before" | "after") {
+    const other = side === "before" ? "after" : "before";
     if (e.kind === "pane-fields") {
       const tab = tabOf(e.tabId);
       if (!tab) return;
@@ -609,7 +610,7 @@ export function createChartEdits(
       if (!tab) return;
       const snap = e[side];
       patchTab(e.tabId, { panes: tab.panes.map((p, i) => (snap[i] ? { ...p, ...snap[i] } : p)) });
-      for (const sl of e.slices) d.restoreSlice(sl.key, sl[side]);
+      for (const sl of e.slices) d.restoreSlice(sl.key, sl[side], sl[other]);
       return;
     }
     if (e.kind === "chart-swap") {
@@ -630,14 +631,14 @@ export function createChartEdits(
     }
     if (e.kind === "study") {
       setPaneStudies(e, e.added ? side === "after" : side === "before");
-      for (const sl of e.slices) d.restoreSlice(sl.key, sl[side]);
+      for (const sl of e.slices) d.restoreSlice(sl.key, sl[side], sl[other]);
       return;
     }
     if (e.slices) {
-      for (const sl of e.slices) d.restoreSlice(sl.key, sl[side]);
+      for (const sl of e.slices) d.restoreSlice(sl.key, sl[side], sl[other]);
       return;
     }
-    d.restoreSlice(e.key, e[side]);
+    d.restoreSlice(e.key, e[side], e[other]);
   }
 
   return {

@@ -29,6 +29,7 @@ import { alertStore } from "../../data/alert-store";
 import { ruleDrawingIds } from "../../data/alert-condition";
 import { showConfirm } from "../../components/Dialogs";
 import { labelForKind } from "./labels";
+import { applyDrawingStep } from "./drawing-step";
 import { loadDrawings, saveDrawings } from "./persistence";
 import { overOf, type PlacedDrawing } from "../chart/tree-order";
 import type { ObjectsMode, SyncMode } from "./DrawingToolbar";
@@ -104,8 +105,10 @@ export function createDrawingStore(
   }
   const drawings = () => drawingsFor(activeDrawingKey());
 
-  /** Restore a slice without recording (undo/redo application path). */
-  function restoreSlice(key: string, list: Drawing[]) {
+  /** Take a scope key's drawings from the list `from` to the list `to` without recording (undo/redo application path):
+   *  what changed there since, made in another window or on another computer, stays. */
+  function restoreSlice(key: string, to: Drawing[], from: Drawing[]) {
+    const list = applyDrawingStep(drawingStore[key] ?? loadDrawings(key), from, to);
     setDrawingStore(key, list);
     saveDrawings(key, list);
     setSelectedDrawingIds((cur) => cur.filter((id) => list.some((d) => d.id === id)));
