@@ -31,7 +31,7 @@
  *   OPENTRADER_RATE_BURST      burst of API calls per IP (120)
  *   OPENTRADER_MAX_CLIENTS     visitors connected at once (500; 0 = no limit)
  *   OPENTRADER_MAX_CLIENTS_PER_ADDRESS visitors connected at once from one address (100; 0 = no limit)
- *   OPENTRADER_MAX_HISTORY_BARS bars in the history answers under way (600000, about 360 MB; 0 = no limit)
+ *   OPENTRADER_MAX_HISTORY_BARS bars in the history answers under way (400000, about 240 MB; 0 = no limit)
  *   OPENTRADER_MAX_LIVE_SYMBOLS distinct symbols streamed for all visitors (2000; 0 = no limit)
  */
 mod clients;

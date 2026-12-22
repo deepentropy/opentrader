@@ -8,8 +8,10 @@
  *   - joined: the pages 48-95, the copy written to the disk cache 48, the joined series 48: about 190;
  *   - written: the bars 95, the copy still on its way to the disk 48, the JSON 160 (up to 380 while its buffer grows):
  *     about 520, the peak. (Through a tree of JSON values, as before: 1,200.)
- * Counted as 600. The container has 1 GiB and the server held 298 MB under load with the screener open (22/12/2026):
- *   - the answers under way hold at most 600,000 bars together: 360 MB, 660 MB with the rest;
+ * Counted as 600. The container has 1 GiB (1,074 MB) and the server held 298 MB under load with the screener open
+ * (22/12/2026). Once a day the screener's new state is read beside the old one (its text 78 MB, its columns 125), and a
+ * custom length brings the closes file (63 MB, 125 more while its columns are made): 690 MB at the worst. So:
+ *   - the answers under way hold at most 400,000 bars together: 240 MB, 930 MB with all of that;
  *   - one address holds at most half of that, so that it never keeps the others out;
  *   - one answer holds at most 200,000 bars (120 MB). A longer window is answered by its newest part, with what is left
  *     of it in the `x-opentrader-rest` header; the page (src/web/server.ts) asks for that and joins the parts, so what
@@ -29,14 +31,14 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 /// Bars one answer holds at most.
 pub const MAX_ANSWER_BARS: u32 = 200_000;
 /// Bars of all the answers under way (OPENTRADER_MAX_HISTORY_BARS).
-const MAX_BARS: u32 = 600_000;
+const MAX_BARS: u32 = 400_000;
 /// Trading days one window may span: more than the calendar holds (it starts in 2000).
 pub const MAX_DAYS: u32 = 10_000;
 /// A day of the longest trading hours served, pre- and post-market included (04:00 to 20:00).
 const DAY_SECS: u32 = 16 * 3600;
 /// History calls of one address under way or waiting: a full page of charts with their comparisons and studies.
 const MAX_CALLS: usize = 128;
-/// Longest wait for room: sixteen panes of 1-second bars go two at a time.
+/// Longest wait for room: sixteen panes of 1-second bars go one at a time, 2 to 3 seconds each.
 const WAIT: Duration = Duration::from_secs(60);
 /// A visitor that takes nothing of its answer for this long is let go.
 pub const SEND_STALL: Duration = Duration::from_secs(30);
@@ -64,8 +66,17 @@ pub fn max_days(secs: u32) -> u32 {
     (MAX_ANSWER_BARS / day_bars(secs) - 1).min(MAX_DAYS)
 }
 
-pub fn daily_bars(days: u32) -> u32 {
-    days.clamp(1, MAX_DAYS)
+/// A daily history: a closed listing is answered whole whatever is asked, and an economic series too (the longest
+/// daily ones have 26,000 values).
+pub fn daily_bars(symbol: &str) -> u32 {
+    let economic = symbol.trim().get(..10).is_some_and(|s| s.eq_ignore_ascii_case("ECONOMICS:"));
+    if economic { 30_000 } else { MAX_DAYS }
+}
+
+/// The bar size a seconds window is sized by. Each session is a request to the gateway whatever the size, so a large one
+/// (the app's largest is 45) does not make a window of thousands of sessions.
+pub fn second_size(mult: u32) -> u32 {
+    mult.min(60)
 }
 
 /// The bars of the last `age` seconds.
@@ -197,8 +208,7 @@ mod tests {
         for (mins, days) in [(1, 5), (5, 10), (15, 30), (30, 60), (60, 90), (120, 180), (240, 252), (1, 32), (1, 200)] {
             assert!(days <= max_days(mins * 60), "{mins}m");
         }
-        assert_eq!(daily_bars(7560), 7560);
-        assert_eq!(daily_bars(u32::MAX), MAX_DAYS);
+        assert!(daily_bars("NASDAQ:AAPL") > 7560 && daily_bars("economics:DFF") > 26_000 && daily_bars("é") == MAX_DAYS);
     }
 
     #[test]
@@ -209,6 +219,8 @@ mod tests {
             assert_eq!(bars_of(u32::MAX, secs), MAX_ANSWER_BARS);
         }
         assert_eq!((tail_bars(f64::MAX, 0), tail_bars(-5.0, 1), tail_bars(30.0, 10)), (MAX_ANSWER_BARS, 1, 4));
+        // The sessions of one seconds answer, each a request to the gateway.
+        assert!([1, 60, 57_600, u32::MAX].iter().all(|&mult| max_days(second_size(mult)) <= 207));
         // The largest answers fit in an address's half, whose calls leave room for another's.
         const { assert!(MAX_ANSWER_BARS <= MAX_BARS / 2) };
     }

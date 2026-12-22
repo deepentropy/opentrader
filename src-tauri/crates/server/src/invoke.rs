@@ -210,7 +210,7 @@ fn scan_size(body: &Bytes, table_rows: usize) -> Result<u32, Fail> {
 
 /// The most bars the answer of a history command can hold; `None` for another command.
 fn history_bars(command: &str, body: &Bytes) -> Result<Option<u32>, Fail> {
-    use history_room::{bars_of, daily_bars, tail_bars};
+    use history_room::{bars_of, daily_bars, second_size, tail_bars};
     if !command.contains("_history") && command != "get_aggregates_before" {
         return Ok(None);
     }
@@ -219,15 +219,15 @@ fn history_bars(command: &str, body: &Bytes) -> Result<Option<u32>, Fail> {
         return Err(Fail(StatusCode::PAYLOAD_TOO_LARGE, "arguments too long".into()));
     }
     Ok(match command {
-        "get_daily_history" => Some(daily_bars(args::<args::Daily>(body)?.days)),
-        "get_daily_history_before" => Some(daily_bars(args::<args::DailyBefore>(body)?.span_days)),
+        "get_daily_history" => Some(daily_bars(&args::<args::Daily>(body)?.symbol)),
+        "get_daily_history_before" => Some(daily_bars(&args::<args::DailyBefore>(body)?.symbol)),
         "get_minute_history" => {
             let a: args::Minute = args(body)?;
             Some(bars_of(a.days, minutes(a.interval_min)))
         }
         "get_second_history" => {
             let a: args::Second = args(body)?;
-            Some(bars_of(a.days, a.mult))
+            Some(bars_of(a.days, second_size(a.mult)))
         }
         "get_second_history_tail" => {
             let a: args::SecondTail = args(body)?;
@@ -246,7 +246,7 @@ fn minutes(n: u32) -> u32 {
 }
 
 fn bar_secs(a: &args::AggregatesBefore) -> u32 {
-    if a.timespan == "second" { a.mult } else { minutes(a.mult) }
+    if a.timespan == "second" { history_room::second_size(a.mult) } else { minutes(a.mult) }
 }
 
 /// One route per served command: `ROUTES` names them (checked against
@@ -317,7 +317,7 @@ async fn get_minute_history(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answ
 
 async fn get_second_history(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
     let a: args::Second = args(body)?;
-    ok(history::get_second_history(&state.provider, a.symbol, a.mult, a.days.min(max_days(a.mult)), a.adjusted).await?)
+    ok(history::get_second_history(&state.provider, a.symbol, a.mult, a.days.min(max_days(history_room::second_size(a.mult))), a.adjusted).await?)
 }
 
 async fn get_second_history_tail(state: &Shared, _: &HeaderMap, body: &Bytes) -> Answer {
@@ -664,7 +664,7 @@ mod tests {
     #[test]
     fn a_history_call_is_sized_by_its_window() {
         let size = |command: &str, body: serde_json::Value| history_bars(command, &Bytes::from(body.to_string())).map_err(|f| f.0);
-        assert_eq!(size("get_daily_history", serde_json::json!({ "symbol": "A", "days": 7560, "adjusted": true })), Ok(Some(7560)));
+        assert_eq!(size("get_daily_history", serde_json::json!({ "symbol": "A", "days": 7560, "adjusted": true })), Ok(Some(history_room::MAX_DAYS)));
         // Five sessions and today of 960 minutes.
         assert_eq!(size("get_minute_history", serde_json::json!({ "symbol": "A", "days": 5, "intervalMin": 1, "adjusted": true })), Ok(Some(5760)));
         let before = |span: u32, timespan: &str| serde_json::json!({ "symbol": "A", "timespan": timespan, "mult": 10, "beforeSec": 1.0, "spanDays": span, "adjusted": true });
