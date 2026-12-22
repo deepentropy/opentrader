@@ -583,6 +583,14 @@ export async function editPost(env: Env, user: User | null, id: string, body: an
   return getPost(env, user, id);
 }
 
+/** Its community counts one post less (it is about to be removed or deleted) or one more (about to be restored). To
+ *  run before the change: nothing when the post is already on that side, or deleted. */
+function countPost(env: Env, id: string, by: 1 | -1): D1PreparedStatement {
+  return env.DB.prepare(
+    "UPDATE communities SET post_count = MAX(post_count + ?, 0) WHERE id = (SELECT community_id FROM posts WHERE id = ? AND deleted = 0 AND removed = ?)",
+  ).bind(by, id, by > 0 ? 1 : 0);
+}
+
 /** DELETE /posts/:id — by its author: the text and name go, the comments stay. An idea stays in its author's record. */
 export async function deletePost(env: Env, user: User | null, id: string): Promise<Response> {
   const u = requireUser(user);
@@ -594,8 +602,8 @@ export async function deletePost(env: Env, user: User | null, id: string): Promi
   if (!row.deleted) {
     if (row.has_image) await deleteImages(env, [id]);
     await env.DB.batch([
+      countPost(env, id, -1),
       env.DB.prepare("UPDATE posts SET deleted = 1, body = '', chart = NULL, has_image = 0 WHERE id = ?").bind(id),
-      env.DB.prepare("UPDATE communities SET post_count = MAX(post_count - 1, 0) WHERE id = ?").bind(row.community_id),
     ]);
   }
   return json({ ok: true });
@@ -870,6 +878,8 @@ export async function modAction(env: Env, user: User | null, body: any): Promise
     env.DB.prepare("UPDATE reports SET status = ?, resolved_by = ?, resolved_at = ? WHERE status = 'open' AND target_type = ? AND target_id = ?").bind(status, u.id, at, type, targetId);
   switch (action) {
     case "remove": {
+      // Before the removal: a post already removed, or deleted by its author, is no longer counted.
+      if (type === "post") stmts.push(countPost(env, targetId, -1));
       stmts.push(env.DB.prepare(`UPDATE ${table} SET removed = 1, removed_reason = ? WHERE id = ?`).bind(reason, targetId), settle("actioned"));
       const authored = await env.DB.prepare(`SELECT author_id${type === "comment" ? ", post_id" : ""} FROM ${table} WHERE id = ?`).bind(targetId).first<Row>();
       const notice = notifyStatement(env, authored?.author_id, {
@@ -879,11 +889,10 @@ export async function modAction(env: Env, user: User | null, body: any): Promise
         text: `Your ${type} was removed by the moderators. Reason: ${reason}`,
       });
       if (notice) stmts.push(notice);
-      if (type === "post") stmts.push(env.DB.prepare("UPDATE communities SET post_count = MAX(post_count - 1, 0) WHERE id = ? AND (SELECT removed FROM posts WHERE id = ?) = 0").bind(community, targetId));
       break;
     }
     case "restore":
-      if (type === "post") stmts.push(env.DB.prepare("UPDATE communities SET post_count = post_count + 1 WHERE id = ? AND (SELECT removed FROM posts WHERE id = ?) = 1").bind(community, targetId));
+      if (type === "post") stmts.push(countPost(env, targetId, 1));
       stmts.push(env.DB.prepare(`UPDATE ${table} SET removed = 0, removed_reason = NULL WHERE id = ?`).bind(targetId), settle("actioned"));
       break;
     case "dismiss":
@@ -970,6 +979,10 @@ export async function deleteAccount(env: Env, user: User | null): Promise<Respon
   // The synced settings, watchlists, layouts… and their files.
   await deleteAllSynced(env, u.id);
   await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE communities SET post_count = MAX(post_count - (SELECT COUNT(*) FROM posts WHERE community_id = communities.id AND author_id = ?1 AND removed = 0 AND deleted = 0), 0)
+        WHERE id IN (SELECT community_id FROM posts WHERE author_id = ?1 AND removed = 0 AND deleted = 0)`,
+    ).bind(u.id),
     env.DB.prepare("UPDATE posts SET deleted = 1, title = '[deleted]', body = '', chart = NULL, has_image = 0 WHERE author_id = ?").bind(u.id),
     env.DB.prepare("UPDATE comments SET deleted = 1, body = '', chart = NULL, has_image = 0 WHERE author_id = ?").bind(u.id),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(u.id),
