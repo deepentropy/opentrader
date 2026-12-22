@@ -7,7 +7,7 @@
  * shell (windows, updater, files, the alert engine) and the webhook relay are
  * not served: the web frontend has its own backing for them.
  */
-use crate::clients::{valid_id, Subs, CLIENT_HEADER};
+use crate::clients::{valid_id, valid_name, valid_symbol, Subs, CLIENT_HEADER};
 use crate::limits;
 use crate::Shared;
 use axum::body::Bytes;
@@ -96,6 +96,15 @@ fn client_of(headers: &HeaderMap) -> Result<String, Fail> {
         .filter(|id| valid_id(id))
         .map(str::to_string)
         .ok_or_else(|| Fail(StatusCode::BAD_REQUEST, format!("missing or invalid {CLIENT_HEADER} header")))
+}
+
+/// A name or symbol of a subscription, which is kept while the client is connected: refused when too long.
+fn kept(ok: bool, what: &str) -> Result<(), Fail> {
+    if ok {
+        Ok(())
+    } else {
+        Err(Fail(StatusCode::UNPROCESSABLE_ENTITY, format!("{what} too long")))
+    }
 }
 
 /// The symbols streamed for all visitors together stay under the cap
@@ -242,7 +251,9 @@ async fn clear_cache(_: &Shared, _: &HeaderMap, _: &Bytes) -> Answer {
 async fn set_chart_subscription(state: &Shared, headers: &HeaderMap, body: &Bytes) -> Answer {
     let (client, subs) = connected_client(state, headers)?;
     let a: args::ChartSubscription = args(body)?;
+    kept(valid_name(&a.pane), "pane name")?;
     let symbol = core::live_symbol(a.symbol);
+    kept(symbol.as_deref().is_none_or(valid_symbol), "symbol")?;
     if let Some(s) = &symbol {
         live_room(state, &client, &subs, std::slice::from_ref(s), Some(&a.pane))?;
     }
@@ -267,7 +278,9 @@ async fn set_chart_subscription(state: &Shared, headers: &HeaderMap, body: &Byte
 async fn set_watchlist_subscription(state: &Shared, headers: &HeaderMap, body: &Bytes) -> Answer {
     let (client, subs) = connected_client(state, headers)?;
     let a: args::WatchlistSubscription = args(body)?;
-    let symbols = core::live_symbols(a.symbols);
+    let mut symbols = core::live_symbols(a.symbols);
+    // A text of a list that is no symbol: the others still stream.
+    symbols.retain(|s| valid_symbol(s));
     if symbols.len() > MAX_WATCHLIST {
         return Err(Fail(StatusCode::TOO_MANY_REQUESTS, "too many watchlist symbols".into()));
     }
@@ -378,8 +391,11 @@ async fn server_clock(_: &Shared, _: &HeaderMap, _: &Bytes) -> Answer {
 async fn screener_open(state: &Shared, headers: &HeaderMap, body: &Bytes) -> Answer {
     let (client, subs) = connected_client(state, headers)?;
     let a: args::Owner = args(body)?;
+    kept(valid_name(&a.owner), "panel name")?;
     let owner = format!("{client}/{}", a.owner);
-    subs.locked().screener_owners.insert(owner.clone());
+    if !subs.locked().add_screener_owner(&owner) {
+        return Err(Fail(StatusCode::TOO_MANY_REQUESTS, "too many screener panels".into()));
+    }
     ok(state.screener.open(state.host.clone(), owner))
 }
 
@@ -443,6 +459,48 @@ mod tests {
         assert_eq!(second_days(u32::MAX, 1), 110);
         assert_eq!(second_days(u32::MAX, 0), 110);
         assert_eq!(second_days(u32::MAX, u32::MAX), MAX_SECOND_DAYS);
+    }
+
+    /// Names and symbols a client sends are kept while it is connected: endless ones are refused before.
+    #[tokio::test]
+    async fn long_names_of_subscriptions_are_refused() {
+        let (tx, mut sent) = tokio::sync::mpsc::channel(8);
+        let state: Shared = Arc::new(crate::AppState {
+            provider: opentrader_core::data::provider::build(),
+            live: opentrader_core::data::types::WsHandle { tx },
+            screener: Default::default(),
+            host: Arc::new(crate::clients::ServerHost::new()),
+            clients: Default::default(),
+            origins: None,
+            polls: Default::default(),
+            limits: limits::Limits::new(0, 1, 0, 0),
+        });
+        let subs = state.clients.connect("tab");
+        let mut headers = HeaderMap::new();
+        headers.insert(CLIENT_HEADER, "tab".parse().unwrap());
+        let long = "x".repeat(100_000);
+        let call = |command: &'static str, body: serde_json::Value| {
+            let (state, headers) = (state.clone(), headers.clone());
+            async move { dispatch(&state, command, &headers, &Bytes::from(body.to_string())).await.map_err(|f| f.0) }
+        };
+        let refused = Err(StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(call("screener_open", serde_json::json!({ "owner": long })).await, refused);
+        assert_eq!(call("set_chart_subscription", serde_json::json!({ "pane": long, "symbol": "AAPL" })).await, refused);
+        assert_eq!(call("set_chart_subscription", serde_json::json!({ "pane": "0", "symbol": long })).await, refused);
+        assert!(call("set_chart_subscription", serde_json::json!({ "pane": "0", "symbol": "NASDAQ:AAPL" })).await.is_ok());
+        assert!(call("set_watchlist_subscription", serde_json::json!({ "symbols": ["NASDAQ:MSFT", long] })).await.is_ok());
+        {
+            let s = subs.locked();
+            assert!(s.screener_owners.is_empty());
+            assert_eq!(s.charts.len(), 1);
+            assert_eq!(s.watchlist.iter().collect::<Vec<_>>(), ["NASDAQ:MSFT"]);
+        }
+        sent.close();
+        let mut n = 0;
+        while sent.recv().await.is_some() {
+            n += 1;
+        }
+        assert_eq!(n, 2, "the two accepted subscriptions reach the live task");
     }
 
     #[test]

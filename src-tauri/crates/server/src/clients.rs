@@ -21,6 +21,24 @@ pub fn valid_id(id: &str) -> bool {
     (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
+/// Longest name a client may give a chart pane or a screener panel: the app's hold an id, a symbol or a formula and
+/// an interval.
+const MAX_NAME: usize = 512;
+/// Longest symbol a client may stream ("NASDAQ:AAPL").
+const MAX_SYMBOL: usize = 64;
+/// Screener panels one client may hold open: one per tab showing one, and the few that read it in the background.
+const MAX_SCREENER_OWNERS: usize = 64;
+
+/// A pane or panel name short enough to be kept.
+pub fn valid_name(name: &str) -> bool {
+    name.len() <= MAX_NAME
+}
+
+/// A symbol short enough to be kept.
+pub fn valid_symbol(symbol: &str) -> bool {
+    symbol.len() <= MAX_SYMBOL
+}
+
 /// One event, serialized once for every client.
 pub struct Outgoing {
     pub name: &'static str,
@@ -80,6 +98,15 @@ pub struct Subs {
 }
 
 impl Subs {
+    /// Keep a screener panel the client opened; false when it holds too many.
+    pub fn add_screener_owner(&mut self, owner: &str) -> bool {
+        if self.screener_owners.len() >= MAX_SCREENER_OWNERS && !self.screener_owners.contains(owner) {
+            return false;
+        }
+        self.screener_owners.insert(owner.to_string());
+        true
+    }
+
     /// Whether the client `client`, with these subscriptions, gets `ev`.
     pub fn wants(&self, client: &str, ev: &Outgoing) -> bool {
         if ev.to.as_deref().is_some_and(|to| to != client) {
@@ -148,5 +175,36 @@ impl Clients {
         }
         map.remove(id);
         Some(std::mem::take(&mut *s))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_and_symbols_of_the_app_are_kept_and_endless_ones_are_not() {
+        for name in ["0", "main:screener", "themes:3f2b", "watchlist:metrics", "0:cmp:abc", "1:sym:NASDAQ:AAPL/NASDAQ:MSFT|15|RTH~1"] {
+            assert!(valid_name(name), "{name}");
+        }
+        assert!(!valid_name(&"x".repeat(100_000)));
+        for symbol in ["AAPL", "NASDAQ:AAPL", "NYSE:BRK.B", "X:BTCUSD"] {
+            assert!(valid_symbol(symbol), "{symbol}");
+        }
+        assert!(!valid_symbol(&"X".repeat(100_000)));
+    }
+
+    #[test]
+    fn a_client_holds_a_bounded_number_of_screener_panels() {
+        let mut subs = Subs::default();
+        for i in 0..MAX_SCREENER_OWNERS {
+            assert!(subs.add_screener_owner(&format!("c/{i}")));
+        }
+        assert!(!subs.add_screener_owner("c/one more"));
+        // One it holds already is opened again (a panel shown again).
+        assert!(subs.add_screener_owner("c/0"));
+        subs.screener_owners.remove("c/0");
+        assert!(subs.add_screener_owner("c/one more"));
+        assert_eq!(subs.screener_owners.len(), MAX_SCREENER_OWNERS);
     }
 }
