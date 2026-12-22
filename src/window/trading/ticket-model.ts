@@ -339,7 +339,8 @@ export function createTicketModel() {
       tradingUi.setSent(false);
       return;
     }
-    const built = buildTicket(r(), q(), inst(), { tick: tick(), rules: caps() });
+    // The draft's price of a position is its average price, not an order's: the order price rules don't apply to it.
+    const built = buildTicket(r(), q(), inst(), isPos() ? undefined : { tick: tick(), rules: caps() });
     const lv = levelsOrError();
     const t = typeof built === "string" ? built : typeof lv === "string" ? lv : { ...built, ...(lv ? { exitLevels: lv, takeProfit: null, stopLoss: null } : {}) };
     if (typeof t === "string") {
