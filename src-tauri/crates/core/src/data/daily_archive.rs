@@ -98,7 +98,9 @@ async fn write_disk(ticker: &str, file: &CachedFile) {
         if let Some(parent) = path.parent() {
             let _ = tokio::fs::create_dir_all(parent).await;
         }
-        let _ = tokio::fs::write(&path, &json).await;
+        if tokio::fs::write(&path, &json).await.is_ok() {
+            market_rest::written_to_disk(json.len());
+        }
     }
 }
 

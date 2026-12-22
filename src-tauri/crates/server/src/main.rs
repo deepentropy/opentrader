@@ -26,6 +26,7 @@
  *   OPENTRADER_ALLOWED_ORIGINS comma-separated page origins; unset = any
  *   OPENTRADER_STATIC_DIR      serve the built frontend from this folder
  *   OPENTRADER_CACHE_DIR       disk cache folder (see `opentrader_core::data`)
+ *   OPENTRADER_CACHE_MB        most the bars and archives on disk may take, megabytes (2000; 0 = no limit)
  *   OPENTRADER_KEEP_LARGE      bar histories and company statements kept in memory, each (40)
  *   OPENTRADER_RATE_PER_MIN    API calls a minute per visitor IP (600; 0 = no limit)
  *   OPENTRADER_RATE_BURST      burst of API calls per IP (120)
@@ -125,6 +126,8 @@ async fn main() {
 
     // One small machine for every visitor: fewer histories in memory than an app of one user, the disk cache has them.
     opentrader_core::memo::limit_large(std::env::var("OPENTRADER_KEEP_LARGE").ok().and_then(|v| v.parse().ok()).unwrap_or(40));
+    // Its disk too (4 GB): the bars of every symbol any visitor opened stay on it.
+    market_rest::limit_disk_cache(std::env::var("OPENTRADER_CACHE_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(2000) << 20);
     return_freed_memory();
 
     market_rest::set_icon_proxy_base(format!("{}/api/ticker-icon/", public.trim_end_matches('/')));

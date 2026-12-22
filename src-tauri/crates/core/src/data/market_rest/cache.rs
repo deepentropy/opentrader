@@ -139,7 +139,9 @@ async fn write_day_cache(
         if let Some(parent) = path.parent() {
             let _ = tokio::fs::create_dir_all(parent).await;
         }
-        let _ = tokio::fs::write(&path, &json).await;
+        if tokio::fs::write(&path, &json).await.is_ok() {
+            super::disk::written(json.len());
+        }
     }
 }
 
@@ -263,6 +265,7 @@ pub(super) async fn persist_packed_days(
     if tokio::fs::write(&tmp, &json).await.is_ok() && tokio::fs::rename(&tmp, &path).await.is_err() {
         let _ = tokio::fs::remove_file(&tmp).await;
     }
+    super::disk::written(json.len());
 }
 
 /// Closed trading days in `[from, to]` that returned no bars and can be safely
