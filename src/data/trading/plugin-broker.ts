@@ -407,6 +407,13 @@ export const pluginBroker = createRoot(() => {
     return msg !== null;
   };
 
+  /** An order goes to the focused chart's ticker: a request made for another symbol (a ticket opened on a position of
+   *  a symbol no chart shows) is not sent there. */
+  const otherSymbol = (req: OrderRequest, r: { ticker: string; symbol: string }): boolean => {
+    const asked = req.symbol.toUpperCase();
+    return asked !== r.symbol.toUpperCase() && tickers.get(asked) !== r.ticker;
+  };
+
   const ready = (paneId: number | null): { ticker: string; symbol: string } | null => {
     if (!tradabilityOf(paneId).ok) return null;
     const symbol = symbolOf(paneId)!;
@@ -553,6 +560,7 @@ export const pluginBroker = createRoot(() => {
     async preview(req: OrderRequest): Promise<OrderPreview | string> {
       const r = ready(activePane());
       if (!r) return tradabilityOf(activePane()).text;
+      if (otherSymbol(req, r)) return translate("Select a chart to trade its symbol.");
       const fields = fieldsOf(r.ticker, req, req.fields);
       const res = await commands.brokerPreviewOrder(ticketOf(req, r.ticker, fields, durationOf(r.ticker, req)));
       return res.status === "ok" ? res.data : res.error;
@@ -560,6 +568,10 @@ export const pluginBroker = createRoot(() => {
     place(req: OrderRequest): string | null {
       const r = ready(activePane());
       if (!r) return null;
+      if (otherSymbol(req, r)) {
+        refused({ ...req, price: req.limitPrice ?? req.stopPrice }, translate("Select a chart to trade its symbol."));
+        return "sent";
+      }
       if (badQty(req, r.ticker, r.symbol)) return "sent";
       const fields = fieldsOf(r.ticker, req, req.fields);
       const duration = durationOf(r.ticker, req);
@@ -569,10 +581,16 @@ export const pluginBroker = createRoot(() => {
     modify(id: string, req: OrderRequest, paneId = activePane() ?? undefined): string | null {
       const r = ready(paneId ?? null);
       if (!r) return null;
+      const order = findOrder(id);
+      if (order && order.ticker !== r.ticker) {
+        // The chart moved to another symbol since: its ticker is not the order's.
+        refused({ ...req, price: req.limitPrice ?? req.stopPrice }, translate("Select a chart to trade its symbol."));
+        return "sent";
+      }
       if (badQty(req, r.ticker, r.symbol)) return "sent";
       // A modified order keeps the fields and the time in force it was placed with.
-      const fields = req.fields ?? findOrder(id)?.fields ?? {};
-      const duration = req.duration ?? findOrder(id)?.duration;
+      const fields = req.fields ?? order?.fields ?? {};
+      const duration = req.duration ?? order?.duration;
       guarded(summary(req, r.symbol), () => report(commands.brokerModify(id, ticketOf(req, r.ticker, fields, duration)), { ...req, symbol: r.symbol, price: req.limitPrice ?? req.stopPrice }));
       return "sent";
     },
@@ -672,6 +690,8 @@ export const pluginBroker = createRoot(() => {
       const s = chartSymbolOf(ticker);
       return s.includes(":") ? s : null;
     },
+    /** The focused chart trades this ticker: a new order of the ticket goes to it. */
+    focusedOn: (ticker: string): boolean => tickerOf(activeSymbol()) === ticker,
     cancelOrder(id: string) {
       const o = findOrder(id);
       report(commands.brokerCancel(id), { symbol: o ? chartSymbolOf(o.ticker) : "", side: o?.side ?? "buy", type: o?.type ?? "limit", qty: o?.qty ?? 0 });

@@ -105,9 +105,17 @@ function reversePosition(p: BrokerPosition) {
   if (at) pluginBroker.reverse(at.paneId);
 }
 
+/** The order ticket on the position's symbol. The ticket trades the focused chart's: a chart on another symbol shows
+ *  the position's first (`show`, a row's click). */
+function newOrder(p: BrokerPosition, show: (ticker: string) => void) {
+  if (pluginBroker.focusedOn(p.ticker)) return tradingUi.openOrderTicket();
+  show(p.ticker);
+  tradingUi.openOrderTicket({ symbol: pluginBroker.chartSymbolFor(p.ticker) ?? undefined });
+}
+
 /** Right click on a position, as the reference app's: protect (a broker with position brackets), close, reverse, a
  *  new order, the settings. */
-function positionMenu(p: BrokerPosition): RowMenuItem[] {
+function positionMenu(p: BrokerPosition, show: (ticker: string) => void): RowMenuItem[] {
   const at = pluginBroker.positionPane(p);
   const protect: RowMenuItem[] = pluginBroker.capabilities().positionBrackets
     ? [{ title: translate("Protect position…"), disabled: !at, onClick: () => at && tradingUi.editPosition(at.position, at.paneId) }]
@@ -117,7 +125,7 @@ function positionMenu(p: BrokerPosition): RowMenuItem[] {
     { title: translate("Close position"), onClick: () => closePosition(p) },
     { title: translate("Reverse position"), disabled: !at || !pluginBroker.canReverse(), onClick: () => reversePosition(p) },
     "divider",
-    { title: translate("Create new order…"), onClick: () => tradingUi.openOrderTicket({ symbol: pluginBroker.chartSymbolFor(p.ticker) ?? undefined }) },
+    { title: translate("Create new order…"), onClick: () => newOrder(p, show) },
     { title: translate("Trading settings…"), onClick: () => emitAppEvent("chart-open-settings", { tab: "trading" }) },
   ];
 }
@@ -532,7 +540,7 @@ export function PositionsTable(props: { onRow: (ticker: string) => void }) {
       rowKey={(p) => p.id}
       empty={translate("There are no open positions in your trading account yet")}
       onRow={(p) => props.onRow(p.ticker)}
-      menu={positionMenu}
+      menu={(p) => positionMenu(p, props.onRow)}
       actions={(p) => (
         <>
           <Show when={pluginBroker.capabilities().positionBrackets && pluginBroker.positionPane(p)}>

@@ -1,4 +1,4 @@
-import { translateWith } from "../../i18n/translator";
+import { translate, translateWith } from "../../i18n/translator";
 /*
  * Replay broker: paper trading on the charts in Bar Replay. One account per
  * chart (ReplayAccount); orders go to the focused chart's account, the
@@ -29,7 +29,7 @@ import {
 import { symbolSessions } from "../session";
 import { ALL_CAPABILITIES, ANY_INSTRUMENT, type Instrument, type TradingCapabilities } from "./capabilities";
 import { DEFAULT_REPLAY_SETTINGS, ReplayAccount, type ReplayAccountSnapshot, type ReplaySettings } from "./replay-account";
-import type { ExitLevel, OrderRequest, TradingEvent, TradingExecution, TradingOrder, TradingPosition, TradingQuote } from "./types";
+import { ORDER_LABEL, type ExitLevel, type OrderRequest, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
 
 /** What the order ticket shows instead of the form when trading is off. */
 export type Tradability = { ok: boolean; reason: "ok" | "launch" | "symbol" | "loading"; title: string; text: string };
@@ -348,7 +348,14 @@ export const replayBroker = createRoot(() => {
     },
 
     // ── Commands (focused chart unless a chart is given) ─────────────────
-    place: (req: OrderRequest) => withActive((a) => a.place(req)),
+    place: (req: OrderRequest) =>
+      withActive((a) => {
+        if (req.symbol.toUpperCase() === a.symbol.toUpperCase()) return a.place(req);
+        // A ticket opened on another symbol than the focused chart's: the order is not for this account.
+        const e: TradingEvent = { kind: "rejected", label: ORDER_LABEL[req.type], symbol: req.symbol, side: req.side, qty: req.qty, price: req.limitPrice ?? req.stopPrice, message: translate("Select a chart to trade its symbol.") };
+        for (const l of listeners) l(e);
+        return null;
+      }),
     modify: (id: string, req: OrderRequest, paneId?: number) => withActive((a) => a.modify(id, req), paneId),
     cancel: (id: string, paneId?: number) => withActive((a) => a.cancel(id), paneId),
     closePosition: (qty: number | null = null, paneId?: number) => withActive((a) => a.closePosition(qty), paneId),
