@@ -504,6 +504,7 @@ export const alertStore = {
       x.stopReason = "manual";
       x.cloned = true;
     }));
+    setAlertWebhook(copy, alertWebhook(id));
     return copy;
   },
 
