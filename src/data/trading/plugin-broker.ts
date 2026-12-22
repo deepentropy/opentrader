@@ -20,6 +20,7 @@ import { ticketDurationPref, ticketFieldPrefs } from "./trading-ui";
 import { ANY_INSTRUMENT, capabilitiesOf, fieldsFor, instrumentOf, pickDuration, type Instrument, type TradingCapabilities } from "./capabilities";
 import { applyDepth, type DepthBook } from "./depth-book";
 import { leftOf, wholeOf } from "./order-total";
+import { changesOf, createPendingChanges, GRACE_MS } from "./pending-changes";
 import { qtyMessage } from "./qty-message";
 import type { Tradability } from "./replay-broker";
 import { ORDER_LABEL, parentPosition, positionParent, type ExitLevel, type OrderRequest, type Side, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
@@ -33,6 +34,10 @@ type Working = Finite<Order, "qty" | "filledQty">;
 export type { Position as BrokerPosition, Working as BrokerOrder, Fill as BrokerFill };
 type State = Omit<BrokerState, "positions" | "orders" | "executions"> & { positions: Position[]; orders: Working[]; executions: Fill[] };
 const HAS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+/** What a command sets on a position, and on an order (`whole`: its whole quantity). */
+type Exits = { takeProfit: number | null; stopLoss: number | null; exitLevels: ExitLevel[] | null };
+type OrderValues = Exits & { whole: number; limitPrice: number | null; stopPrice: number | null };
 
 const exitSide = (s: Side): Side => (s === "buy" ? "sell" : "buy");
 
@@ -59,6 +64,28 @@ export const pluginBroker = createRoot(() => {
   /** The tickers whose instrument gave no point value: the symbol's own is used (#345). */
   const noPointValue = new Set<string>();
 
+  const findOrder = (id: string) => account()?.orders.find((o) => o.id === id) ?? null;
+  const findPosition = (id: string) => account()?.positions.find((p) => p.id === id) ?? null;
+  const exitsOf = (x: Position | Working): Exits => ({ takeProfit: x.takeProfit ?? null, stopLoss: x.stopLoss ?? null, exitLevels: levelsOf(x.exitLevels) });
+  const valuesOf = (o: Working): OrderValues => ({ ...exitsOf(o), whole: o.qty, limitPrice: o.limitPrice ?? null, stopPrice: o.stopPrice ?? null });
+  /** The changes sent and not in the account's state yet: what the window shows and the next command starts from. */
+  const positionChanges = createPendingChanges<Exits>({
+    current: (id) => {
+      const p = findPosition(id);
+      return p && exitsOf(p);
+    },
+    changed: bump,
+  });
+  const orderChanges = createPendingChanges<OrderValues>({
+    current: (id) => {
+      const o = findOrder(id);
+      return o && valuesOf(o);
+    },
+    changed: bump,
+  });
+  /** The orders being cancelled: no change is sent for them any more. */
+  const cancelling = new Set<string>();
+
   const take = (s: BrokerStatus) => {
     const prev = status();
     if (prev && s.version < prev.version) return;
@@ -72,6 +99,23 @@ export const pluginBroker = createRoot(() => {
       noPointValue.clear();
     }
     setStatus(s);
+    // Commands on their way are the last connection's and account's only.
+    const session = (x: BrokerStatus | null) => `${x?.active}|${x?.pluginConnected}|${!!x?.state?.connected}|${x?.state?.account?.id}`;
+    if (session(prev) !== session(s)) {
+      const lost = translate("The broker plugin is not connected. Check it in Settings > Plugins.");
+      positionChanges.clear(lost);
+      orderChanges.clear(lost);
+      cancelling.clear();
+    } else {
+      // A position closed or turned over (a netting account gives it the same id): the exits sent for it are not the
+      // new one's, on the other side of the market.
+      for (const p of prev?.state?.positions ?? []) {
+        const now = findPosition(p.id);
+        if (now?.side !== p.side) positionChanges.forget(p.id, now ? translate("The position reversed") : translate("The position closed"));
+      }
+      positionChanges.seen();
+      orderChanges.seen();
+    }
     bump();
   };
   if (HAS_TAURI) {
@@ -201,7 +245,8 @@ export const pluginBroker = createRoot(() => {
   const hedging = () => account()?.positionMode === "hedging";
 
   const toPosition = (p: Position, symbol: string): TradingPosition => {
-    const levels = levelsOf(p.exitLevels);
+    const exits = positionChanges.view(p.id, exitsOf(p));
+    const levels = levelsOf(exits.exitLevels);
     return {
       id: p.id,
       symbol,
@@ -209,8 +254,8 @@ export const pluginBroker = createRoot(() => {
       qty: p.qty,
       avgPrice: p.avgPrice,
       pl: p.unrealizedPnl ?? 0,
-      takeProfit: p.takeProfit ?? null,
-      stopLoss: p.stopLoss ?? null,
+      takeProfit: exits.takeProfit,
+      stopLoss: exits.stopLoss,
       ...(levels ? { exitLevels: levels } : {}),
     };
   };
@@ -256,21 +301,25 @@ export const pluginBroker = createRoot(() => {
     return out.length ? out : null;
   };
 
-  const toOrder = (o: Working, symbol: string): TradingOrder => ({
-    id: o.id,
-    symbol,
-    side: o.side,
-    type: o.type,
-    qty: leftOf(o.qty, o.filledQty ?? 0),
-    filledQty: o.filledQty ?? 0,
-    limitPrice: o.limitPrice ?? null,
-    stopPrice: o.stopPrice ?? null,
-    kind: "order",
-    parentId: null,
-    takeProfit: o.takeProfit ?? null,
-    stopLoss: o.stopLoss ?? null,
-    ...(levelsOf(o.exitLevels) ? { exitLevels: levelsOf(o.exitLevels)! } : {}),
-  });
+  const toOrder = (o: Working, symbol: string): TradingOrder => {
+    const v = orderChanges.view(o.id, valuesOf(o));
+    const levels = levelsOf(v.exitLevels);
+    return {
+      id: o.id,
+      symbol,
+      side: o.side,
+      type: o.type,
+      qty: leftOf(v.whole, o.filledQty ?? 0),
+      filledQty: o.filledQty ?? 0,
+      limitPrice: v.limitPrice,
+      stopPrice: v.stopPrice,
+      kind: "order",
+      parentId: null,
+      takeProfit: v.takeProfit,
+      stopLoss: v.stopLoss,
+      ...(levels ? { exitLevels: levels } : {}),
+    };
+  };
   /** The take profit / stop loss lines of each exit level: "<parent>:tp:<level>". */
   const levelBrackets = (parent: string, symbol: string, side: Side, levels: ExitLevel[] | undefined): TradingOrder[] =>
     (levels ?? []).flatMap((l) => [
@@ -422,12 +471,61 @@ export const pluginBroker = createRoot(() => {
     return { ticker: tickerOf(symbol)!, symbol };
   };
 
+  /** Exit levels a request sets, each with an id for its lines until the plugin's own come. */
+  const namedLevels = (list: ExitLevel[] | undefined): ExitLevel[] | null => (list?.length ? list.map((l, i) => (l.id ? l : { ...l, id: `new${i + 1}` })) : null);
+
+  /** A command's refusal, null once accepted. */
+  const refusalOf = (p: Promise<{ status: "ok" } | { status: "error"; error: string }>) => p.then((r) => (r.status === "error" ? r.error : null));
+
+  /** Set a position's exits to `target`, the whole of them: a leg the user left has the value the window shows. */
+  const setExits = (p: Position, target: Exits, req: Parameters<typeof refused>[0]) => {
+    const shown = positionChanges.view(p.id, exitsOf(p));
+    positionChanges.send(
+      p.id,
+      changesOf(shown, target),
+      exitsOf(p),
+      (v) => {
+        const levels = v.exitLevels?.length ? v.exitLevels.map((l) => ({ qty: l.qty, takeProfit: l.takeProfit, stopLoss: l.stopLoss })) : null;
+        return refusalOf(commands.brokerSetPositionBrackets(p.id, levels ? null : v.takeProfit, levels ? null : v.stopLoss, levels));
+      },
+      (message) => refused(req, message),
+    );
+  };
+
+  /** Cancel an order: the changes still waiting for it go with it. */
+  const cancelOrder = (id: string, symbol: string) => {
+    const o = findOrder(id);
+    orderChanges.dropUnsent(id);
+    cancelling.add(id);
+    void refusalOf(commands.brokerCancel(id)).then((error) => {
+      if (error === null) {
+        // Still working after a while: not cancelled after all.
+        setTimeout(() => cancelling.delete(id), GRACE_MS);
+        return;
+      }
+      cancelling.delete(id);
+      refused({ symbol, side: o?.side ?? "buy", type: o?.type ?? "limit", qty: o?.qty ?? 0 }, error);
+    });
+  };
+
+  /** A request that leaves a working order as it is. */
+  const requestOf = (w: TradingOrder): OrderRequest => ({
+    symbol: w.symbol,
+    side: w.side,
+    type: w.type,
+    qty: w.qty,
+    filledQty: w.filledQty,
+    limitPrice: w.limitPrice,
+    stopPrice: w.stopPrice,
+    takeProfit: w.takeProfit,
+    stopLoss: w.stopLoss,
+    ...(w.exitLevels ? { exitLevels: w.exitLevels } : {}),
+  });
+
   const report = (p: Promise<{ status: "ok" } | { status: "error"; error: string }>, req: Parameters<typeof refused>[0]) =>
     void p.then((r) => {
       if (r.status === "error") refused(req, r.error);
     });
-
-  const findOrder = (id: string) => account()?.orders.find((o) => o.id === id) ?? null;
 
   // The bid / ask of the focused chart's ticker (`broker.quote`), asked again when it changes.
   let watched = "";
@@ -583,6 +681,8 @@ export const pluginBroker = createRoot(() => {
     modify(id: string, req: OrderRequest, paneId = activePane() ?? undefined): string | null {
       const r = ready(paneId ?? null);
       if (!r) return null;
+      // Being cancelled: the change would put it back, or come too late.
+      if (cancelling.has(id)) return null;
       const order = findOrder(id);
       if (order && order.ticker !== r.ticker) {
         // The chart moved to another symbol since: its ticker is not the order's.
@@ -596,7 +696,22 @@ export const pluginBroker = createRoot(() => {
       // A modified order keeps the fields and the time in force it was placed with.
       const fields = req.fields ?? order?.fields ?? {};
       const duration = req.duration ?? order?.duration;
-      guarded(summary(req, r.symbol), () => report(commands.brokerModify(id, { ...ticketOf({ ...req, qty: whole }, r.ticker, fields, duration), filledQty: filled }), { ...req, symbol: r.symbol, price: req.limitPrice ?? req.stopPrice }));
+      const target: OrderValues = { whole, limitPrice: req.limitPrice, stopPrice: req.stopPrice, takeProfit: req.takeProfit, stopLoss: req.stopLoss, exitLevels: namedLevels(req.exitLevels) };
+      const changes = order ? changesOf(orderChanges.view(id, valuesOf(order)), target) : target;
+      const send = () => {
+        if (cancelling.has(id)) return;
+        orderChanges.send(
+          id,
+          changes,
+          target,
+          ({ whole: qty, exitLevels, ...prices }) => {
+            const ticket = ticketOf({ ...req, ...prices, qty, exitLevels: exitLevels ?? undefined }, r.ticker, fields, duration);
+            return refusalOf(commands.brokerModify(id, { ...ticket, filledQty: findOrder(id)?.filledQty ?? filled }));
+          },
+          (message) => refused({ ...req, symbol: r.symbol, price: req.limitPrice ?? req.stopPrice }, message),
+        );
+      };
+      guarded(summary(req, r.symbol), send);
       return "sent";
     },
     cancel(id: string, paneId = activePane() ?? undefined): string | null {
@@ -616,7 +731,7 @@ export const pluginBroker = createRoot(() => {
         const o = findOrder(base);
         if (o && pane !== null) {
           const w = toOrder(o, symbol);
-          api.modify(o.id, { symbol, side: w.side, type: w.type, qty: w.qty, filledQty: w.filledQty, limitPrice: w.limitPrice, stopPrice: w.stopPrice, takeProfit: null, stopLoss: null, exitLevels: rest(w.exitLevels) }, paneId);
+          api.modify(o.id, { ...requestOf(w), takeProfit: null, stopLoss: null, exitLevels: rest(w.exitLevels) }, paneId);
         }
         return "sent";
       }
@@ -629,13 +744,30 @@ export const pluginBroker = createRoot(() => {
         const o = findOrder(base);
         if (o && pane !== null) {
           const w = toOrder(o, symbol);
-          api.modify(o.id, { symbol, side: w.side, type: w.type, qty: w.qty, filledQty: w.filledQty, limitPrice: w.limitPrice, stopPrice: w.stopPrice, takeProfit: leg === "tp" ? null : w.takeProfit, stopLoss: leg === "sl" ? null : w.stopLoss }, paneId);
+          api.modify(o.id, { ...requestOf(w), ...(leg === "tp" ? { takeProfit: null } : { stopLoss: null }) }, paneId);
         }
         return "sent";
       }
-      const o = findOrder(id);
-      report(commands.brokerCancel(id), { symbol, side: o?.side ?? "buy", type: o?.type ?? "limit", qty: o?.qty ?? 0 });
+      cancelOrder(id, symbol);
       return "sent";
+    },
+    /** Cancel the chart's working orders and the position's exits, those of one side or all: one command for the exits
+     *  of an order or a position, not one per line. */
+    cancelAll(side: Side | null, paneId: number) {
+      const lines = orders(paneId).filter((o) => !side || o.side === side);
+      const whole = new Set(lines.filter((o) => o.kind === "order").map((o) => o.id));
+      for (const id of whole) api.cancel(id, paneId);
+      // Cancelling an order takes its brackets along. An order's or a position's exits are all on one side.
+      const parents = new Set(lines.flatMap((o) => (o.parentId !== null && !whole.has(o.parentId) ? [o.parentId] : [])));
+      for (const parent of parents) {
+        const posId = parentPosition(parent);
+        if (posId !== null) {
+          api.setPositionBrackets(null, null, paneId, posId || null);
+          continue;
+        }
+        const w = orders(paneId).find((o) => o.id === parent);
+        if (w) api.modify(parent, { ...requestOf(w), takeProfit: null, stopLoss: null, exitLevels: undefined }, paneId);
+      }
     },
     /** Close the chart's position (`qty` null: all of it): position `positionId` of a hedging account, else every
      *  position of the ticker. */
@@ -644,6 +776,7 @@ export const pluginBroker = createRoot(() => {
       const list = positionId ? positionsOf(paneId).filter((p) => p.id === positionId) : positionsOf(paneId);
       const symbol = symbolOf(paneId) ?? "";
       for (const p of list) {
+        if (qty === null) positionChanges.dropUnsent(p.id);
         report(commands.brokerClosePosition(p.id, list.length === 1 ? qty : null), { symbol, side: exitSide(p.side), type: "market", qty: p.qty });
       }
       return list.length ? "sent" : null;
@@ -656,7 +789,10 @@ export const pluginBroker = createRoot(() => {
       if (!p || !r || hedging()) return null;
       const req: OrderRequest = { symbol: r.symbol, side: exitSide(p.side), type: "market", qty: p.qty * 2, limitPrice: null, stopPrice: null, takeProfit: null, stopLoss: null };
       const fields = fieldsOf(r.ticker, req, undefined);
-      guarded(summary(req, r.symbol), () => report(commands.brokerPlace(ticketOf(req, r.ticker, fields, durationOf(r.ticker, req))), { ...req, price: null }));
+      guarded(summary(req, r.symbol), () => {
+        positionChanges.dropUnsent(p.id);
+        report(commands.brokerPlace(ticketOf(req, r.ticker, fields, durationOf(r.ticker, req))), { ...req, price: null });
+      });
       return "sent";
     },
     /** The take profit / stop loss of position `positionId`, else of the chart's one position. */
@@ -664,7 +800,7 @@ export const pluginBroker = createRoot(() => {
       if (paneId === undefined) return null;
       const p = targetPosition(paneId, positionId);
       if (!p) return null;
-      report(commands.brokerSetPositionBrackets(p.id, tp, sl, null), { symbol: symbolOf(paneId) ?? p.ticker, side: exitSide(p.side), type: tp !== null ? "limit" : "stop", qty: p.qty, price: tp ?? sl });
+      setExits(p, { takeProfit: tp, stopLoss: sl, exitLevels: null }, { symbol: symbolOf(paneId) ?? p.ticker, side: exitSide(p.side), type: tp !== null ? "limit" : "stop", qty: p.qty, price: tp ?? sl });
       return "sent";
     },
     /** The position's exit levels (#330), in place of its take profit / stop loss; none: no exits. */
@@ -672,8 +808,8 @@ export const pluginBroker = createRoot(() => {
       if (paneId === undefined) return null;
       const p = targetPosition(paneId, positionId);
       if (!p) return null;
-      const wire = levels.map((l) => ({ qty: l.qty, takeProfit: l.takeProfit, stopLoss: l.stopLoss }));
-      report(commands.brokerSetPositionBrackets(p.id, null, null, wire), { symbol: symbolOf(paneId) ?? p.ticker, side: exitSide(p.side), type: "limit", qty: p.qty, price: null });
+      const exits = { takeProfit: null, stopLoss: null, exitLevels: namedLevels(levels) };
+      setExits(p, exits, { symbol: symbolOf(paneId) ?? p.ticker, side: exitSide(p.side), type: "limit", qty: p.qty, price: null });
       return "sent";
     },
     onEvent(fn: (e: TradingEvent) => void): () => void {
@@ -699,11 +835,12 @@ export const pluginBroker = createRoot(() => {
     focusedOn: (ticker: string): boolean => tickerOf(activeSymbol()) === ticker,
     cancelOrder(id: string) {
       const o = findOrder(id);
-      report(commands.brokerCancel(id), { symbol: o ? chartSymbolOf(o.ticker) : "", side: o?.side ?? "buy", type: o?.type ?? "limit", qty: o?.qty ?? 0 });
+      cancelOrder(id, o ? chartSymbolOf(o.ticker) : "");
     },
     /** Close a position of the account manager (`qty` null: all of it). */
     closePositionById(id: string, qty: number | null = null) {
-      const p = account()?.positions.find((x) => x.id === id);
+      const p = findPosition(id);
+      if (qty === null) positionChanges.dropUnsent(id);
       report(commands.brokerClosePosition(id, qty), { symbol: p ? chartSymbolOf(p.ticker) : "", side: p ? exitSide(p.side) : "sell", type: "market", qty: qty ?? p?.qty ?? 0 });
     },
     /** The chart that can protect or reverse a position: one that shows its ticker, where it is the only position or

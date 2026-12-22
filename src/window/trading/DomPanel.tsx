@@ -260,12 +260,7 @@ export function DomPanel() {
   };
   const cancelAll = (side?: Side) => {
     const id = pane();
-    if (id === null) return;
-    // Cancelling an order takes its brackets along: skip the ones gone.
-    for (const o of orders()) {
-      if (side && o.side !== side) continue;
-      if (broker.orders(id).some((x) => x.id === o.id)) broker.cancel(o.id, id);
-    }
+    if (id !== null) broker.cancelAll(side ?? null, id);
   };
   const flatten = () => {
     const p = position();

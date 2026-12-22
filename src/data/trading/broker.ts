@@ -7,7 +7,7 @@ import { isPaneInReplay, replayActivePane, replayEnabled, setReplayActivePane } 
 import { strategyTester } from "../strategy-tester-store";
 import { pluginBroker } from "./plugin-broker";
 import { replayBroker } from "./replay-broker";
-import type { ExitLevel, OrderRequest, TradingEvent } from "./types";
+import type { ExitLevel, OrderRequest, Side, TradingEvent } from "./types";
 
 /** The broker of a chart (none given: of the focused one). */
 export function brokerOf(paneId?: number | null) {
@@ -63,6 +63,14 @@ export const broker = {
   place: (req: OrderRequest) => brokerOf().place(req),
   modify: (id: string, req: OrderRequest, paneId?: number) => brokerOf(paneId).modify(id, req, paneId),
   cancel: (id: string, paneId?: number) => brokerOf(paneId).cancel(id, paneId),
+  /** Cancel the orders and exits of a chart, of one side or all (the DOM's "CXL"). */
+  cancelAll: (side: Side | null, paneId: number) => {
+    if (brokerOf(paneId) === pluginBroker) return pluginBroker.cancelAll(side, paneId);
+    // The replay account changes at once; cancelling an order takes its brackets along: skip the ones gone.
+    for (const o of replayBroker.orders(paneId)) {
+      if ((!side || o.side === side) && replayBroker.orders(paneId).some((x) => x.id === o.id)) replayBroker.cancel(o.id, paneId);
+    }
+  },
   /** `positionId`: one of the positions the chart draws (#446); none, the chart's position. */
   closePosition: (qty: number | null = null, paneId?: number, positionId: string | null = null) =>
     brokerOf(paneId) === pluginBroker ? pluginBroker.closePosition(qty, paneId, positionId) : replayBroker.closePosition(qty, paneId),

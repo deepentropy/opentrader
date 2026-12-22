@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Sent = [id: string, ticket: { qty: number; filledQty?: number; limitPrice: number | null; takeProfit: number | null }];
-const world = vi.hoisted(() => ({ version: 1, filled: 40, modifies: [] as unknown[] }));
+const world = vi.hoisted(() => ({ version: 1, connected: true, filled: 40, modifies: [] as unknown[] }));
 const ok = <T>(data?: T) => Promise.resolve({ status: "ok" as const, data: data as T });
 
 vi.mock("../../../bindings", () => ({
@@ -18,7 +18,7 @@ vi.mock("../../../bindings", () => ({
         brokers: [],
         active: "ibkr",
         activeName: "Interactive Brokers",
-        pluginConnected: true,
+        pluginConnected: world.connected,
         dataExchange: null,
         dataExchanges: [],
         tradingEnabled: true,
@@ -50,7 +50,10 @@ beforeEach(async () => {
   world.filled = 40;
   world.modifies.length = 0;
   pluginBroker.registerChart(PANE, () => "NASDAQ:AAPL");
-  // Each connection drops what the last test left waiting.
+  // A lost connection drops what the last test left on its way.
+  world.connected = false;
+  await pluginBroker.setActive("ibkr");
+  world.connected = true;
   await pluginBroker.setActive("ibkr");
   pluginBroker.trades(PANE); // asks the chart's ticker
   await settle();
