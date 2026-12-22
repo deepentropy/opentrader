@@ -118,7 +118,7 @@ function commit(list: SavedLayout[]): void {
 
 /** Detach a snapshot from the live chart state (drawings/panes are arrays of
  *  objects shared with the store) so later edits can't mutate what we saved. */
-function cloneSnapshot(s: LayoutSnapshot): LayoutSnapshot {
+export function cloneSnapshot(s: LayoutSnapshot): LayoutSnapshot {
   return JSON.parse(JSON.stringify(s)) as LayoutSnapshot;
 }
 

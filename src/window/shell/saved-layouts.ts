@@ -8,10 +8,11 @@
  * autosave effect. The store itself is data/layout-store.ts. Created once by
  * App.
  */
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createSignal, onCleanup } from "solid-js";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
 import * as kv from "../../data/kv";
 import {
+  cloneSnapshot,
   createLayout,
   getLayout,
   isUnnamedLayout,
@@ -22,6 +23,7 @@ import {
   scopeKeyFor,
   setLayoutAutosave,
   matchesSaved,
+  snapshotsEqual,
   updateLayoutSnapshot,
   type LayoutSnapshot,
   type SavedLayout,
@@ -30,6 +32,7 @@ import { LAYOUT_NUMBERING } from "../chart/layouts";
 import { defaultLayoutSync, reviveLayoutSync } from "../chart/layout-sync";
 import { makeTab, newPaneId, reviveCompare, reviveLayoutSizes, revivePaneSettings, reviveStudies, savedHiddenPanes, type PaneChart } from "./tabs";
 import { scopeKeys, viewKeyOf } from "../drawings/drawing-store";
+import { loadDrawings } from "../drawings/persistence";
 import type { AppTabs } from "./app-tabs";
 
 /** Autosave waits this long after a change, so a drag or a burst of edits saves once. */
@@ -250,10 +253,39 @@ export function createSavedLayouts(t: Pick<AppTabs, "tabs" | "setTabs" | "active
   // error reports). A save that would write what the last one wrote is skipped.
   let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
   let lastAutosaved = "";
+  // A layout saved elsewhere (another window, or another computer through the account sync) makes a chart nobody
+  // touched here read as changed: saving that chart would put the older one back over the newer save. So each tab
+  // keeps the chart it had when it was last in step with its layout, and the save it was in step with (null: not seen
+  // in step yet, as after a start). Once the layout holds another save, only a change made here since is saved.
+  const inStep = new Map<string, { layoutId: string; live: LayoutSnapshot; saved: LayoutSnapshot | null }>();
+  const toAutosave = (): boolean => {
+    const tab = activeTab();
+    const saved = activeSaved()?.snapshot;
+    if (!saved || !tab.savedLayoutId) return false;
+    const live = cloneSnapshot(snapshotActive());
+    if (snapshotsEqual(live, saved)) {
+      inStep.set(tab.id, { layoutId: tab.savedLayoutId, live, saved });
+      return false;
+    }
+    const was = inStep.get(tab.id);
+    if (was?.layoutId !== tab.savedLayoutId) {
+      inStep.set(tab.id, { layoutId: tab.savedLayoutId, live, saved: null });
+      return false;
+    }
+    if (was.saved && (was.saved === saved || snapshotsEqual(was.saved, saved))) return true;
+    return !snapshotsEqual(live, was.live);
+  };
+  // Drawings changed elsewhere show here too: not a change made here.
+  onCleanup(kv.onExternalChangePrefix("ot:drawings:", (storeKey) => {
+    const key = storeKey.slice("ot:drawings:".length);
+    for (const s of inStep.values()) {
+      if (s.live.drawings && key in s.live.drawings) s.live.drawings[key] = loadDrawings(key);
+    }
+  }));
   const autosave = () => {
     autosaveTimer = undefined;
     const tab = activeTab();
-    if (!layoutAutosave() || !tab.savedLayoutId || !layoutDirty()) return;
+    if (!layoutAutosave() || !tab.savedLayoutId || !toAutosave()) return;
     const snapshot = snapshotActive();
     const key = `${tab.savedLayoutId}\n${JSON.stringify(snapshot)}`;
     if (key === lastAutosaved) return;
@@ -261,7 +293,8 @@ export function createSavedLayouts(t: Pick<AppTabs, "tabs" | "setTabs" | "active
     updateLayoutSnapshot(tab.savedLayoutId, snapshot);
   };
   createEffect(() => {
-    if (!layoutAutosave() || !activeTab().savedLayoutId || !layoutDirty()) return;
+    // Followed with Autosave off too: turned on, it saves the changes made until then.
+    if (!toAutosave() || !layoutAutosave()) return;
     if (autosaveTimer === undefined) autosaveTimer = setTimeout(autosave, AUTOSAVE_DELAY_MS);
   });
 
