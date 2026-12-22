@@ -19,6 +19,7 @@ use crate::screener::table::{Join, Row, Table};
 use crate::screener::candles;
 use crate::screener::technicals::{self, Band, Cloud, CloudLine, Level, PivotKind, Tech};
 use serde::Serialize;
+use std::borrow::Cow;
 
 /// A computed cell.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -188,11 +189,13 @@ pub enum Ratio {
     PerEmployee(&'static str),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Field {
     Live(Live),
     Reference(Reference),
-    State(&'static str, Step),
+    /// State key. A fundamental's is the text of the request (any `f.` id: one the state does not hold has no value),
+    /// owned by the field so that it goes with the request.
+    State(Cow<'static, str>, Step),
     Ratio(Ratio),
 }
 
@@ -489,7 +492,7 @@ impl Field {
         }
         if id.len() > 2 && id.starts_with("f.") {
             let step = if FUND_TEXT.contains(&id) { Step::Text } else { Step::Daily };
-            return Some(Field::State(intern(id), step));
+            return Some(Field::State(Cow::Owned(id.to_string()), step));
         }
         if let Some((_, f)) = LIVE.iter().find(|(k, _)| *k == id) {
             return Some(Field::Live(*f));
@@ -498,7 +501,7 @@ impl Field {
             return Some(Field::Reference(*f));
         }
         if let Some((k, s)) = STATE.iter().find(|(k, _)| *k == id) {
-            return Some(Field::State(k, *s));
+            return Some(Field::State(Cow::Borrowed(*k), *s));
         }
         // A custom length ("EMA137"): its columns come from the closes file (`closes.rs`) once a screen asks for it.
         let (kind, n) = crate::screener::closes::custom_id(id)?;
@@ -507,7 +510,7 @@ impl Field {
             "SMA" => Step::Sma(n),
             _ => Step::Rsi(n),
         };
-        Some(Field::State(intern(id), step))
+        Some(Field::State(Cow::Owned(id.to_string()), step))
     }
 
     pub fn is_text(&self) -> bool {
@@ -520,8 +523,8 @@ impl Field {
     }
 
     pub fn eval<'a>(&self, t: &'a Table, row: &'a Row) -> Option<Val<'a>> {
-        match *self {
-            Field::Live(f) => live(f, t, row).filter(|v| v.is_finite()).map(Val::Num),
+        match self {
+            Field::Live(f) => live(*f, t, row).filter(|v| v.is_finite()).map(Val::Num),
             Field::Reference(f) => {
                 let r = t.reference(row);
                 let s: &str = match f {
@@ -550,11 +553,11 @@ impl Field {
                 (!ids.is_empty()).then(|| Val::Text(intern(&ids.join(","))))
             }
             Field::State(_, Step::Rating(tech)) => {
-                let v = state_num(t, row, technicals::state_key(tech), Step::Tech(tech))?;
+                let v = state_num(t, row, technicals::state_key(*tech), Step::Tech(*tech))?;
                 v.is_finite().then(|| Val::Text(technicals::bucket(v)))
             }
-            Field::State(key, step) => state_num(t, row, key, step).filter(|v| v.is_finite()).map(Val::Num),
-            Field::Ratio(r) => ratio(t, row, r).filter(|v| v.is_finite()).map(Val::Num),
+            Field::State(key, step) => state_num(t, row, key, *step).filter(|v| v.is_finite()).map(Val::Num),
+            Field::Ratio(r) => ratio(t, row, *r).filter(|v| v.is_finite()).map(Val::Num),
         }
     }
 }
@@ -740,16 +743,16 @@ fn atr_step(s: &StateFile, i: usize, m: &MarketRow, n: u32) -> Option<f64> {
     Some((s.num("ATR", i)? * (n - 1.0) + tr) / n)
 }
 
-/// A string kept for the app's life: custom field ids (a few hundred at most: lengths 1 to 500 of three kinds) and
-/// candlestick pattern lists (the combinations the market shows, a few hundred).
-fn intern(id: &str) -> &'static str {
+/// A string kept for the app's life: candlestick pattern lists (the combinations the market shows, a few hundred).
+/// Never a text of a request.
+fn intern(list: &str) -> &'static str {
     static KEYS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, &'static str>>> = std::sync::OnceLock::new();
     let mut keys = KEYS.get_or_init(Default::default).locked();
-    if let Some(k) = keys.get(id) {
+    if let Some(k) = keys.get(list) {
         return k;
     }
-    let k: &'static str = Box::leak(id.to_string().into_boxed_str());
-    keys.insert(id.to_string(), k);
+    let k: &'static str = Box::leak(list.to_string().into_boxed_str());
+    keys.insert(list.to_string(), k);
     k
 }
 

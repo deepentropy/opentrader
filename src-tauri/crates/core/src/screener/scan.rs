@@ -645,6 +645,15 @@ mod tests {
         let ids: Vec<String> = crate::screener::fields::catalog(&t).into_iter().map(|f| f.id).collect();
         assert!(ids.contains(&"f.eps_dil_ttm".to_string()) && ids.contains(&"f.ev_ebitda".to_string()) && ids.contains(&"f.fiscal_period".to_string()));
         assert!(!ids.contains(&"f.pb".to_string()));
+        // A fundamental the state does not hold (a screen saved by another version of the app) shows no value.
+        let req = ScanRequest {
+            columns: vec!["f.not_there".into(), "f.eps_dil_ttm".into()],
+            filter: Vec::new(),
+            sort: Some(SortSpec { sort_by: "f.not_there".into(), sort_order: SortOrder::Desc }),
+            range: (0, 1),
+            tickers: None,
+        };
+        assert_eq!(run(&t, &req).unwrap().rows[0].d, [None, Some(Cell::Num(2.0))]);
     }
 
     #[test]
