@@ -28,6 +28,7 @@
  */
 import { Broker } from "../../backtester/broker";
 import type { IntrabarPoint } from "../../backtester/broker/path";
+import { EPS, type EntryOrder } from "../../backtester/broker/types";
 import { backtestReport } from "../../backtester/run";
 import {
   DEFAULT_PROPERTIES,
@@ -125,6 +126,17 @@ class ReplayBroker extends Broker {
   protected override recordFill(id: string, comment: string, buy: boolean, entry: boolean | null, price: number, qty: number, type: FillType): void {
     super.recordFill(id, comment, buy, entry, price, qty, type);
     this.onFill(this.filledOrders[this.filledOrders.length - 1]);
+  }
+
+  /** The account's quantities are on the step already (see ReplayAccount.qty): the strategies' plain floor would take
+   *  one step off some of them (0.29 / 0.01 is 28.999999999999996). */
+  protected override floorQty(q: number): number {
+    return q;
+  }
+
+  /** What the binary value of an order leaves over the position it closes (0.1 + 0.2 against 0.3) opens no trade. */
+  protected override openTrade(o: EntryOrder, price: number): void {
+    if (o.qty > EPS) super.openTrade(o, price);
   }
 
   protected override intrabarTick(p: number, point: IntrabarPoint): void {
@@ -534,7 +546,7 @@ export class ReplayAccount {
     const all = Math.abs(pos);
     const q = qty === null ? all : Math.min(this.qty(qty), all);
     if (q <= 0) return;
-    const partial = q < all;
+    const partial = q < all - EPS;
     const side: Side = pos > 0 ? "sell" : "buy";
     this.emit({ kind: "placed", label: ORDER_LABEL.market, side, qty: q, price: null });
     this.broker.order(`C${++this.closeSeq}`, side === "buy" ? "long" : "short", {

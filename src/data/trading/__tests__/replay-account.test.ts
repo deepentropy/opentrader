@@ -432,3 +432,50 @@ describe("ReplayAccount: the exits follow the position", () => {
     expect(a.netProfit).toBeCloseTo(18.6, 9);
   });
 });
+
+describe("ReplayAccount: quantities on the 0.01 step", () => {
+  it("every quantity of two decimals up to 10 fills whole, at market and at a limit", () => {
+    const wrong: number[] = [];
+    for (let k = 1; k <= 1000; k++) {
+      const a = account(100);
+      a.place(req({ qty: k / 100 }));
+      a.place(req({ type: "limit", limitPrice: 99, qty: k / 100 }));
+      a.update(bar(1, 100, 101, 98, 100));
+      if (Math.abs((a.position()?.qty ?? 0) - k / 50) > 1e-9) wrong.push(k / 100);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("closes a position built from several fills whole, by hand, at the end of the session and at its stop loss", () => {
+    for (const fills of [[2, 0.01], [0.01, 0.06], [0.1, 0.2], [0.7, 0.1, 0.3], [4.35, 1.1, 0.29]]) {
+      const open = () => {
+        const a = account(100);
+        for (const qty of fills) a.place(req({ qty }));
+        return a;
+      };
+      const byHand = open();
+      byHand.closePosition();
+      const typed = open();
+      typed.closePosition(Number(fills.reduce((x, y) => x + y, 0).toFixed(2)));
+      const atEnd = open();
+      atEnd.flatten();
+      const stopped = open();
+      stopped.setPositionBrackets(null, 95);
+      stopped.update(bar(1, 100, 100, 94, 96));
+      for (const a of [byHand, typed, atEnd, stopped]) {
+        expect(a.position()).toBeNull();
+        expect(a.report().trades.filter((t) => t.open)).toEqual([]);
+      }
+      expect(typed.report().trades[0].exit.signal).toBe("Close position");
+    }
+  });
+
+  it("reverses a position built from several fills", () => {
+    const a = account(100);
+    a.place(req({ qty: 0.1 }));
+    a.place(req({ qty: 0.2 }));
+    a.reverse();
+    expect(a.position()?.side).toBe("sell");
+    expect(a.position()?.qty).toBeCloseTo(0.3, 9);
+  });
+});
