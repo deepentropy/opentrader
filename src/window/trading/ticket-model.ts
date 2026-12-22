@@ -496,6 +496,7 @@ export function createTicketModel() {
     if (pos && typeof t !== "string") return t.takeProfit !== pos.takeProfit || t.stopLoss !== pos.stopLoss || levelsChanged(pos.exitLevels);
     if (!o || typeof t === "string") return false;
     if (levelsChanged(o.exitLevels)) return true;
+    return t.qty !== o.qty || t.limitPrice !== o.limitPrice || t.stopPrice !== o.stopPrice || t.takeProfit !== o.takeProfit || t.stopLoss !== o.stopLoss;
   });
 
   const rr = () => riskReward(r(), q());
