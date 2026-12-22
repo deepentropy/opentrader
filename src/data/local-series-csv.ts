@@ -10,7 +10,7 @@
  * in the series' time zone. Pure functions: the window and the tests share them.
  */
 import { localDay, localToUtc } from "./session/zone";
-import { detectDateOrder, parseClock, parseCsv, parseStamp, type DateOrder } from "./trade-journal-csv";
+import { detectDateOrder, detectDelimiter, parseClock, parseCsv, parseStamp, type DateOrder } from "./trade-journal-csv";
 
 export type ParsedBars = {
   /** time, open, high, low, close, volume per bar, time-ascending, one bar per time. */
@@ -147,6 +147,27 @@ function num(cell: string | undefined): number {
   return Number(cell);
 }
 
+/** A number written with thousands separators: "1,001.5", "1,234,567". */
+const THOUSANDS = /^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/;
+
+/** Whether the commas in the number columns `cols` separate thousands: every number with one is written so. "1,234"
+ *  alone may be a decimal comma, usual in files not separated by commas: these need a number that can only be
+ *  thousands ("1,234.5", "1,234,567"). */
+function commasAreThousands(rows: Cell[][], cols: number[], delimiter: string): boolean {
+  let sure = delimiter === ",";
+  let found = false;
+  for (const r of rows) {
+    for (const k of cols) {
+      const c = r[k];
+      if (!c?.includes(",")) continue;
+      if (!THOUSANDS.test(c)) return false;
+      found = true;
+      sure ||= c.includes(".") || c.indexOf(",") !== c.lastIndexOf(",");
+    }
+  }
+  return found && sure;
+}
+
 function gcd(a: number, b: number): number {
   while (b) [a, b] = [b, a % b];
   return a;
@@ -202,6 +223,10 @@ export function parseBarsCsv(text: string, timeZone: string): ParsedBars {
   const timeCell = (c: Cell[]) => (L.time >= 0 ? `${c[L.date] ?? ""} ${c[L.time] ?? ""}` : (c[L.date] ?? ""));
   // "a/b/yyyy" dates: day first when the file shows it, else month first.
   const order = detectDateOrder(rowsCells.map((c) => c[L.date] ?? "")) ?? "mdy";
+  const numCols = [L.open, L.high, L.low, L.close, ...L.volume].filter((k) => k >= 0);
+  if (commasAreThousands(rowsCells, numCols, detectDelimiter(text))) {
+    for (const c of rowsCells) for (const k of numCols) if (c[k]?.includes(",")) c[k] = c[k].replace(/,/g, "");
+  }
   // Volume: the first volume column with a non-zero value (a "VOL" of zeros next to "TICKVOL").
   let volCol = -1;
   for (const v of L.volume) {

@@ -130,6 +130,20 @@ describe("parseBarsCsv", () => {
     expect(r.rows[0]).toBe(parseTime("2024-01-02", NY)!.sec);
   });
 
+  it("reads numbers with thousands separators", () => {
+    const csv = ["Date,Open,High,Low,Close,Volume", '2024-01-02,998,999,997,998.5,"900,000"', '2024-01-03,999.5,"1,001.5",998,"1,000.5","1,234,567"'].join("\n");
+    const r = parseBarsCsv(csv, "Etc/UTC");
+    expect(r).toMatchObject({ skipped: 0, hasVolume: true, pricescale: 10 });
+    expect(r.rows).toEqual([day("2024-01-02"), 998, 999, 997, 998.5, 900000, day("2024-01-03"), 999.5, 1001.5, 998, 1000.5, 1234567]);
+    expect(parseBarsCsv("time;close\n2024-01-02;1,234.5\n2024-01-03;1,250", "Etc/UTC").rows[ROW + 4]).toBe(1250);
+  });
+
+  it("does not take a decimal comma for a thousands separator", () => {
+    expect(() => parseBarsCsv("time;close\n2024-01-02;1,234\n2024-01-03;1,235", "Etc/UTC")).toThrow();
+    expect(() => parseBarsCsv('time,close\n2024-01-02,"1,234"\n2024-01-03,"1,2355"', "Etc/UTC")).toThrow();
+    expect(() => parseBarsCsv('time,close\n2024-01-02,"0,234"', "Etc/UTC")).toThrow();
+  });
+
   it("keeps a file of UNIX ms that spans 2001 in one time scale", () => {
     const days = ["2001-09-06", "2001-09-07", "2001-09-10"].map(day);
     const r = parseBarsCsv("time,close\n" + days.map((t) => `${t * 1000},1`).join("\n"), "Etc/UTC");
