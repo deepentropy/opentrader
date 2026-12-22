@@ -68,6 +68,10 @@ export const scopeKeys = (view: string): string[] => {
   return [`p:${paneId}:${symbol}`, `l:${tabId}:${symbol}`, symbol];
 };
 
+/** A clone's point: its source's, half a percent higher (10 digits: the precision of any symbol or study, without the
+ *  float's tail). */
+const offsetPrice = (p: { time: unknown; price: number }) => ({ ...p, price: Number((p.price * 1.005).toPrecision(10)) });
+
 type ChangeMeta = { label: string; coalesceId?: string };
 
 export function createDrawingStore(
@@ -305,7 +309,6 @@ export function createDrawingStore(
     const src = drawingsFor(key).find((d) => d.id === id);
     if (!src) return;
     const newId = newDrawingId();
-    const offsetPrice = (p: { time: unknown; price: number }) => ({ ...p, price: +(p.price * 1.005).toFixed(2) });
     const cloned = {
       ...src,
       id: newId,
@@ -325,7 +328,6 @@ export function createDrawingStore(
     const srcs = ids.map((i) => list.find((d) => d.id === i)).filter((d): d is Drawing => !!d);
     if (!srcs.length) return;
     const keys = isViewKey(key) ? scopeKeys(key) : [key];
-    const offsetPrice = (p: { time: unknown; price: number }) => ({ ...p, price: +(p.price * 1.005).toFixed(2) });
     const added = new Map<string, Drawing[]>();
     const newIds: string[] = [];
     for (const src of srcs) {
