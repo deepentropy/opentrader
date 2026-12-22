@@ -213,7 +213,9 @@ pub fn read_cache() -> Option<StateFile> {
 /// A client that leaves the body compressed: the bytes read then match the size the answer tells, for the
 /// download progress.
 fn raw_http() -> reqwest::Client {
-    static CLIENT: crate::net::SharedClient = crate::net::SharedClient::new(|b| b.no_gzip().user_agent(gateway::user_agent()));
+    static CLIENT: crate::net::SharedClient = crate::net::SharedClient::new(|b| {
+        crate::net::notice_lost(b, &crate::net::GATEWAY_PATIENCE).no_gzip().user_agent(gateway::user_agent())
+    });
     CLIENT.get()
 }
 

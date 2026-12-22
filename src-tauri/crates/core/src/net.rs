@@ -150,6 +150,37 @@ impl SharedClient {
     }
 }
 
+/// How long a client waits before it takes a connection for lost.
+pub(crate) struct Patience {
+    /// For the connection to open.
+    pub connect: Duration,
+    /// Without a byte on an HTTP/2 connection before a ping goes out, and then for its answer: a connection cut without
+    /// a close (sleep, another network) is told from a slow answer, whose connection answers the ping.
+    pub ping_every: Duration,
+    pub ping_answer: Duration,
+    /// Without a byte of one answer: what is left when nothing pings (HTTP/1 through some proxies).
+    pub read: Duration,
+}
+
+/// For the gateway: it answers within seconds, up to about half a minute when its own source is slow. No limit on a
+/// whole answer: the large downloads take what a slow line needs.
+pub(crate) const GATEWAY_PATIENCE: Patience = Patience {
+    connect: Duration::from_secs(20),
+    ping_every: Duration::from_secs(20),
+    ping_answer: Duration::from_secs(20),
+    read: Duration::from_secs(120),
+};
+
+/// A client that gives up on a lost connection, so that the next request opens a new one.
+pub(crate) fn notice_lost(builder: ClientBuilder, p: &Patience) -> ClientBuilder {
+    builder
+        .connect_timeout(p.connect)
+        .read_timeout(p.read)
+        .http2_keep_alive_interval(p.ping_every)
+        .http2_keep_alive_timeout(p.ping_answer)
+        .http2_keep_alive_while_idle(true)
+}
+
 /// Opens a WebSocket, through the proxy when there is one.
 pub async fn connect_ws(url: &str) -> Result<WsStream> {
     let mut request = url.into_client_request()?;
@@ -451,5 +482,91 @@ pub(crate) mod tests {
         ws.send(Message::Text("direct".into())).await.unwrap();
         assert_eq!(ws.next().await.unwrap().unwrap().into_text().unwrap().to_string(), "direct");
         assert!(seen.try_recv().is_err());
+    }
+
+    const MS: fn(u64) -> Duration = Duration::from_millis;
+
+    /// A GET with these waits, HTTP/2 without its negotiation when `h2`: the answer's body, or the error.
+    async fn patient_get(url: String, p: Patience, h2: bool) -> reqwest::Result<usize> {
+        let mut builder = notice_lost(Client::builder().no_proxy(), &p);
+        if h2 {
+            builder = builder.http2_prior_knowledge();
+        }
+        let client = builder.build().unwrap();
+        let read = async { Ok(client.get(url).send().await?.bytes().await?.len()) };
+        tokio::time::timeout(Duration::from_secs(10), read).await.expect("the request never ended")
+    }
+
+    /// An HTTP/2 server: it answers the first request after `after` (200, no body) and the pings when `pings`; its URL.
+    async fn h2_server(after: Duration, pings: bool) -> String {
+        const SETTINGS: u8 = 4;
+        const PING: u8 = 6;
+        let frame = |len: u8, kind: u8, flags: u8, stream: u8| [0, 0, len, kind, flags, 0, 0, 0, stream];
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://127.0.0.1:{}/", listener.local_addr().unwrap().port());
+        tokio::spawn(async move {
+            let (mut tcp, _) = listener.accept().await.unwrap();
+            let mut preface = [0u8; 24];
+            tcp.read_exact(&mut preface).await.unwrap();
+            tcp.write_all(&frame(0, SETTINGS, 0, 0)).await.unwrap();
+            let (mut read, mut write) = tcp.into_split();
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
+            let answer = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(after).await;
+                // HEADERS of stream 1, its end: ":status: 200" of the static table.
+                let _ = answer.send([&frame(1, 1, 0x5, 1)[..], &[0x88]].concat());
+            });
+            tokio::spawn(async move {
+                while let Some(bytes) = rx.recv().await {
+                    if write.write_all(&bytes).await.is_err() {
+                        return;
+                    }
+                }
+            });
+            let mut head = [0u8; 9];
+            while read.read_exact(&mut head).await.is_ok() {
+                let mut body = vec![0u8; u32::from_be_bytes([0, head[0], head[1], head[2]]) as usize];
+                read.read_exact(&mut body).await.unwrap();
+                match (head[3], head[4]) {
+                    (SETTINGS, 0) => tx.send(frame(0, SETTINGS, 1, 0).to_vec()).unwrap(),
+                    (PING, 0) if pings => tx.send([&frame(8, PING, 1, 0)[..], &body].concat()).unwrap(),
+                    _ => {}
+                }
+            }
+        });
+        url
+    }
+
+    /// The gateway's connection cut without a close: the request ends, the next one connects again. An answer that is
+    /// only slow is waited for.
+    #[tokio::test]
+    async fn a_lost_connection_is_told_from_a_slow_answer() {
+        let p = || Patience { connect: MS(2000), ping_every: MS(150), ping_answer: MS(300), read: Duration::from_secs(60) };
+        patient_get(h2_server(Duration::from_secs(60), false).await, p(), true).await.unwrap_err();
+        assert_eq!(patient_get(h2_server(MS(1500), true).await, p(), true).await.unwrap(), 0);
+    }
+
+    /// Without HTTP/2: a body that stops is given up, a slow one is read to its end.
+    #[tokio::test]
+    async fn a_stalled_answer_is_told_from_a_slow_one() {
+        async fn server(sent: usize) -> String {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://127.0.0.1:{}/", listener.local_addr().unwrap().port());
+            tokio::spawn(async move {
+                let (mut tcp, _) = listener.accept().await.unwrap();
+                let _ = tcp.read(&mut [0u8; 4096]).await;
+                tcp.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\n").await.unwrap();
+                for _ in 0..sent {
+                    tokio::time::sleep(MS(150)).await;
+                    tcp.write_all(b"x").await.unwrap();
+                }
+                tokio::time::sleep(Duration::from_secs(60)).await;
+            });
+            url
+        }
+        let p = || Patience { connect: MS(2000), ping_every: MS(150), ping_answer: MS(300), read: MS(600) };
+        assert!(patient_get(server(3).await, p(), false).await.unwrap_err().is_timeout());
+        assert_eq!(patient_get(server(8).await, p(), false).await.unwrap(), 8, "1.2 s in all, never 0.6 s without a byte");
     }
 }
