@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scalping Desk · OpenTrader user guide</title>
+  <meta name="description" content="The Scalping Desk of OpenTrader (beta): quotes with bid and ask, time and sales, quote lists, small charts and your broker's positions in windows linked by colour.">
+  <link rel="canonical" href="https://opentrader.markets/guide-scalping-desk.html">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta property="og:site_name" content="OpenTrader">
+  <meta property="og:title" content="Scalping Desk · OpenTrader user guide">
+  <meta property="og:description" content="The Scalping Desk of OpenTrader (beta): quotes with bid and ask, time and sales, quote lists, small charts and your broker's positions in windows linked by colour.">
+  <meta property="og:url" content="https://opentrader.markets/guide-scalping-desk.html">
+  <meta property="og:image" content="https://opentrader.markets/assets/guide/desk-overview.webp">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/site/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/site/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Outfit-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="top-logo" href="./"><img src="assets/site/logo.png" alt="OpenTrader" width="190" height="53"></a>
+  <nav aria-label="Main">
+    <details class="menu">
+      <summary>Features</summary>
+      <div class="menu-list">
+        <a href="stock-screener.html">Stock screener</a>
+        <a href="backtesting.html">Backtesting</a>
+        <a href="bar-replay.html">Bar replay</a>
+        <a href="technical-indicators.html">Indicators</a>
+        <a href="drawing-tools.html">Drawing tools</a>
+        <a href="scripting.html">Scripting</a>
+        <a href="embed.html">Embed on your site</a>
+        <a href="plugins.html">Plugins</a>
+        <a href="./#features">All features</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary aria-current="true">Docs</summary>
+      <div class="menu-list">
+        <a href="guide.html">User guide</a>
+        <a href="script-api.html">Script API reference</a>
+        <a href="plugin-metatrader.html">MetaTrader 5 plugin setup</a>
+        <a href="plugin-interactive-brokers.html">Interactive Brokers plugin setup</a>
+        <a href="plugin-ninjatrader.html">NinjaTrader 8 plugin setup</a>
+        <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      </div>
+    </details>
+    <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+    <a class="btn" href="https://demo.opentrader.markets/">Try the demo</a>
+    <a class="btn btn-main" href="download.html">Download</a>
+  </nav>
+</header>
+
+<div class="gd">
+
+<details class="gd-side" open>
+  <summary>Guide menu</summary>
+  <div>
+    <label class="gd-search"><input type="search" placeholder="Filter the guide ( / )" aria-label="Filter the guide pages"></label>
+    <nav class="gd-group" aria-label="Start"><h2>Start</h2>
+      <a href="guide.html" data-k="overview home contents">Overview</a>
+      <a href="guide-getting-started.html" data-k="install download first start window tour demo market data delayed">Getting started</a>
+    </nav>
+    <nav class="gd-group" aria-label="Charts"><h2>Charts</h2>
+      <a href="guide-charts.html" data-k="symbol search interval timeframe chart type candles heikin renko scale compare zoom scroll go to date timezone session">Charts</a>
+      <a href="guide-layouts.html" data-k="multi chart grid layout sync link tabs windows save snapshot export template">Layouts, tabs and windows</a>
+      <a href="guide-indicators.html" data-k="studies moving average rsi macd volume favorites templates inputs style">Indicators</a>
+      <a href="guide-drawings.html" data-k="trend line fibonacci gann pitchfork pattern elliott position text magnet lock favorites">Drawing tools</a>
+    </nav>
+    <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
+      <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
+      <a href="guide-screener.html" data-k="filters heatmap screen script screener columns themes beta">Stock screener</a>
+      <a href="guide-scalping-desk.html" aria-current="page" data-k="scalping desk beta quote bid ask level 1 time and sales tape windows">Scalping Desk</a>
+      <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
+    </nav>
+    <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
+      <a href="guide-scripts.html" data-k="oakscript editor indicator strategy code javascript profiler logs script lab">Scripts</a>
+      <a href="guide-strategy-tester.html" data-k="backtest strategy report equity trades export optimisation">Strategy tester</a>
+      <a href="guide-bar-replay.html" data-k="replay practise simulated orders paper trading">Bar replay</a>
+      <a href="script-api.html" class="is-out" data-k="reference functions api oakscript">Script API reference</a>
+    </nav>
+    <nav class="gd-group" aria-label="Your trades and data"><h2>Your trades and data</h2>
+      <a href="guide-journal.html" data-k="trade journal import trades csv p&amp;l">Trade journal</a>
+      <a href="guide-your-data.html" data-k="import csv local series own bars trading hours">Import your own data</a>
+      <a href="guide-trading.html" data-k="broker plugin order ticket positions dom depth metatrader interactive brokers ninjatrader">Trading with a broker</a>
+      <a href="plugins.html" class="is-out" data-k="plugins catalog setup">Plugins</a>
+    </nav>
+    <nav class="gd-group" aria-label="More"><h2>More</h2>
+      <a href="guide-agents.html" data-k="mcp coding agent claude codex ai assistant model">Coding agents and AI assistant</a>
+      <a href="guide-settings.html" data-k="settings theme language account sign in sync community live data plan updates">Settings, account and sync</a>
+      <a href="guide-shortcuts.html" data-k="keyboard shortcuts hotkeys keys">Keyboard shortcuts</a>
+    </nav>
+    <p class="gd-empty" hidden>No page matches.</p>
+  </div>
+</details>
+
+<main class="gd-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">OpenTrader</a> / <a href="guide.html">User guide</a> / <span aria-current="page">Scalping Desk</span></nav>
+  <h1>Scalping Desk <span class="tag-beta">Beta</span></h1>
+  <p class="gd-lede">A tab made for watching a few stocks closely: quotes, trades as they print, small charts and your broker's positions, in windows you place where you like.</p>
+  <div class="gd-meta"><span>Desktop app</span><span>Works on delayed and live data</span></div>
+
+  <h2 id="open">Open a desk</h2>
+  <p>Click <strong>+</strong> at the end of the tab bar and choose <strong>Scalping Desk</strong>. A new desk starts with a quote list, a quote, a time and sales window and a chart, all linked in red: click a symbol in the list and the three others follow.</p>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/desk-overview.webp" alt="A Scalping Desk tab: a quote list of ten symbols, quotes of Nvidia and SPY, Nvidia's time and sales on the right, and a chart window with Nvidia on 1 minute and 5 minutes" width="1456" height="900"></div>
+    <figcaption>One desk: the red windows follow Nvidia, the blue quote stays on SPY.</figcaption>
+  </figure>
+  <p>The tab keeps its windows, their places and their symbols. You can have several desks, one per tab.</p>
+
+  <h2 id="windows">The windows</h2>
+  <p>The bar at the top adds a window with one click.</p>
+  <table class="gd-table">
+    <thead><tr><th>Window</th><th>What it shows</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Quote</strong></td><td>The last trade and the day's change, the best bid and ask with their sizes and exchanges, the spread, the volume, the day's high and low and the previous close.</td></tr>
+      <tr><td><strong>Time and sales</strong></td><td>The last trades, newest on top. Green: at the ask or above. Red: at the bid or below.</td></tr>
+      <tr><td><strong>Chart</strong></td><td>A full chart with its intervals, indicators and drawings, or several of them in a layout.</td></tr>
+      <tr><td><strong>Quote list</strong></td><td>One row per symbol: last, change, bid, ask, sizes, exchanges and volume.</td></tr>
+      <tr><td><strong>Positions</strong>, <strong>Orders</strong>, <strong>Trades</strong></td><td>Your broker's open positions, working orders and past trades. They need a <a href="guide-trading.html">broker plugin</a>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="arrange">Arrange them</h2>
+  <ul>
+    <li><strong>Move</strong> a window by its title and <strong>resize</strong> it by its edges and corners. Windows snap to each other.</li>
+    <li><strong>Move several together:</strong> <kbd>Ctrl</kbd> + click their titles (<kbd>Cmd</kbd> on a Mac), or draw a rectangle on the empty desk around them, then drag one. <kbd>Esc</kbd> ends the selection.</li>
+    <li><strong>Tile windows</strong> in the bar lays them all out side by side.</li>
+    <li>The buttons at the end of a title open the symbol on a chart tab, duplicate the window or close it.</li>
+  </ul>
+
+  <h2 id="colours">Link windows by colour</h2>
+  <p>Windows of one colour show the same symbol. Click the round button at the start of a title to pick a colour, or <strong>No link</strong> to keep the window on its own symbol. The colours are those of the <a href="guide-layouts.html#tab-menu">tab links</a>, so a chart tab linked to the same colour follows too.</p>
+  <p>The <strong>Colour</strong> buttons in the bar set the desk's own colour: new windows take it, and so do the windows you have selected. Each colour in use shows its symbol.</p>
+
+  <h2 id="symbols">Change symbols</h2>
+  <ul>
+    <li>Click a window, type a ticker and press <kbd>Enter</kbd>. Or click the ticker in its title.</li>
+    <li>Click a row of a quote list to send its symbol to the windows of the same colour. Double-click it to open it on a chart tab.</li>
+  </ul>
+
+  <h2 id="quote-list">The quote list</h2>
+  <ul>
+    <li><strong>Add symbols</strong> with the <strong>+</strong> in its title, or type a ticker. Drag a row to move it.</li>
+    <li>Click a column's title to sort by it, again for the other way, a third time for your own order.</li>
+    <li>The menu in its title switches from <strong>Own symbols</strong> to one of your watchlists, with its sections. You then edit the symbols in the <a href="guide-watchlists.html">watchlist</a>.</li>
+  </ul>
+
+  <h2 id="chart-window">The chart window</h2>
+  <p>Its title bar holds the chart toolbar: intervals, chart type, indicators and <strong>Layout setup</strong>, to put several charts of the symbol in one window, each on its own interval. On an intraday chart, <strong>RTH</strong> shows the regular hours and <strong>ETH</strong> adds pre-market and after hours. The arrow on the left edge folds the drawing tools.</p>
+
+  <h2 id="data">Delayed or live</h2>
+  <p>The label at the right of the bar says which prices the desk shows. For free, quotes and trades come 15 minutes late, with a bid and ask for up to 100 symbols and trades for up to 20. With <a href="guide-settings.html#live-data">live data</a> they come as they happen.</p>
+  <div class="gd-note is-warn"><p>The Scalping Desk is in beta: it still changes from one version to the next. Something missing or not working? <a href="https://github.com/deepentropy/opentrader/issues">Report it</a>.</p></div>
+
+  <h2 id="next">Next</h2>
+  <div class="gd-cards">
+    <a href="guide-screener.html#themes"><strong>Themes</strong><span>Find the companies behind a move, by what they do.</span></a>
+    <a href="guide-trading.html"><strong>Trading with a broker</strong><span>Connect a broker to see your positions and orders on the desk.</span></a>
+    <a href="guide-settings.html#live-data"><strong>Live data</strong><span>Turn on live prices and tick charts.</span></a>
+  </div>
+
+  <nav class="gd-pager" aria-label="Pages">
+    <a href="guide-screener.html"><small>Previous</small><strong>Stock screener</strong></a>
+    <a class="is-next" href="guide-alerts.html"><small>Next</small><strong>Alerts</strong></a>
+  </nav>
+</main>
+
+<aside class="gd-toc" aria-label="On this page"><h2>On this page</h2><ol></ol></aside>
+
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>OpenTrader is an independent project, not affiliated with any trading platform or data provider. It is for charting and research only and is not financial advice. MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="./">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guide.html">User guide</a>
+      <a href="script-api.html">Script API reference</a>
+      <a href="https://demo.opentrader.markets/">Online demo</a>
+      <a href="https://github.com/deepentropy/opentrader">GitHub</a>
+      <a href="https://github.com/deepentropy/opentrader/issues">Report a problem</a>
+      <a href="https://community.opentrader.markets/">Community</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal notice</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

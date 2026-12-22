@@ -74,7 +74,8 @@
     </nav>
     <nav class="gd-group" aria-label="Markets"><h2>Markets</h2>
       <a href="guide-watchlists.html" data-k="list section flag columns details notes quote">Watchlists and details</a>
-      <a href="guide-screener.html" aria-current="page" data-k="filters heatmap screen script screener columns">Stock screener</a>
+      <a href="guide-screener.html" aria-current="page" data-k="filters heatmap screen script screener columns themes beta">Stock screener</a>
+      <a href="guide-scalping-desk.html" data-k="scalping desk beta quote bid ask level 1 time and sales tape windows">Scalping Desk</a>
       <a href="guide-alerts.html" data-k="alert price indicator drawing webhook notification log">Alerts</a>
     </nav>
     <nav class="gd-group" aria-label="Scripts and testing"><h2>Scripts and testing</h2>
@@ -242,7 +243,7 @@
   <div class="gd-note"><p>Each symbol gets its newest 500 bars of the regular session. Daily and longer intervals reuse the history the charts already loaded, so they are quick. Intraday intervals load each symbol again on every scan and take 200 symbols at most.</p></div>
   <p>To write your own indicator to scan, see <a href="guide-scripts.html">Scripts</a> and the <a href="script-api.html">Script API reference</a>.</p>
 
-  <h2 id="themes">Themes</h2>
+  <h2 id="themes">Themes <span class="tag-beta">Beta</span></h2>
   <p>The <strong>Themes</strong> screen groups listed companies by what they do. Open it from the <strong>+</strong> at the end of the tab bar: <strong>Themes</strong> (marked Beta) opens in a tab of its own.</p>
   <figure class="gd-fig">
     <div class="window"><img src="assets/guide/screener-themes.webp" alt="The Themes tab: the themes on the left, the Data center colocation theme with its subthemes, its twelve companies with their purity, and Equinix in detail on the right" width="1456" height="900" loading="lazy" decoding="async"></div>
@@ -255,6 +256,10 @@
     <li>The chart button on a theme's row, <strong>Open the basket on the chart</strong>, charts its purest companies (up to 20) as one equal-weight index.</li>
     <li><strong>Table</strong> or <strong>Heatmap</strong>, a search box for a theme, a ticker, a company or a product, and three filters: <strong>Min purity</strong>, <strong>Max float</strong> and <strong>Min ADV</strong> (average traded value over 20 sessions).</li>
   </ul>
+  <figure class="gd-fig">
+    <div class="window"><img src="assets/guide/themes-heatmap.webp" alt="The Themes tab as a heatmap: the themes of each category as tiles, sized by market value and coloured by the day's change" width="1456" height="900" loading="lazy" decoding="async"></div>
+    <figcaption>The same themes as a heatmap: size is market value, colour the change of the day.</figcaption>
+  </figure>
 
   <h2 id="next">Next</h2>
   <div class="gd-cards">
@@ -265,7 +270,7 @@
 
   <nav class="gd-pager" aria-label="Pages">
     <a href="guide-watchlists.html"><small>Previous</small><strong>Watchlists and details</strong></a>
-    <a class="is-next" href="guide-alerts.html"><small>Next</small><strong>Alerts</strong></a>
+    <a class="is-next" href="guide-scalping-desk.html"><small>Next</small><strong>Scalping Desk</strong></a>
   </nav>
 </main>
 

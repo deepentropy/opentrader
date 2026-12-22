@@ -196,6 +196,15 @@ a.window:hover { transform: translateY(-3px); }
 .more-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .more-links a { padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 500; }
 .more-links a:hover { border-color: var(--blue); color: var(--blue); }
+/* Features in beta: the tag, the homepage section and its link in the hero */
+.tag-beta { display: inline-block; padding: 4px 7px; border-radius: 5px; background: var(--brand); color: #fff; font: 500 11px/1 var(--mono); letter-spacing: 0.02em; vertical-align: middle; }
+.hero-new { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 20px; padding: 6px 14px 6px 7px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; }
+.hero-new::after { content: "→"; color: var(--blue); }
+.hero-new:hover { border-color: var(--blue); color: var(--ink); }
+.beta-lead { margin-top: 48px; }
+.beta-lead p { margin-top: 12px; max-width: 68ch; color: var(--ink-soft); }
+.beta-lead .window { margin-top: 28px; }
+
 .feature-link { display: inline-block; margin-top: 14px; font-weight: 500; }
 
 /* Download page */

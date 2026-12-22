@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://opentrader.markets/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://opentrader.markets/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://opentrader.markets/download.html</loc><lastmod>2026-11-09</lastmod></url>
   <url><loc>https://opentrader.markets/stock-screener.html</loc><lastmod>2026-11-09</lastmod></url>
   <url><loc>https://opentrader.markets/backtesting.html</loc><lastmod>2026-11-09</lastmod></url>
@@ -18,14 +18,15 @@
   <url><loc>https://opentrader.markets/plugin-metatrader.html</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://opentrader.markets/plugin-interactive-brokers.html</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://opentrader.markets/plugin-ninjatrader.html</loc><lastmod>2026-11-25</lastmod></url>
-  <url><loc>https://opentrader.markets/guide.html</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://opentrader.markets/guide.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://opentrader.markets/guide-getting-started.html</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://opentrader.markets/guide-charts.html</loc><lastmod>2026-12-18</lastmod></url>
-  <url><loc>https://opentrader.markets/guide-layouts.html</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://opentrader.markets/guide-layouts.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://opentrader.markets/guide-indicators.html</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://opentrader.markets/guide-drawings.html</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://opentrader.markets/guide-watchlists.html</loc><lastmod>2026-12-18</lastmod></url>
-  <url><loc>https://opentrader.markets/guide-screener.html</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://opentrader.markets/guide-screener.html</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://opentrader.markets/guide-scalping-desk.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://opentrader.markets/guide-alerts.html</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://opentrader.markets/guide-scripts.html</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://opentrader.markets/guide-strategy-tester.html</loc><lastmod>2026-12-18</lastmod></url>
