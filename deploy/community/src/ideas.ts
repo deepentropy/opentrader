@@ -157,10 +157,11 @@ export async function dailyBars(env: Env, ticker: string, from: string, to: stri
 
 type Split = { execution_date: string; split_from: number; split_to: number };
 
-/** Splits of a ticker after a date: the bars are adjusted for them, so the levels are too. */
-async function splitsAfter(env: Env, ticker: string, day: string): Promise<Split[]> {
-  const r = await gateway<{ results?: Split[] }>(env, `/v3/reference/splits?ticker=${encodeURIComponent(ticker)}&execution_date.gt=${day}&order=asc&limit=50`);
-  return (r?.results ?? []).filter((s) => s.split_from > 0 && s.split_to > 0);
+/** Splits of a ticker executed after `day`, up to `today`: the bars are adjusted for them, so the levels are too. One
+ *  announced for a later date is listed already, but the bars stay on the old scale until its day. */
+async function splitsBetween(env: Env, ticker: string, day: string, today: string): Promise<Split[]> {
+  const r = await gateway<{ results?: Split[] }>(env, `/v3/reference/splits?ticker=${encodeURIComponent(ticker)}&execution_date.gt=${day}&execution_date.lte=${today}&order=asc&limit=50`);
+  return (r?.results ?? []).filter((s) => s.split_from > 0 && s.split_to > 0 && s.execution_date <= today);
 }
 
 type IdeaRow = IdeaState & { id: string; community_id: string; split_day: string | null; last_price: number | null };
@@ -185,7 +186,7 @@ export async function settleIdeas(env: Env): Promise<number> {
     let splits: Split[];
     try {
       bars = await dailyBars(env, ticker, from, today);
-      splits = await splitsAfter(env, ticker, ideas.map((i) => i.split_day ?? nyTime(i.created_at).day).sort()[0]);
+      splits = await splitsBetween(env, ticker, ideas.map((i) => i.split_day ?? nyTime(i.created_at).day).sort()[0], today);
     } catch (e) {
       console.error(`[ideas] ${ticker}:`, e);
       continue;
@@ -201,6 +202,8 @@ export async function settleIdeas(env: Env): Promise<number> {
         for (const c of PRICE_COLUMNS) if (st[c] != null) (st as any)[c] = Math.round((st[c] as number) * k * 10_000) / 10_000;
         st.split_day = s.execution_date;
       }
+      // The last price may be read since the split (refreshPrices), on the new scale already: the last close is.
+      if (st.split_day !== idea.split_day && done.length) st.last_price = done[done.length - 1].c;
       const next = stepIdea(st, done, today);
       const keys = ["status", "triggered_at", "trigger_price", "resolved_at", "exit_price", "result_r", "checked_day", "split_day", ...PRICE_COLUMNS] as const;
       if (keys.every((k) => (next as any)[k] === (idea as any)[k])) continue;
