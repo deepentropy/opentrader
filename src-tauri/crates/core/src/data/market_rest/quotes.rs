@@ -59,15 +59,36 @@ pub struct SnapQuote {
     pub ask_exchange: Option<String>,
 }
 
-/// Fetch delayed snapshots for many tickers in a single request. Tickers
-/// (the source's spelling) are comma-joined. Returns one `LiveTick` per ticker the
+/// Longest ticker list of one request: the gateway's host documents 16 KB as the longest address it takes.
+const MAX_LIST: usize = 8000;
+
+/// `tickers` comma-joined, in as many lists as `MAX_LIST` asks for (one for some 1,400 tickers).
+fn lists(tickers: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for t in tickers {
+        match out.last_mut().filter(|l| l.len() + 1 + t.len() <= MAX_LIST) {
+            Some(list) => {
+                list.push(',');
+                list.push_str(t);
+            }
+            None => out.push(t.clone()),
+        }
+    }
+    out
+}
+
+/// Fetch delayed snapshots for many tickers in a single request (more past
+/// [`MAX_LIST`]). Tickers (the source's spelling) are comma-joined. Returns one `LiveTick` per ticker the
 /// API knows about (unknown / halted tickers are simply omitted).
 pub async fn fetch_snapshots(tickers: &[String]) -> Result<Vec<LiveTick>> {
     if tickers.is_empty() {
         return Ok(Vec::new());
     }
-    let list: SnapshotList = get_json("quotes", "snapshot", &[("tickers", tickers.join(","))]).await?;
-    let entries = list.entries();
+    let mut entries = Vec::new();
+    for tickers in lists(tickers) {
+        let list: SnapshotList = get_json("quotes", "snapshot", &[("tickers", tickers)]).await?;
+        entries.extend(list.entries());
+    }
 
     // Any not-yet-open session needs the prior-session close baseline; resolve
     // the whole-market map once (memoised) and share it across those tickers.
@@ -136,4 +157,22 @@ pub async fn fetch_snapshots(tickers: &[String]) -> Result<Vec<LiveTick>> {
             })
         })
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_list_is_asked_in_parts() {
+        let tickers = |n: usize, long: usize| (0..n).map(|i| format!("{i:A>long$}")).collect::<Vec<_>>();
+        assert_eq!(lists(&tickers(3, 4)), ["AAA0,AAA1,AAA2"]);
+        assert_eq!(lists(&tickers(1000, 5)).len(), 1);
+        // All the symbols a server streams, of the longest shape taken.
+        let all = tickers(2000, 20);
+        let parts = lists(&all);
+        assert!(parts.iter().all(|p| p.len() <= MAX_LIST) && parts.len() == 6);
+        assert_eq!(parts.join(","), all.join(","));
+        assert!(lists(&[]).is_empty());
+    }
 }
