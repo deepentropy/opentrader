@@ -41,6 +41,7 @@ import {
 } from "../../../data/datafeed";
 import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
 import { nextTickBarTime, tickCount } from "../../../data/tick-bars";
+import { retryTransient } from "../../../data/connection";
 import type { Tick } from "../../../bindings";
 import { cachedSymbolSessions } from "../../../data/session";
 import { getFundamentals, type Fundamentals } from "../../../data/fundamentals";
@@ -459,7 +460,8 @@ export class OtherSymbolBars {
       spanDays = Math.min(spanDays, Math.ceil((left * seconds) / 86400));
     }
     e.extending = true;
-    getBarsBefore(e.symbol, e.resolution, first, e.session, spanDays)
+    // A server that cannot be reached is tried again, as for the first load: only an answer ends the history.
+    retryTransient(() => getBarsBefore(e.symbol, e.resolution, first, e.session, spanDays), () => this.alive(key, e))
       .then((rows) => {
         if (!this.alive(key, e) || !e.bars) return;
         const older = rows

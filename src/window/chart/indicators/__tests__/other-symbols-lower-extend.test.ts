@@ -60,4 +60,41 @@ describe("OtherSymbolBars lower timeframes", () => {
     // No single request asks for the chart's whole span.
     for (const call of getBarsBefore.mock.calls) expect(call[4]).toBeLessThan(10);
   });
+
+  /** A 5-minute study of a chart that starts 10 days back; the first older page fails with `error`. */
+  async function withFailedPage(error: string) {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    getBars.mockReset().mockResolvedValue({ bars: run(NOW, 300, 288) });
+    getBarsBefore.mockReset().mockImplementation(async (_s: string, _r: string, before: number) => run(before, 300, 10 * 288));
+    getBarsBefore.mockRejectedValueOnce(new Error(error));
+    const s = new OtherSymbolBars(() => undefined, "t");
+    s.setChartSpan(NOW - 10 * DAY, 300, "5");
+    s.bars("NSE:RELIANCE", "5", "5");
+    await vi.advanceTimersByTimeAsync(0);
+    return { s, first: () => s.bars("NSE:RELIANCE", "5", "5")![0].time as number };
+  }
+
+  it("asks a page the server could not be reached for again", async () => {
+    const { s, first } = await withFailedPage("no connection (NETWORK)");
+    expect(getBarsBefore).toHaveBeenCalledTimes(1);
+    expect(first()).toBe(NOW - DAY);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(first()).toBeLessThanOrEqual(NOW - 10 * DAY);
+    s.dispose();
+    vi.useRealTimers();
+  });
+
+  it("asks nothing more for a chart that reloaded, nor after a final error", async () => {
+    const gone = await withFailedPage("no connection (NETWORK)");
+    gone.s.dispose();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(getBarsBefore).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+    const refused = await withFailedPage("bad request (HTTP 400)");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(getBarsBefore).toHaveBeenCalledTimes(1);
+    refused.s.dispose();
+    vi.useRealTimers();
+  });
 });
