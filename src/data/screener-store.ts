@@ -214,11 +214,13 @@ export const screenerStore = {
 
   canUndo: () => store.past().length > 0,
   canRedo: () => store.future().length > 0,
+  /** Undo and redo keep the screen's name: "Save screen as" and "Rename" are not steps, so an older step still has the
+   *  name of before. */
   undo(): void {
     const p = store.past();
     if (!p.length) return;
     store.setFuture([store.screen(), ...store.future()]);
-    store.setScreenRaw(p[p.length - 1]);
+    store.setScreenRaw({ ...p[p.length - 1], title: store.screen().title });
     store.setPast(p.slice(0, -1));
     persistDraft();
     autosaveNow();
@@ -227,7 +229,7 @@ export const screenerStore = {
     const f = store.future();
     if (!f.length) return;
     store.setPast([...store.past(), store.screen()].slice(-HISTORY_MAX));
-    store.setScreenRaw(f[0]);
+    store.setScreenRaw({ ...f[0], title: store.screen().title });
     store.setFuture(f.slice(1));
     persistDraft();
     autosaveNow();

@@ -22,6 +22,23 @@ describe("screener screens: Autosave", () => {
   });
 });
 
+describe("screener screens: undo after a new name", () => {
+  it("keeps the name given by Save screen as and Rename, and saves under it", () => {
+    screenerStore.createNew("Base");
+    screenerStore.update((s) => ({ ...s, watchlistId: "w1" }));
+    screenerStore.saveAs("My gainers");
+    screenerStore.undo();
+    expect(screenerStore.screen()).toMatchObject({ title: "My gainers" });
+    expect(screenerStore.screen().watchlistId).not.toBe("w1");
+    screenerStore.save();
+    expect(screenerStore.saved()?.screen.title).toBe("My gainers");
+    // A step undone before the rename, taken again after it.
+    screenerStore.rename("Gainers");
+    screenerStore.redo();
+    expect(screenerStore.screen()).toMatchObject({ title: "Gainers", watchlistId: "w1" });
+  });
+});
+
 describe("screener screens: Stock and ETF screeners", () => {
   it("keeps one current screen per screener and lists each one's saved screens", () => {
     screenerStore.setType("stock");
