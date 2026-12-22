@@ -19,6 +19,8 @@ use axum::Json;
 use opentrader_core::commands::{self as core, args};
 use opentrader_core::data::types::SubscribeMsg;
 use opentrader_core::error::Error;
+use opentrader_core::screener::fields::Field;
+use opentrader_core::screener::scan::Operand;
 use opentrader_core::sync::LockExt;
 use opentrader_core::history;
 use serde::de::DeserializeOwned;
@@ -30,6 +32,15 @@ use std::sync::{Arc, Mutex};
 const MAX_PANES: usize = 16;
 /// Watchlist symbols one client may stream.
 const MAX_WATCHLIST: usize = 500;
+/// Columns of one scan: more than the fields there are (430 on 21/12/2026) and the custom lengths kept.
+const MAX_SCAN_COLUMNS: usize = 500;
+/// Filters of one scan (the filter bar offers about 140), and the values of all of them (the industries are 150).
+const MAX_SCAN_FILTERS: usize = 200;
+const MAX_SCAN_VALUES: usize = 2_000;
+/// Symbols a scan may be kept to: the largest index holds about 3,000, a watchlist 1,000.
+const MAX_SCAN_TICKERS: usize = 20_000;
+/// Values one scan may answer: the CSV file of the whole market (30,000 rows) with some 90 columns.
+const MAX_SCAN_CELLS: u64 = 2_800_000;
 /// Longest arguments of a history call, bytes.
 const MAX_HISTORY_ARGS: usize = 4096;
 
@@ -145,8 +156,12 @@ pub async fn handle(
             return Fail(StatusCode::TOO_MANY_REQUESTS, "too many requests, try again in a moment".into()).into_response();
         }
     }
-    // A history call waits for its share of the memory the bars may take (history_room.rs).
-    let room = match history_bars(&command, &body) {
+    // A history call or a scan waits for its share of the memory the answers may take (history_room.rs).
+    let sized = match command.as_str() {
+        "screener_scan" => scan_size(&body, state.screener.table().rows.len()).map(Some),
+        _ => history_bars(&command, &body),
+    };
+    let room = match sized {
         Ok(None) => None,
         Ok(Some(bars)) => match state.history.enter(limits::client_ip(&headers, Some(peer)), bars).await {
             Some(room) => Some(room),
@@ -170,6 +185,35 @@ fn respond(reply: Reply, room: Option<Room>) -> Response {
         res.headers_mut().insert(history_room::REST_HEADER, value);
     }
     res
+}
+
+/// The memory of a scan's answer, in bars; an error when it asks for more than a screen can (a page of its table, the
+/// whole market as a CSV file, the symbols of a list or an index).
+fn scan_size(body: &Bytes, table_rows: usize) -> Result<u32, Fail> {
+    let req = args::<args::Scan>(body)?.req;
+    fn values(o: &Operand) -> usize {
+        match o {
+            Operand::List(v) => v.iter().map(values).sum(),
+            _ => 1,
+        }
+    }
+    let too_many = |what: &str| Err(Fail(StatusCode::UNPROCESSABLE_ENTITY, format!("too many {what} in one scan")));
+    if req.columns.len() > MAX_SCAN_COLUMNS {
+        return too_many("columns");
+    }
+    if req.filter.len() > MAX_SCAN_FILTERS || req.filter.iter().map(|c| values(&c.right)).sum::<usize>() > MAX_SCAN_VALUES {
+        return too_many("filters");
+    }
+    if req.tickers.as_ref().is_some_and(|t| t.len() > MAX_SCAN_TICKERS) {
+        return too_many("symbols");
+    }
+    let rows = (req.range.1.saturating_sub(req.range.0) as usize).min(table_rows) as u64;
+    // A row holds its ticker too; a text takes about three times a number.
+    let columns: u64 = 2 + req.columns.iter().map(|c| if Field::parse(c).is_some_and(|f| f.is_text()) { 3 } else { 1 }).sum::<u64>();
+    if rows * columns > MAX_SCAN_CELLS {
+        return too_many("columns for so many rows");
+    }
+    Ok((rows * columns / history_room::CELLS_PER_BAR) as u32 + 1)
 }
 
 /// The most bars the answer of a history command can hold; `None` for another command.
@@ -555,6 +599,37 @@ mod tests {
             n += 1;
         }
         assert_eq!(n, 2, "the two accepted subscriptions reach the live task");
+    }
+
+    #[test]
+    fn a_scan_is_bounded_and_the_app_s_own_pass() {
+        let market = 31_303;
+        let size = |columns: Vec<&str>, filter: serde_json::Value, to: u32, tickers: Option<usize>| {
+            let tickers = tickers.map(|n| (0..n).map(|i| format!("T{i}")).collect::<Vec<_>>());
+            let req = serde_json::json!({ "req": { "columns": columns, "filter": filter, "sort": null, "range": [0, to], "tickers": tickers } });
+            scan_size(&Bytes::from(req.to_string()), market).map_err(|f| f.0)
+        };
+        let clause = |right: serde_json::Value| serde_json::json!({ "left": "close", "operation": "in_range", "right": right });
+        let none = || serde_json::json!([]);
+        let refused = Err(StatusCode::UNPROCESSABLE_ENTITY);
+        // A page of the table, the heatmap, the CSV file with 80 columns, an alert's scan of the whole market, an index.
+        let page = size(vec!["close", "change", "volume", "sector", "description", "currency"], serde_json::json!([clause(serde_json::json!([1, 2]))]), 100, None);
+        assert!(page.unwrap() < 200, "a page waits for next to nothing");
+        assert!(size(vec!["close", "change", "sector", "description", "currency"], none(), 16_000, None).is_ok());
+        let mut csv = vec!["close"; 80];
+        csv.extend(["description", "currency"]);
+        assert!(size(csv, none(), 30_000, None).unwrap() <= history_room::MAX_ANSWER_BARS);
+        assert!(size(vec!["close"], none(), 100_000, None).is_ok());
+        assert!(size(vec![], none(), 10_000, Some(3_000)).is_ok());
+        // Every field at once, on a page.
+        assert!(size(vec!["close"; 490], none(), 200, None).is_ok());
+
+        assert_eq!(size(vec!["close"; 501], none(), 1, None), refused);
+        assert_eq!(size(vec!["close"; 400], none(), u32::MAX, None), refused);
+        assert_eq!(size(vec!["description"; 60], none(), 30_000, None), refused);
+        assert_eq!(size(vec![], none(), 1, Some(20_001)), refused);
+        assert_eq!(size(vec![], serde_json::json!(vec![clause(serde_json::json!([1, 2])); 201]), 1, None), refused);
+        assert_eq!(size(vec![], serde_json::json!([clause(serde_json::json!(vec![1; 2_001]))]), 1, None), refused);
     }
 
     #[test]

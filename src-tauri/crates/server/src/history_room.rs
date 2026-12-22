@@ -45,6 +45,10 @@ pub const REST_HEADER: &str = "x-opentrader-rest";
 /// The code tells the page to try again (src/data/connection.ts).
 pub const BUSY: &str = "too many history requests, try again in a moment (RATE_LIMITED)";
 
+/// Values of a screener scan that take the memory of one bar: 43 bytes each, the cells and their JSON (measured on the
+/// 31,303 symbols of 21/12/2026: 30,000 rows of 100 columns take 126 MB at the peak).
+pub const CELLS_PER_BAR: u64 = 14;
+
 /// Most bars a full trading day holds, of `secs` seconds each.
 fn day_bars(secs: u32) -> u32 {
     DAY_SECS.div_ceil(secs.max(1))
