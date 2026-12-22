@@ -169,8 +169,8 @@ async fn main() {
             .service(ServeDir::new(dir).precompressed_br().precompressed_gzip().fallback(index));
         app = app.nest_service("/assets", assets).fallback_service(rest);
     }
-    // API answers (JSON) compressed on the fly; files sent already compressed are left as they are.
-    let app = app.layer(CompressionLayer::new().br(true).gzip(true));
+    // Files sent already compressed are left as they are.
+    let app = app.layer(compression());
 
     let listener = tokio::net::TcpListener::bind(&bind).await.unwrap_or_else(|e| panic!("bind {bind}: {e}"));
     eprintln!("[server] listening on http://{bind}");
@@ -186,6 +186,12 @@ async fn main() {
     }
 }
 
+/// Answers compressed on the fly: gzip only, a brotli encoder keeps 10 to 20 MB for each answer being sent (measured
+/// 23/12/2026 on answers of 200 KB and 2 MB; gzip about 0.3 MB).
+fn compression() -> CompressionLayer {
+    CompressionLayer::new().br(false).gzip(true)
+}
+
 fn api(state: Shared) -> Router {
     Router::new()
         .route("/api/health", get(|| async { "ok" }))
@@ -194,6 +200,7 @@ fn api(state: Shared) -> Router {
         .route("/api/poll", get(poll::handle))
         .route("/api/ticker-icon/{*encoded}", get(icon))
         .with_state(state)
+        .layer(compression())
 }
 
 /// SIGTERM (or Ctrl+C). In a container the server is process 1, which the
@@ -395,6 +402,17 @@ mod tests {
             }
         });
         assert!(end.await.is_ok(), "the message was taken");
+    }
+
+    #[tokio::test]
+    async fn answers_are_compressed_with_gzip() {
+        let address = serve(state()).await;
+        let body = r#"{"symbol":"NASDAQ:AAPL"}"#;
+        let ask_with = |accept: &str| {
+            ask(address, format!("POST /api/invoke/get_symbol_session HTTP/1.1\r\nHost: test\r\nConnection: close\r\nAccept-Encoding: {accept}\r\nContent-Length: {}\r\n\r\n{body}", body.len()))
+        };
+        assert!(ask_with("gzip, deflate, br, zstd").await.contains("content-encoding: gzip"));
+        assert!(!ask_with("br").await.contains("content-encoding"));
     }
 
     #[tokio::test]
