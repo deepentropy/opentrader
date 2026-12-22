@@ -33,9 +33,10 @@ interface Env {
 /**
  * The one instance: every visitor must reach the same server. The container
  * reads its environment when it starts: after changing the secret, bump the
- * name so a fresh container starts (the old one stops once idle).
+ * name so a fresh container starts (the old one stops once idle). Also the way
+ * to restart a hung server: the new one starts with an empty disk.
  */
-const INSTANCE = "main-3";
+const INSTANCE = "main-4";
 
 export class OpenTraderServer extends Container<Env> {
   defaultPort = 8080;
