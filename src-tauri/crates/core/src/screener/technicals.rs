@@ -116,6 +116,15 @@ fn lt(a: f64, b: f64) -> bool {
     b - a > EPS
 }
 
+/// The higher / lower of a window's carried extreme and S's own value; no value without the carried one (the window is
+/// not full: `f64::max` and `min` would give S's own alone).
+fn highest(carried: f64, own: f64) -> f64 {
+    if carried.is_nan() { carried } else { carried.max(own) }
+}
+fn lowest(carried: f64, own: f64) -> f64 {
+    if carried.is_nan() { carried } else { carried.min(own) }
+}
+
 /// calcRating(): +1 / -1 / 0, no vote (NaN) when `src` has no value.
 fn vote(src: f64, bull: bool, bear: bool) -> f64 {
     if src.is_nan() {
@@ -319,10 +328,10 @@ impl Ctx<'_> {
 
     /// Highest high / lowest low of the window: the carried extremes of the bars before S and S's own.
     fn hi(&self, key: &str) -> f64 {
-        self.n(key).max(self.h)
+        highest(self.n(key), self.h)
     }
     fn lo(&self, key: &str) -> f64 {
-        self.n(key).min(self.l)
+        lowest(self.n(key), self.l)
     }
 
     /// S's true range (D's close before it).
@@ -353,7 +362,7 @@ impl Ctx<'_> {
     /// Stochastic RSI 3 / 3 / 14 / 14: (%K, %D).
     fn stoch_rsi(&self) -> (f64, f64) {
         let rsi = self.rsi();
-        let (rh, rl) = (self.n("Stoch.RSI|h13").max(rsi), self.n("Stoch.RSI|l13").min(rsi));
+        let (rh, rl) = (highest(self.n("Stoch.RSI|h13"), rsi), lowest(self.n("Stoch.RSI|l13"), rsi));
         let k = (100.0 * (rsi - rl) / (rh - rl) + self.n("Stoch.RSI|r2")) / 3.0;
         (k, (k + self.n("Stoch.RSI|k2")) / 3.0)
     }
@@ -511,6 +520,9 @@ impl Ctx<'_> {
         let ep = self.n("P.SAR|ep");
         let prev = self.n("P.SAR");
         let mut res = prev + self.n("P.SAR|af") * (ep - prev);
+        if res.is_nan() {
+            return res;
+        }
         let mut below = self.n("P.SAR|up") == 1.0;
         // S's bar crossing the stop turns the trend: the stop jumps to the extreme point or S's own extreme.
         if below && res > l {
@@ -822,5 +834,37 @@ mod tests {
         assert_eq!(bucket(-0.11), "Sell");
         assert_eq!(bucket(-0.5), "Sell");
         assert_eq!(bucket(-0.6), "StrongSell");
+    }
+
+    /// A ticker listed a few sessions ago: the state holds no carry-over for a window longer than its history, and the
+    /// next session shows no value either, as at the close (not one read from the live bar alone).
+    #[test]
+    fn a_window_without_enough_history_has_no_value_on_the_next_session() {
+        let empty = [
+            "DonchCh20.Upper", "DonchCh20.Lower", "DonchCh20|h19", "DonchCh20|l19", "Stoch|h13", "Stoch|l13", "W.R", "Stoch.K_14_1_3",
+            "Ichimoku|h8", "Ichimoku|l8", "Ichimoku|h25", "Ichimoku|l25", "Ichimoku.CLine", "Ichimoku.BLine", "P.SAR",
+        ];
+        let mut cols: HashMap<String, Option<f64>> = empty.iter().map(|k| (k.to_string(), None)).collect();
+        for (k, v) in [("close", 10.0), ("ADX|h", 10.4), ("ADX|l", 9.7)] {
+            cols.insert(k.into(), Some(v));
+        }
+        let s = state(chrono::NaiveDate::from_ymd_opt(2026, 9, 28).unwrap(), "NEWCO", &cols);
+        let case = Case { ticker: "NEWCO".into(), bar: [10.0, 11.0, 9.8, 10.5, 1000.0], carry: HashMap::new(), expected: HashMap::new() };
+        // Tue 29/09/2026 16:30 New York: the session after the state's.
+        let m = bar_row(&case, 1_790_713_800_000.0);
+        let techs = [
+            Tech::Donchian(Band::Upper),
+            Tech::Donchian(Band::Basis),
+            Tech::Donchian(Band::Lower),
+            Tech::WilliamsR,
+            Tech::StochKFast,
+            Tech::Ichimoku(Cloud::Std, CloudLine::Conversion),
+            Tech::Ichimoku(Cloud::Std, CloudLine::Base),
+            Tech::Psar,
+        ];
+        for t in techs {
+            assert_eq!(at_close(&s, 0, t), None, "{t:?} at the close");
+            assert_eq!(step(&s, 0, &m, t), None, "{t:?} on the next session");
+        }
     }
 }
