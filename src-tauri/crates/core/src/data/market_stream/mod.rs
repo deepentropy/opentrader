@@ -20,6 +20,10 @@
  *     on reconnect we replay it.
  *   • A clean session-end (rx closed = app shutting down) returns the
  *     task. A graceful WS close resets the backoff.
+ *   • A connection lost without a close (sleep, another network) is noticed
+ *     by its silence: the session pings, and a peer that answered before and
+ *     says nothing any more is gone (see `Mode::silence`). A quiet market is
+ *     no silence, the pings are answered.
  *
  * Real-time tier (#252): with a pass (`data::pass`, a subscribed account)
  * the session connects to `/market/v1/stream/rt` with the pass instead of the
@@ -75,6 +79,8 @@ pub use subscriptions::{ticker_of, SubscribeMsg, SubscriptionState};
 
 /// Longest wait for the subscribe replies during `probe_channels`.
 const PROBE_REPLY_WAIT: Duration = Duration::from_secs(6);
+/// Longest wait for the connection (longer than the proxy's own wait).
+const CONNECT_WAIT: Duration = Duration::from_secs(20);
 /// Longest wait for the auth answer.
 const AUTH_WAIT: Duration = Duration::from_secs(10);
 const BACKOFF_START: Duration = Duration::from_secs(1);
@@ -108,6 +114,10 @@ struct Mode {
     gate: Option<fn(&StreamCaps) -> bool>,
     /// Hold the connection only while something is subscribed.
     lazy: bool,
+    /// A ping goes out this often.
+    ping_every: Duration,
+    /// The session ends when nothing came for this long, an answer to a ping included.
+    silence: Duration,
 }
 
 fn wants_second_bars(s: &StreamCaps) -> bool {
@@ -117,7 +127,13 @@ fn wants_second_bars(s: &StreamCaps) -> bool {
 /// 1-second bars for charted symbols: the live source of the seconds charts,
 /// running next to the REST poller (which keeps the watchlist quotes and the
 /// minute / day bars).
-const SECOND_BARS: Mode = Mode { chart: "bar1s:", gate: Some(wants_second_bars), lazy: true };
+const SECOND_BARS: Mode = Mode {
+    chart: "bar1s:",
+    gate: Some(wants_second_bars),
+    lazy: true,
+    ping_every: Duration::from_secs(20),
+    silence: Duration::from_secs(50),
+};
 
 /// The second-bars stream task. Connects only when the probed entitlements
 /// allow the `bar1s` channel and a chart is open; otherwise it stays idle and
@@ -395,7 +411,10 @@ use crate::net::{self, WsStream};
 /// account's real-time session. With the socket, the key a real-time session
 /// was given.
 async fn connect_authed(url: &str, token: &str, probe: bool) -> Result<(WsStream, Option<String>)> {
-    let mut ws = net::connect_ws(url).await.context("stream connect failed")?;
+    let mut ws = tokio::time::timeout(CONNECT_WAIT, net::connect_ws(url))
+        .await
+        .map_err(|_| anyhow!("stream: no connection after {} s", CONNECT_WAIT.as_secs()))?
+        .context("stream connect failed")?;
     let auth = if probe {
         serde_json::json!({ "op": "auth", "token": token, "probe": true })
     } else {
@@ -437,6 +456,12 @@ async fn run_session(
     let mut pending = events::Pending::new(app);
     let mut flush = tokio::time::interval(events::BAR_FLUSH);
     flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // The first ping goes at once: once the peer answered one, its silence means a lost connection (one that never
+    // answers pings is not judged by them).
+    let mut ping = tokio::time::interval(mode.ping_every);
+    ping.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut answers = false;
+    let mut heard = Instant::now();
 
     // Main loop — diff incoming subscription updates against current
     // state and emit minimal sub/unsub messages; forward incoming data
@@ -444,6 +469,11 @@ async fn run_session(
     loop {
         tokio::select! {
             _ = flush.tick(), if !pending.is_empty() => pending.flush(),
+            _ = ping.tick() => write.send(Message::Ping(Vec::new())).await.context("stream send ping failed")?,
+            _ = sleep_until(heard + mode.silence), if answers => {
+                eprintln!("[market_stream] silent for {} s", mode.silence.as_secs());
+                return Ok(SessionExit::WsClosed);
+            }
             sub = rx.recv() => {
                 let Some(sub) = sub else { return Ok(SessionExit::ShuttingDown); };
                 // Diff the UNION view before/after applying — an owner update
@@ -493,6 +523,7 @@ async fn run_session(
             frame = read.next() => {
                 let Some(frame) = frame else { return Ok(SessionExit::WsClosed); };
                 let frame = frame.context("stream read error")?;
+                heard = Instant::now();
                 match frame {
                     Message::Text(txt) => {
                         if let Some(reason) = tier_exit(&txt) {
@@ -510,6 +541,7 @@ async fn run_session(
                         handle_text(&mut pending, state, &txt)
                     }
                     Message::Close(_) => return Ok(SessionExit::WsClosed),
+                    Message::Pong(_) => answers = true,
                     _ => {}
                 }
             }
@@ -763,5 +795,68 @@ mod gate_tests {
         let granted = probe_channels(&chans).await.expect("probe");
         eprintln!("granted: {granted:?}");
         assert_eq!(granted.len(), 4);
+    }
+}
+
+#[cfg(test)]
+mod silence_tests {
+    use super::*;
+    use tokio::net::TcpListener;
+
+    struct NoHost;
+    impl crate::host::Host for NoHost {
+        fn emit_value(&self, _: &'static str, _: serde_json::Value) {}
+    }
+
+    /// A stream that accepts the auth, then answers pings for `reads` (tungstenite answers them while it is read) and
+    /// goes on holding the socket without a word, as a connection cut without a close.
+    async fn stream(reads: Duration) -> &'static str {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://127.0.0.1:{}/", listener.local_addr().unwrap().port());
+        tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            let _auth = ws.next().await;
+            ws.send(Message::Text(r#"[{"type":"status","status":"authenticated"}]"#.into())).await.unwrap();
+            if !reads.is_zero() {
+                let _ = tokio::time::timeout(reads, async { while ws.next().await.is_some() {} }).await;
+            }
+            tokio::time::sleep(Duration::from_secs(60)).await;
+        });
+        Box::leak(url.into_boxed_str())
+    }
+
+    /// How a session on `url` ended within `wait`; `None`: it still runs.
+    async fn session(url: &'static str, wait: Duration) -> Option<Result<SessionExit>> {
+        let _turn = crate::net::tests::PROXY_IN_USE.lock().await;
+        let mode = Mode { ping_every: Duration::from_millis(50), silence: Duration::from_millis(400), ..SECOND_BARS };
+        let route = Route { url, credential: "t".into(), realtime: false };
+        let app: HostRef = std::sync::Arc::new(NoHost);
+        let (_tx, mut rx) = mpsc::channel(1);
+        let (_ent, mut ent_rx) = tokio::sync::watch::channel(entitlements::State::default());
+        let (_pass, mut pass_rx) = tokio::sync::watch::channel(pass::State::default());
+        let mut state = SubscriptionState::default();
+        tokio::time::timeout(wait, run_session(&app, &route, &mut rx, &mut state, mode, &mut ent_rx, &mut pass_rx)).await.ok()
+    }
+
+    #[tokio::test]
+    async fn a_connection_lost_without_a_close_ends_the_session() {
+        let url = stream(Duration::from_millis(200)).await;
+        let end = session(url, Duration::from_secs(5)).await;
+        assert!(matches!(end, Some(Ok(SessionExit::WsClosed))), "the dead connection is still held");
+    }
+
+    /// Night, weekend: no data at all, the pings are answered.
+    #[tokio::test]
+    async fn a_quiet_market_keeps_the_session() {
+        let url = stream(Duration::from_secs(60)).await;
+        assert!(session(url, Duration::from_millis(1500)).await.is_none());
+    }
+
+    /// A peer that never answered a ping is not judged by them.
+    #[tokio::test]
+    async fn a_stream_that_answers_no_ping_is_kept() {
+        let url = stream(Duration::ZERO).await;
+        assert!(session(url, Duration::from_millis(1500)).await.is_none());
     }
 }

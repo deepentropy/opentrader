@@ -222,7 +222,7 @@ async fn http_connect(stream: &mut TcpStream, proxy: &ProxySettings, host: &str,
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use futures_util::{SinkExt, StreamExt};
     use tokio::io::copy_bidirectional;
@@ -340,7 +340,7 @@ mod tests {
 
     /// The proxy is process-wide: tests connecting through the shared clients or
     /// `connect_ws` take turns with the test that sets it.
-    static PROXY_IN_USE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    pub(crate) static PROXY_IN_USE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     /// The client of the gateway calls sends the User-Agent.
     #[tokio::test]
