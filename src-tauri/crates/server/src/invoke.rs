@@ -150,12 +150,6 @@ pub async fn handle(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    // Calls per visitor IP (limits.rs).
-    if let Some(ip) = limits::client_ip(&headers, Some(peer)) {
-        if !state.limits.allow(ip) {
-            return Fail(StatusCode::TOO_MANY_REQUESTS, "too many requests, try again in a moment".into()).into_response();
-        }
-    }
     // A history call or a scan waits for its share of the memory the answers may take (history_room.rs).
     let sized = match command.as_str() {
         "screener_scan" => scan_size(&body, state.screener.table().rows.len()).map(Some),

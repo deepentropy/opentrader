@@ -40,13 +40,16 @@ mod invoke;
 mod limits;
 mod poll;
 
+use axum::body::Body;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{ConnectInfo, Path, Query, State};
+use axum::extract::{ConnectInfo, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::Router;
+use axum::{Json, Router};
 use clients::{Clients, ServerHost};
+use futures_util::StreamExt;
 use opentrader_core::data::market_rest;
 use opentrader_core::data::provider::{self, Provider};
 use opentrader_core::data::types::{SubscribeMsg, WsHandle};
@@ -56,6 +59,7 @@ use opentrader_core::sync::LockExt;
 use serde::Deserialize;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::broadcast::error::RecvError;
 use tower::ServiceBuilder;
 use tower_http::compression::CompressionLayer;
@@ -76,6 +80,8 @@ pub struct AppState {
     pub polls: poll::Sessions,
     /// Public server limits (see limits.rs).
     pub limits: limits::Limits,
+    /// Commands and logos under way of each address.
+    pub calls: limits::PerAddress,
     /// Open connections (WebSockets and poll sessions) of each address.
     pub places: limits::PerAddress,
     /// Memory the bars of the history answers may take (see history_room.rs).
@@ -132,6 +138,7 @@ async fn main() {
         origins: origins.clone(),
         polls: poll::Sessions::default(),
         limits: limits::Limits::from_env(),
+        calls: limits::PerAddress::new(limits::MAX_CALLS),
         places: limits::PerAddress::clients_from_env(),
         history: history_room::HistoryRoom::from_env(),
     });
@@ -199,8 +206,46 @@ fn api(state: Shared) -> Router {
         .route("/api/events", get(events))
         .route("/api/poll", get(poll::handle))
         .route("/api/ticker-icon/{*encoded}", get(icon))
-        .with_state(state)
+        .with_state(state.clone())
         .layer(compression())
+        .layer(middleware::from_fn_with_state(state, front))
+}
+
+/// Longest body of a command: the 500 symbols of a watchlist take 30 KB; a scan names the symbols of an index.
+const MAX_BODY: usize = 64 * 1024;
+const MAX_SCAN_BODY: usize = 256 * 1024;
+/// Longest wait for a body.
+const BODY_WAIT: Duration = Duration::from_secs(30);
+
+/// Before a command or a logo is worked on, its body included: the calls of its address (limits.rs), a minute and at
+/// once. A call is under way until its answer, compressed, is sent.
+async fn front(State(state): State<Shared>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
+    let path = req.uri().path();
+    let command = path.strip_prefix("/api/invoke/");
+    if command.is_none() && !path.starts_with("/api/ticker-icon/") {
+        return next.run(req).await;
+    }
+    let refuse = |status: StatusCode, why: &str| (status, Json(why.to_string())).into_response();
+    let ip = limits::client_ip(req.headers(), Some(peer));
+    if !ip.is_none_or(|ip| state.limits.allow(ip)) {
+        return refuse(StatusCode::TOO_MANY_REQUESTS, "too many requests, try again in a moment");
+    }
+    let Some(place) = state.calls.enter(ip) else {
+        return refuse(StatusCode::TOO_MANY_REQUESTS, limits::TOO_MANY_CALLS);
+    };
+    let max = if command == Some("screener_scan") { MAX_SCAN_BODY } else { MAX_BODY };
+    let (parts, body) = req.into_parts();
+    let body = match tokio::time::timeout(BODY_WAIT, axum::body::to_bytes(body, max)).await {
+        Ok(Ok(body)) => body,
+        Ok(Err(_)) => return refuse(StatusCode::PAYLOAD_TOO_LARGE, "arguments too long"),
+        Err(_) => return refuse(StatusCode::REQUEST_TIMEOUT, "arguments not received"),
+    };
+    let (parts, body) = next.run(Request::from_parts(parts, Body::from(body))).await.into_parts();
+    let held = body.into_data_stream().map(move |piece| {
+        let _under_way = &place;
+        piece
+    });
+    Response::from_parts(parts, Body::from_stream(held))
 }
 
 /// SIGTERM (or Ctrl+C). In a container the server is process 1, which the
@@ -330,6 +375,7 @@ pub(crate) mod testing {
             origins: None,
             polls: Default::default(),
             limits: limits::Limits::new(0, 1, 0, 0),
+            calls: limits::PerAddress::new(0),
             places: limits::PerAddress::new(0),
             history: history_room::HistoryRoom::new(0),
         }
@@ -363,7 +409,6 @@ mod tests {
     use super::testing::*;
     use super::*;
     use opentrader_core::net::connect_ws;
-    use std::time::Duration;
 
     fn events_url(address: SocketAddr, client: &str) -> String {
         format!("ws://{address}/api/events?client={client}")
@@ -390,7 +435,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_large_message_of_a_visitor_ends_its_connection() {
-        use futures_util::{SinkExt, StreamExt};
+        use futures_util::SinkExt;
         let address = serve(state()).await;
         let mut ws = connect_ws(&events_url(address, "a")).await.unwrap();
         ws.send("x".repeat(100_000).into()).await.unwrap();
@@ -402,6 +447,53 @@ mod tests {
             }
         });
         assert!(end.await.is_ok(), "the message was taken");
+    }
+
+    fn post_request(command: &str, length: usize, body: &str) -> String {
+        format!("POST /api/invoke/{command} HTTP/1.1\r\nHost: test\r\nConnection: close\r\nContent-Length: {length}\r\n\r\n{body}")
+    }
+
+    #[tokio::test]
+    async fn a_command_is_counted_before_its_body_is_read() {
+        let address = serve(AppState { limits: limits::Limits::new(1, 1, 0, 0), ..state() }).await;
+        assert!(ask(address, post_request("server_clock", 2, "{}")).await.starts_with("HTTP/1.1 200"));
+        // Its body never comes: refused at once all the same.
+        let late = tokio::time::timeout(Duration::from_secs(5), ask(address, post_request("server_clock", 1000, "")));
+        assert!(late.await.unwrap().starts_with("HTTP/1.1 429"));
+        // The logos count too.
+        assert!(ask(address, get_request("/api/ticker-icon/x", "")).await.starts_with("HTTP/1.1 429"));
+        assert!(ask(address, get_request("/api/health", "")).await.starts_with("HTTP/1.1 200"));
+    }
+
+    #[tokio::test]
+    async fn a_body_has_a_longest_length() {
+        let address = serve(state()).await;
+        let status = |command: &'static str, length: usize| async move {
+            let body = format!("{{{}", " ".repeat(length - 1));
+            ask(address, post_request(command, length, &body)).await[9..12].to_string()
+        };
+        assert_eq!(status("get_ticker_info", MAX_BODY + 1).await, "413");
+        assert_eq!(status("get_ticker_info", MAX_BODY).await, "400", "read, and no JSON");
+        assert_eq!(status("screener_scan", MAX_BODY + 1).await, "400");
+        assert_eq!(status("screener_scan", MAX_SCAN_BODY + 1).await, "413");
+    }
+
+    #[tokio::test]
+    async fn an_address_has_a_bounded_number_of_calls_under_way() {
+        use tokio::io::AsyncWriteExt;
+        let calls = limits::PerAddress::new(1);
+        let address = serve(AppState { calls, ..state() }).await;
+        // One whose body is awaited is under way.
+        let mut slow = tokio::net::TcpStream::connect(address).await.unwrap();
+        slow.write_all(post_request("server_clock", 2, "").as_bytes()).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let busy = ask(address, post_request("server_clock", 2, "{}")).await;
+        assert!(busy.starts_with("HTTP/1.1 429") && busy.contains("(RATE_LIMITED)"), "{busy}");
+        drop(slow);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        for _ in 0..3 {
+            assert!(ask(address, post_request("server_clock", 2, "{}")).await.starts_with("HTTP/1.1 200"), "given back once sent");
+        }
     }
 
     #[tokio::test]

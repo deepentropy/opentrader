@@ -4,6 +4,8 @@
  *   - API calls per visitor IP: a token bucket (OPENTRADER_RATE_PER_MIN calls
  *     a minute on average, bursts of OPENTRADER_RATE_BURST); over it the call
  *     answers 429.
+ *   - API calls of one address under way at once (MAX_CALLS), from before
+ *     their body is read until their answer is sent; over it, 429.
  *   - Visitors connected at once (OPENTRADER_MAX_CLIENTS): a new tab over the
  *     cap gets 503 "too many visitors" on its events connection, and the page
  *     says so.
@@ -28,6 +30,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 pub const TOO_MANY_VISITORS: &str = "too many visitors";
+/// Commands and logos of one address under way at once, waiting ones included: several full pages of charts loading.
+pub const MAX_CALLS: usize = 128;
+/// The code tells the page to try again (src/data/connection.ts).
+pub const TOO_MANY_CALLS: &str = "too many requests at once, try again in a moment (RATE_LIMITED)";
 
 pub struct Limits {
     /// Calls a second (refill) and bucket size; rate 0 = unlimited.
