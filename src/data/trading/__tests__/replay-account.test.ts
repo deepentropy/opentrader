@@ -128,6 +128,25 @@ describe("ReplayAccount", () => {
     expect(a.position()?.avgPrice).toBe(104);
   });
 
+  it.each([
+    ["buy", 105, 103, bar(1, 100, 106, 99, 102)],
+    ["buy", 105, 103, bar(1, 100, 105.5, 90, 95)],
+    ["sell", 95, 97, bar(1, 100, 101, 94, 98)],
+  ] as const)("stop-limit (%s, stop %d, limit %d): an open at or beyond the limit does not fill it before its stop", (side, stopPrice, limitPrice, update) => {
+    const a = account(100);
+    a.place(req({ side, type: "stopLimit", stopPrice, limitPrice }));
+    a.update(update);
+    expect(a.position()).toMatchObject({ side, avgPrice: limitPrice });
+  });
+
+  it("stop-limit: a limit the path reaches only before the stop does not fill in that update", () => {
+    const a = account(100);
+    a.place(req({ type: "stopLimit", stopPrice: 105, limitPrice: 103 }));
+    a.update(bar(1, 100, 106, 99, 105.5));
+    expect(a.position()).toBeNull();
+    expect(a.orders()[0].stopTriggered).toBe(true);
+  });
+
   it("cancels an order and its brackets", () => {
     const a = account(100);
     const id = a.place(req({ type: "limit", limitPrice: 90, stopLoss: 85 }))!;

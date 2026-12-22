@@ -9,7 +9,7 @@
  *     checked along the path of each later update (open, nearer extreme, other
  *     extreme, close; a gap fills at the open), as strategy orders on a bar;
  *   - a stop-limit order becomes a limit order once an update reaches its stop
- *     price; the limit works from the next update;
+ *     price; the limit works on the rest of that update's path;
  *   - the brackets of an order go to the position when it fills; the position
  *     brackets close the whole position (one-cancels-other);
  *   - exit levels (#330): each level closes its own quantity at its take profit
@@ -27,6 +27,7 @@
  * (capital, commission) rebuild the account from the same orders.
  */
 import { Broker } from "../../backtester/broker";
+import type { IntrabarPoint } from "../../backtester/broker/path";
 import { backtestReport } from "../../backtester/run";
 import {
   DEFAULT_PROPERTIES,
@@ -114,15 +115,20 @@ const POSITION_ID = "position";
 const orderKey = (id: string) => `O${id}`;
 const exitKey = (leg: "tp" | "sl", level: string | null) => (level === null ? `P:${leg}` : `P:${leg}:${level}`);
 
-/** The strategy broker, telling the account of each fill before the next order is looked at. */
+/** The strategy broker, telling the account of each fill before the next order is looked at, and of each point of
+ *  the path (open, extremes, close) once its orders are filled. */
 class ReplayBroker extends Broker {
-  constructor(bars: Bar[], props: StrategyProperties, sym: SymbolInfo, private readonly onFill: (f: FilledOrder) => void) {
+  constructor(bars: Bar[], props: StrategyProperties, sym: SymbolInfo, private readonly onFill: (f: FilledOrder) => void, private readonly onPoint: (price: number) => void) {
     super(bars, props, sym);
   }
 
   protected override recordFill(id: string, comment: string, buy: boolean, entry: boolean | null, price: number, qty: number, type: FillType): void {
     super.recordFill(id, comment, buy, entry, price, qty, type);
     this.onFill(this.filledOrders[this.filledOrders.length - 1]);
+  }
+
+  protected override intrabarTick(p: number, point: IntrabarPoint): void {
+    if (point !== "fill") this.onPoint(p);
   }
 }
 
@@ -182,7 +188,7 @@ export class ReplayAccount {
   }
 
   private reset() {
-    this.broker = new ReplayBroker(this.bars, this.props(), this.sym, (f) => this.onFill(f));
+    this.broker = new ReplayBroker(this.bars, this.props(), this.sym, (f) => this.onFill(f), (p) => this.triggerStopLimits(p));
     this.equity = new Array(this.bars.length).fill(this.settingsValue.initialCapital);
     this.working.clear();
     this.seq = 0;
@@ -622,14 +628,9 @@ export class ReplayAccount {
   private pushBar(bar: Bar) {
     this.bars.push(bar);
     const i = this.bars.length - 1;
-    const later = this.planStopLimits(bar);
+    this.planStopLimits(bar);
     this.broker.processBar(i);
     this.equity.push(this.broker.equity);
-    for (const w of later) {
-      if (!this.working.has(w.id)) continue;
-      w.triggered = true;
-      this.submit(w);
-    }
     // A stop-limit sent as a stop and not filled (no funds): a limit order again.
     for (const w of this.working.values()) {
       if (!w.asStop) continue;
@@ -644,41 +645,31 @@ export class ReplayAccount {
    * allows it). Buy (sell mirrored): an open at or beyond the stop starts the
    * limit order at the open; a stop reached on the way with the limit at or
    * beyond it fills at the stop (sent as a stop order); with the limit before
-   * the stop, the limit works from the trigger: sent now when the rest of the
-   * path (after the stop) reaches it (it fills at its price either way), else
-   * after this update. Returns the orders to send after the update.
+   * the stop, see triggerStopLimits.
    */
-  private planStopLimits(bar: Bar): Working[] {
-    const later: Working[] = [];
-    const upFirst = Math.abs(bar.high - bar.open) < Math.abs(bar.low - bar.open);
+  private planStopLimits(bar: Bar) {
     for (const w of this.working.values()) {
       if (w.type !== "stopLimit" || w.triggered || w.stop === null || w.limit === null) continue;
       const buy = w.side === "buy";
-      const stop = w.stop;
-      const limit = w.limit;
-      const gapped = buy ? bar.open >= stop : bar.open <= stop;
-      const reached = buy ? bar.high >= stop : bar.low <= stop;
-      if (!reached) continue;
-      if (gapped) {
-        w.triggered = true;
-        this.submit(w);
-        continue;
-      }
-      if (buy ? limit >= stop : limit <= stop) {
-        w.triggered = true;
-        w.asStop = true;
-        this.submit(w);
-        continue;
-      }
-      // After the stop: the other extreme when the stop's extreme comes first, then the close.
-      const stopFirst = buy ? upFirst : !upFirst;
-      const after = stopFirst ? (buy ? bar.low : bar.high) : bar.close;
-      if (buy ? after <= limit : after >= limit) {
-        w.triggered = true;
-        this.submit(w);
-      } else later.push(w);
+      const gapped = buy ? bar.open >= w.stop : bar.open <= w.stop;
+      const reached = buy ? bar.high >= w.stop : bar.low <= w.stop;
+      if (!gapped && !(reached && (buy ? w.limit >= w.stop : w.limit <= w.stop))) continue;
+      w.triggered = true;
+      w.asStop = !gapped;
+      this.submit(w);
     }
-    return later;
+  }
+
+  /** The path has reached `price`: the stop-limit orders whose stop it reaches become limit orders. Their limit is
+   *  before the stop (see planStopLimits), so it is not reached between the stop and that point: it works on the
+   *  rest of the path. */
+  private triggerStopLimits(price: number) {
+    for (const w of this.working.values()) {
+      if (w.type !== "stopLimit" || w.triggered || w.stop === null) continue;
+      if (w.side === "buy" ? price < w.stop : price > w.stop) continue;
+      w.triggered = true;
+      this.submit(w);
+    }
   }
 
   /** Fill the market orders just given at the last price. */
