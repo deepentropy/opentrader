@@ -64,8 +64,9 @@ type Pending = {
   timer: ReturnType<typeof setTimeout>;
 };
 
-/** What a script was compiled with: the engine compiles it so on each worker. */
-type Compilation = { source: string; profile: boolean };
+/** What a script was compiled with: the engine compiles it so on each worker. `order`: when it was asked, among the
+ *  compilations of the engine. */
+type Compilation = { source: string; profile: boolean; order: number };
 
 /** One worker of the pool and what it holds. */
 type Slot = {
@@ -87,8 +88,8 @@ export class OakEngine {
   private readonly slots: (Slot | null)[];
   private seq = 0;
   private gen = 0;
-  /** The last compilation of each script that succeeded: what its runs run. */
-  private sources = new Map<string, Compilation>();
+  /** The last asked compilation of each script that succeeded, and its meta: what its runs run. */
+  private sources = new Map<string, Compilation & { meta: OakCompiledMeta }>();
   /** The worker of each run key (its bars and run are kept there). */
   private affinity = new Map<string, number>();
   /** Scripts in profiler mode (#312): compiled with their timers. */
@@ -254,17 +255,37 @@ export class OakEngine {
   }
 
   /** Compile `source` as scriptId; resolves with the script's declarative
-   *  meta, rejects with OakEngineError carrying line/col when available. Its runs on every worker run this source. */
+   *  meta, rejects with OakEngineError carrying line/col when available. Its runs on every worker run this source,
+   *  unless one asked later compiled first (this one waited behind a run): that one stays, and its meta is given. */
   async compile(scriptId: string, source: string): Promise<OakCompiledMeta> {
-    const want: Compilation = { source, profile: this.profiled.has(scriptId) };
+    const want: Compilation = { source, profile: this.profiled.has(scriptId), order: ++this.seq };
+    const newer = () => {
+      const last = this.sources.get(scriptId);
+      return last && last.order > want.order ? last : undefined;
+    };
     return this.onWorker(undefined, undefined, async (slot) => {
+      // Asked again after its worker was replaced.
+      const already = newer();
+      if (already) return already.meta;
       const res = await this.post(slot, { id: ++this.seq, type: "compile", scriptId, source, ...(want.profile ? { profile: true } : {}) }, COMPILE_TIMEOUT_MS);
       if (res.type !== "compile") throw new OakEngineError({ message: "Protocol mismatch." }, true);
       if (!res.ok) throw new OakEngineError(res.error);
-      this.sources.set(scriptId, want);
-      slot.compiled.set(scriptId, { want, done: Promise.resolve() });
+      const last = newer();
+      if (last) {
+        // This worker holds the older source now: compiled again before its next run.
+        slot.compiled.set(scriptId, { want, done: Promise.resolve() });
+        return last.meta;
+      }
+      const made = { ...want, meta: res.meta };
+      this.sources.set(scriptId, made);
+      slot.compiled.set(scriptId, { want: made, done: Promise.resolve() });
       return res.meta;
     });
+  }
+
+  /** The runs of `scriptId` run `source` (its compilation was not overtaken by a newer one). */
+  runsSource(scriptId: string, source: string): boolean {
+    return this.sources.get(scriptId)?.source === source;
   }
 
   /** Run a previously compiled script over `bars`. Returns the raw

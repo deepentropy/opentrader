@@ -371,7 +371,8 @@ export function OakScriptPanel(props: Props) {
       // Persist the compiled shape and redraw the study on any chart using it.
       notifyScriptCompiled(scriptId, meta);
       notifyUserStrategyCompiled(scriptId, meta);
-      props.onScriptChange?.({ kind: "compiled", scriptId, source });
+      // Not a source overtaken by a newer one: the chart window would run it.
+      if (engine.runsSource(scriptId, source)) props.onScriptChange?.({ kind: "compiled", scriptId, source });
       if (scriptId === currentScript().id) setIsStrategy(!!meta.strategy);
       log("info", translateWith("\"{0}\" compiled.", name));
     } catch (err) {
