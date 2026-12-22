@@ -173,7 +173,7 @@ export function indicatorOperandValue(symbol: string, op: Extract<Operand, { kin
   // An older alert has no inputs of its own: the charted study's value while
   // a chart shows the symbol on the alert's interval, else the factory inputs.
   if (!op.inputs && charted && !out) {
-    const live = indicatorPlotValue(symbol, op.indicatorId, plot);
+    const live = indicatorPlotValue(symbol, op.indicatorId, plot, resolution, session);
     if (live != null) return live;
   }
   let bars = charted ?? fetchedBars(symbol, resolution, session);
