@@ -241,18 +241,26 @@ fn icon_proxy_url(bare_url: &str) -> String {
 /// Serve a ticker logo for the `ticker-icon` scheme handler. `encoded` is the
 /// percent-encoded bare URL taken from the request path; we decode it, ask the
 /// gateway with the token, and return the raw bytes plus the content-type.
-/// Restricted to the gateway's market API (logo URLs point there) so the
-/// handler can't be coerced into an open proxy that attaches the token to an
-/// arbitrary origin.
+/// Restricted to the logo addresses of the gateway's market API (see
+/// [`is_logo_path`]) so the handler can't be coerced into an open proxy that
+/// attaches the token to an arbitrary origin or to another route.
 pub async fn fetch_icon(encoded: &str) -> Result<(Vec<u8>, String)> {
     let bare = percent_decode_str(encoded)
         .decode_utf8()
         .context("ticker-icon: path is not valid percent-encoded UTF-8")?;
     // With the trailing slash, so a look-alike host (`<gw>.evil.com`) fails.
-    let Some(path) = bare.strip_prefix(&format!("{MARKET}/")) else {
-        return Err(anyhow!("ticker-icon: refusing a URL outside the gateway ({BASE})"));
+    let Some(path) = bare.strip_prefix(&format!("{MARKET}/")).filter(|p| is_logo_path(p)) else {
+        return Err(anyhow!("ticker-icon: refusing a URL that is not a logo of the gateway ({BASE})"));
     };
     Ok(get_bytes("ticker logo", path).await?)
+}
+
+/// `logos/<T>`, the only form the gateway writes (`DetailsAnswer::logo`): one segment that starts with a letter or a
+/// digit, then letters, digits, `.` and `-` (`BRK.B`, `BCpC`), as the gateway checks a ticker.
+fn is_logo_path(path: &str) -> bool {
+    path.strip_prefix("logos/").is_some_and(|t| {
+        t.starts_with(|c: char| c.is_ascii_alphanumeric()) && t.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+    })
 }
 
 // ── Ticker list (`tickers`, paginated) ───────────────────────────────────
@@ -414,5 +422,15 @@ mod tests {
         assert!(fetch_icon(&enc("https://example.com/logo.png")).await.is_err());
         assert!(fetch_icon(&enc(&format!("{BASE}.evil.com/market/v1/logos/AAPL"))).await.is_err());
         assert!(fetch_icon(&enc(&format!("{BASE}/history/v1/daily/AAPL"))).await.is_err());
+    }
+
+    #[test]
+    fn only_a_logo_address_is_served() {
+        for t in ["AAPL", "BRK.B", "BCpC", "BF-B", "T", "ABC.WS", "0700.HK"] {
+            assert!(is_logo_path(&format!("logos/{t}")), "{t}");
+        }
+        for p in ["", "logos", "logos/", "logos/..", "logos/.", "logos/AAPL/..", "logos/../bars/AAPL", "logos/%2e%2e", "logos/AAPL?kind=logo", "logos/AAPL#x", "logos/A\\B", "bars/AAPL", "../../history/v1/daily/AAPL"] {
+            assert!(!is_logo_path(p), "{p}");
+        }
     }
 }
