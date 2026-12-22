@@ -28,7 +28,7 @@ import {
 } from "../replay";
 import { symbolSessions } from "../session";
 import { ALL_CAPABILITIES, ANY_INSTRUMENT, type Instrument, type TradingCapabilities } from "./capabilities";
-import { DEFAULT_REPLAY_SETTINGS, ReplayAccount, type ReplayAccountSnapshot, type ReplaySettings } from "./replay-account";
+import { DEFAULT_REPLAY_SETTINGS, normalizeReplaySettings, ReplayAccount, type ReplayAccountSnapshot, type ReplaySettings } from "./replay-account";
 import type { ExitLevel, OrderRequest, TradingEvent, TradingExecution, TradingOrder, TradingPosition, TradingQuote } from "./types";
 
 /** What the order ticket shows instead of the form when trading is off. */
@@ -64,7 +64,7 @@ const DEFAULTS_KEY = "ot:replay-trading:defaults";
 function readDefaults(): ReplaySettings {
   try {
     const v = JSON.parse(kv.getItem(DEFAULTS_KEY) ?? "null") as Partial<ReplaySettings> | null;
-    return { ...DEFAULT_REPLAY_SETTINGS, ...(v ?? {}) };
+    return normalizeReplaySettings(v);
   } catch {
     return DEFAULT_REPLAY_SETTINGS;
   }
@@ -194,11 +194,11 @@ export const replayBroker = createRoot(() => {
     restore: (paneId, snap) => {
       const s = snap as ReplayAccountSnapshot | { settingsOnly: ReplaySettings };
       if ("settingsOnly" in s) {
-        settingsByPane.set(paneId, s.settingsOnly);
+        settingsByPane.set(paneId, normalizeReplaySettings(s.settingsOnly));
       } else {
         const p = panes.get(paneId);
         if (!p || p.symbol !== s.symbol) return;
-        settingsByPane.set(paneId, s.settings);
+        settingsByPane.set(paneId, normalizeReplaySettings(s.settings));
         accounts.set(paneId, ReplayAccount.restore(s));
       }
       bump();
@@ -290,7 +290,7 @@ export const replayBroker = createRoot(() => {
     isStock(symbol: string): boolean {
       return meta(symbol)?.symbolType === "stock";
     },
-    /** bid = ask = the last replayed price (no spread). */
+    /** bid = the last replayed price, ask = bid + the spread of the settings. */
     quote: (): TradingQuote | null => {
       version();
       const id = activeId();
@@ -300,8 +300,10 @@ export const replayBroker = createRoot(() => {
       const m = meta(p.symbol);
       const tick = m?.mintick ?? 0.01;
       const acc = accounts.get(id);
-      const last = acc && acc.symbol === p.symbol ? acc.last : Math.round(p.last.close / tick) * tick;
-      return { symbol: p.symbol, bid: last, ask: last, last, minTick: tick };
+      const own = acc && acc.symbol === p.symbol ? acc : null;
+      const last = own ? own.last : Math.round(p.last.close / tick) * tick;
+      const ask = own ? own.ask : last + settingsOf(id).spreadTicks * tick;
+      return { symbol: p.symbol, bid: last, ask, last, minTick: tick };
     },
     currency: (paneId = activeId()): string => {
       version();
@@ -390,7 +392,12 @@ export const replayBroker = createRoot(() => {
     saveDefaults(s: ReplaySettings) {
       kv.setItem(DEFAULTS_KEY, JSON.stringify(s));
     },
-    factoryDefaults: (): ReplaySettings => ({ ...DEFAULT_REPLAY_SETTINGS }),
+    factoryDefaults: (): ReplaySettings => normalizeReplaySettings(DEFAULT_REPLAY_SETTINGS),
+    /** A loss limit of the risk rules stopped the chart's trading: "day" until the next trading day, "account" for good. */
+    lockedBy(paneId = activeId()): "day" | "account" | null {
+      version();
+      return paneId === null ? null : accounts.get(paneId)?.lockedBy ?? null;
+    },
 
     // ── End of session ───────────────────────────────────────────────────
     results,

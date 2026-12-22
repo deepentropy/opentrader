@@ -54,10 +54,10 @@ export abstract class PricePath extends EntryFills {
           this.logOrder({ kind: 'refused', id: o.id, order: 'entry', buy: o.direction === 'long', price: null, qty: o.qty, reason: 'pyramiding' });
           continue;
         }
-        this.fillEntry(o, this.slip(base, o.direction === 'long'), 'MARKET');
+        this.fillEntry(o, this.marketFill(base, o.direction === 'long'), 'MARKET');
         afterEntry = true;
       } else if (!afterEntry) {
-        this.fillClose(o, this.slip(base, this.positionSize < 0));
+        this.fillClose(o, this.marketFill(base, this.positionSize < 0));
       }
     }
   }
@@ -127,8 +127,19 @@ export abstract class PricePath extends EntryFills {
     }
   }
 
-  /** Active stop / limit orders: pending entries and exit brackets of open trades. */
+  /** Active stop / limit orders: pending entries and exit brackets of open trades. With a spread (the bars are
+   *  bids), a buy order is reached when the ask is: its level and trigger are moved down by the spread onto the
+   *  bid path, and its fill is moved back up to the ask. */
   private priceOrders(): PriceOrder[] {
+    const out = this.priceOrdersAtBid();
+    const spread = this.spread;
+    if (!spread) return out;
+    return out.map((o) =>
+      o.buy ? { ...o, level: o.level - spread, trigger: o.trigger - spread, fill: (price: number, raw: number) => o.fill(price + spread, raw) } : o,
+    );
+  }
+
+  private priceOrdersAtBid(): PriceOrder[] {
     const out: PriceOrder[] = [];
     for (const e of this.entries.values()) {
       if (e.limit === null && e.stop === null) continue;

@@ -16,7 +16,13 @@
  *     with its take profit and stop loss; the levels of an order go to the
  *     position when it fills; a level that fills is gone, the others stay;
  *   - commissions are the strategy ones (percent of the value, per contract,
- *     per order); no slippage, no margin.
+ *     per order); no slippage, no margin;
+ *   - with a spread (settings.spreadTicks) the bars are bids: buy orders deal at
+ *     the ask, a spread above them (the backtester's `spread` property);
+ *   - stopLossFirst: a bar that reaches both brackets of the position fills the
+ *     stop loss (the backtester's `adverseFirst` property);
+ *   - risk rules (settings.rules, see replay-rules.ts) refuse the orders that
+ *     break them, and close the position when a loss limit is reached.
  *
  * Every command is logged with the update it was given on, so new settings
  * (capital, commission) rebuild the account from the same orders.
@@ -33,6 +39,22 @@ import {
 } from "../../backtester/types";
 import type { ExitLevel, OrderRequest, OrderType, Side, TradingEvent, TradingExecution, TradingOrder, TradingPosition } from "./types";
 import { ORDER_LABEL } from "./types";
+import {
+  DEFAULT_REPLAY_RULES,
+  LIMIT_REACHED_ACCOUNT,
+  LIMIT_REACHED_DAY,
+  STOP_REQUIRED,
+  legsRisk,
+  limitReached,
+  normalizeRules,
+  refuseOrder,
+  rulesActive,
+  tradingDay,
+  type Leg,
+  type ReplayRules,
+  type RuleContext,
+} from "./replay-rules";
+import { translate } from "../../i18n/translator";
 
 export type CommissionType = "percent" | "cash_per_contract" | "cash_per_order";
 
@@ -42,6 +64,12 @@ export type ReplaySettings = {
   currency: string;
   commissionType: CommissionType;
   commissionValue: number;
+  /** Ask minus bid, in ticks: the bars are bids and buy orders deal at the ask. 0: none (bid = ask). */
+  spreadTicks: number;
+  /** A bar that reaches both the stop loss and the take profit fills the stop loss. */
+  stopLossFirst: boolean;
+  /** Risk rules (all off by default). */
+  rules: ReplayRules;
 };
 
 export const DEFAULT_REPLAY_SETTINGS: ReplaySettings = {
@@ -49,7 +77,22 @@ export const DEFAULT_REPLAY_SETTINGS: ReplaySettings = {
   currency: "NONE",
   commissionType: "percent",
   commissionValue: 0,
+  spreadTicks: 0,
+  stopLossFirst: false,
+  rules: DEFAULT_REPLAY_RULES,
 };
+
+/** Settings saved by an older version: the new ones at their defaults. */
+export function normalizeReplaySettings(s: Partial<ReplaySettings> | null | undefined): ReplaySettings {
+  const spread = Number(s?.spreadTicks);
+  return {
+    ...DEFAULT_REPLAY_SETTINGS,
+    ...(s ?? {}),
+    spreadTicks: Number.isFinite(spread) && spread > 0 ? Math.round(spread) : 0,
+    stopLossFirst: s?.stopLossFirst === true,
+    rules: normalizeRules(s?.rules),
+  };
+}
 
 /** Order comments (the "Order type" column of the list of trades). */
 const COMMENT: Record<OrderType, string> = {
@@ -133,6 +176,9 @@ export class ReplayAccount {
   private posSide = 0;
   private quiet = false;
   private out: TradingEvent[] = [];
+  /** A loss limit reached: no new order for the rest of the trading day `lockedDay`, or for good. */
+  private locked: "day" | "account" | null = null;
+  private lockedDay = 0;
 
   constructor(
     readonly symbol: string,
@@ -143,6 +189,7 @@ export class ReplayAccount {
     /** The last bar shown when the account opens: the first price. */
     first: Bar,
   ) {
+    this.settingsValue = normalizeReplaySettings(settingsValue);
     this.bars = [first];
     this.reset();
   }
@@ -166,7 +213,18 @@ export class ReplayAccount {
       pyramiding: 1,
       marginLong: 0,
       marginShort: 0,
+      spread: this.spread,
+      adverseFirst: s.stopLossFirst,
     };
+  }
+
+  /** Ask minus bid (a price). */
+  get spread(): number {
+    return this.settingsValue.spreadTicks * this.sym.mintick;
+  }
+
+  private get rules(): ReplayRules {
+    return this.settingsValue.rules;
   }
 
   private reset() {
@@ -182,11 +240,13 @@ export class ReplayAccount {
     this.levelSeq = 0;
     this.posSide = 0;
     this.seen = 0;
+    this.locked = null;
+    this.lockedDay = 0;
   }
 
   /** New settings: the same orders again from the first update. */
   applySettings(s: ReplaySettings, currency = this.currencyValue) {
-    this.settingsValue = s;
+    this.settingsValue = normalizeReplaySettings(s);
     this.currencyValue = currency;
     const bars = this.bars.splice(1);
     const log = this.log;
@@ -232,15 +292,25 @@ export class ReplayAccount {
 
   /** An account as it was saved (a saved replay continued). */
   static restore(snap: ReplayAccountSnapshot): ReplayAccount {
-    const acc = new ReplayAccount(snap.symbol, snap.sym, snap.settings, snap.currency, snap.bars[0]);
+    const acc = new ReplayAccount(snap.symbol, snap.sym, normalizeReplaySettings(snap.settings), snap.currency, snap.bars[0]);
     acc.replayHistory(snap.bars.slice(1), snap.log as { at: number; cmd: Cmd }[]);
     return acc;
   }
 
   // ------------------------------------------------------------ reads
 
+  /** The last replayed price: the bid. */
   get last(): number {
     return this.broker.roundPrice(this.bars[this.bars.length - 1].close);
+  }
+
+  get ask(): number {
+    return this.broker.roundPrice(this.last + this.spread);
+  }
+
+  /** A loss limit of the rules was reached: "day" until the next trading day, "account" for good. */
+  get lockedBy(): "day" | "account" | null {
+    return this.locked;
   }
 
   get lastTime(): number {
@@ -435,6 +505,12 @@ export class ReplayAccount {
       triggered: false,
       asStop: false,
     };
+    const refused = this.refuse(w);
+    if (refused) {
+      this.seq--;
+      this.emit({ kind: "rejected", label: ORDER_LABEL[req.type], side: req.side, qty, price: null, message: refused });
+      return null;
+    }
     if (req.type === "market") {
       this.working.set(id, w);
       this.emit({ kind: "placed", label: ORDER_LABEL.market, side: w.side, qty, price: null });
@@ -464,12 +540,18 @@ export class ReplayAccount {
     if (!w) return;
     const qty = this.qty(req.qty);
     if (qty <= 0) return;
-    w.qty = qty;
-    if (w.type === "limit" || w.type === "stopLimit") w.limit = this.price(req.limitPrice ?? w.limit);
-    if (w.type === "stop" || w.type === "stopLimit") w.stop = this.price(req.stopPrice ?? w.stop);
-    w.levels = this.levelsOf(req.exitLevels);
-    w.tp = w.levels || req.takeProfit === null ? null : this.price(req.takeProfit);
-    w.sl = w.levels || req.stopLoss === null ? null : this.price(req.stopLoss);
+    const next: Working = { ...w, qty };
+    if (w.type === "limit" || w.type === "stopLimit") next.limit = this.price(req.limitPrice ?? w.limit);
+    if (w.type === "stop" || w.type === "stopLimit") next.stop = this.price(req.stopPrice ?? w.stop);
+    next.levels = this.levelsOf(req.exitLevels);
+    next.tp = next.levels || req.takeProfit === null ? null : this.price(req.takeProfit);
+    next.sl = next.levels || req.stopLoss === null ? null : this.price(req.stopLoss);
+    const refused = this.refuse(next, w.id);
+    if (refused) {
+      this.emit({ kind: "rejected", label: ORDER_LABEL[w.type], side: w.side, qty, price: this.orderPrice(next), message: refused });
+      return;
+    }
+    Object.assign(w, next);
     this.submit(w);
     this.emit({ kind: "modified", label: ORDER_LABEL[w.type], side: w.side, qty, price: this.orderPrice(w) });
   }
@@ -550,6 +632,11 @@ export class ReplayAccount {
     const side: Side = pos > 0 ? "sell" : "buy";
     const qty = Math.abs(pos);
     const next = { tp: tp !== null ? this.price(tp) : null, sl: sl !== null ? this.price(sl) : null };
+    const refused = this.refuseExits([{ qty, tp: next.tp, sl: next.sl }]);
+    if (refused) {
+      this.emit({ kind: "rejected", label: "Stop Loss", side, qty, price: next.sl, message: refused });
+      return;
+    }
     const legs: ["tp" | "sl", number | null, number | null][] = [
       ["tp", this.posTp, next.tp],
       ["sl", this.posSl, next.sl],
@@ -575,6 +662,14 @@ export class ReplayAccount {
     if (pos === 0) return;
     const side: Side = pos > 0 ? "sell" : "buy";
     const before = this.posLevels ?? [];
+    const asked = (levels ?? []).filter((l) => this.qty(l.qty) > 0 && (l.takeProfit !== null || l.stopLoss !== null));
+    if (asked.length) {
+      const refused = this.refuseExits(asked.map((l) => ({ qty: this.qty(l.qty), tp: this.price(l.takeProfit), sl: this.price(l.stopLoss) })));
+      if (refused) {
+        this.emit({ kind: "rejected", label: "Stop Loss", side, qty: Math.abs(pos), price: null, message: refused });
+        return;
+      }
+    }
     const next = this.levelsOf(levels);
     // The levels replace the position's take profit / stop loss.
     if (next) {
@@ -614,6 +709,7 @@ export class ReplayAccount {
   private pushBar(bar: Bar) {
     this.bars.push(bar);
     const i = this.bars.length - 1;
+    if (this.locked === "day" && this.dayOf(bar.time) !== this.lockedDay) this.locked = null;
     const later = this.planStopLimits(bar);
     this.broker.processBar(i);
     this.equity.push(this.broker.equity);
@@ -629,6 +725,126 @@ export class ReplayAccount {
       w.asStop = false;
       this.submit(w);
     }
+    this.checkLimits();
+  }
+
+  // ------------------------------------------------------------ risk rules
+
+  private dayOf(sec: number): number {
+    return tradingDay(this.sym.timezone, this.rules.dayStart, sec);
+  }
+
+  private get today(): number {
+    return this.dayOf(this.lastTime);
+  }
+
+  private get realizedToday(): number {
+    const day = this.today;
+    let s = 0;
+    for (const t of this.broker.closedTrades) if (this.dayOf(t.exit.time / 1000) === day) s += t.profit;
+    return s;
+  }
+
+  /** The exits of an order: its levels, or its take profit and stop loss. */
+  private legsOf(w: Working): Leg[] {
+    return w.levels ? w.levels.map((l) => ({ qty: l.qty, tp: l.tp, sl: l.sl })) : [{ qty: w.qty, tp: w.tp, sl: w.sl }];
+  }
+
+  private positionLegs(): Leg[] {
+    const qty = Math.abs(this.broker.positionSize);
+    return this.posLevels ? this.posLevels.map((l) => ({ qty: l.qty, tp: l.tp, sl: l.sl })) : [{ qty, tp: this.posTp, sl: this.posSl }];
+  }
+
+  /** The price order `w` fills at: the ask for a market buy, the bid for a market sell, else its price. */
+  private entryOf(w: Working): number {
+    if (w.type === "market") return w.side === "buy" ? this.ask : this.last;
+    return (w.type === "stop" ? w.stop : w.limit) ?? this.last;
+  }
+
+  /** Loss at the stop losses of the position and of the working orders (`except` left out); a leg without one counts 0. */
+  private openRisk(except?: string): number {
+    const costs = this.costs;
+    const finite = (v: number) => (Number.isFinite(v) ? v : 0);
+    let risk = 0;
+    if (this.broker.positionSize !== 0) {
+      for (const l of this.positionLegs()) risk += finite(legsRisk(costs, this.broker.positionAvgPrice, [l]));
+    }
+    for (const w of this.working.values()) {
+      if (w.id === except || this.reduces(w)) continue;
+      for (const l of this.legsOf(w)) risk += finite(legsRisk(costs, this.entryOf(w), [l]));
+    }
+    return risk;
+  }
+
+  private get costs() {
+    return { commissionType: this.settingsValue.commissionType, commissionValue: this.settingsValue.commissionValue, pointValue: this.sym.pointValue };
+  }
+
+  /** An order against the position that does not reverse it: always allowed. */
+  private reduces(w: Working): boolean {
+    const pos = this.broker.positionSize;
+    return pos !== 0 && Math.sign(pos) !== (w.side === "buy" ? 1 : -1) && w.qty <= Math.abs(pos) + 1e-9;
+  }
+
+  private context(except?: string): RuleContext {
+    const day = this.today;
+    let filled = 0;
+    for (const f of this.broker.filledOrders) if (f.id.startsWith("O") && this.dayOf(f.time / 1000) === day) filled++;
+    const working = [...this.working.values()].filter((w) => w.id !== except);
+    return {
+      rules: this.rules,
+      costs: this.costs,
+      spread: this.spread,
+      initialCapital: this.settingsValue.initialCapital,
+      realized: this.broker.netProfit,
+      realizedToday: this.realizedToday,
+      openRisk: this.openRisk(except),
+      tradesToday: filled + working.filter((w) => !this.reduces(w)).length,
+      workingOrders: working.length,
+      hasPosition: this.broker.positionSize !== 0,
+      locked: this.locked,
+    };
+  }
+
+  /** Why the rules refuse order `w` (`except`: the order it replaces), null when they do not. */
+  private refuse(w: Working, except?: string): string | null {
+    if (!rulesActive(this.rules) || this.reduces(w)) return null;
+    return refuseOrder(this.context(except), this.entryOf(w), this.legsOf(w), this.sym.qtyStep);
+  }
+
+  /** Why the rules refuse new exits of the position: no stop loss when one is required, or more risk than they allow. */
+  private refuseExits(legs: Leg[]): string | null {
+    const r = this.rules;
+    if (!rulesActive(r) || this.broker.positionSize === 0) return null;
+    if (r.requireStopLoss && legs.some((l) => l.sl === null)) return translate(STOP_REQUIRED);
+    const avg = this.broker.positionAvgPrice;
+    const before = legsRisk(this.costs, avg, this.positionLegs());
+    const after = legsRisk(this.costs, avg, legs);
+    if (after <= before + 1e-9) return null;
+    // More risk: the per-trade and loss limits on the new exits, the position's own risk left out of the budget.
+    const ctx = this.context();
+    const own = Number.isFinite(before) ? before : 0;
+    return refuseOrder(
+      { ...ctx, rules: { ...r, maxOpenOrders: 0, maxTradesPerDay: 0, minRewardRisk: 0, maxSpreadPercentOfStop: 0 }, openRisk: ctx.openRisk - own },
+      avg,
+      legs,
+      this.sym.qtyStep,
+    );
+  }
+
+  /** After an update: a loss limit reached cancels the orders, closes the position and stops new orders. */
+  private checkLimits() {
+    const r = this.rules;
+    if (this.locked === "account" || !(r.dailyLossLimit > 0 || r.maxDrawdown > 0)) return;
+    const open = this.broker.openProfitAt(this.last);
+    const equity = this.settingsValue.initialCapital + this.broker.netProfit + open;
+    const reached = limitReached(r, this.realizedToday + open, equity, this.settingsValue.initialCapital);
+    if (!reached || (reached === "day" && this.locked === "day")) return;
+    this.locked = reached;
+    this.lockedDay = this.today;
+    const message = translate(reached === "account" ? LIMIT_REACHED_ACCOUNT : LIMIT_REACHED_DAY);
+    this.emit({ kind: "rejected", label: "Risk rules", side: this.broker.positionSize < 0 ? "buy" : "sell", qty: Math.abs(this.broker.positionSize), price: null, message });
+    this.exec({ op: "flatten" });
   }
 
   /**
