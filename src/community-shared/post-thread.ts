@@ -68,9 +68,19 @@ export function createPostThread(opts: {
   // Live replies (#208): the post's room passes on each new one; a lost connection comes back after a pause.
   let socket: WebSocket | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
-  let closed = false;
+  /** Leaves the room and gives up coming back to it. The socket is let go before it closes: a close asked for here is
+   *  not a lost connection. */
+  const leave = () => {
+    if (retry) clearTimeout(retry);
+    retry = null;
+    const left = socket;
+    socket = null;
+    if (!left) return;
+    left.onmessage = left.onclose = null;
+    left.close();
+  };
   const connect = (postId: string, delay = 2000) => {
-    socket?.close();
+    leave();
     try {
       const base = COMMUNITY_URL ? COMMUNITY_URL.replace(/^http/, "ws") : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
       socket = new WebSocket(`${base}/posts/${encodeURIComponent(postId)}/live`);
@@ -87,15 +97,11 @@ export function createPostThread(opts: {
       if (m.type === "comment" && m.comment) addReply(m.comment, "live");
     };
     socket.onclose = () => {
-      if (!closed) retry = setTimeout(() => connect(postId, Math.min(delay * 2, 60_000)), delay);
+      retry = setTimeout(() => connect(postId, Math.min(delay * 2, 60_000)), delay);
     };
   };
   createEffect(on(opts.id, (id) => connect(id)));
-  onCleanup(() => {
-    closed = true;
-    if (retry) clearTimeout(retry);
-    socket?.close();
-  });
+  onCleanup(leave);
 
   const needUser = (fn: () => void) => () => (me() ? fn() : opts.onNeedSignIn());
   const toggle = (id: string, k: FormKind) => setOpen((o) => (o?.id === id && o.kind === k ? null : { id, kind: k }));
