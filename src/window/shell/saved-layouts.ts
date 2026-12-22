@@ -19,6 +19,7 @@ import {
   OPEN_LAYOUT_PREFIX,
   removeLayout,
   renameLayout,
+  scopeKeyFor,
   setLayoutAutosave,
   matchesSaved,
   updateLayoutSnapshot,
@@ -152,8 +153,18 @@ export function createSavedLayouts(t: Pick<AppTabs, "tabs" | "setTabs" | "active
   function openSavedLayout(id: string) {
     const l = getLayout(id);
     if (!l) return;
+    // Another tab showing the layout has its charts' ids: this tab's charts take new ones, or the two tabs would share
+    // the drawings kept for one chart only.
+    const tabId = activeTab().id;
+    const taken = new Set(tabs().flatMap((x) => (x.id === tabId ? [] : [...x.panes, ...(x.hiddenPanes ?? [])].map((p) => p.id))));
+    const newIds = new Map<string, string>();
+    const idOf = (id: string | undefined): string => {
+      if (id === undefined) return newPaneId();
+      if (taken.has(id) && !newIds.has(id)) newIds.set(id, newPaneId());
+      return newIds.get(id) ?? id;
+    };
     const revive = (p: PaneChart): PaneChart =>
-      ({ ...p, id: p.id ?? newPaneId(), ...reviveStudies(p), compare: reviveCompare(p.compare), ...revivePaneSettings(p) });
+      ({ ...p, id: idOf(p.id), ...reviveStudies(p), compare: reviveCompare(p.compare), ...revivePaneSettings(p) });
     patchActive({
       layout: l.snapshot.layout,
       panes: l.snapshot.panes.map(revive),
@@ -167,9 +178,10 @@ export function createSavedLayouts(t: Pick<AppTabs, "tabs" | "setTabs" | "active
     });
     const dmap = l.snapshot.drawings;
     if (dmap) {
-      for (const [sym, list] of Object.entries(dmap)) {
+      for (const [key, list] of Object.entries(dmap)) {
+        // The layout's and the charts' own drawings go to this tab and its charts, whichever tab saved them.
         // Clone so later edits never mutate the stored snapshot's arrays.
-        d.setSlice(sym, JSON.parse(JSON.stringify(list)) as Drawing[], null);
+        d.setSlice(scopeKeyFor(key, tabId, (id) => newIds.get(id) ?? id), JSON.parse(JSON.stringify(list)) as Drawing[], null);
       }
     }
   }

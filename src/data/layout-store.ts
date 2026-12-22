@@ -170,6 +170,14 @@ export function removeLayout(id: string): void {
   commit(layouts().filter((l) => l.id !== id));
 }
 
+/** A drawing scope key of a snapshot (`l:<tab id>:<symbol>`, `p:<chart id>:<symbol>`, `<symbol>`; drawing-store.ts)
+ *  for tab `tabId` and the chart ids `chartId` gives: the snapshot holds the ids of the tab that saved it. */
+export function scopeKeyFor(key: string, tabId: string, chartId: (id: string) => string): string {
+  const m = /^([lp]):([^:]*):(.*)$/.exec(key);
+  if (!m) return key;
+  return `${m[1]}:${m[1] === "l" ? tabId : chartId(m[2])}:${m[3]}`;
+}
+
 /** Value-equality of two snapshots (used for the dirty check). The chart
  *  geometry (template + panes) is always compared; drawings are compared only
  *  when BOTH snapshots carry a map, so a pre-drawing-capture layout isn't
@@ -179,14 +187,20 @@ export function removeLayout(id: string): void {
  *  and a rename count as changes; scroll/zoom never mark a layout changed,
  *  nor does selecting another chart of the layout): the snapshot's
  *  activePane, a pane's visibleLogicalRange, and the settings stamps
- *  settingsFp / settingsRev. All of them are still saved. Both sides' settings go through the same revive
- *  + migration, so a layout saved before a SETTINGS_REV bump compares equal
- *  to itself once opened. */
+ *  settingsFp / settingsRev. The ids of the tab and charts it was saved from are left out too (another tab showing the
+ *  layout has its own): the drawings are compared by chart place. All of them are still saved.
+ *  Both sides' settings go through the same revive + migration, so a layout
+ *  saved before a SETTINGS_REV bump compares equal to itself once opened. */
 function comparablePanes(panes: PaneChart[]): unknown[] {
   return panes.map((p) => {
-    const { visibleLogicalRange: _v, settingsFp: _f, settingsRev: _r, ...rest } = { ...p, ...reviveStudies(p), ...revivePaneSettings(p) };
+    const { id: _i, visibleLogicalRange: _v, settingsFp: _f, settingsRev: _r, ...rest } = { ...p, ...reviveStudies(p), ...revivePaneSettings(p) };
     return rest;
   });
+}
+
+function comparableDrawings(s: LayoutSnapshot): unknown[] {
+  const place = new Map([...s.panes, ...(s.hiddenPanes ?? [])].map((p, i) => [p.id, String(i)]));
+  return Object.entries(s.drawings ?? {}).map(([key, list]) => [scopeKeyFor(key, "", (id) => place.get(id) ?? id), list]);
 }
 
 export function snapshotsEqual(a: LayoutSnapshot, b: LayoutSnapshot): boolean {
@@ -196,7 +210,7 @@ export function snapshotsEqual(a: LayoutSnapshot, b: LayoutSnapshot): boolean {
   // Chart sizes set with the splitters are part of the layout.
   if (JSON.stringify(a.layoutSizes ?? {}) !== JSON.stringify(b.layoutSizes ?? {})) return false;
   if (a.sync && b.sync && JSON.stringify(a.sync) !== JSON.stringify(b.sync)) return false;
-  if (a.drawings && b.drawings) return JSON.stringify(a.drawings) === JSON.stringify(b.drawings);
+  if (a.drawings && b.drawings) return JSON.stringify(comparableDrawings(a)) === JSON.stringify(comparableDrawings(b));
   return true;
 }
 
