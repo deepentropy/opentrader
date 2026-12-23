@@ -4252,6 +4252,7 @@
 "This post no longer holds the code of \"{0}\".": "Esta publicación ya no contiene el código de «{0}».",
 "This post was deleted by its author.": "Su autor eliminó esta publicación.",
 "This price is not valid for this order type": "Este precio no es válido para este tipo de orden",
+"This screen has too many columns for so many rows. Remove some columns or add a filter, then download it again.": "Este filtro tiene demasiadas columnas para tantas filas. Quita algunas columnas o añade un criterio y vuelve a descargarlo.",
 "This script is close to its runtime limit ({0}s). Optimize it with": "Este script se acerca a su límite de tiempo de ejecución ({0} s). Optimícelo con",
 "This script is read-only.": "Este script es de solo lectura.",
 "This symbol doesn't exist, please pick another one.": "Este símbolo no existe, elige otro.",

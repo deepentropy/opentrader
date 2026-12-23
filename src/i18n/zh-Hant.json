@@ -4871,6 +4871,7 @@
 "This post no longer holds the code of \"{0}\".": "此貼文已不再包含「{0}」的程式碼。",
 "This post was deleted by its author.": "此貼文已被作者刪除。",
 "This price is not valid for this order type": "此價格對該訂單類型無效",
+"This screen has too many columns for so many rows. Remove some columns or add a filter, then download it again.": "此篩選的行數太多，無法包含這麼多列。請移除一些列或新增篩選條件，然後重新下載。",
 "This script is close to its runtime limit ({0}s). Optimize it with": "此指令碼接近執行時間上限（{0} 秒）。可使用",
 "This script is read-only.": "此指令碼為只讀。",
 "This symbol doesn't exist, please pick another one.": "此交易品種不存在，請選擇其他交易品種。",

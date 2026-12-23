@@ -5,7 +5,7 @@
  *
  * Screen menu (local actions only): Save screen, Autosave (a saved screen's
  * changes saved at once), Make a copy…, Rename…,
- * Download results as CSV (./screener-csv), Create new screen…, Add alert… (on a saved screen: a symbol enters or
+ * Download results as CSV (./export-screen), Create new screen…, Add alert… (on a saved screen: a symbol enters or
  * leaves it), Recently used, Open screen…. Leaving a changed screen asks
  * "Save changes?" (./leave-screen). The gear at the right opens "Screener
  * settings" (./ScreenerSettingsDialog). The account item Share screen is not
@@ -15,7 +15,6 @@
  * tools (`tools`, from the panel), the gear and Minimize, whose badge counts the filters (each active filter, the
  * market, the watchlist). Undo / Redo are not shown.
  */
-import { trackScreener } from "../../data/screener-telemetry";
 import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import { For, Show, createSignal, type JSX } from "solid-js";
 import { Icon } from "../../components/Icon";
@@ -27,11 +26,7 @@ import { ScreenBrowserDialog } from "./ScreenBrowserDialog";
 import { openScreenAlertDialog } from "../alerts/screen-alert-dialog";
 import { leaveScreen } from "./leave-screen";
 import { ScreenerSettingsDialog } from "./ScreenerSettingsDialog";
-import { screenerFields, screenerScan } from "../../data/screener-api";
-import { planScreen } from "../../data/screener-query";
-import { watchlistTickers } from "./FilterPills";
-import { MAX_ROWS, csvFileName, screenCsv } from "./screener-csv";
-import { saveFile } from "../../data/save-file";
+import { downloadScreenCsv } from "./export-screen";
 
 /** `copyOf`: "Make a copy" of an Open screen row (`source`), not opened. */
 type NameDialog = { mode: "saveAs" | "copy" | "copyOf" | "rename" | "create"; initial: string; source?: Screen };
@@ -65,15 +60,6 @@ export function ScreenerTopbar(props: Props) {
     else if (d.mode === "create") leaveScreen(() => screenerStore.createNew(name));
     else if (d.mode === "copyOf" && d.source) screenerStore.copyOf(d.source, name);
     else screenerStore.saveAs(name);
-  };
-  /** Every row of the screen (its own scan), in the reference CSV format. */
-  const downloadCsv = async () => {
-    const s = screenerStore.screen();
-    trackScreener("screener_exported", { screener: s.type ?? "stock", to: "csv" });
-    const known = new Set((await screenerFields()).filter((f) => f.available).map((f) => f.id));
-    const plan = planScreen(s, (f) => known.has(f), watchlistTickers(s.watchlistId));
-    const res = await screenerScan({ columns: plan.fields, filter: plan.filter, sort: plan.sort, range: [0, MAX_ROWS], tickers: plan.tickers });
-    void saveFile(csvFileName(s.title), screenCsv(res.rows, plan.columns, plan.fields));
   };
   const run = (fn: () => void) => {
     setMenuOpen(false);
@@ -182,7 +168,7 @@ export function ScreenerTopbar(props: Props) {
             onClick={() => run(() => setDialog({ mode: "copy", initial: `${screenerStore.screen().title} copy` }))}
           />
           <PopItem title="Rename…" icon="scr-menu-rename" onClick={() => run(() => setDialog({ mode: "rename", initial: screenerStore.screen().title }))} />
-          <PopItem title="Download results as CSV" iconSpace onClick={() => run(() => void downloadCsv())} />
+          <PopItem title="Download results as CSV" iconSpace onClick={() => run(() => void downloadScreenCsv())} />
           <PopDivider />
           <PopItem title="Create new screen…" iconSpace onClick={() => run(() => setDialog({ mode: "create", initial: "" }))} />
           <Show when={ALERTS_AVAILABLE}>

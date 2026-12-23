@@ -4252,6 +4252,7 @@
   "This post no longer holds the code of \"{0}\".": {"at":["window/right-rail/community/CommunityPanel.tsx:165"],"values":["{0}"]},
   "This post was deleted by its author.": {"at":["window/right-rail/community/PostView.tsx:289"]},
   "This price is not valid for this order type": {"at":["data/trading/price-rules.ts:45"]},
+  "This screen has too many columns for so many rows. Remove some columns or add a filter, then download it again.": {"at":["window/screener/export-screen.ts:18"]},
   "This script is close to its runtime limit ({0}s). Optimize it with": {"at":["window/oakscript/OakScriptPanel.tsx:857"],"values":["{0}"]},
   "This script is read-only.": {"at":["window/oakscript/OakScriptPanel.tsx:826"]},
   "This symbol doesn't exist, please pick another one.": {"at":["run time: window/oakscript and chart/indicators, script and study errors shown in the console and on the chart"]},
