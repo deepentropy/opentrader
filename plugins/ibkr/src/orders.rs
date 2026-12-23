@@ -321,6 +321,16 @@ pub fn turns_over(t: &OrderTicket, held: f64) -> bool {
     t.order_type == OrderType::Market && held != 0.0 && other_way && t.qty >= held.abs()
 }
 
+/// How a notice names the exits a position lacks; none: None.
+pub fn missing_exits(take_profit: bool, stop_loss: bool) -> Option<&'static str> {
+    match (take_profit, stop_loss) {
+        (true, true) => Some("no stop loss and no take profit"),
+        (false, true) => Some("no stop loss"),
+        (true, false) => Some("no take profit"),
+        (false, false) => None,
+    }
+}
+
 /// What is left to protect of `qty` once `filled` of its exits did; none left: None.
 pub fn left_after(qty: f64, filled: f64) -> Option<f64> {
     Some(qty - filled).filter(|left| *left > 1e-9)
@@ -623,6 +633,14 @@ mod tests {
         assert!(turns_over(&OrderTicket { qty: 200.0, ..ticket(OrderType::Market, None, None) }, -100.0));
         // A limit order fills when it does: the position keeps its exits.
         assert!(!turns_over(&OrderTicket { side: Side::Sell, qty: 200.0, ..ticket(OrderType::Limit, Some(1.0), None) }, 100.0));
+    }
+
+    #[test]
+    fn a_notice_names_the_missing_exits() {
+        assert_eq!(missing_exits(true, false), Some("no take profit"));
+        assert_eq!(missing_exits(false, true), Some("no stop loss"));
+        assert_eq!(missing_exits(true, true), Some("no stop loss and no take profit"));
+        assert_eq!(missing_exits(false, false), None);
     }
 
     #[test]

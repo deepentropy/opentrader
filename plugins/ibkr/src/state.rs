@@ -10,7 +10,7 @@
  * them on the order's or the position's `takeProfit` / `stopLoss` and leaves them out of the order list. Exit orders
  * left behind by a closed position stay listed, so they can be seen and cancelled.
  */
-use crate::orders::{now_ms, EXIT_GROUP};
+use crate::orders::{now_ms, Leg, EXIT_GROUP};
 use crate::rpc::Out;
 use crate::wire::*;
 use ibapi::orders::{OcaType, TimeInForce};
@@ -116,6 +116,32 @@ pub struct ExecRow {
     pub perm_id: i64,
 }
 
+/// The orders of a bracket as it was sent, by key.
+#[derive(Debug, Clone)]
+pub struct Bracket {
+    pub order: String,
+    pub take_profit: Option<String>,
+    pub stop_loss: Option<String>,
+}
+
+impl Bracket {
+    pub fn exits(&self) -> impl Iterator<Item = &String> {
+        self.take_profit.iter().chain(&self.stop_loss)
+    }
+}
+
+/// What to do about a bracket's exits the broker refused although their order filled (`Tables::mend`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Mend {
+    /// The exits the position is to have, for `qty`: the refused one and the one that works. Without the refused exit
+    /// the market has passed since (`crossed`): it would fill at once.
+    Put { take_profit: Option<f64>, stop_loss: Option<f64>, qty: f64, crossed: Option<Leg> },
+    /// The position they were for is closed.
+    Closed,
+    /// The position is not shown (yet).
+    NotShown,
+}
+
 #[derive(Default)]
 pub struct Tables {
     /// Logged in to IB Gateway / TWS.
@@ -131,6 +157,10 @@ pub struct Tables {
     pub executions: HashMap<String, ExecRow>,
     /// Orders a request is waiting on: their rejection is the request's error answer, not a notification.
     pub awaiting: HashSet<String>,
+    /// The exits of a bracket just sent: a refusal is not told, `Ibkr::mend_exits` puts the exit back or tells it.
+    pub guarded: HashSet<String>,
+    /// Contract id → how many times the user changed or closed its orders or its position.
+    pub changes: HashMap<i32, u64>,
     /// The app shows toasts (`plugin.toast`, Plugin API 8).
     pub toasts: bool,
     /// The user was told the connection is lost; the next one that comes back says so.
@@ -267,7 +297,7 @@ impl Tables {
         let kind = match row.status {
             OrderStatus::Working | OrderStatus::Inactive if prev == OrderStatus::Placing && !row.is_exit_leg() => "placed",
             OrderStatus::Cancelled if prev.active() && !row.is_exit_leg() => "cancelled",
-            OrderStatus::Rejected if !self.awaiting.contains(&row.key) => "rejected",
+            OrderStatus::Rejected if !self.awaiting.contains(&row.key) && !self.guarded.contains(&row.key) => "rejected",
             _ => return,
         };
         let message = (kind == "rejected").then(|| row.message.clone().unwrap_or_else(|| "Rejected by the broker".into()));
@@ -344,6 +374,54 @@ impl Tables {
     /// left. Before that (refused, waiting for the market to open, filled in part) `p` still needs its exits.
     pub fn turned_over(&self, p: &PosRow, key: &str) -> bool {
         self.orders.get(key).is_some_and(|o| o.status == OrderStatus::Filled || o.filled >= p.qty.abs())
+    }
+
+    /// The user changes or closes the orders or the position of a contract.
+    pub fn changed(&mut self, contract_id: i32) {
+        *self.changes.entry(contract_id).or_default() += 1;
+    }
+
+    pub fn change_count(&self, contract_id: i32) -> u64 {
+        self.changes.get(&contract_id).copied().unwrap_or(0)
+    }
+
+    /// A bracket's exits the broker refused.
+    pub fn refused_exits(&self, b: &Bracket) -> Vec<&OrdRow> {
+        b.exits().filter_map(|k| self.orders.get(k)).filter(|o| o.status == OrderStatus::Rejected).collect()
+    }
+
+    /// What a bracket's order filled: the status can come before the quantity.
+    pub fn bracket_filled(&self, b: &Bracket) -> f64 {
+        self.orders.get(&b.order).map_or(0.0, |o| if o.status == OrderStatus::Filled { o.qty } else { o.filled })
+    }
+
+    /// The exits of bracket `b` for what is held of it, one or both of them having been refused.
+    pub fn mend(&self, b: &Bracket) -> Mend {
+        let Some(order) = self.orders.get(&b.order) else { return Mend::Closed };
+        let leg = |k: &Option<String>| k.as_ref().and_then(|k| self.orders.get(k));
+        let (tp, sl) = (leg(&b.take_profit), leg(&b.stop_loss));
+        // An exit that filled closed that much; one cancelled (in TWS, by the broker) is not wanted back.
+        let closed: f64 = tp.iter().chain(sl.iter()).map(|o| o.filled).sum();
+        let left = self.bracket_filled(b) - closed;
+        if left <= 0.0 || tp.iter().chain(sl.iter()).any(|o| o.status == OrderStatus::Filled) {
+            return Mend::Closed;
+        }
+        let up = if order.side == Side::Buy { 1.0 } else { -1.0 };
+        let Some(p) = self.positions.get(&order.contract_id).filter(|p| p.qty * up > 0.0) else { return Mend::NotShown };
+        let wanted = |o: Option<&OrdRow>| o.filter(|o| o.status.active() || o.status == OrderStatus::Rejected).and_then(|o| o.limit.or(o.stop));
+        let (mut take_profit, mut stop_loss) = (wanted(tp), wanted(sl));
+        let mut crossed = None;
+        if let Some(last) = p.last.or(order.avg_fill) {
+            let past = |o: Option<&OrdRow>, price: Option<f64>, way: f64| {
+                o.is_some_and(|o| o.status == OrderStatus::Rejected) && price.is_some_and(|v| (v - last) * way <= 0.0)
+            };
+            if past(sl, stop_loss, -up) {
+                (stop_loss, crossed) = (None, Some(Leg::StopLoss));
+            } else if past(tp, take_profit, up) {
+                (take_profit, crossed) = (None, Some(Leg::TakeProfit));
+            }
+        }
+        Mend::Put { take_profit, stop_loss, qty: left.min(p.qty.abs()), crossed }
     }
 
     /// The account holds nothing any more on the side of `p`.
@@ -701,6 +779,84 @@ mod tests {
         let p = &s.positions[0];
         assert_eq!((p.side, p.take_profit, p.stop_loss), (Side::Sell, None, Some(110.0)));
         assert_eq!(s.orders.iter().map(|o| o.id.as_str()).collect::<Vec<_>>(), ["17:9"]);
+    }
+
+    /// A filled market order of 10 whose take profit was refused, its stop loss working.
+    fn refused_take_profit() -> (Tables, Bracket) {
+        let mut t = bracket(OrderStatus::Filled);
+        t.orders.get_mut("17:2").unwrap().status = OrderStatus::Rejected;
+        t.positions.insert(265598, position(10.0));
+        (t, Bracket { order: "17:1".into(), take_profit: Some("17:2".into()), stop_loss: Some("17:3".into()) })
+    }
+
+    #[test]
+    fn a_refused_exit_goes_back_with_the_one_that_works() {
+        let (mut t, b) = refused_take_profit();
+        assert_eq!(t.refused_exits(&b).iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["17:2"]);
+        assert_eq!(t.mend(&b), Mend::Put { take_profit: Some(120.0), stop_loss: Some(90.0), qty: 10.0, crossed: None });
+        // A position held before is not this bracket's; a smaller one (the rest was sold elsewhere) is all there is.
+        t.positions.insert(265598, position(30.0));
+        assert!(matches!(t.mend(&b), Mend::Put { qty, .. } if qty == 10.0));
+        t.positions.insert(265598, position(4.0));
+        assert!(matches!(t.mend(&b), Mend::Put { qty, .. } if qty == 4.0));
+        // Filled in part, then ended by the broker.
+        t.positions.insert(265598, position(3.0));
+        let o = t.orders.get_mut("17:1").unwrap();
+        (o.status, o.filled) = (OrderStatus::Cancelled, 3.0);
+        assert!(matches!(t.mend(&b), Mend::Put { qty, .. } if qty == 3.0));
+
+        // The stop loss refused, both refused, an order without a take profit.
+        let (mut t, b) = refused_take_profit();
+        t.orders.get_mut("17:3").unwrap().status = OrderStatus::Rejected;
+        assert_eq!(t.mend(&b), Mend::Put { take_profit: Some(120.0), stop_loss: Some(90.0), qty: 10.0, crossed: None });
+        let alone = Bracket { take_profit: None, ..b };
+        assert_eq!(t.mend(&alone), Mend::Put { take_profit: None, stop_loss: Some(90.0), qty: 10.0, crossed: None });
+    }
+
+    #[test]
+    fn a_refused_exit_does_not_go_back_on_a_closed_position_or_past_its_price() {
+        let (mut t, b) = refused_take_profit();
+        // The price went past the refused exit: it stays out, the other one stays.
+        t.positions.get_mut(&265598).unwrap().last = Some(121.0);
+        assert_eq!(t.mend(&b), Mend::Put { take_profit: None, stop_loss: Some(90.0), qty: 10.0, crossed: Some(Leg::TakeProfit) });
+        t.orders.get_mut("17:2").unwrap().status = OrderStatus::Working;
+        t.orders.get_mut("17:3").unwrap().status = OrderStatus::Rejected;
+        t.positions.get_mut(&265598).unwrap().last = Some(89.0);
+        assert_eq!(t.mend(&b), Mend::Put { take_profit: Some(120.0), stop_loss: None, qty: 10.0, crossed: Some(Leg::StopLoss) });
+
+        // Closed, reversed, or not shown yet.
+        let (mut t, b) = refused_take_profit();
+        t.positions.insert(265598, position(-10.0));
+        assert_eq!(t.mend(&b), Mend::NotShown);
+        t.positions.clear();
+        assert_eq!(t.mend(&b), Mend::NotShown);
+        t.orders.get_mut("17:3").unwrap().status = OrderStatus::Filled;
+        assert_eq!(t.mend(&b), Mend::Closed);
+        // The other exit cancelled in TWS: it is not put back with the refused one.
+        let (mut t, b) = refused_take_profit();
+        t.orders.get_mut("17:3").unwrap().status = OrderStatus::Cancelled;
+        assert_eq!(t.mend(&b), Mend::Put { take_profit: Some(120.0), stop_loss: None, qty: 10.0, crossed: None });
+    }
+
+    #[test]
+    fn a_short_position_has_its_exits_the_other_way() {
+        let (mut t, b) = refused_take_profit();
+        t.positions.insert(265598, position(-10.0));
+        t.orders.get_mut("17:1").unwrap().side = Side::Sell;
+        (t.orders.get_mut("17:2").unwrap().limit, t.orders.get_mut("17:3").unwrap().stop) = (Some(90.0), Some(120.0));
+        assert_eq!(t.mend(&b), Mend::Put { take_profit: Some(90.0), stop_loss: Some(120.0), qty: 10.0, crossed: None });
+        t.positions.get_mut(&265598).unwrap().last = Some(89.0);
+        assert_eq!(t.mend(&b), Mend::Put { take_profit: None, stop_loss: Some(120.0), qty: 10.0, crossed: Some(Leg::TakeProfit) });
+    }
+
+    #[test]
+    fn a_guarded_exit_is_refused_quietly() {
+        let mut t = Tables::default();
+        t.upsert_order(row("17:2", 2, 1, Side::Sell, OrderType::Limit, 120.0, OrderStatus::Placing));
+        t.guarded.insert("17:2".into());
+        t.reject("17:2", "Parent order is being cancelled");
+        assert!(t.outbox.is_empty());
+        assert_eq!(t.orders["17:2"].message.as_deref(), Some("Parent order is being cancelled"));
     }
 
     #[test]

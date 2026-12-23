@@ -23,7 +23,7 @@ use crate::link::{Feed, Link, Notices};
 use crate::orders::{self, Leg, EXIT_GROUP};
 use crate::prompt::Prompts;
 use crate::rpc::Out;
-use crate::state::{OrdRow, PosRow, Store, Tables};
+use crate::state::{Bracket, Mend, OrdRow, PosRow, Store, Tables};
 use crate::symbols;
 use crate::turns::{Held, Turns};
 use crate::wire::*;
@@ -755,7 +755,8 @@ impl Ibkr {
         if moot {
             return;
         }
-        self.store.update(|t| {
+        let quiet = self.store.update(|t| {
+            let quiet = key.as_ref().is_some_and(|k| t.guarded.contains(k));
             if let Some(k) = &key {
                 // An error on an order IB never acknowledged refuses it too: the API's own checks (10243, a
                 // fractional size) answer with error codes outside the rejection range.
@@ -767,7 +768,12 @@ impl Ibkr {
                     t.update_status(k, 0, |o| o.message = Some(n.message.clone()));
                 }
             }
+            quiet && key.as_ref().and_then(|k| t.orders.get(k)).is_some_and(|o| o.status == OrderStatus::Rejected)
         });
+        // Told by `mend_exits` if the exit cannot be put back.
+        if quiet {
+            return println!("[warn] exit {}: {} (code {})", key.unwrap_or_default(), n.message, n.code);
+        }
         self.log_notice(n);
     }
 
@@ -953,7 +959,23 @@ impl Ibkr {
         let mut ids = ids.into_iter();
         let legs = orders::bracket(&ticket, &account, || ids.next().unwrap_or_default());
         let before = self.store.read(|t| t.positions.get(&contract.contract_id).cloned()).filter(|_| ticket.order_type == OrderType::Market);
-        let key = self.send(&conn, &contract, &legs).await?;
+        let of_leg = |leg: OrderType| legs.iter().skip(1).find(|o| orders::type_of(&o.order_type) == leg).map(|o| orders::order_key(conn.client_id, o.order_id, 0));
+        let bracket = Bracket { order: orders::order_key(conn.client_id, legs[0].order_id, 0), take_profit: of_leg(OrderType::Limit), stop_loss: of_leg(OrderType::Stop) };
+        let changes = self.store.update(|t| {
+            t.guarded.extend(bracket.exits().cloned());
+            t.change_count(contract.contract_id)
+        });
+        let held = held.map(Arc::new);
+        let key = match self.send(&conn, &contract, &legs).await {
+            Ok(key) => key,
+            Err(e) => {
+                self.unguard(&bracket);
+                return Err(e);
+            }
+        };
+        if bracket.exits().next().is_some() {
+            self.mend_exits(conn.clone(), contract.clone(), account.clone(), bracket, changes, held.clone());
+        }
         match before {
             Some(p) if orders::turns_over(&ticket, p.qty) => self.drop_exits_after(conn, account, p, key.clone(), held),
             Some(p) => self.keep_turn(p, key.clone(), held),
@@ -983,10 +1005,116 @@ impl Ibkr {
         }
     }
 
+    fn unguard(&self, b: &Bracket) {
+        self.store.update(|t| t.guarded.retain(|k| !b.exits().any(|x| x == k)));
+    }
+
+    /// Watch a bracket just sent: an exit the broker refused although the order filled is put back, once.
+    fn mend_exits(self: &Arc<Self>, conn: Arc<Conn>, contract: Contract, account: String, b: Bracket, changes: u64, held: Option<Arc<Held>>) {
+        let me = self.clone();
+        tokio::spawn(async move {
+            me.mend(&conn, &contract, &account, &b, changes, held).await;
+            me.unguard(&b);
+        });
+    }
+
+    /// `changes`: the count of the user's changes on the contract when the order was sent. `held`: the turn, taken here
+    /// when the order had none.
+    async fn mend(&self, conn: &Conn, contract: &Contract, account: &str, b: &Bracket, changes: u64, mut held: Option<Arc<Held>>) {
+        let refused = |t: &Tables| !t.refused_exits(b).is_empty();
+        let ended = |t: &Tables| t.orders.get(&b.order).is_none_or(|o| !o.status.active());
+        // "Inactive" and "cancelled" can come before the refusal itself.
+        let answered = |t: &Tables| b.exits().all(|k| t.orders.get(k).is_none_or(|o| matches!(o.status, OrderStatus::Working | OrderStatus::Filled | OrderStatus::Rejected)));
+        self.store.wait_until(SETTLE, |t| refused(t) || (answered(t) && ended(t))).await;
+        if self.store.read(ended) {
+            // An exit held until its order fills may be refused then.
+            self.store.wait_until(Duration::from_secs(1), refused).await;
+        }
+        if !self.store.read(refused) {
+            return;
+        }
+        self.store.wait_until(SETTLE, |t| answered(t) && ended(t)).await;
+        let ticker = symbols::ticker_of(contract);
+        if self.store.read(ended) && self.store.read(|t| t.bracket_filled(b) <= 0.0) {
+            // The order itself came to nothing, which was told.
+            return println!("[info] {ticker}: the exits went with their order");
+        }
+        if held.is_none() {
+            held = self.turns.queue(&ticker).come(SETTLE).await.ok().map(Arc::new);
+        }
+        // Still working, changed by the user since, or another account's tables: only told.
+        let mine = |t: &Tables| t.account.as_deref() == Some(account) && t.change_count(contract.contract_id) == changes;
+        if held.is_none() || !self.is_current(conn.generation) || !self.store.read(|t| ended(t) && mine(t)) {
+            return self.tell_refused(b);
+        }
+        self.store.wait_until(SETTLE, |t| t.mend(b) != Mend::NotShown).await;
+        let (what, legs, have) = self.store.read(|t| {
+            let row = |k: &Option<String>| k.as_ref().and_then(|k| t.orders.get(k)).cloned();
+            let legs = (row(&b.take_profit), row(&b.stop_loss));
+            let active = |o: &Option<OrdRow>| o.clone().filter(|o| o.status.active());
+            (t.mend(b), legs.clone(), (active(&legs.0), active(&legs.1)))
+        });
+        let (take_profit, stop_loss, qty, crossed) = match what {
+            Mend::Put { take_profit, stop_loss, qty, crossed } => (take_profit, stop_loss, qty, crossed),
+            Mend::Closed => return self.store.update(|t| t.notice("info", format!("{ticker}: IB refused an exit of the last order; the position is closed since"))),
+            Mend::NotShown => return self.tell_refused(b),
+        };
+        let group = format!("{EXIT_GROUP}{}-{}", contract.contract_id, orders::now_ms() as u64);
+        let outside = |leg: Leg| if leg == Leg::TakeProfit { &legs.0 } else { &legs.1 }.as_ref().is_some_and(|o| o.outside_rth);
+        let missing = take_profit.is_some() && have.0.is_none() || stop_loss.is_some() && have.1.is_none();
+        let side = legs.0.as_ref().or(legs.1.as_ref()).map_or(Side::Sell, |o| o.side);
+        let done = if missing {
+            self.reshape_exits(conn, contract, have, (take_profit, stop_loss), qty, |leg, price, qty| IbOrder {
+                outside_rth: outside(leg),
+                ..orders::grouped_exit(leg, side, qty, price, account, &group)
+            })
+            .await
+        } else {
+            Ok(())
+        };
+        self.store.update(|t| {
+            if t.mend(b) == Mend::Closed {
+                return t.notice("info", format!("{ticker}: an exit of the position filled while the one IB refused was put back"));
+            }
+            let works = |leg: Leg| {
+                let old = if leg == Leg::TakeProfit { &b.take_profit } else { &b.stop_loss };
+                t.orders.values().any(|o| o.status.active() && (o.oca_group == group || Some(&o.key) == old.as_ref()) && (o.order_type == OrderType::Limit) == (leg == Leg::TakeProfit))
+            };
+            let lost = orders::missing_exits(legs.0.is_some() && !works(Leg::TakeProfit), legs.1.is_some() && !works(Leg::StopLoss));
+            let why = match (&done, crossed) {
+                (Err(e), _) => format!("IB refused it, and again when it was put back: {e}"),
+                (_, Some(_)) => "IB refused it, and the price has passed it since".to_string(),
+                _ => "IB refused it".to_string(),
+            };
+            for k in b.exits() {
+                if let Some(o) = t.orders.get_mut(k).filter(|o| o.status == OrderStatus::Rejected) {
+                    o.detached = true;
+                }
+            }
+            match lost {
+                Some(lost) => t.alarm("error", format!("{ticker}: the position has {lost}. {why}")),
+                None => t.notice("info", format!("{ticker}: IB refused an exit of the order at first; it was put back and works")),
+            }
+        });
+    }
+
+    /// The refusals held back while the exit could be put back, as any other order's.
+    fn tell_refused(&self, b: &Bracket) {
+        self.store.update(|t| {
+            let rows: Vec<OrdRow> = t.refused_exits(b).into_iter().cloned().collect();
+            for o in rows {
+                let message = o.message.clone().unwrap_or_else(|| "Rejected by the broker".into());
+                let exit = if o.order_type == OrderType::Limit { "take profit" } else { "stop loss" };
+                t.notice("error", format!("{}: IB refused the {exit}, which is not in place: {message}", o.ticker));
+                t.event(o.event("rejected", Some(message)));
+            }
+        });
+    }
+
     /// Order `key` turns the position `p` over (the app's Reverse): once it filled, the exits of `p` are cancelled, or
     /// they would add to the new position. Not before: a refused order, or one waiting for the market to open, leaves
     /// the position as it was, and its stop loss with it.
-    fn drop_exits_after(self: &Arc<Self>, conn: Arc<Conn>, account: String, p: PosRow, key: String, held: Option<Held>) {
+    fn drop_exits_after(self: &Arc<Self>, conn: Arc<Conn>, account: String, p: PosRow, key: String, held: Option<Arc<Held>>) {
         let me = self.clone();
         tokio::spawn(async move {
             let ended = |t: &Tables| t.turned_over(&p, &key) || t.orders.get(&key).is_none_or(|o| !o.status.active());
@@ -1002,7 +1130,7 @@ impl Ibkr {
                     }
                 }
                 if me.store.read(|t| same_account(t) && t.turned_over(&p, &key)) {
-                    held = me.turns.queue(&p.ticker).come(Duration::from_secs(60)).await.ok();
+                    held = me.turns.queue(&p.ticker).come(Duration::from_secs(60)).await.ok().map(Arc::new);
                     // The position may have changed since the order was sent: only one that is gone needs no exits.
                     if !me.store.wait_until(SETTLE, |t| t.off_side(&p)).await {
                         return me.store.update(|t| {
@@ -1116,6 +1244,7 @@ impl Ibkr {
         let ticket = orders::rounded(&ticket, self.tick_of(row.contract_id));
         // A price under half a tick rounds to 0.
         orders::validate(&ticket)?;
+        self.store.update(|t| t.changed(row.contract_id));
         let built = orders::build_order(&ticket, &row.account);
         let target = OrdRow { order_type: ticket.order_type, side: ticket.side, ..row.clone() };
         self.resubmit(&conn, &contract, &target, |o| {
@@ -1245,6 +1374,7 @@ impl Ibkr {
     pub async fn cancel(&self, key: &str) -> Result<(), String> {
         let conn = self.current()?;
         let row = self.own_order(key)?;
+        self.store.update(|t| t.changed(row.contract_id));
         self.cancel_row(&conn, &row).await
     }
 
@@ -1289,6 +1419,7 @@ impl Ibkr {
         };
         let mut order = orders::build_order(&ticket, &account);
         order.order_id = conn.client.next_order_id().await;
+        self.store.update(|t| t.changed(p.contract_id));
         let key = self.send(&conn, &contract, &[order]).await?;
 
         let (tp, sl) = self.store.read(|t| {
@@ -1307,13 +1438,13 @@ impl Ibkr {
                 self.store.update(|t| t.alarm("warn", format!("{}: the exit order {} was not updated: {e}", p.ticker, exit.key)));
             }
         }
-        self.keep_turn(p, key, held_turn);
+        self.keep_turn(p, key, held_turn.map(Arc::new));
         Ok(())
     }
 
     /// Keep a request's turn after its answer until order `key` is done and the position `p` shows it, at most SETTLE:
     /// the next request would read the position as it was, and close it again or protect what is no longer held.
-    fn keep_turn(self: &Arc<Self>, p: PosRow, key: String, held: Option<Held>) {
+    fn keep_turn(self: &Arc<Self>, p: PosRow, key: String, held: Option<Arc<Held>>) {
         let me = self.clone();
         tokio::spawn(async move {
             me.store.wait_until(SETTLE, |t| t.shows_order(&p, &key)).await;
@@ -1336,6 +1467,7 @@ impl Ibkr {
                 return Err(format!("The {what} price must be above 0"));
             }
         }
+        self.store.update(|t| t.changed(p.contract_id));
         let (qty, exit) = (p.qty.abs(), p.side().opposite());
         let group = format!("{EXIT_GROUP}{}-{}", p.contract_id, orders::now_ms() as u64);
         self.reshape_exits(&conn, &contract, have, want, qty, |leg, price, qty| orders::grouped_exit(leg, exit, qty, price, &account, &group))
