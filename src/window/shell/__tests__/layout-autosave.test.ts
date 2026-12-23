@@ -19,7 +19,7 @@ vi.stubGlobal("localStorage", {
   key: (i: number) => [...stored.keys()][i] ?? null,
   get length() { return stored.size; },
 });
-vi.mock("../../../components/Dialogs", () => ({ showConfirm: vi.fn() }));
+vi.mock("../../../components/Dialogs", () => ({ showConfirm: vi.fn(), showChoice: vi.fn(() => () => {}) }));
 const store = await import("../../../data/layout-store");
 const { createSavedLayouts } = await import("../saved-layouts");
 

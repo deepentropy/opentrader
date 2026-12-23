@@ -22,6 +22,7 @@ import { createSignal } from "solid-js";
 import { renumberCharts, type LayoutId } from "../window/chart/layouts";
 import type { LayoutSyncState } from "../window/chart/layout-sync";
 import { revivePaneSettings, reviveStudies, type LayoutSizes, type PaneChart } from "../window/shell/tabs";
+import { hash, type LayoutParts } from "../window/shell/layout-step";
 import type { HeaderMenuDef } from "../window/header/header-menus/registry";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
 import * as kv from "./kv";
@@ -198,20 +199,45 @@ function comparablePanes(panes: PaneChart[]): unknown[] {
   });
 }
 
-function comparableDrawings(s: LayoutSnapshot): unknown[] {
+/** A drawing scope key with the place of its chart instead of the ids of the tab and chart. */
+function comparableDrawingKey(s: Pick<LayoutSnapshot, "panes" | "hiddenPanes">, key: string): string {
   const place = new Map([...s.panes, ...(s.hiddenPanes ?? [])].map((p, i) => [p.id, String(i)]));
-  return Object.entries(s.drawings ?? {}).map(([key, list]) => [scopeKeyFor(key, "", (id) => place.get(id) ?? id), list]);
+  return scopeKeyFor(key, "", (id) => place.get(id) ?? id);
+}
+
+function comparableDrawings(s: LayoutSnapshot): unknown[] {
+  return Object.entries(s.drawings ?? {}).map(([key, list]) => [comparableDrawingKey(s, key), list]);
+}
+
+/** The charts of a snapshot (template, charts, chart sizes set with the splitters) as one text to compare. */
+function comparableCharts(s: LayoutSnapshot): string {
+  return JSON.stringify({ layout: s.layout, panes: comparablePanes(s.panes), hidden: comparablePanes(s.hiddenPanes ?? []), sizes: s.layoutSizes ?? {} });
 }
 
 export function snapshotsEqual(a: LayoutSnapshot, b: LayoutSnapshot): boolean {
-  const core = (s: LayoutSnapshot) =>
-    JSON.stringify({ layout: s.layout, panes: comparablePanes(s.panes), hidden: comparablePanes(s.hiddenPanes ?? []) });
-  if (core(a) !== core(b)) return false;
-  // Chart sizes set with the splitters are part of the layout.
-  if (JSON.stringify(a.layoutSizes ?? {}) !== JSON.stringify(b.layoutSizes ?? {})) return false;
+  if (comparableCharts(a) !== comparableCharts(b)) return false;
   if (a.sync && b.sync && JSON.stringify(a.sync) !== JSON.stringify(b.sync)) return false;
   if (a.drawings && b.drawings) return JSON.stringify(comparableDrawings(a)) === JSON.stringify(comparableDrawings(b));
   return true;
+}
+
+const drawingPart = (s: Pick<LayoutSnapshot, "panes" | "hiddenPanes">, key: string) => `d:${comparableDrawingKey(s, key)}`;
+
+/** The fingerprints of a snapshot (window/shell/layout-step.ts), on what `snapshotsEqual` compares. */
+export function layoutParts(s: LayoutSnapshot): LayoutParts {
+  const parts: LayoutParts = { charts: hash(comparableCharts(s)) };
+  if (s.sync) parts.sync = hash(JSON.stringify(s.sync));
+  if (s.drawings) {
+    parts.drawings = "1";
+    for (const [key, list] of Object.entries(s.drawings)) if (list.length) parts[drawingPart(s, key)] = hash(JSON.stringify(list));
+  }
+  return parts;
+}
+
+/** `parts` once the drawings of scope `key` were changed elsewhere to `list`. */
+export function withDrawings(parts: LayoutParts, s: Pick<LayoutSnapshot, "panes" | "hiddenPanes">, key: string, list: Drawing[]): LayoutParts {
+  const { [drawingPart(s, key)]: _was, ...rest } = parts;
+  return list.length ? { ...rest, [drawingPart(s, key)]: hash(JSON.stringify(list)) } : rest;
 }
 
 /** The live snapshot equals the saved one. The live side goes through the same copy as a save first, so a value the

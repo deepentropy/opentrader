@@ -115,6 +115,9 @@ export interface AppEvents {
   "chart-link-range": { from: number; to: number; future?: number };
   "chart-link-time": { time: number };
 
+  /** A tab took a newer save of its layout, made elsewhere: its charts are not the ones its undo steps were made on. */
+  "layout-taken": { tabId: string };
+
   // ── Studies and the Object tree ──────────────────────────────────────
   "strategy-report-updated": { chartId: string; key: string };
   "oakscript-script-updated": { scriptId: string; structural: boolean };

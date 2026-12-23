@@ -26,6 +26,7 @@ import { revivePaneSizes, type PaneSizes } from "../chart/pane-sizes";
 import { scriptIdOfStudy, withoutDeletedScripts } from "../chart/indicators/script-studies";
 import { COMPARE_COLORS, reviveCompareStyle, type CompareStyleState } from "../chart/compare/compare-style";
 import { reviveScreen, type ScreenTab } from "../screens/screen-tab";
+import { reviveLayoutStep, type LayoutStep } from "./layout-step";
 
 /** A study's persisted overrides — the inputs + plot styles the user set in the
  *  indicator Settings dialog. Keyed by indicator registry id on the pane. */
@@ -245,6 +246,9 @@ export type TabChart = {
   /** Cached display name of `savedLayoutId` — shown in the header save badge
    *  without a store lookup. Kept in sync on save / open / rename. */
   savedLayoutName?: string;
+  /** What the tab and its saved layout held when they were last in step (layout-step.ts): tells a change made here from
+   *  one made on another computer or in another window. */
+  layoutStep?: LayoutStep;
   /** Bar Replay left with "Save this replay": continued on the next open. */
   replaySession?: SavedReplay;
   /** The panels the tab shows (see app-dialogs `showPanels`). Absent = a new tab's. */
@@ -565,6 +569,7 @@ export function migrateTab(raw: any): TabChart {
     pinned,
     savedLayoutId,
     savedLayoutName,
+    layoutStep: reviveLayoutStep(raw?.layoutStep),
     replaySession,
     panels,
     watchlist,

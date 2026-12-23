@@ -233,6 +233,9 @@ export function createUndoHistory(apply: (e: UndoEntry, side: "before" | "after"
     setUndoStack(all(undoStack()));
     setRedoStack(all(redoStack()));
   }
+  // The chart steps of a tab hold whole charts (studies, symbols) of before: undone on the newer save of the layout, they
+  // would bring the old one back. The drawing steps are applied as differences and stay.
+  onCleanup(onAppEvent("layout-taken", ({ tabId }) => rewrite((e) => ("tabId" in e && e.tabId === tabId ? null : e))));
   function undo() {
     const stack = undoStack();
     const e = stack[stack.length - 1];
