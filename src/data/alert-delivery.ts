@@ -204,10 +204,11 @@ export function deliverFire(rule: AlertRule, price: number, barTime: number | nu
   const fireTime = offline ? offline.fireTime : Date.now();
   const text = rule.message?.trim() ? rule.message : defaultAlertMessage(rule);
   if (rule.op === "hits_level" && rule.right.kind === "drawing") {
-    // A long / short position: the level it hit; its stop or profit level ends the alert (the entry does not).
+    // A long / short position: the level it hit; its stop or profit level ends the alert (the entry does not), found in
+    // the missed bars too.
     const hit = positionHit(rule.symbol, rule.right.drawingId, price);
     details = { ...details, position: hit };
-    if (!offline && hit && hit.level !== POSITION_LEVEL_NAMES.entry) alertStore.setEnabled(rule.id, false, "triggered");
+    if (hit && hit.level !== POSITION_LEVEL_NAMES.entry) alertStore.setEnabled(rule.id, false, "triggered");
   } else if (rule.frequency === "only_once") {
     // "Only Once" rules disable themselves after the single fire.
     alertStore.setEnabled(rule.id, false, "triggered");

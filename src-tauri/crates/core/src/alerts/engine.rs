@@ -880,6 +880,21 @@ mod tests {
     }
 
     #[test]
+    fn a_position_closed_in_the_missed_bars_is_over() {
+        let position = rule("hits_level", "position", "only_once", &[100.0, 95.0, 110.0]);
+        let from = |bars: &[Candle]| {
+            let (st, fires) = replay_rule(&position, Some(&grid()), &[], bars, 0.0);
+            (st.done, fires.iter().map(|f| f.price).collect::<Vec<_>>())
+        };
+        // Its entry alone leaves it running, its stop ends it: the way back up fires nothing.
+        assert_eq!(from(&[bar(60.0, 102.0, 102.0, 99.0, 99.0)]), (false, vec![100.0]));
+        assert_eq!(
+            from(&[bar(60.0, 102.0, 102.0, 99.0, 99.0), bar(120.0, 99.0, 99.0, 94.0, 94.0), bar(180.0, 94.0, 111.0, 94.0, 111.0)]),
+            (true, vec![100.0, 95.0])
+        );
+    }
+
+    #[test]
     fn replay_only_after_a_previous_run() {
         let now = 1_000_000.0;
         let mut e = Engine::default();
