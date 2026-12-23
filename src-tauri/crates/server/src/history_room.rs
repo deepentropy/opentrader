@@ -21,6 +21,7 @@
  * the extended hours traded, the longest day served here), so a quiet stock's is counted for more than it holds.
  */
 use axum::body::{Body, Bytes};
+use futures_util::StreamExt;
 use opentrader_core::sync::LockExt;
 use std::collections::HashMap;
 use std::net::IpAddr;
@@ -177,25 +178,41 @@ pub fn body(json: Vec<u8>, room: Option<Room>, stall: Duration) -> Body {
         }
         let _ = tokio::time::timeout(stall, tx.send(None)).await;
     });
-    Body::from_stream(futures_util::stream::unfold(Some(rx), |rx| async move {
+    let pieces = futures_util::stream::unfold(Some(rx), |rx| async move {
         let mut rx = rx?;
         match rx.recv().await {
             Some(Some(piece)) => Some((Ok(piece), Some(rx))),
             Some(None) => None,
             None => Some((Err(std::io::Error::other("the answer was not taken in time")), None)),
         }
-    }))
+    });
+    // Fused: the compression asks once more after the end, which an ended unfold answers with a panic.
+    Body::from_stream(pieces.fuse())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use futures_util::StreamExt;
 
     const SOON: Duration = Duration::from_millis(100);
 
     fn ip(n: u8) -> Option<IpAddr> {
         Some(IpAddr::from([10, 0, 0, n]))
+    }
+
+    /// A browser takes the answers compressed, and the compression polls a body again after its end.
+    #[tokio::test]
+    async fn a_long_answer_may_be_asked_again_after_its_end() {
+        let rooms = HistoryRoom::new(1000);
+        let room = rooms.enter(ip(1), 10).await;
+        assert!(room.is_some());
+        let mut sent = body(vec![b'x'; SMALL_BODY + PIECE + 1], room, Duration::from_secs(5)).into_data_stream();
+        let mut len = 0;
+        while let Some(piece) = sent.next().await {
+            len += piece.unwrap().len();
+        }
+        assert_eq!(len, SMALL_BODY + PIECE + 1);
+        assert!(sent.next().await.is_none() && sent.next().await.is_none());
     }
 
     /// The windows of the app's lookback tables (src/data/datafeed.ts), of an alert's replay (32 days of minutes) and
