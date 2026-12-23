@@ -46,7 +46,8 @@ vi.mock("@tauri-apps/api/event", () => ({ emit: async () => {}, listen: async ()
 
 import { me, signIn, signingIn } from "../session";
 
-const tick = () => new Promise((r) => setTimeout(r, 0));
+/** The browser was opened `n` times and the wait for its answer runs: what comes before (random values, a hash) takes an unknown time. */
+const opened = (n: number) => vi.waitFor(() => { expect(desk.opened).toHaveLength(n); expect(desk.waiters).toHaveLength(1); });
 const stateOf = (url: string) => new URL(url).searchParams.get("state");
 
 describe("sign-in in the browser", () => {
@@ -57,17 +58,14 @@ describe("sign-in in the browser", () => {
 
   it("starts over when a provider is clicked again while the first sign-in waits for a closed browser", async () => {
     const first = signIn("google");
-    await tick();
-    expect(desk.opened).toHaveLength(1);
+    await opened(1);
     expect(signingIn()).toBe(true);
 
     // The browser tab was closed: nothing comes back. A second click opens the browser again.
     const second = signIn("google");
     await expect(first).rejects.toThrow("cancelled");
-    await tick();
-    expect(desk.opened).toHaveLength(2);
+    await opened(2);
     expect(signingIn()).toBe(true);
-    expect(desk.waiters).toHaveLength(1);
 
     desk.waiters[0].resolve(`state=${stateOf(desk.opened[1])}&code=c1`);
     await second;
