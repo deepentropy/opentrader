@@ -388,8 +388,10 @@ export function createHistory(cx: ChartCx): HistoryApi {
 
   /** Scroll forward in a window of past bars: when the view nears its last
    *  bar, the next newer page is appended (the view stays on the same bars)
-   *  and the following one is read ahead. The page that reaches now ends the
-   *  window: live bars come again. */
+   *  and the following one is read ahead. One at a time, as long as the view is
+   *  at the end: past the last bar, the chart's own limit, no scroll changes the
+   *  view any more, so nothing else would ask. The page that reaches now ends
+   *  the window: live bars come again. */
   function maybeLoadNewer() {
     if (pastWindowEnd === null || !cx.chart || !cx.series || loadingMore || landing || cx.history.loading) return;
     if (cx.replayActive || cx.raw.length === 0) return;
@@ -400,39 +402,56 @@ export function createHistory(cx: ChartCx): HistoryApi {
     loadingMore = true;
     const gen = fetchGen;
     const page = newerPage(props.symbol ?? "", props.interval ?? "1D", gen, pastWindowEnd);
-    let empty = false;
+    let failed = false;
     void page.rows
       .then((rows) => {
         if (gen !== fetchGen || pastWindowEnd !== page.from || !cx.chart || !cx.series) return;
         if (rows === null) {
-          newerPrefetch = null; // transient error: the next scroll asks again
+          newerPrefetch = null; // transient error: asked again after a wait, or on the next scroll
+          failed = true;
+          retryNewer(gen);
           return;
         }
-        empty = !landNewer(page, rows);
+        newerFailures = 0;
+        landNewer(page, rows);
       })
       .finally(() => {
         loadingMore = false;
-        // A page without bars (holidays): the next one, the view is still at
-        // the end (none after the page that reached now). Else the older side,
-        // which waited for this page.
-        if (empty && pastWindowEnd !== null) maybeLoadNewer();
-        else maybeLoadOlder();
+        // The view is still at the end (it stood past the last bar, or the page
+        // had no bars): the next page (none after the one that reached now).
+        // Else the older side, which waited for this page.
+        if (!failed) maybeLoadNewer();
+        maybeLoadOlder();
       });
+  }
+
+  /** Newer pages that failed in a row, and a wait for the next try under way. */
+  let newerFailures = 0;
+  let newerWaiting = false;
+  /** Ask the newer page again after a wait, when the view is still at the end. */
+  function retryNewer(gen: number) {
+    if (newerWaiting) return;
+    newerWaiting = true;
+    void waitBeforeRetry(newerFailures++).then(() => {
+      newerWaiting = false;
+      if (gen === fetchGen) maybeLoadNewer();
+    });
   }
 
   /** A newer page of the window of past bars landed: its bars go at the end,
    *  and the window ends once a page reaches now (live bars come again), else
-   *  the following page is read ahead. False when the page had no new bars. */
-  function landNewer(page: { gen: number; to: number; toNow: boolean }, rows: Candle[]): boolean {
+   *  the following page is read ahead. */
+  function landNewer(page: { gen: number; to: number; toNow: boolean }, rows: Candle[]): void {
     newerPrefetch = null;
     const lastSec = cx.allBars[cx.allBars.length - 1].time as number;
     const newer = rows.filter((r) => (r.time as number) > lastSec);
     // As asked, not by the clock now: the request took time, and no page would ever reach now.
     pastWindowEnd = page.toNow ? null : page.to;
     if (newer.length > 0) appendNewer(newer);
-    if (pastWindowEnd === null) cx.refreshControlBars();
-    else readNewerAhead(page.gen, pastWindowEnd);
-    return newer.length > 0;
+    if (pastWindowEnd === null) {
+      cx.refreshControlBars();
+      cx.updateCountdown();
+    } else readNewerAhead(page.gen, pastWindowEnd);
   }
 
   /** Put `newer` (display bars after every loaded one) at the end of the
@@ -1035,6 +1054,8 @@ export function createHistory(cx: ChartCx): HistoryApi {
     pendingLoad = null;
     if (pastWindowEnd !== null) readNewerAhead(fetchGen, pastWindowEnd);
     cx.refreshControlBars();
+    // The last price of a window of past bars is not the present's.
+    cx.updateCountdown();
     load?.resolve(landedWindow);
     // The Go to frames the date right after (its awaited continuation), painted in the next frame.
     // Then a view wider than the window (a thin symbol) pages in what it lacks on either side.

@@ -277,3 +277,10 @@ export function projectionBars(chart: IChartApi, mainLast: number | null): numbe
   const r = ts.getVisibleLogicalRange();
   return r ? Math.max(0, Math.round(r.to - ts.scrollPosition() - mainLast)) : 0;
 }
+
+/** Whether the library draws its last-value label and the price line. Neither in a window of past bars (`past`): its
+ *  last bar is not the present, a line and a label there would read as the current price. The label not either while
+ *  the countdown plate takes its place. */
+export function lastPriceShown(t: { symbolLastValue: boolean; symbolPriceLine: boolean }, plate: boolean, past: boolean): { lastValueVisible: boolean; priceLineVisible: boolean } {
+  return { lastValueVisible: t.symbolLastValue && !plate && !past, priceLineVisible: t.symbolPriceLine && !past };
+}

@@ -11,8 +11,10 @@ const BAR = 600;
 const START = vi.hoisted(() => Date.UTC(2026, 10, 20, 18, 0, 0) / 1000);
 const clock = vi.hoisted(() => ({ now: START }));
 /** The data source: its last bar when the market is closed since, and whether its requests fail. */
-const source = vi.hoisted(() => ({ closedAt: Infinity, fails: false }));
+const source = vi.hoisted(() => ({ closedAt: Infinity, fails: false, asking: 0, onAsk: null as ((n: number) => void) | null }));
 /** Requests of older / newer pages: [beforeSec, spanDays]. */
+/** Each time the last price line follows the window: whether the bars are past ones. */
+const priceLineUpdates = vi.hoisted(() => [] as boolean[]);
 const requests = vi.hoisted(() => [] as [number, number | undefined][]);
 
 vi.mock("../../../../data/server-clock", () => ({
@@ -40,7 +42,9 @@ vi.mock("../../../../data/datafeed", async (importOriginal) => {
       for (let t = Math.ceil((beforeSec - span) / BAR) * BAR; t < beforeSec && t <= newest; t += BAR) {
         rows.push({ time: t, open: 10, high: 11, low: 9, close: 10, volume: 1 });
       }
+      source.onAsk?.(++source.asking);
       await new Promise((r) => setTimeout(r, 1));
+      if (source.onAsk) source.asking--;
       clock.now += 0.05;
       if (fails) throw new Error("offline");
       return rows;
@@ -55,6 +59,7 @@ vi.mock("../../chart-types", async (importOriginal) => ({
 }));
 
 import { createHistory } from "../history";
+import { wakeRetries } from "../../../../data/connection";
 import { createBarSlice } from "../bar-slice";
 import type { ChartCx } from "../context";
 import type { OHLC } from "../../chart-types";
@@ -82,6 +87,7 @@ function setup() {
     refreshIndicatorLegend: noop,
     refreshLegend: noop,
     refreshControlBars: noop,
+    updateCountdown: () => { priceLineUpdates.push(cx.pastWindowEnd !== null); },
     chart: { timeScale: () => timeScale },
     series: { setData: noop, data: () => [] },
     controller: null,
@@ -120,15 +126,20 @@ function setup() {
   });
   /** The view on the chart's last bars (the user scrolled to the right end). */
   const viewAtEnd = () => { range = { from: cx.raw.length - 60, to: cx.raw.length - 1 }; };
-  return { cx, viewAtEnd };
+  /** The view past the last bar: `after` empty bars, the last loaded one at the left edge. */
+  const viewPastEnd = (after = 60) => { range = { from: cx.raw.length - 2, to: cx.raw.length - 2 + after }; };
+  return { cx, viewAtEnd, viewPastEnd };
 }
 
 describe("a window of past bars reaches now", () => {
   beforeEach(() => {
     requests.length = 0;
+    priceLineUpdates.length = 0;
     clock.now = START;
     source.closedAt = Infinity;
     source.fails = false;
+    source.asking = 0;
+    source.onAsk = null;
     vi.stubGlobal("window", globalThis);
     vi.stubGlobal("requestAnimationFrame", (cb: () => void) => setTimeout(cb, 0));
     vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
@@ -144,7 +155,7 @@ describe("a window of past bars reaches now", () => {
 
   /** A chart of the latest bars, then a Go to 30 days back: a window of bars around that date. */
   async function inPastWindow() {
-    const { cx, viewAtEnd } = setup();
+    const { cx, viewAtEnd, viewPastEnd } = setup();
     const latest: OHLC[] = [];
     for (let t = Math.ceil((START - 2 * DAY) / BAR) * BAR; t < START; t += BAR) latest.push({ time: t as OHLC["time"], open: 10, high: 11, low: 9, close: 10 });
     cx.loadBars(latest);
@@ -153,7 +164,7 @@ describe("a window of past bars reaches now", () => {
     await flush();
     expect(cx.pastWindowEnd).not.toBeNull();
     expect(cx.pastWindowEnd!).toBeLessThan(START - 20 * DAY);
-    return { cx, viewAtEnd };
+    return { cx, viewAtEnd, viewPastEnd };
   }
 
   /** The user scrolls right, page after page, until `done`. */
@@ -223,6 +234,38 @@ describe("a window of past bars reaches now", () => {
     expect(await askedAtRest(cx, viewAtEnd)).toBe(0);
     source.fails = false;
     await scrollRight(cx, viewAtEnd, () => cx.pastWindowEnd === null);
+    expect(lastBar(cx)).toBe(newestBar());
+  });
+
+  it("a page shorter than the empty bars in view is followed by the next one, one at a time", async () => {
+    const { cx, viewPastEnd } = await inPastWindow();
+    viewPastEnd(100_000);
+    let most = 0;
+    source.onAsk = (n) => { most = Math.max(most, n); };
+    cx.maybeLoadNewer();
+    await flush(60);
+    expect(cx.pastWindowEnd).toBeNull();
+    expect(lastBar(cx)).toBe(newestBar());
+    // The page read ahead beside the one landing at most.
+    expect(most).toBeLessThanOrEqual(1);
+    expect(priceLineUpdates[0]).toBe(true);
+    expect(priceLineUpdates[priceLineUpdates.length - 1]).toBe(false);
+  });
+
+  it("a failed page is asked again after a wait while the view stays at the end", async () => {
+    const { cx, viewPastEnd } = await inPastWindow();
+    viewPastEnd(100_000);
+    source.fails = true;
+    cx.maybeLoadNewer();
+    await flush(20);
+    // The page read ahead before the failure may land; then one try, no loop.
+    const asked = requests.length;
+    await flush(40);
+    expect(requests.length).toBe(asked);
+    source.fails = false;
+    wakeRetries();
+    await flush(60);
+    expect(cx.pastWindowEnd).toBeNull();
     expect(lastBar(cx)).toBe(newestBar());
   });
 

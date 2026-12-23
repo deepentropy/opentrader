@@ -16,7 +16,7 @@ import { quoteFor } from "../../../data/quotes";
 import { bidAskFor } from "../../../data/bid-ask";
 import { marketSession as marketSessionOf } from "../../../data/market-session";
 import { cachedSymbolSessions } from "../../../data/session";
-import { mixColor, textColorOn } from "./helpers";
+import { lastPriceShown, mixColor, textColorOn } from "./helpers";
 import { type ChartCx } from "./context";
 import type { MarketSession } from "../../../data/session";
 import type { Setter } from "solid-js";
@@ -428,7 +428,9 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
       }
     }
     const labelOn = t.symbolLastValue && last != null;
-    const active = last != null && (showCountdown || (labelOn && (pctText !== "" || haReal)));
+    // A window of past bars (Go to far back): its last bar is neither forming nor the last price.
+    const past = cx.pastWindowEnd !== null && !cx.replayActive;
+    const active = !past && last != null && (showCountdown || (labelOn && (pctText !== "" || haReal)));
     // As the library label it replaces: the Symbol line colour picked in Scales, else the last bar's,
     // without its transparency, and text in black or white to read on it (a white up bar takes black text).
     const backColor = mixColor(t.symbolPriceLineColor || (labelUp ? t.up : t.down), "#000000", 0);
@@ -455,10 +457,9 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
     // the library label off/on as the market opens/closes. Read-compare so
     // the 1s timer doesn't spam applyOptions.
     if (cx.series) {
-      const wantLabel = t.symbolLastValue && !active;
-      if (cx.series.options().lastValueVisible !== wantLabel) {
-        cx.series.applyOptions({ lastValueVisible: wantLabel });
-      }
+      const want = lastPriceShown(t, active, past);
+      const now = cx.series.options();
+      if (now.lastValueVisible !== want.lastValueVisible || now.priceLineVisible !== want.priceLineVisible) cx.series.applyOptions(want);
     }
   }
 
