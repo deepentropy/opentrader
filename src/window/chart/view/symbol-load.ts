@@ -21,6 +21,7 @@ import { type Time } from "lightweight-charts";
 import { liveBarSpacing } from "../control-bar";
 import { dailyLoadIsWhole, initialViewBars, type BarsResult, type SessionId } from "../../../data/datafeed";
 import { isTransformType, setDataForType } from "../chart-types";
+import { restoredView, viewSeries } from "../saved-view";
 import { type ChartCx } from "./context";
 import { toOHLC, barsSpan, MIN_VISIBLE_BARS, SYMBOL_CHANGE_MAX_BACK } from "./helpers";
 import type { Accessor, Setter } from "solid-js";
@@ -245,33 +246,17 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
     cx.controller?.renderAll();
     cx.renderCompareAll();
     // Restore the user's last anchored view for this pane (persisted across tab
-    // switches + reloads) when it still references loaded bars; otherwise fall
-    // back to default framing. Read untracked so this effect re-runs only on new
-    // data, not on every scroll that updates the saved range. A range that
-    // shows fewer than MIN_VISIBLE_BARS of the loaded bars (e.g. a
-    // shorter-history symbol, or a view saved past the last bar) is treated
-    // as out of bounds.
-    let saved = untrack(() => props.visibleLogicalRange);
-    // Price-based types: the view follows the last item (its index moves
-    // when the item count changed since the save).
-    if (saved && saved.last !== undefined && isTransformType(cx.activeType)) {
-      const last = cx.mainLastIndex();
-      if (last != null) saved = { from: saved.from + last - saved.last, to: saved.to + last - saved.last, last };
-    }
-    // A saved view narrower than MIN_VISIBLE_BARS is the 1-bar collapse the old
-    // sync path could persist, not a user choice: frame by default instead.
-    let savedInBounds = !!saved && saved.to - saved.from >= MIN_VISIBLE_BARS;
-    if (savedInBounds) {
-      // Overlap, in time-scale indices, between the saved range and the
-      // series. Transform types have their own items (data() copies, so only
-      // there).
-      const ts = cx.chart.timeScale();
-      const items: readonly { time: Time }[] = isTransformType(cx.activeType) ? cx.series.data() : cx.raw;
-      const first = items.length ? ts.timeToIndex(items[0].time, true) : null;
-      const last = items.length ? ts.timeToIndex(items[items.length - 1].time, true) : null;
-      const shown = first != null && last != null ? Math.min(saved!.to, last) - Math.max(saved!.from, first) + 1 : 0;
-      savedInBounds = shown >= MIN_VISIBLE_BARS;
-    }
+    // switches + reloads, saved-view.ts) when it still references loaded bars;
+    // otherwise fall back to default framing. Read untracked so this effect
+    // re-runs only on new data, not on every scroll that updates the saved range.
+    const saved = untrack(() => {
+      const ts = cx.chart!.timeScale();
+      // Transform types have their own items (data() copies, so only there).
+      const bricks = isTransformType(cx.activeType);
+      const items: readonly { time: Time }[] = bricks ? cx.series!.data() : cx.raw;
+      const index = (i: number) => (items.length ? (ts.timeToIndex(items[i].time, true) as number | null) : null);
+      return restoredView(props.visibleLogicalRange, viewSeries(props.symbol, props.interval, props.session), index(0), index(items.length - 1), bricks);
+    });
     // Describes the framing applied, for the [apply] perf log below.
     let framed: string;
     if (cx.pendingRangeSpan) {
@@ -314,9 +299,9 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
         framed = `keep bs=${keep.barSpacing.toFixed(2)} ro=${ro.toFixed(1)}`;
       }
       if (keep.symbol) cx.fitPriceScaleOnce();
-    } else if (savedInBounds) {
-      cx.chart.timeScale().setVisibleLogicalRange({ from: saved!.from, to: saved!.to });
-      framed = `saved ${saved!.from.toFixed(0)}..${saved!.to.toFixed(0)}`;
+    } else if (saved) {
+      cx.chart.timeScale().setVisibleLogicalRange(saved);
+      framed = `saved ${saved.from.toFixed(0)}..${saved.to.toFixed(0)}`;
     } else {
       // The daily family loads its full available history up-front, so frame the
       // most recent `view` bars (1D ≈ 1 year) with the rest preloaded behind, and

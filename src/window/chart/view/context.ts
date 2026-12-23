@@ -5,6 +5,7 @@
  * handler of them runs, so the parts reach each other through it without
  * optional calls.
  */
+import type { SavedView } from "../saved-view";
 import type { TestRange } from "../../shell/tabs";
 import type { LegendValues } from "../ChartLegend";
 import type { SetStoreFunction } from "solid-js/store";
@@ -181,9 +182,8 @@ export type ChartViewProps = {
   settings?: Draft;
   /** Persisted visible logical range (bar-index based) for THIS pane. Restored
    *  when new data loads instead of snapping to the latest bars; undefined or
-   *  out-of-bounds falls back to the default framing. `last` = index of the
-   *  last item when saved (price-based types: their item count changes). */
-  visibleLogicalRange?: { from: number; to: number; last?: number; barSpacing?: number; rightOffset?: number };
+   *  out-of-bounds falls back to the default framing (saved-view.ts). */
+  visibleLogicalRange?: SavedView;
   /** First framing of a chart added by a larger template (see PaneChart). */
   initialScale?: { barSpacing: number; rightOffset: number };
 };

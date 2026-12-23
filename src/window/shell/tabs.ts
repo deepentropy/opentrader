@@ -12,6 +12,7 @@ import { isScaleKey, type ScaleKey } from "../chart/scales/scale-layout";
 import { DEFAULT_LAYOUT, LAYOUT_NUMBERING, LAYOUT_SPECS, renumberCharts, type LayoutId } from "../chart/layouts";
 import type { SavedReplay } from "../../data/replay";
 import { CHART_TYPE_IDS, DEFAULT_CHART_TYPE, type ChartTypeId } from "../chart/chart-types";
+import type { SavedView } from "../chart/saved-view";
 import { SYMBOLS } from "../../data/symbol-search";
 import type { LinkChannels, LinkColor, TabLink } from "./tab-linking";
 import { linkGroup, setLinkGroup } from "../../data/link-groups";
@@ -194,7 +195,7 @@ export type PaneChart = {
    *  anchored view instead of snapping to the latest bar. Ignored on restore
    *  when out of bounds for the loaded bar count (e.g. a shorter-history
    *  symbol), in which case the default framing is used. */
-  visibleLogicalRange?: { from: number; to: number; last?: number; barSpacing?: number; rightOffset?: number };
+  visibleLogicalRange?: SavedView;
   /** A chart added by a larger template opens at the active chart's bar
    *  spacing and right offset (bars from the last bar to the right edge), as
    *  the reference app copies them to a new chart; dropped once the chart
@@ -492,6 +493,7 @@ function revivePane(p: Partial<PaneChart>): PaneChart {
             ...(typeof p.visibleLogicalRange.last === "number" ? { last: p.visibleLogicalRange.last } : {}),
             ...(typeof p.visibleLogicalRange.barSpacing === "number" ? { barSpacing: p.visibleLogicalRange.barSpacing } : {}),
             ...(typeof p.visibleLogicalRange.rightOffset === "number" ? { rightOffset: p.visibleLogicalRange.rightOffset } : {}),
+            ...(typeof p.visibleLogicalRange.series === "string" ? { series: p.visibleLogicalRange.series } : {}),
           }
         : undefined,
     seriesHidden: p.seriesHidden === true ? true : undefined,

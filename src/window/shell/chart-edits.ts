@@ -28,6 +28,7 @@ import { MAIN_SOURCE_ID } from "../chart/object-tree-sources";
 import type { LayoutId } from "../chart/layouts";
 import type { Sizing } from "../chart/layout-sizes";
 import type { PaneSizes } from "../chart/pane-sizes";
+import type { SavedView } from "../chart/saved-view";
 import { newCompareId, type CompareEntry, type ComparePatch, type ComparePlacement, type PaneChart, type PaneIndicatorSettings } from "./tabs";
 import type { AppTabs } from "./app-tabs";
 import type { ChartSources, CompareUndoEntry, DrawingSlice, LayoutSizesUndoEntry, StudyUndoEntry, UndoEntry, UndoHistory } from "./undo-history";
@@ -211,11 +212,11 @@ export function createChartEdits(
    *  switches and full reloads (ChartView restores it on data load). No-op when
    *  the range is unchanged, so it doesn't churn the tabs signal on every
    *  programmatic re-frame that reports the same window. */
-  function setVisibleRangeForPane(tabId: string, paneIndex: number, range: { from: number; to: number; last?: number; barSpacing?: number; rightOffset?: number }) {
+  function setVisibleRangeForPane(tabId: string, paneIndex: number, range: SavedView) {
     const tab = tabOf(tabId);
     if (!tab) return;
     const cur = tab.panes[paneIndex]?.visibleLogicalRange;
-    if (cur && cur.from === range.from && cur.to === range.to && cur.last === range.last && cur.barSpacing === range.barSpacing) return;
+    if (cur && cur.from === range.from && cur.to === range.to && cur.last === range.last && cur.series === range.series && cur.barSpacing === range.barSpacing) return;
     patchTab(tabId, {
       panes: tab.panes.map((p, i) => (i === paneIndex ? { ...p, visibleLogicalRange: range, initialScale: undefined } : p)),
     });
