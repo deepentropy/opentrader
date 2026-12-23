@@ -26,11 +26,12 @@
  *    the app gone.
  *  - A .deb or .rpm copy is installed for the whole computer too: its update runs
  *    `rpm -U` / `dpkg -i` behind the system's password prompt (pkexec), so it
- *    also installs only when the user asks. An AppImage replaces its own file,
- *    with no prompt, like the Windows per-user install.
+ *    also installs only when the user asks (`install_package`). An AppImage
+ *    replaces its own file, with no prompt, like the Windows per-user install.
  *  - The version being installed is written down before the installer runs; a
  *    next launch still on an older version tells the user the install did not
- *    take (`installFailed`).
+ *    take (`installFailed`). An install that fails with the app still open says
+ *    so at once.
  *  - Not in the reference app, for an app left open for days: a ready update
  *    installs by itself (and the app starts again) once nobody has used the
  *    app for `IDLE_BEFORE_INSTALL` and the update has waited
@@ -703,17 +704,25 @@ async fn install_now(app: &AppHandle) -> Result<(), String> {
     // (off the async threads).
     mark_installing(&app, &version);
     let (update, bytes, installed) = tauri::async_runtime::spawn_blocking(move || {
-        let installed = update.install(&bytes);
+        let installed = install(&update, &bytes);
         (update, bytes, installed)
     })
     .await
     .map_err(|e| e.to_string())?;
     if let Err(e) = installed {
-        eprintln!("[app-update] install {version}: {e}");
         unmark_installing(&app);
         *state.ready.locked() = Some((update, bytes));
+        let failed = match e {
+            // The user closed the password prompt: the update stays ready, nothing to report.
+            InstallError::Dismissed => None,
+            InstallError::Failed(e) => {
+                eprintln!("[app-update] install {version}: {e}");
+                *state.install_failed.locked() = Some(version.clone());
+                Some(e)
+            }
+        };
         set_status(&app, UpdateState::ReadyToInstall, Some(version));
-        return Err(e.to_string());
+        return failed.map_or(Ok(()), Err);
     }
     if std::env::var_os("APPIMAGE").is_some() {
         state.relaunch.store(true, Ordering::Relaxed);
@@ -721,6 +730,64 @@ async fn install_now(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     app.restart();
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum InstallError {
+    /// The user closed the password prompt.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Dismissed,
+    Failed(String),
+}
+
+fn install(update: &Update, bytes: &[u8]) -> Result<(), InstallError> {
+    #[cfg(target_os = "linux")]
+    if let Some(package) = tauri::utils::platform::bundle_type().as_ref().and_then(package_install) {
+        return install_package(package, bytes);
+    }
+    update.install(bytes).map_err(|e| InstallError::Failed(e.to_string()))
+}
+
+/// The file extension of a system package and the command that installs it.
+///
+/// `--nosignature`: rpm 6 (Fedora) refuses a package without an OpenPGP signature of a key the
+/// computer knows, which ours has not. The download was checked against the app's own key (`verify`).
+#[cfg(target_os = "linux")]
+fn package_install(bundle: &tauri::utils::config::BundleType) -> Option<(&'static str, &'static [&'static str])> {
+    use tauri::utils::config::BundleType;
+    match bundle {
+        BundleType::Rpm => Some(("rpm", &["rpm", "-U", "--nosignature"])),
+        BundleType::Deb => Some(("deb", &["dpkg", "-i"])),
+        _ => None,
+    }
+}
+
+/// Install a .deb or .rpm behind the system's password prompt. Not the updater plugin's install: when
+/// the package manager fails or the user closes the prompt, it asks for the password again in a box of its own.
+#[cfg(target_os = "linux")]
+fn install_package((extension, command): (&str, &[&str]), bytes: &[u8]) -> Result<(), InstallError> {
+    let failed = |e: std::io::Error| InstallError::Failed(e.to_string());
+    let dir = tempfile::Builder::new().prefix("opentrader-update-").tempdir().map_err(failed)?;
+    let package = dir.path().join(format!("OpenTrader.{extension}"));
+    std::fs::write(&package, bytes).map_err(failed)?;
+    let output = std::process::Command::new("pkexec")
+        .args(command)
+        .arg(&package)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .map_err(|e| InstallError::Failed(format!("pkexec: {e}")))?;
+    pkexec_result(output.status.code(), &String::from_utf8_lossy(&output.stderr))
+}
+
+/// pkexec ends with the command's own exit code, or 126 when the user closed the prompt.
+#[cfg(target_os = "linux")]
+fn pkexec_result(code: Option<i32>, stderr: &str) -> Result<(), InstallError> {
+    match code {
+        Some(0) => Ok(()),
+        Some(126) => Err(InstallError::Dismissed),
+        Some(code) => Err(InstallError::Failed(format!("exit code {code}: {}", stderr.trim()))),
+        None => Err(InstallError::Failed(format!("stopped: {}", stderr.trim()))),
+    }
 }
 
 /// Last thing before the process ends: the replaced AppImage starts (after "Relaunch to update").
@@ -912,6 +979,19 @@ mod tests {
         assert_eq!(mode(&updater), ["/quiet"]);
         show_installer(&mut updater);
         assert_eq!(mode(&updater), ["/passive"]);
+    }
+
+    /// rpm 6 refuses our packages without `--nosignature`, and closing the password prompt is no failure.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_system_package_installs_behind_one_prompt() {
+        use tauri::utils::config::BundleType;
+        assert_eq!(package_install(&BundleType::Rpm), Some(("rpm", &["rpm", "-U", "--nosignature"][..])));
+        assert_eq!(package_install(&BundleType::Deb), Some(("deb", &["dpkg", "-i"][..])));
+        assert_eq!(package_install(&BundleType::AppImage), None);
+        assert_eq!(pkexec_result(Some(0), ""), Ok(()));
+        assert_eq!(pkexec_result(Some(126), "Request dismissed"), Err(InstallError::Dismissed));
+        assert_eq!(pkexec_result(Some(1), "no signature\n"), Err(InstallError::Failed("exit code 1: no signature".into())));
     }
 
     #[test]
