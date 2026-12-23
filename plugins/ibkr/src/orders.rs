@@ -326,6 +326,20 @@ pub fn left_after(qty: f64, filled: f64) -> Option<f64> {
     Some(qty - filled).filter(|left| *left > 1e-9)
 }
 
+/// The order must not go out before the broker's rules of its contract are known (`Ibkr::learn_rules`): it can fill the
+/// moment it arrives, while its exits, a limit order or one for outside regular hours, still wait for them. The
+/// broker refuses an exit that comes after its order ended. An order that is a limit itself waits for the rules too, and
+/// its exits with it.
+pub fn needs_rules(t: &OrderTicket) -> bool {
+    matches!(t.order_type, OrderType::Market | OrderType::Stop) && bracket_size(t) > 1
+}
+
+/// The limit order asked as a what-if to learn those rules: the ticket's, at the price of one of its exits.
+pub fn rules_probe(t: &OrderTicket, account: &str) -> IbOrder {
+    let probe = OrderTicket { order_type: OrderType::Limit, limit_price: t.take_profit.or(t.stop_loss), stop_price: None, take_profit: None, stop_loss: None, duration: None, fields: Default::default(), ..t.clone() };
+    build_order(&probe, account)
+}
+
 /// Row id of an order: "<client id>:<order id>", or "p<perm id>" for an order the broker reports without an order
 /// id (placed in TWS: 0, or read back from the completed orders: -1).
 pub fn order_key(client_id: i32, order_id: i32, perm_id: i64) -> String {
@@ -505,6 +519,19 @@ mod tests {
         assert_eq!(legs.len(), 2);
         assert_eq!((legs[1].action, legs[1].order_type.as_str(), legs[1].aux_price), (Action::Buy, "STP", Some(110.0)));
         assert!(!legs[0].transmit && legs[1].transmit);
+    }
+
+    #[test]
+    fn a_market_order_with_exits_needs_the_rules_first() {
+        let with_tp = |o: OrderType| OrderTicket { take_profit: Some(120.0), ..ticket(o, Some(100.0), Some(101.0)) };
+        assert!(needs_rules(&with_tp(OrderType::Market)) && needs_rules(&with_tp(OrderType::Stop)));
+        assert!(needs_rules(&OrderTicket { stop_loss: Some(90.0), ..ticket(OrderType::Market, None, None) }));
+        assert!(!needs_rules(&with_tp(OrderType::Limit)) && !needs_rules(&with_tp(OrderType::StopLimit)));
+        assert!(!needs_rules(&ticket(OrderType::Market, None, None)));
+        // A plain limit order on the same account, alone.
+        let p = rules_probe(&with_tp(OrderType::Market), "DU1");
+        assert_eq!((p.order_type.as_str(), p.limit_price, p.aux_price, p.parent_id, p.total_quantity), ("LMT", Some(120.0), None, 0, 10.0));
+        assert_eq!(rules_probe(&OrderTicket { stop_loss: Some(90.0), ..ticket(OrderType::Market, None, None) }, "DU1").limit_price, Some(90.0));
     }
 
     #[test]

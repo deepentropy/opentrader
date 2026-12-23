@@ -53,6 +53,8 @@ const RETRY_MAX: Duration = Duration::from_secs(30);
 /// How long a request waits for the broker to accept or refuse an order before answering anyway.
 const SETTLE: Duration = Duration::from_secs(8);
 const QUOTE_EVERY: Duration = Duration::from_millis(250);
+/// How long an order waits for the broker's rules of its contract (`learn_rules`).
+const RULES_WAIT: Duration = Duration::from_secs(3);
 /// Rows of each side of an order book: what IB gives by default.
 const DEPTH_ROWS: i32 = 10;
 
@@ -143,6 +145,8 @@ struct Conn {
     /// The chart symbols' quotes (`data.subscribe`).
     streams: Mutex<HashMap<String, JoinHandle<()>>>,
     lists: tokio::sync::Mutex<()>,
+    /// The contracts, on the venue they are routed to, whose order rules a direct login has (`learn_rules`).
+    rules: Mutex<HashSet<(i32, String)>>,
 }
 
 impl Conn {
@@ -364,6 +368,7 @@ impl Ibkr {
             depths: Mutex::new(HashMap::new()),
             streams: Mutex::new(HashMap::new()),
             lists: tokio::sync::Mutex::new(()),
+            rules: Mutex::new(HashSet::new()),
         });
         *lock(&self.conn) = Some(conn.clone());
         let account = self.store.update(|t| {
@@ -940,6 +945,7 @@ impl Ibkr {
         // A price under half a tick rounds to 0.
         orders::validate(&ticket)?;
         let contract = self.routed_for(&contract, &ticket);
+        self.learn_rules(&conn, &contract, &ticket, &account).await;
         let mut ids = Vec::new();
         for _ in 0..orders::bracket_size(&ticket) {
             ids.push(conn.client.next_order_id().await);
@@ -954,6 +960,27 @@ impl Ibkr {
             None => {}
         }
         Ok(key)
+    }
+
+    /// A direct login looks the rules of a contract up at the session's first limit order on it, and that order waits for
+    /// the answer. In a bracket whose order is a market one, that is the take profit: the order leaves alone, fills, and
+    /// the take profit is refused ("Parent order is being cancelled"). A what-if limit order, which places nothing,
+    /// makes the lookup before. Without an answer in time the order goes anyway. IB Gateway and TWS send a bracket
+    /// whole.
+    async fn learn_rules(&self, conn: &Conn, contract: &Contract, ticket: &OrderTicket, account: &str) {
+        let key = (contract.contract_id, contract.exchange.as_str().to_string());
+        if !matches!(conn.client, Link::Direct(_)) || !orders::needs_rules(ticket) || lock(&conn.rules).contains(&key) {
+            return;
+        }
+        let mut probe = orders::rules_probe(ticket, account);
+        probe.order_id = conn.client.next_order_id().await;
+        // Refused or not, it was answered after the lookup.
+        match tokio::time::timeout(RULES_WAIT, conn.client.what_if(contract, &probe)).await {
+            Ok(_) => {
+                lock(&conn.rules).insert(key);
+            }
+            Err(_) => println!("[warn] {}: no answer on its order rules, the order goes without them", ticket.ticker),
+        }
     }
 
     /// Order `key` turns the position `p` over (the app's Reverse): once it filled, the exits of `p` are cancelled, or
