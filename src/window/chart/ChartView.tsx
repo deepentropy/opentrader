@@ -484,7 +484,6 @@ export function ChartView(props: ChartViewProps) {
       // The slice of the loaded bars the chart is given follows the view (bar-slice.ts), then history pages in.
       cx.followSlice();
       cx.maybeLoadOlder();
-      cx.maybeLoadNewer();
       // Persist the user's anchor (debounced) so it survives tab switches +
       // reloads. Skipped while a symbol swap is mid-flight (the apply effect is
       // about to set the range itself — capturing the outgoing/transient range

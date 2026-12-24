@@ -47,6 +47,9 @@ import { pendingRange } from "../pending-range";
 import { shownRangeStart, tradingDaysBetween, wantsPastWindow } from "../past-window";
 import { serverNow } from "../../../data/server-clock";
 
+/** How often a window of past bars looks whether the view needs its next newer page. */
+const NEWER_CHECK_MS = 100;
+
 export type GotoOpts = {
   /** Centre the target even when it is already in view (the reference app Go to). */
   alignIfVisible?: boolean;
@@ -71,7 +74,6 @@ export interface HistoryApi {
   historyExhausted: boolean;
   holdLinkQuiet: () => void;
   loadingMore: boolean;
-  maybeLoadNewer: () => void;
   maybeLoadOlder: () => void;
   /** A load's bars are set: the window of past bars handed to it, or the latest bars. */
   loadLanded: () => void;
@@ -161,6 +163,8 @@ export function createHistory(cx: ChartCx): HistoryApi {
   /** See HistoryApi.pastWindowEnd. Live bars wait while it is set: they would
    *  follow the window's last bar with a gap. */
   let pastWindowEnd: number | null = null;
+  /** Looks for a newer page while a window of past bars is shown (setPastWindowEnd). */
+  let newerWatch: ReturnType<typeof setInterval> | undefined;
   /** Read-ahead of the next newer page of a window of past bars. */
   let newerPrefetch: { gen: number; from: number; to: number; toNow: boolean; rows: Promise<Candle[] | null> } | null = null;
   /** Run once the latest bars are back (returnToLive). */
@@ -357,8 +361,6 @@ export function createHistory(cx: ChartCx): HistoryApi {
       .finally(() => {
         loadingMore = false;
         updateHistoryEnd();
-        // The newer side of a window of past bars waited for this page.
-        maybeLoadNewer();
       });
   }
 
@@ -386,13 +388,27 @@ export function createHistory(cx: ChartCx): HistoryApi {
     if (newerPageEnd(int, from) < serverNow() / 1000) newerPage(props.symbol ?? "", int, gen, from);
   }
 
-  /** Scroll forward in a window of past bars: when the view nears its last
-   *  bar, the next newer page is appended (the view stays on the same bars)
-   *  and the following one is read ahead. One at a time, as long as the view is
-   *  at the end: past the last bar, the chart's own limit, no scroll changes the
-   *  view any more, so nothing else would ask. The page that reaches now ends
-   *  the window: live bars come again. */
-  function maybeLoadNewer() {
+  /** The end of the window of past bars moves (null: the bars run to the latest one). The only place that sets it,
+   *  and that decides when a newer page is looked for: all the time while the window is shown, by the view as it is
+   *  then. Not on the view's changes: at the chart's right limit there are none (a landing page's view put back and a
+   *  turn of the wheel in the same frame leave the chart at the limit it was at), and a check missed for any reason
+   *  (another load under way, a view not drawn yet) was missed for good. */
+  function setPastWindowEnd(end: number | null) {
+    pastWindowEnd = end;
+    if (end === null) {
+      clearInterval(newerWatch);
+      newerWatch = undefined;
+    } else newerWatch ??= setInterval(loadNewerIfNeeded, NEWER_CHECK_MS);
+  }
+  onCleanup(() => clearInterval(newerWatch));
+
+  /** Scroll forward in a window of past bars: when the view is near its last
+   *  bar or past it, the next newer page is appended (the view stays on the
+   *  same bars) and the following one is read ahead, one at a time. The page
+   *  that reaches now ends the window: live bars come again. Called by the
+   *  watch of setPastWindowEnd alone. */
+  function loadNewerIfNeeded() {
+    if (cx.hidden() || newerWait?.gen === fetchGen) return;
     if (pastWindowEnd === null || !cx.chart || !cx.series || loadingMore || landing || cx.history.loading) return;
     if (cx.replayActive || cx.raw.length === 0) return;
     // Newer bars are loaded already: the slice moves to them (followSlice).
@@ -402,14 +418,16 @@ export function createHistory(cx: ChartCx): HistoryApi {
     loadingMore = true;
     const gen = fetchGen;
     const page = newerPage(props.symbol ?? "", props.interval ?? "1D", gen, pastWindowEnd);
-    let failed = false;
     void page.rows
       .then((rows) => {
         if (gen !== fetchGen || pastWindowEnd !== page.from || !cx.chart || !cx.series) return;
         if (rows === null) {
-          newerPrefetch = null; // transient error: asked again after a wait, or on the next scroll
-          failed = true;
-          retryNewer(gen);
+          // Transient error: asked again after a wait.
+          newerPrefetch = null;
+          const wait = (newerWait = { gen });
+          void waitBeforeRetry(newerFailures++).then(() => {
+            if (newerWait === wait) newerWait = null;
+          });
           return;
         }
         newerFailures = 0;
@@ -417,26 +435,14 @@ export function createHistory(cx: ChartCx): HistoryApi {
       })
       .finally(() => {
         loadingMore = false;
-        // The view is still at the end (it stood past the last bar, or the page
-        // had no bars): the next page (none after the one that reached now).
-        // Else the older side, which waited for this page.
-        if (!failed) maybeLoadNewer();
+        // The older side waited for this page.
         maybeLoadOlder();
       });
   }
 
-  /** Newer pages that failed in a row, and a wait for the next try under way. */
+  /** Newer pages that failed in a row, and the wait before the next try. */
   let newerFailures = 0;
-  let newerWaiting = false;
-  /** Ask the newer page again after a wait, when the view is still at the end. */
-  function retryNewer(gen: number) {
-    if (newerWaiting) return;
-    newerWaiting = true;
-    void waitBeforeRetry(newerFailures++).then(() => {
-      newerWaiting = false;
-      if (gen === fetchGen) maybeLoadNewer();
-    });
-  }
+  let newerWait: { gen: number } | null = null;
 
   /** A newer page of the window of past bars landed: its bars go at the end,
    *  and the window ends once a page reaches now (live bars come again), else
@@ -446,7 +452,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
     const lastSec = cx.allBars[cx.allBars.length - 1].time as number;
     const newer = rows.filter((r) => (r.time as number) > lastSec);
     // As asked, not by the clock now: the request took time, and no page would ever reach now.
-    pastWindowEnd = page.toNow ? null : page.to;
+    setPastWindowEnd(page.toNow ? null : page.to);
     if (newer.length > 0) appendNewer(newer);
     if (pastWindowEnd === null) {
       cx.refreshControlBars();
@@ -945,7 +951,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
       }
       if (gen !== fetchGen || !cx.chart || !cx.series) return false;
       if (rows === null) {
-        newerPrefetch = null; // transient error: frame what is loaded, the next scroll asks again
+        newerPrefetch = null; // transient error: frame what is loaded, the watch asks again
         break;
       }
       if (pastWindowEnd === page.from) landNewer(page, rows);
@@ -970,7 +976,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
 
   /** Replace the bars by a window around [fromSec, toSec], half a page of the
    *  interval on each side, in one request. Older bars come with the
-   *  scroll-back pager, newer ones with maybeLoadNewer; a window that reaches
+   *  scroll-back pager, newer ones with loadNewerIfNeeded; a window that reaches
    *  now is the live series again. False when the series changed underneath or
    *  a newer jump took over. */
   async function loadPastWindow(fromSec: number, toSec: number, wanted: () => boolean): Promise<boolean> {
@@ -1045,7 +1051,8 @@ export function createHistory(cx: ChartCx): HistoryApi {
   let landedWindow = false;
   function loadLanded() {
     landedWindow = pendingLoad !== null && pendingLoad.series === seriesKey();
-    pastWindowEnd = landedWindow ? pendingLoad!.end : null;
+    setPastWindowEnd(landedWindow ? pendingLoad!.end : null);
+    newerFailures = 0;
     newerPrefetch = null;
   }
 
@@ -1064,7 +1071,6 @@ export function createHistory(cx: ChartCx): HistoryApi {
         requestAnimationFrame(() => {
           landing = false;
           maybeLoadOlder();
-          maybeLoadNewer();
         }),
       );
     }
@@ -1198,7 +1204,6 @@ export function createHistory(cx: ChartCx): HistoryApi {
     },
     loadApplied,
     loadLanded,
-    maybeLoadNewer,
     maybeLoadOlder,
     openHistoryEndDialog,
     get pastWindowEnd() {
