@@ -1,0 +1,83 @@
+name: IBKR plugin
+
+# Builds, signs and (when ticked) publishes the Interactive Brokers plugin package, which is a Windows program:
+# plugins/ibkr/build.ps1 on a Windows runner, with the app's release key. The version is the one of
+# plugins/ibkr/opentrader-plugin.json. Users get it once plugins/catalog.json names it: copy the entry of the run's
+# artifact there.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Create the release plugin-ibkr-v<version> (unticked, build only)
+        type: boolean
+        default: false
+      notes:
+        description: Release notes (with publish)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write   # the release
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install the signer
+        run: npm ci --ignore-scripts
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: plugins/ibkr -> target
+
+      - name: Tests
+        working-directory: plugins/ibkr
+        run: cargo test --locked
+
+      - name: Build and sign
+        shell: pwsh
+        run: |
+          $key = Join-Path $env:RUNNER_TEMP "release.key"
+          try {
+            Set-Content -NoNewline -Path $key -Value $env:KEY
+            ./plugins/ibkr/build.ps1 -Key $key
+          } finally {
+            Remove-Item -Force $key -ErrorAction SilentlyContinue
+          }
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-ibkr
+          path: |
+            plugins/ibkr/dist/*.zip
+            plugins/ibkr/dist/*.sig
+            plugins/ibkr/dist/catalog-entry.json
+
+      # Not the latest release: the website and the app's updater read that one.
+      - name: Publish
+        if: inputs.publish
+        shell: bash
+        run: |
+          version=$(node -p "require('./plugins/ibkr/opentrader-plugin.json').version")
+          gh release create "plugin-ibkr-v$version" plugins/ibkr/dist/ibkr-$version.zip plugins/ibkr/dist/ibkr-$version.zip.sig \
+            --target "$GITHUB_SHA" --latest=false --title "Interactive Brokers plugin $version" --notes "$NOTES"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}

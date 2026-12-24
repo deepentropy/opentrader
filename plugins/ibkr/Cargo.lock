@@ -1037,7 +1037,7 @@ dependencies = [
 
 [[package]]
 name = "opentrader-ibkr"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "chrono",
  "chrono-tz",
