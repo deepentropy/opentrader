@@ -10,6 +10,7 @@ import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack }
 import { createStore, reconcile } from "solid-js/store";
 import type { IntervalVisibility, UnitVisibility } from "lightweight-charts-drawing/core/types";
 import { FormRowView } from "../../header/ChartPropertiesDialog";
+import { Button } from "../../../components/Button";
 import { CheckBox, SelectControl } from "../../../components/form";
 import { Chevron } from "../../../components/form/glyphs";
 import { createPopover } from "../../../components/popover";
@@ -227,8 +228,8 @@ export function CompareSettingsDialog(props: Props) {
           </Show>
         </div>
         <div class="cp3-footer-actions">
-          <button type="button" class="cp3-btn" onClick={() => props.onClose()}>Cancel</button>
-          <button type="button" class="cp3-btn is-primary" data-qa-id="submit-button" onClick={ok}>Ok</button>
+          <Button tone="outline" textSize={14} onClick={() => props.onClose()}>Cancel</Button>
+          <Button tone="primary" textSize={14} data-qa-id="submit-button" onClick={ok}>Ok</Button>
         </div>
       </footer>
       {/* Inside the dialog box: its mousedown guard keeps the search's

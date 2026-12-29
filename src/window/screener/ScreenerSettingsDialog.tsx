@@ -9,6 +9,7 @@
  * the group-by-ISIN switch (hidden for US stocks there).
  */
 import { For, Show, createSignal, type JSX } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { CheckBox, SelectControl } from "../../components/form";
 import {
@@ -163,8 +164,8 @@ export function ScreenerSettingsDialog(props: { onClose: () => void }) {
       </div>
       <footer class="cp3-footer">
         <div class="cp3-footer-actions">
-          <button type="button" class="cp3-btn" onClick={cancel}>Cancel</button>
-          <button type="button" class="cp3-btn is-primary" data-qa-id="submit-button" onClick={() => props.onClose()}>Ok</button>
+          <Button tone="outline" textSize={14} onClick={cancel}>Cancel</Button>
+          <Button tone="primary" textSize={14} data-qa-id="submit-button" onClick={() => props.onClose()}>Ok</Button>
         </div>
       </footer>
     </Dialog>

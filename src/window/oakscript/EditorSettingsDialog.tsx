@@ -3,6 +3,7 @@
  * rows, then Reset to default / Cancel / Ok. Edits a draft: Cancel drops it, Ok saves it.
  */
 import { For, Show, createSignal } from "solid-js";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { CheckBox } from "../../components/form";
 import { Icon } from "../../components/Icon";
@@ -57,10 +58,10 @@ export function EditorSettingsDialog(props: { onClose: () => void }) {
         </For>
       </div>
       <footer class="cp3-footer">
-        <button type="button" class="cp3-btn" onClick={() => setDraft({ ...DEFAULT_EDITOR_SETTINGS })}>Reset to default</button>
+        <Button tone="outline" textSize={14} onClick={() => setDraft({ ...DEFAULT_EDITOR_SETTINGS })}>Reset to default</Button>
         <div class="cp3-footer-actions">
-          <button type="button" class="cp3-btn" onClick={() => props.onClose()}>Cancel</button>
-          <button type="button" class="cp3-btn is-primary" data-qa-id="submit-button" onClick={ok}>Ok</button>
+          <Button tone="outline" textSize={14} onClick={() => props.onClose()}>Cancel</Button>
+          <Button tone="primary" textSize={14} data-qa-id="submit-button" onClick={ok}>Ok</Button>
         </div>
       </footer>
     </Dialog>
