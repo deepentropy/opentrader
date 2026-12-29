@@ -5,6 +5,7 @@
  * web version, not an embedded chart) does it.
  */
 import * as kv from "../kv";
+import { isTauri } from "../runtime";
 import { api, COMMUNITY_ENABLED, CommunityError, setApiToken } from "../community/api";
 import { fingerprint, SyncBehind, SyncEngine, SyncWiped, type SyncState, type SyncStore, type SyncTransport } from "./engine";
 import { appliesAtStart, isSynced } from "./keys";
@@ -16,7 +17,6 @@ const RELOAD_EVENT = "cloud-sync://reload";
 /** The web version's lock: the tab holding it syncs. */
 const SYNC_LOCK = "ot-account-sync";
 const WEB = import.meta.env.MODE === "web" || import.meta.env.MODE === "community";
-const isTauri = (): boolean => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export const syncStore: SyncStore = { keys: kv.keys, get: kv.getItem, put: (key, value) => kv.applyFromSync(key, value, appliesAtStart(key)) };
 export const syncTransport: SyncTransport = {

@@ -44,7 +44,7 @@ import { getFundamentals, hasFundamentals, isoDaySec } from "./fundamentals";
 import { localDay, localToUtc, symbolSessions, cachedSymbolSessions, type SessionId, type SessionInterval, type SessionSpec, type SymbolSessions } from "./session";
 import { aggregateCandles, periodStart, type AggregatePeriod } from "../window/chart/chart-aggregate";
 import { isLocalSymbol, localBarsBefore, localDailyBars, localIntradayBars, localPeriodBars, localSeriesMeta, localServesResolution } from "./local-series";
-import { builtFromServed, finestServed, intervalSeconds, parseInterval, servedMinuteSizes } from "./interval";
+import { builtFromServed, finestServed, intervalKind, intervalSeconds, parseInterval, servedMinuteSizes } from "./interval";
 import { tickBarMs, tickBars, tickCount, ticksPerPage, type TickRow } from "./tick-bars";
 import { translateWith } from "../i18n/translator";
 import type { UnlistenFn } from "@tauri-apps/api/event";
@@ -138,9 +138,9 @@ const MAX_MULTIPLIER = { minute: 1440, day: 365, week: 52, month: 12 } as const;
 function minuteConfig(resolution: string): { days: number; mins: number } | null {
   const known = INTRADAY_INTERVALS[resolution];
   if (known) return known;
-  if (!/^[1-9]\d*$/.test(resolution)) return null;
-  const mins = Number(resolution);
-  if (mins > MAX_MULTIPLIER.minute) return null;
+  const iv = intervalKind(resolution);
+  if (iv?.kind !== "minute" || iv.count > MAX_MULTIPLIER.minute) return null;
+  const mins = iv.count;
   let days = INTRADAY_INTERVALS["1"].days;
   for (const iv of Object.values(INTRADAY_INTERVALS)) if (iv.mins <= mins) days = iv.days;
   return { days, mins };
@@ -151,12 +151,9 @@ function minuteConfig(resolution: string): { days: number; mins: number } | null
 function dailyFamily(resolution: string): DailyConfig | null {
   const known = DAILY_INTERVALS[resolution];
   if (known) return known;
-  const m = /^([1-9]\d*)([DWM])$/.exec(resolution);
-  if (!m) return null;
-  const n = Number(m[1]);
-  const unit = m[2] === "D" ? "day" : m[2] === "W" ? "week" : "month";
-  if (n > MAX_MULTIPLIER[unit]) return null;
-  return { days: DAILY_FULL_DAYS, aggregate: { unit, n }, view: null };
+  const iv = intervalKind(resolution);
+  if (!iv || (iv.kind !== "day" && iv.kind !== "week" && iv.kind !== "month") || iv.count > MAX_MULTIPLIER[iv.kind]) return null;
+  return { days: DAILY_FULL_DAYS, aggregate: { unit: iv.kind, n: iv.count }, view: null };
 }
 
 function dailyConfig(resolution: string): DailyConfig {
