@@ -13,6 +13,7 @@ import {
   isValidCustomInterval,
   normalizeCustomInterval,
 } from "../chart/custom-intervals";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 
 const ERRORS = {
@@ -116,17 +117,17 @@ export function AddCustomIntervalDialog(props: {
         </div>
       </div>
       <div class="layout-name-footer">
-        <button type="button" class="layout-name-btn is-secondary" onClick={() => props.onClose()}>Cancel</button>
-        <button
-          type="button"
-          class="layout-name-btn is-primary"
+        <Button size={28} textSize={14} onClick={() => props.onClose()}>Cancel</Button>
+        <Button
+          size={28}
+          textSize={14}
+          tone="primary"
           data-name="submit-button"
           disabled={!canSubmit()}
-          classList={{ "is-disabled": !canSubmit() }}
           onClick={submit}
         >
           Add
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

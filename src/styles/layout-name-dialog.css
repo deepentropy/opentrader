@@ -113,39 +113,3 @@
   align-items: center;
   gap: 8px;
 }
-
-.layout-name-btn {
-  all: unset;
-  align-items: center;
-  display: inline-flex;
-  justify-content: center;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 6px;
-  font-size: 14px;
-  line-height: 18px;
-  cursor: default;
-  transition: background-color 0.18s ease;
-  box-sizing: border-box;
-}
-
-.layout-name-btn.is-secondary {
-  border: 1px solid var(--ot-surface-hover);
-  color: var(--ot-text);
-}
-.layout-name-btn.is-secondary:hover {
-  background-color: var(--ot-surface-hover);
-}
-
-.layout-name-btn.is-primary {
-  background-color: var(--ot-surface-contrast);
-  color: var(--ot-text-on-contrast);
-}
-.layout-name-btn.is-primary:hover {
-  background-color: var(--ot-accent);
-  color: var(--ot-text-on-contrast);
-}
-.layout-name-btn.is-primary:disabled {
-  opacity: 0.4;
-  pointer-events: none;
-}

@@ -50,11 +50,6 @@
   line-height: 16px;
 }
 
-.layout-name-btn.is-primary.is-disabled {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
 /* Interval menu: a just-added custom row flashes (0.8 s, highlight 0→30→60→100 %). */
 .header-menu-row.is-signaling {
   animation: header-menu-row-signal 0.8s 1 forwards;

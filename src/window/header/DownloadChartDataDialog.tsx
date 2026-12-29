@@ -15,6 +15,7 @@ import {
   type ExportTimeFormat,
 } from "../chart/chart-export";
 import { persisted } from "../../data/persisted";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { translate, translateWith } from "../../i18n/translator";
 import { saveFile } from "../../data/save-file";
@@ -78,16 +79,17 @@ export function DownloadChartDataDialog(props: { onClose: () => void }) {
         </div>
       </div>
       <div class="layout-name-footer">
-        <button type="button" class="layout-name-btn is-secondary" onClick={() => props.onClose()}>Cancel</button>
-        <button
-          type="button"
-          class="layout-name-btn is-primary"
+        <Button size={28} textSize={14} onClick={() => props.onClose()}>Cancel</Button>
+        <Button
+          size={28}
+          textSize={14}
+          tone="primary"
           data-name="download"
           disabled={!chart()}
           onClick={submit}
         >
           Download
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

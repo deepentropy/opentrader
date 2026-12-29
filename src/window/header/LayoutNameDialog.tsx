@@ -10,6 +10,7 @@
 import { createSignal, onMount } from "solid-js";
 import { Show } from "solid-js";
 import { CheckBox } from "../../components/form";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 
 type Props = {
@@ -86,10 +87,10 @@ export function LayoutNameDialog(props: Props) {
         </Show>
       </div>
       <div class="layout-name-footer">
-        <button type="button" class="layout-name-btn is-secondary" onClick={() => props.onClose()}>Cancel</button>
-        <button type="button" class="layout-name-btn is-primary" data-name="submit-button" aria-disabled={!value().trim()} disabled={!value().trim()} onClick={submit}>
+        <Button size={28} textSize={14} onClick={() => props.onClose()}>Cancel</Button>
+        <Button size={28} textSize={14} tone="primary" data-name="submit-button" aria-disabled={!value().trim()} disabled={!value().trim()} onClick={submit}>
           {props.submitLabel}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );
