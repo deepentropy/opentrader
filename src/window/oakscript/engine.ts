@@ -138,6 +138,9 @@ export class OakEngine {
   /** Post `msg` to `slot`'s worker. `timeoutMs` is the watchdog: only ending the worker stops a busy-looping script.
    *  `onPosted` runs once the message is posted. */
   private post(slot: Slot, msg: OakRequest, timeoutMs: number, onPosted?: () => void): Promise<OakResponse> {
+    // Its worker ended while the request was made ready (a backtest fetches the magnifier's bars first): nothing
+    // would answer, so the request runs again on the worker that takes its place.
+    if (this.pool.started(slot.index) !== slot) return Promise.reject(new WorkerReplaced("The script worker crashed."));
     return new Promise<OakResponse>((resolve, reject) => {
       this.pool.request(
         slot,
