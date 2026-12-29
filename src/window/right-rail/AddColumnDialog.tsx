@@ -9,6 +9,7 @@
  */
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import type { IndicatorRegistryEntry } from "lightweight-charts-indicators";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { SelectControl } from "../../components/form";
@@ -359,9 +360,9 @@ function IndicatorConfig(props: { id: string; onBack: () => void; onAdd: (c: WlA
           />
           <Show when={(entry()?.inputConfig?.length ?? 0) > 0}>
             <span class="wl-add-column-label">Inputs</span>
-            <button type="button" class="cp3-btn wl-add-column-inputs" onClick={() => setInputsOpen(true)}>
+            <Button tone="outline" textSize={14} class="wl-add-column-inputs" onClick={() => setInputsOpen(true)}>
               Settings…
-            </button>
+            </Button>
           </Show>
         </div>
         <Show when={intradayMinutes(interval()) !== null}>
@@ -370,12 +371,12 @@ function IndicatorConfig(props: { id: string; onBack: () => void; onAdd: (c: WlA
           </p>
         </Show>
         <div class="wl-add-column-actions">
-          <button type="button" class="cp3-btn" onClick={props.onBack}>
+          <Button tone="outline" textSize={14} onClick={props.onBack}>
             Cancel
-          </button>
-          <button type="button" class="cp3-btn is-primary" disabled={!picked()} onClick={add}>
+          </Button>
+          <Button tone="primary" textSize={14} disabled={!picked()} onClick={add}>
             Add column
-          </button>
+          </Button>
         </div>
       </Show>
       <Show when={inputsOpen() && entry()} keyed>
