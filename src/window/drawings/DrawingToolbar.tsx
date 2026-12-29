@@ -12,6 +12,7 @@
  */
 import { track } from "../../data/analytics";
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createPopover } from "../../components/popover";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { placeFlyout } from "../../components/menu-fit";
@@ -247,7 +248,6 @@ export function DrawingToolbar(props: Props) {
   // favorites bar's own "Hide …" menu). Null when closed; else the {x,y} anchor.
   const [toolbarMenu, setToolbarMenu] = createSignal<{ x: number; y: number } | null>(null);
   let root!: HTMLElement;
-  let toolbarMenuEl: HTMLDivElement | undefined;
 
   /** Lock or Hide split control. */
   const objectsGroup = (kind: "lock" | "hide") => {
@@ -381,43 +381,36 @@ export function DrawingToolbar(props: Props) {
     setOpenGroup(null);
   }
 
+  // A press outside the toolbar and Escape close the open submenu. Both are heard as they bubble up to the
+  // document, and Escape goes on to the chart.
+  const whileBubbling = { target: "document", capture: false } as const;
+  createPopover(undefined, {
+    onClose: () => {
+      if (openGroup() !== null) setOpenGroup(null);
+      if (magnetMenuOpen()) setMagnetMenuOpen(false);
+      if (syncMenuOpen()) setSyncMenuOpen(false);
+      if (hideMenuOpen()) setHideMenuOpen(false);
+      if (removeMenuOpen()) setRemoveMenuOpen(false);
+    },
+    inside: () => [root],
+    press: "mousedown",
+    on: whileBubbling,
+    escape: "pass",
+    placement: false,
+  });
+  // The toolbar's context menu: a press anywhere else, on the toolbar too, closes it.
+  const toolbarMenuEl = createPopover(undefined, {
+    onClose: () => setToolbarMenu(null),
+    active: () => toolbarMenu() !== null,
+    press: "mousedown",
+    on: whileBubbling,
+    escape: "pass",
+    placement: false,
+  });
+
   onMount(() => {
-    // Outside-click + Escape close the open submenu.
-    const onMouseDown = (e: MouseEvent) => {
-      if (root.contains(e.target as Node)) return;
-      if (openGroup() !== null) setOpenGroup(null);
-      if (magnetMenuOpen()) setMagnetMenuOpen(false);
-      if (syncMenuOpen()) setSyncMenuOpen(false);
-      if (hideMenuOpen()) setHideMenuOpen(false);
-      if (removeMenuOpen()) setRemoveMenuOpen(false);
-    };
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (openGroup() !== null) setOpenGroup(null);
-      if (magnetMenuOpen()) setMagnetMenuOpen(false);
-      if (syncMenuOpen()) setSyncMenuOpen(false);
-      if (hideMenuOpen()) setHideMenuOpen(false);
-      if (removeMenuOpen()) setRemoveMenuOpen(false);
-      if (toolbarMenu() !== null) setToolbarMenu(null);
-    };
-    document.addEventListener("mousedown", onMouseDown);
-    document.addEventListener("keydown", onEsc);
-
-    // Outside-click closes the toolbar context menu.
-    const onMenuDown = (e: MouseEvent) => {
-      if (toolbarMenu() && toolbarMenuEl && !toolbarMenuEl.contains(e.target as Node)) {
-        setToolbarMenu(null);
-      }
-    };
-    document.addEventListener("mousedown", onMenuDown);
-
     // The favorites toolbar drives tool selection through the SAME path via an
     // app event, so MRU-promotion + arming stays in one place.
-    onCleanup(() => {
-      document.removeEventListener("mousedown", onMouseDown);
-      document.removeEventListener("mousedown", onMenuDown);
-      document.removeEventListener("keydown", onEsc);
-    });
     if (props.hotkeys === false) return;
     const offSelectTool = onAppEvent("select-drawing-tool", (d) => {
       const id = d?.toolId;

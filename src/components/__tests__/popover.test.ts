@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchorPoint, fittedSide } from "../popover";
+import { anchorPoint, fittedSide, inBox } from "../popover";
 
 const rect = { left: 100, right: 180, top: 40, bottom: 74 };
 
@@ -36,5 +36,15 @@ describe("fittedSide", () => {
 
   it("keeps the side asked for when the other side has no more room", () => {
     expect(fittedSide({ top: 420, bottom: 454 }, { side: "above", gap: 4 }, 500, 800)).toBe("above");
+  });
+});
+
+describe("inBox", () => {
+  it("takes a point on the box or its edges, not one beside it", () => {
+    expect(inBox(140, 50, rect)).toBe(true);
+    expect(inBox(100, 40, rect)).toBe(true);
+    expect(inBox(180, 74, rect)).toBe(true);
+    expect(inBox(99, 50, rect)).toBe(false);
+    expect(inBox(140, 75, rect)).toBe(false);
   });
 });

@@ -7,7 +7,8 @@
  * (Emojis / Stickers / Icons). Selecting a glyph stages it (via `onPick`) and
  * closes; the next chart click places it as a `font-icon` drawing.
  */
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
+import { createPopover } from "../../components/popover";
 import { ICON_CATEGORIES, STICKERS } from "./font-icons-catalog";
 import { EMOJI_CATEGORIES } from "./emoji-catalog";
 
@@ -47,10 +48,12 @@ export function FontIconPicker(props: Props) {
   const [emojiCat, setEmojiCat] = createSignal<string>(EMOJI_CATEGORIES[0].id);
   const [iconCat, setIconCat] = createSignal<string>(ICON_CATEGORIES[0].id);
 
-  onMount(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); props.onClose(); } };
-    document.addEventListener("keydown", onKey, true);
-    onCleanup(() => document.removeEventListener("keydown", onKey, true));
+  // Escape closes the picker and goes no further; a press outside lands on the backdrop, which closes it.
+  createPopover(undefined, {
+    onClose: () => props.onClose(),
+    press: "none",
+    keys: { target: "document", capture: true },
+    placement: false,
   });
 
   // The category strip above the grid (empty for the Stickers tab).

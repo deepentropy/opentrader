@@ -17,6 +17,7 @@ import { translateWith } from "../../i18n/translator";
  * - tooltip: margin usage, open trades, date.
  */
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { createPopover } from "../../components/popover";
 import { Portal } from "solid-js/web";
 import {
   AreaSeries,
@@ -369,28 +370,27 @@ function LiquidationsPopover(props: { click: MarkerClick; currency: string; onCl
     const x = Math.min(Math.max(0, r.left + r.width / 2 - w / 2), document.documentElement.clientWidth - w);
     setPos({ x, y: Math.max(0, r.top - 7 - h) });
   };
-  onMount(() => {
-    place();
-    const onDown = (e: PointerEvent) => {
-      // A press on the marker is left to the marker (it toggles the popover).
-      const r = props.click.rect;
-      const onMarker = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      if (!el.contains(e.target as Node) && !onMarker) props.onClose();
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && props.onClose();
-    document.addEventListener("pointerdown", onDown, true);
-    document.addEventListener("keydown", onKey, true);
-    onCleanup(() => {
-      document.removeEventListener("pointerdown", onDown, true);
-      document.removeEventListener("keydown", onKey, true);
-    });
+  // Placed here, over its marker. Escape goes on to what is under the popover.
+  const popover = createPopover(undefined, {
+    onClose: () => props.onClose(),
+    // A press on the marker is left to the marker (it toggles the popover).
+    insideBox: () => props.click.rect,
+    keys: { target: "document", capture: true },
+    escape: "pass",
+    placement: false,
   });
+  onMount(place);
   createEffect(on(() => props.click, place, { defer: true }));
   const items = () => props.click.cluster.items;
   const label = () => markerLabel(items().length);
   return (
     <Portal>
-      <div ref={el} class="scr-popover st-liq-popover" style={{ left: `${pos().x}px`, top: `${pos().y}px` }} role="dialog" data-qa-id="margin-usage-liquidations-popover">
+      <div
+        ref={(node) => {
+          el = node;
+          popover(node);
+        }}
+        class="scr-popover st-liq-popover" style={{ left: `${pos().x}px`, top: `${pos().y}px` }} role="dialog" data-qa-id="margin-usage-liquidations-popover">
         <div class="st-liq">
           <div class="st-liq-header">
             <span class="st-liq-badge" classList={{ "has-count": label() !== null }}>

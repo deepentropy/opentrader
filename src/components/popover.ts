@@ -31,8 +31,12 @@ export type PopoverOptions = {
   inside?: () => readonly (Node | null | undefined)[];
   /** Presses on elements matching this selector do not close it either. */
   insideSelector?: string;
-  /** The press that closes: `pointerdown` (default) or `mousedown` (menus whose rows act on mouse down). */
-  press?: "pointerdown" | "mousedown";
+  /** Nor do presses inside this box of the window: an anchor that is not an element (a marker drawn on a chart,
+   *  which toggles its popover itself). */
+  insideBox?: () => Box | null | undefined;
+  /** The press that closes: `pointerdown` (default) or `mousedown` (menus whose rows act on mouse down); `none`
+   *  when the presses are someone else's (a backdrop under the popover closes it). */
+  press?: "pointerdown" | "mousedown" | "none";
   /** Where the press and Escape are heard. Default: the press on the document and Escape on the window, both in
    *  the capture phase (before a dialog under the popover). In the bubble phase, a press that something stops on
    *  its way up (a panel keeping its own presses) leaves the popover open. */
@@ -47,8 +51,15 @@ export type PopoverOptions = {
   active?: () => boolean;
 };
 
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** A point of the window is inside a box, its edges included. */
+export function inBox(x: number, y: number, box: Box): boolean {
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
 /** Where a popover goes against an anchor rectangle, before it is fitted into the window. */
-export function anchorPoint(r: { left: number; right: number; top: number; bottom: number }, p: PopoverPlacement = {}): PopoverPoint {
+export function anchorPoint(r: Box, p: PopoverPlacement = {}): PopoverPoint {
   const gap = p.gap ?? 0;
   const end = p.align === "end";
   const above = p.side === "above";
@@ -103,6 +114,8 @@ export function createPopover(
     if (el?.contains(t) || anchorEl()?.contains(t)) return;
     if (opts.inside?.().some((n) => n?.contains(t))) return;
     if (opts.insideSelector && (t as Element).closest?.(opts.insideSelector)) return;
+    const box = opts.insideBox?.();
+    if (box && inBox((e as MouseEvent).clientX, (e as MouseEvent).clientY, box)) return;
     opts.onClose();
   };
   const onKey = (e: KeyboardEvent) => {
@@ -121,10 +134,10 @@ export function createPopover(
     const pressTarget = opts.on?.target === "window" ? window : document;
     const keyTarget = (opts.keys ?? opts.on)?.target === "document" ? document : window;
     const keyCapture = opts.keys?.capture ?? capture;
-    pressTarget.addEventListener(press, onPress, capture);
+    if (press !== "none") pressTarget.addEventListener(press, onPress, capture);
     keyTarget.addEventListener("keydown", onKey as EventListener, keyCapture);
     onCleanup(() => {
-      pressTarget.removeEventListener(press, onPress, capture);
+      if (press !== "none") pressTarget.removeEventListener(press, onPress, capture);
       keyTarget.removeEventListener("keydown", onKey as EventListener, keyCapture);
     });
   });

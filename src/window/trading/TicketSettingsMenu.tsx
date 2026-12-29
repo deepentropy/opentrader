@@ -3,6 +3,7 @@
  * collapsible sections (Exits, Extra settings).
  */
 import { Show, createSignal, onCleanup, type JSX } from "solid-js";
+import { createPopover } from "../../components/popover";
 import { Portal } from "solid-js/web";
 import { Tooltip } from "../../components/Tooltip";
 import { CheckMarkBox } from "../../components/form";
@@ -102,8 +103,10 @@ export function TicketSettingsMenu() {
  *  as wide as the field less 12 px), until the next press anywhere. */
 export function FieldTip(p: { anchor: HTMLElement | undefined; text: string; onClose: () => void }) {
   const [rect, setRect] = createSignal(p.anchor?.getBoundingClientRect() ?? null);
-  const onDown = () => p.onClose();
-  const t = window.setTimeout(() => document.addEventListener("mousedown", onDown, true), 0);
+  // Any press closes the tip, from the next one: the press that shows it is still on its way.
+  let shown = false;
+  const t = window.setTimeout(() => (shown = true), 0);
+  createPopover(undefined, { onClose: () => p.onClose(), active: () => shown, press: "mousedown", escape: "none", placement: false });
   const raf = { id: 0 };
   const track = () => {
     if (p.anchor) setRect(p.anchor.getBoundingClientRect());
@@ -113,7 +116,6 @@ export function FieldTip(p: { anchor: HTMLElement | undefined; text: string; onC
   onCleanup(() => {
     clearTimeout(t);
     cancelAnimationFrame(raf.id);
-    document.removeEventListener("mousedown", onDown, true);
   });
   return (
     <Show when={rect()}>

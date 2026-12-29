@@ -26,7 +26,7 @@ import { translate, translateWith } from "../../i18n/translator";
  * row parts are kept across sessions; the Options button counts the filters
  * applied.
  */
-import { For, Show, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import { For, Show, createMemo, createSignal, type JSX } from "solid-js";
 import { tickerOf } from "../../data/symbol-name";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
@@ -363,12 +363,13 @@ export function AlertRulesList(props: {
   const items = createMemo(() => visibleItems(props.ctx));
   const fired = createMemo(lastFireTimes);
   const [rowMenu, setRowMenu] = createSignal<{ item: Item; x: number; y: number } | null>(null);
-  onMount(() => {
-    const close = () => setRowMenu(null);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-    window.addEventListener("pointerdown", close);
-    window.addEventListener("keydown", onKey);
-    onCleanup(() => { window.removeEventListener("pointerdown", close); window.removeEventListener("keydown", onKey); });
+  // The menu keeps its own presses (it stops them): every press that reaches the window is outside it. Escape goes
+  // on to what is under the menu.
+  const rowMenuEl = createPopover(undefined, {
+    onClose: () => setRowMenu(null),
+    on: { target: "window", capture: false },
+    escape: "pass",
+    placement: false,
   });
   const rowBtn = (name: string, label: string, icon: () => JSX.Element, run: () => void) => (
     <Tooltip text={label} side="bottom">
@@ -475,6 +476,7 @@ export function AlertRulesList(props: {
       <Show when={rowMenu()}>
         {(m) => (
           <div
+            ref={rowMenuEl}
             class="ot-popover alerts-panel-menu alerts-panel-row-menu"
             role="menu"
             style={{ left: `${Math.min(m().x, window.innerWidth - 270)}px`, top: `${Math.min(m().y, window.innerHeight - 300)}px` }}

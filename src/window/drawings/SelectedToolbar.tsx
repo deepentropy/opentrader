@@ -17,6 +17,7 @@ import { translateWith } from "../../i18n/translator";
  * primary, flagged in their tooltips.
  */
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, untrack } from "solid-js";
+import { createPopover } from "../../components/popover";
 import { type Drawing, type LineStyle } from "lightweight-charts-drawing/core/types";
 import { factoryStyleFor } from "lightweight-charts-drawing/core/specs";
 import { clearKindDefault, saveKindDefault, type DrawingTemplate } from "./templates";
@@ -333,16 +334,13 @@ export function SelectedToolbar(props: Props) {
 
   // Close any open popover on Escape or an outside click. The toolbar root
   // stops pointerdown propagation, so a window-level pointerdown only fires for
-  // genuinely-outside clicks.
-  onMount(() => {
-    const onDown = () => setOpenPopover(null);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenPopover(null); };
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
-    onCleanup(() => {
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
-    });
+  // genuinely-outside clicks: no element is given as the inside. Escape goes on
+  // to the chart under the toolbar.
+  createPopover(undefined, {
+    onClose: () => setOpenPopover(null),
+    on: { target: "window", capture: false },
+    escape: "pass",
+    placement: false,
   });
 
   // Pinned → viewport-fixed at the saved spot (clamped). Otherwise the
