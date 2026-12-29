@@ -41,7 +41,7 @@ export const ALERTS_CHART = "alerts";
 // most once a second per operand.
 export const INDICATOR_POLL_MS = 60_000;
 export const INDICATOR_COMPUTE_MS = 1000;
-const indicatorValueCache = new Map<string, { sig: string; at: number; value: number | null }>();
+const indicatorValueCache: NowCache<number> = new Map();
 
 /** Latest finite value of one plot series (index per the entry's plotConfig
  *  order — the same order the dialog's plot-0 convention uses). */
@@ -162,49 +162,90 @@ function sourceSpecValues(spec: SourceSpec, bars: unknown[], given: Bar[], symbo
   return given.map(() => NaN);
 }
 
-export function indicatorOperandValue(symbol: string, op: Extract<Operand, { kind: "indicator" }>, resolution: string, session: string, price: number): number | null {
-  const plot = op.plot ?? 0;
-  const entry = getIndicatorEntry(op.indicatorId);
-  const plotId = entry?.plotConfig[plot]?.id;
-  // A shape, character, arrow or candle price of the study, else a line plot.
-  const out = op.output ? outputByKey(entry, op.output) : undefined;
-  if (!entry || (op.output ? !out : !plotId)) return null;
+type StudyOperand = Extract<Operand, { kind: "indicator" }>;
+type StudyEntry = NonNullable<ReturnType<typeof getIndicatorEntry>>;
+type StudyRun = { result: unknown; bars: Bar[] };
+/** The last read of each series; `sig`: the bars it was computed on, "" when it gave nothing. */
+type NowCache<T> = Map<string, { sig: string; at: number; value: T | null }>;
+
+/** What one read of a study at the current price differs from the others by. */
+type NowRead<T> = {
+  cache: NowCache<T>;
+  /** What is read of the study, when a series has several (a plot or an output, a condition): each keeps its own. */
+  part?: string | number;
+  /** The study runs once per series (a script keeps one run per slot); false: the operands' shared run. */
+  ownRun: boolean;
+  /** The last fetched bar is brought to the price even when there is none (NaN). */
+  anyPrice: boolean;
+  /** Start of the console line of a study that fails. */
+  failed: string;
+};
+
+/** A study read now on the alert's symbol, interval and session, with the inputs saved on the alert: on the chart's
+ *  bars when a chart shows them, else on the fetched ones with their last bar brought to `price`. Computed again
+ *  when the bars change, at most once a second per series (and part); `read` gives the value of a run, with the
+ *  bars as charted and the value read before. Null while there are no bars, or when the run tells nothing. */
+function studyRunNow<T>(
+  how: NowRead<T>,
+  entry: StudyEntry,
+  symbol: string,
+  op: StudyOperand,
+  resolution: string,
+  session: string,
+  price: number,
+  read: (run: StudyRun, bars: ChartBar[], previous: T | null) => T | null,
+): T | null {
   const charted = chartBars(symbol, resolution, session);
-  // An older alert has no inputs of its own: the charted study's value while
-  // a chart shows the symbol on the alert's interval, else the factory inputs.
-  if (!op.inputs && charted && !out) {
-    const live = indicatorPlotValue(symbol, op.indicatorId, plot, resolution, session);
-    if (live != null) return live;
-  }
   let bars = charted ?? fetchedBars(symbol, resolution, session);
   if (!bars || bars.length === 0) {
     // Not fetched yet (the symbol just left the chart): fetch now.
     void pollDrawingBars(true);
     return null;
   }
-  if (!charted && Number.isFinite(price)) {
+  if (!charted && (how.anyPrice || Number.isFinite(price))) {
     const last = bars[bars.length - 1];
     bars = [...bars.slice(0, -1), { ...last, close: price, high: Math.max(last.high, price), low: Math.min(last.low, price) }];
   }
   const last = bars[bars.length - 1];
   const inputs = op.inputs ?? entry.defaultInputs;
-  const key = `${symbol}|${resolution}|${session}|${op.indicatorId}|${op.output ?? plot}|${JSON.stringify(inputs)}`;
+  const series = `${symbol}|${resolution}|${session}|${op.indicatorId}|${JSON.stringify(inputs)}`;
+  const key = how.part === undefined ? series : `${series}|${how.part}`;
   const sig = `${bars.length}|${last.time}|${last.close}`;
   const now = Date.now();
-  const hit = indicatorValueCache.get(key);
+  const hit = how.cache.get(key);
   if (hit && (hit.sig === sig || now - hit.at < INDICATOR_COMPUTE_MS)) return hit.value;
-  let value: number | null = null;
+  let value: T | null = null;
   try {
     const dense = bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }));
-    const run = runStudy(entry, dense, inputs, symbol, resolution, session, liveBarState(symbol, resolution, session, bars));
-    // An output other than a line plot: its value on the last bar (na when it has none there).
-    value = out ? outputValue(run.result, out, [run.bars[run.bars.length - 1]?.time ?? last.time, last.time]) : lastPlotValue(run.result, plotId!);
+    const run = runStudy(entry, dense, inputs, symbol, resolution, session, liveBarState(symbol, resolution, session, bars), how.ownRun ? series : "");
+    value = read(run, bars, hit?.value ?? null);
   } catch (e) {
-    console.warn(`[alerts] indicator compute failed for ${op.indicatorId}`, e);
+    console.warn(`${how.failed} ${op.indicatorId}`, e);
   }
-  // Not computed yet (a script's worker run): ask again at the next tick.
-  indicatorValueCache.set(key, { sig: value === null ? "" : sig, at: now, value });
+  // Not computed yet (a script's worker run, lower-timeframe bars loading): ask again at the next tick.
+  how.cache.set(key, { sig: value === null ? "" : sig, at: now, value });
   return value;
+}
+
+export function indicatorOperandValue(symbol: string, op: StudyOperand, resolution: string, session: string, price: number): number | null {
+  const plot = op.plot ?? 0;
+  const entry = getIndicatorEntry(op.indicatorId);
+  const plotId = entry?.plotConfig[plot]?.id;
+  // A shape, character, arrow or candle price of the study, else a line plot.
+  const out = op.output ? outputByKey(entry, op.output) : undefined;
+  if (!entry || (op.output ? !out : !plotId)) return null;
+  // An older alert has no inputs of its own: the charted study's value while
+  // a chart shows the symbol on the alert's interval, else the factory inputs.
+  if (!op.inputs && !out && chartBars(symbol, resolution, session)) {
+    const live = indicatorPlotValue(symbol, op.indicatorId, plot, resolution, session);
+    if (live != null) return live;
+  }
+  const how = { cache: indicatorValueCache, part: op.output ?? plot, ownRun: false, anyPrice: false, failed: "[alerts] indicator compute failed for" };
+  return studyRunNow(how, entry, symbol, op, resolution, session, price, (run, bars) => {
+    const last = bars[bars.length - 1];
+    // An output other than a line plot: its value on the last bar (na when it has none there).
+    return out ? outputValue(run.result, out, [run.bars[run.bars.length - 1]?.time ?? last.time, last.time]) : lastPlotValue(run.result, plotId!);
+  });
 }
 
 /** Current value of a study operand on an interval and session, as the engine reads it (the alert dialog's default
@@ -218,42 +259,17 @@ export function studyOperandValue(symbol: string, op: Extract<Operand, { kind: "
 // indicator operand does: on the alert's symbol, interval and session, with
 // the inputs saved on the alert, computed again when the bars change (at most
 // once a second). The condition is read on the newest bar.
-const conditionCache = new Map<string, { sig: string; at: number; value: boolean | null }>();
+const conditionCache: NowCache<boolean> = new Map();
 
-export function studyConditionNow(symbol: string, op: Extract<Operand, { kind: "indicator" }>, resolution: string, session: string, price: number): boolean | null {
+export function studyConditionNow(symbol: string, op: StudyOperand, resolution: string, session: string, price: number): boolean | null {
   const entry = getIndicatorEntry(op.indicatorId);
   const id = op.condition?.id;
   if (!entry || !id) return null;
-  const charted = chartBars(symbol, resolution, session);
-  let bars = charted ?? fetchedBars(symbol, resolution, session);
-  if (!bars || bars.length === 0) {
-    void pollDrawingBars(true);
-    return null;
-  }
-  if (!charted) {
-    const last = bars[bars.length - 1];
-    bars = [...bars.slice(0, -1), { ...last, close: price, high: Math.max(last.high, price), low: Math.min(last.low, price) }];
-  }
-  const last = bars[bars.length - 1];
-  const inputs = op.inputs ?? entry.defaultInputs;
-  const series = `${symbol}|${resolution}|${session}|${op.indicatorId}|${JSON.stringify(inputs)}`;
-  const key = `${series}|${id}`;
-  const sig = `${bars.length}|${last.time}|${last.close}`;
-  const now = Date.now();
-  const hit = conditionCache.get(key);
-  if (hit && (hit.sig === sig || now - hit.at < INDICATOR_COMPUTE_MS)) return hit.value;
-  let value: boolean | null = null;
-  try {
-    const dense = bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }));
-    const run = runStudy(entry, dense, inputs, symbol, resolution, session, liveBarState(symbol, resolution, session, bars), series);
+  const how = { cache: conditionCache, part: id, ownRun: true, anyPrice: true, failed: "[alerts] study condition failed for" };
+  return studyRunNow(how, entry, symbol, op, resolution, session, price, (run) => {
     const flags = conditionBars(entry, run.result, id, run.bars);
-    value = flags ? (flags[flags.length - 1] ?? false) : null;
-  } catch (e) {
-    console.warn(`[alerts] study condition failed for ${op.indicatorId}`, e);
-  }
-  // Not computed yet (worker run, lower-timeframe bars loading): ask again at the next tick.
-  conditionCache.set(key, { sig: value === null ? "" : sig, at: now, value });
-  return value;
+    return flags ? (flags[flags.length - 1] ?? false) : null;
+  });
 }
 
 // ── Script alert() calls ──
@@ -286,42 +302,18 @@ function resultNewestBar(result: unknown, calls: StudyAlertCall[], bars: Bar[]):
 export function newCallsRun(calls: StudyAlertCall[], run: { result: unknown; bars: Bar[] }, given: ChartBar[]): AlertCallsRun {
   return { seq: ++callsRunSeq, calls, bars: run.bars, given, result: run.result, newest: resultNewestBar(run.result, calls, run.bars) };
 }
-const callsCache = new Map<string, { sig: string; at: number; value: AlertCallsRun | null }>();
+const callsCache: NowCache<AlertCallsRun> = new Map();
 
-export function studyAlertCallsNow(symbol: string, op: Extract<Operand, { kind: "indicator" }>, resolution: string, session: string, price: number): AlertCallsRun | null {
+export function studyAlertCallsNow(symbol: string, op: StudyOperand, resolution: string, session: string, price: number): AlertCallsRun | null {
   const entry = getIndicatorEntry(op.indicatorId);
   if (!entry) return null;
-  const charted = chartBars(symbol, resolution, session);
-  let bars = charted ?? fetchedBars(symbol, resolution, session);
-  if (!bars || bars.length === 0) {
-    void pollDrawingBars(true);
-    return null;
-  }
-  if (!charted) {
-    const last = bars[bars.length - 1];
-    bars = [...bars.slice(0, -1), { ...last, close: price, high: Math.max(last.high, price), low: Math.min(last.low, price) }];
-  }
-  const last = bars[bars.length - 1];
-  const inputs = op.inputs ?? entry.defaultInputs;
-  const key = `${symbol}|${resolution}|${session}|${op.indicatorId}|${JSON.stringify(inputs)}`;
-  const sig = `${bars.length}|${last.time}|${last.close}`;
-  const now = Date.now();
-  const hit = callsCache.get(key);
-  if (hit && (hit.sig === sig || now - hit.at < INDICATOR_COMPUTE_MS)) return hit.value;
-  let value: AlertCallsRun | null = null;
-  try {
-    const dense = bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }));
-    const run = runStudy(entry, dense, inputs, symbol, resolution, session, liveBarState(symbol, resolution, session, bars), key);
+  const how = { cache: callsCache, ownRun: true, anyPrice: true, failed: "[alerts] alert() calls failed for" };
+  return studyRunNow(how, entry, symbol, op, resolution, session, price, (run, bars, previous) => {
     const calls = alertCallsOf(run.result);
+    if (!calls) return null;
     // A user script gives its previous run's result while the next one runs in its worker: the same run, read once.
-    if (calls && hit?.value && hit.value.result === run.result) value = hit.value;
-    else if (calls) value = newCallsRun(calls, run, bars);
-  } catch (e) {
-    console.warn(`[alerts] alert() calls failed for ${op.indicatorId}`, e);
-  }
-  // Not computed yet (worker run): ask again at the next tick.
-  callsCache.set(key, { sig: value === null ? "" : sig, at: now, value });
-  return value;
+    return previous && previous.result === run.result ? previous : newCallsRun(calls, run, bars);
+  });
 }
 
 /** The alert() calls of a run on closed bars, with the times of `bars`; waits (up to `waitMs`) for a script run in
