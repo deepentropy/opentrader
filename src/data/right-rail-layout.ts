@@ -5,8 +5,7 @@
  * Buttons hidden with the toolbar's context menu (#306) keep their place, so
  * showing one again puts it back where it was.
  */
-import { createSignal } from "solid-js";
-import * as kv from "./kv";
+import { persisted } from "./persisted";
 
 export type RailLayout = { top: string[]; bottom: string[]; hidden?: string[] };
 export type RailGroup = "top" | "bottom";
@@ -62,16 +61,13 @@ export function moveInLayout(layout: RailLayout, id: string, group: RailGroup, i
   return out;
 }
 
-function read(): Partial<RailLayout> | null {
-  try {
-    return JSON.parse(kv.getItem(KEY) ?? "null");
-  } catch {
-    return null;
-  }
-}
-
-const [saved, setSaved] = createSignal<Partial<RailLayout> | null>(read());
-kv.onExternalChange(KEY, () => setSaved(read()));
+// Nothing stored is the default order: a reset removes the key.
+const [saved, setSaved] = persisted<Partial<RailLayout> | null>(KEY, {
+  parse: (raw) => JSON.parse(raw),
+  format: (layout) => layout && JSON.stringify(layout),
+  default: null,
+  sync: true,
+});
 
 /** The layout of the buttons `ids`. */
 export const railLayout = (ids: string[]): RailLayout => normalizeLayout(saved(), ids);
@@ -79,10 +75,8 @@ export const railLayout = (ids: string[]): RailLayout => normalizeLayout(saved()
 /** The default order, every button shown ("Reset to default"). */
 export function resetRailLayout(): void {
   setSaved(null);
-  kv.removeItem(KEY);
 }
 
 export function setRailLayout(layout: RailLayout): void {
   setSaved(layout);
-  kv.setItem(KEY, JSON.stringify(layout));
 }

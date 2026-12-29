@@ -13,8 +13,7 @@
  * Group membership is read from the tabs themselves (tabs.ts), so a group
  * whose last member left is simply reset on the next join.
  */
-import { createSignal } from "solid-js";
-import * as kv from "./kv";
+import { persistedJson } from "./persisted";
 import type { LinkChannels, LinkColor } from "../window/shell/tab-linking";
 
 export type LinkGroup = {
@@ -36,26 +35,8 @@ export const LINK_CHANNELS_DEFAULT: LinkChannels = {
 
 const KEY = "ot:link-groups";
 
-function load(): Groups {
-  try {
-    const raw = kv.getItem(KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Groups;
-      if (parsed && typeof parsed === "object") return parsed;
-    }
-  } catch {
-    /* malformed: start empty */
-  }
-  return {};
-}
-
-const [groups, setGroupsRaw] = createSignal<Groups>(load());
-kv.onExternalChange(KEY, () => setGroupsRaw(load()));
-
-function save(next: Groups): void {
-  setGroupsRaw(next);
-  kv.setItem(KEY, JSON.stringify(next));
-}
+// Malformed: start empty.
+const [groups, save] = persistedJson<Groups>(KEY, (v) => (v && typeof v === "object" ? (v as Groups) : undefined), {}, { sync: true });
 
 /** The group of `color`, or undefined when it was never created. Reactive. */
 export function linkGroup(color: LinkColor): LinkGroup | undefined {

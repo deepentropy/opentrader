@@ -5,35 +5,24 @@
  * preference shared across charts/windows.
  * Keyed by the library registry id (see window/chart/indicators/registry.ts).
  */
-import { createSignal } from "solid-js";
-import * as kv from "./kv";
+import { persistedJson } from "./persisted";
 import { indicatorName, isKnownIndicatorId } from "../window/chart/indicators/registry";
 import { currentTypeId } from "../window/chart/indicators/retired-ids";
 import type { HeaderMenuDef } from "../window/header/header-menus/registry";
 
 const STORAGE_KEY = "ot:favorite-indicators";
 
-function load(): string[] {
-  try {
-    const raw = kv.getItem(STORAGE_KEY);
-    if (raw) {
-      // Drop ids the registry no longer knows (library upgrade) so the menu
-      // never lists rows that can't be added.
-      // A retired library id is kept as its replacement.
-      const ids = (JSON.parse(raw) as string[]).map(currentTypeId);
-      // (The library's names count: the library itself loads on first use.)
-      return [...new Set(ids)].filter((id) => isKnownIndicatorId(id));
-    }
-  } catch {
-    /* malformed / unavailable — start empty */
-  }
-  return [];
+/** The ids of a stored list. Malformed: the list starts empty. */
+function read(stored: unknown): string[] {
+  // Drop ids the registry no longer knows (library upgrade) so the menu
+  // never lists rows that can't be added.
+  // A retired library id is kept as its replacement.
+  const ids = (stored as string[]).map(currentTypeId);
+  // (The library's names count: the library itself loads on first use.)
+  return [...new Set(ids)].filter((id) => isKnownIndicatorId(id));
 }
 
-const [favorites, setFavorites] = createSignal<string[]>(load());
-
-// Live cross-window sync: re-seed from storage on another window's change.
-kv.onExternalChange(STORAGE_KEY, () => setFavorites(load()));
+const [favorites, setFavorites] = persistedJson<string[]>(STORAGE_KEY, read, [], { sync: true });
 
 /** Live list of favourited indicator registry ids (global + persisted),
  *  sorted by display name for the dropdown. */
@@ -51,11 +40,6 @@ export function toggleFavoriteIndicator(id: string): void {
   const cur = favorites();
   const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
   setFavorites(next);
-  try {
-    kv.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    /* best-effort */
-  }
 }
 
 /** Live "Favorite indicators" dropdown. Rows are the favourited registry ids;

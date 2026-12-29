@@ -9,6 +9,7 @@
  */
 import { createRoot, createSignal } from "solid-js";
 import * as kv from "./kv";
+import { persisted, persistedFlag, persistedJson, readJson } from "./persisted";
 import { getBarsBefore, getTickerInfo, toFullSymbol } from "./datafeed";
 import { symbolSessions, type SessionSpec } from "./session";
 import type { ParsedTrade } from "./trade-journal-csv";
@@ -87,43 +88,30 @@ const CONCURRENCY = 4;
 /** A chart that has not framed a trade by then (no chart shown, bars not loading) is not waited for. */
 const FRAME_TIMEOUT_MS = 15_000;
 
-function readJson<T>(key: string, fallback: T): T {
-  try {
-    const raw = kv.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 let seq = 0;
 const newId = () => `${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 export const tradeJournal = createRoot(() => {
   const [journals, setJournals] = createSignal<Journal[]>(readJson(LISTS_KEY, []));
-  const [activeId, setActiveIdRaw] = createSignal<string | null>(kv.getItem(ACTIVE_KEY));
-  const [prefs, setPrefsRaw] = createSignal<JournalPrefs>({ ...DEFAULT_PREFS, ...readJson<Partial<JournalPrefs>>(PREFS_KEY, {}) });
+  // No active journal: the key is removed.
+  const [activeId, setActiveIdRaw] = persisted<string | null>(ACTIVE_KEY, { parse: (raw) => raw, format: (id) => id || null, default: null });
+  // Another window, or the account's sync, changes the preferences too.
+  const [prefs, setPrefsRaw] = persistedJson<JournalPrefs>(PREFS_KEY, (v) => ({ ...DEFAULT_PREFS, ...(v as Partial<JournalPrefs>) }), { ...DEFAULT_PREFS }, { sync: true });
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
-  const [open, setOpenRaw] = createSignal(kv.getItem(OPEN_KEY) === "1");
+  const [open, setOpenRaw] = persistedFlag(OPEN_KEY, false);
   /** Counts the opens that bring the journal tab forward (and open the panel). */
   const [openRequest, setOpenRequest] = createSignal(0);
   /** `bringForward` false: a tab switch showing its panels again, which leaves the bottom panel as the user left it. */
   function setOpen(v: boolean, bringForward = true) {
     setOpenRaw(v);
-    kv.setItem(OPEN_KEY, v ? "1" : "0");
     if (v && bringForward) setOpenRequest((n) => n + 1);
   }
 
   const save = () => kv.setItem(LISTS_KEY, JSON.stringify(journals()));
 
   // Folded groups outlive the panel: "<journal id>|<grouping>" → group keys.
-  const [foldedMap, setFoldedMap] = createSignal<Record<string, string[]>>(readJson(FOLDED_KEY, {}));
-  kv.onExternalChange(FOLDED_KEY, () => setFoldedMap(readJson<Record<string, string[]>>(FOLDED_KEY, {})));
+  const [foldedMap, setFoldedRaw] = persistedJson<Record<string, string[]>>(FOLDED_KEY, (v) => v as Record<string, string[]>, {}, { sync: true });
   const foldKey = (jid: string, by: GroupBy) => `${jid}|${by}`;
-  function setFoldedRaw(next: Record<string, string[]>) {
-    setFoldedMap(next);
-    kv.setItem(FOLDED_KEY, JSON.stringify(next));
-  }
   /** Keys of the groups folded in journal `jid` grouped by `by`. */
   const folded = (jid: string, by: GroupBy) => new Set(foldedMap()[foldKey(jid, by)] ?? []);
   function setFolded(jid: string, by: GroupBy, keys: Set<string>) {
@@ -134,18 +122,14 @@ export const tradeJournal = createRoot(() => {
   }
   // Another window, or the account's sync, changed them.
   kv.onExternalChange(LISTS_KEY, () => setJournals(readJson<Journal[]>(LISTS_KEY, [])));
-  kv.onExternalChange(PREFS_KEY, () => setPrefsRaw({ ...DEFAULT_PREFS, ...readJson<Partial<JournalPrefs>>(PREFS_KEY, {}) }));
   const active = () => journals().find((j) => j.id === activeId()) ?? journals()[0] ?? null;
 
   function setActiveId(id: string | null) {
     setActiveIdRaw(id);
     setSelectedId(null);
-    if (id) kv.setItem(ACTIVE_KEY, id);
-    else kv.removeItem(ACTIVE_KEY);
   }
   function setPrefs(patch: Partial<JournalPrefs>) {
     setPrefsRaw({ ...prefs(), ...patch });
-    kv.setItem(PREFS_KEY, JSON.stringify(prefs()));
   }
 
   function patchTrade(jid: string, tid: string, patch: Partial<JournalTrade>) {

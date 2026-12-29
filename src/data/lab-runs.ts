@@ -7,8 +7,7 @@
  * most): its bars change with every new price. A run on pinned data is kept as it is; the same run again only moves to the top. The code is stored
  * once per version. At most MAX_RUNS runs, starred ones kept first.
  */
-import { createSignal } from "solid-js";
-import * as kv from "./kv";
+import { persistedJson } from "./persisted";
 import type { BacktestReport } from "../backtester/types";
 import { splitMetrics, type SampleSplit } from "../window/script-lab/sample-split";
 
@@ -63,26 +62,22 @@ const EQUITY_POINTS = 200;
 const BATCH_EQUITY_POINTS = 60;
 const LIVE_REFRESH_MS = 60_000;
 
-function load(): Stored {
-  try {
-    const s = JSON.parse(kv.getItem(KEY) ?? "null") as Stored | null;
-    if (s && Array.isArray(s.runs) && s.sources && typeof s.sources === "object") return s;
-  } catch {
-    // A broken store starts again.
-  }
-  return { runs: [], sources: {} };
-}
-
-const [store, setStore] = createSignal<Stored>(load());
-kv.onExternalChange(KEY, () => setStore(load()));
+// A broken store starts again.
+const [store, setStore] = persistedJson<Stored>(
+  KEY,
+  (v) => {
+    const s = v as Stored | null;
+    return s && Array.isArray(s.runs) && s.sources && typeof s.sources === "object" ? s : undefined;
+  },
+  { runs: [], sources: {} },
+  { sync: true },
+);
 
 function save(next: Stored): void {
   // Only the code of the runs kept.
   const used = new Set(next.runs.map((r) => r.sourceHash).filter((h): h is string => h !== null));
   const sources = Object.fromEntries(Object.entries(next.sources).filter(([h]) => used.has(h)));
-  const s = { runs: next.runs, sources };
-  setStore(s);
-  kv.setItem(KEY, JSON.stringify(s));
+  setStore({ runs: next.runs, sources });
 }
 
 /** The runs kept, newest first. */

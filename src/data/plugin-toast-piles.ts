@@ -2,8 +2,7 @@
  * Where the plugins' toasts show (`plugin.toast`, plugins/PROTOCOL.md): at the place the plugin asks for, unless the
  * user picked one for all of them, or none, in Settings > Plugins.
  */
-import { createSignal } from "solid-js";
-import * as kv from "./kv";
+import { oneOf, persisted } from "./persisted";
 
 export const TOAST_POSITIONS = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"] as const;
 export type ToastPosition = (typeof TOAST_POSITIONS)[number];
@@ -13,18 +12,11 @@ export const TOAST_CHOICES: ToastChoice[] = ["plugin", ...TOAST_POSITIONS, "off"
 
 const KEY = "ot:plugin-toasts:position";
 const isPosition = (v: unknown): v is ToastPosition => TOAST_POSITIONS.includes(v as ToastPosition);
-const load = (): ToastChoice => {
-  const v = kv.getItem(KEY);
-  return v === "off" || isPosition(v) ? v : "plugin";
-};
-
-const [choice, setChoice] = createSignal<ToastChoice>(load());
-kv.onExternalChange(KEY, () => setChoice(load()));
+const [choice, setChoice] = persisted<ToastChoice>(KEY, { parse: oneOf(...TOAST_CHOICES), format: String, default: "plugin", sync: true });
 
 export const toastChoice = choice;
 export function setToastChoice(v: ToastChoice): void {
   setChoice(v);
-  kv.setItem(KEY, v);
 }
 
 /** The place of a toast a plugin asks to show at `asked` (none or unknown: bottom left); null: not shown. */

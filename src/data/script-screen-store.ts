@@ -9,6 +9,7 @@
  */
 import { createRoot, createSignal } from "solid-js";
 import * as kv from "./kv";
+import { readJson } from "./persisted";
 import { isScriptInterval, type ScriptFilter, type ScriptInterval, type ScriptSort } from "./script-screen";
 
 /** Symbols scanned: an OpenTrader watchlist, or an index of the live table ("SPX"...). */
@@ -76,17 +77,8 @@ export function readScriptScreen(v: unknown): ScriptScreen {
   };
 }
 
-function readJson(key: string): unknown {
-  try {
-    const raw = kv.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
 function readSaved(): SavedScriptScreen[] {
-  const v = readJson(SAVED_KEY);
+  const v = readJson<unknown>(SAVED_KEY, null);
   if (!Array.isArray(v)) return [];
   return v
     .filter((x) => x && typeof x.id === "string" && typeof x.name === "string")
@@ -94,7 +86,7 @@ function readSaved(): SavedScriptScreen[] {
 }
 
 const store = createRoot(() => {
-  const cur = readJson(SCREEN_KEY) as { savedId?: unknown; screen?: unknown } | null;
+  const cur = readJson<{ savedId?: unknown; screen?: unknown } | null>(SCREEN_KEY, null);
   // Before saved screens, the current screen was stored alone.
   const stored = cur && typeof cur === "object" && "screen" in cur ? cur.screen : cur;
   const [screen, setScreen] = createSignal<ScriptScreen>(readScriptScreen(stored));

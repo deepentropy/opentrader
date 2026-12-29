@@ -18,7 +18,7 @@
  */
 import { createRoot, createSignal } from "solid-js";
 import * as kv from "./kv";
-import { oneOf, persisted } from "./persisted";
+import { oneOf, persisted, persistedFlag, persistedNumber, readJson } from "./persisted";
 import { trackScreenChange, trackScreener } from "./screener-telemetry";
 import { LEGACY_DEFAULT_PILLS, defaultScreen, newScreen, popularScreens, screenType, type Screen, type ScreenerType } from "./screener-catalog";
 
@@ -39,15 +39,6 @@ const RECENT_MAX = 5;
 type Persisted = { screens: SavedScreen[]; recent: string[] };
 /** `popularId`: the popular screen the current one was opened from. */
 type Draft = { savedId: string | null; popularId?: string | null; screen: Screen };
-
-function readJson<T>(key: string): T | null {
-  try {
-    const raw = kv.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
-}
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -72,7 +63,7 @@ function draftScreen(d: Draft): Screen {
 
 /** The stored draft of a screener type (a new screen when there is none). */
 function readDraft(type: ScreenerType): { screen: Screen; savedId: string | null; popularId: string | null } {
-  const d = readJson<Draft>(DRAFT_KEYS[type]);
+  const d = readJson<Draft | null>(DRAFT_KEYS[type], null);
   if (!d || !isScreen(d.screen) || screenType(d.screen) !== type) return { screen: newScreen(type), savedId: null, popularId: null };
   return { screen: draftScreen(d), savedId: d.savedId ?? null, popularId: d.popularId ?? null };
 }
@@ -96,13 +87,13 @@ migrateShown();
 
 const store = createRoot(() => {
   const [shown, setShown] = persisted<ScreenerShown>(SHOWN_KEY, { parse: oneOf("stock", "etf", "script"), format: String, default: "stock" });
-  const savedScreens = (): SavedScreen[] => (readJson<Persisted>(SCREENS_KEY)?.screens ?? []).filter((x) => x && typeof x.id === "string" && isScreen(x.screen));
+  const savedScreens = (): SavedScreen[] => (readJson<Persisted | null>(SCREENS_KEY, null)?.screens ?? []).filter((x) => x && typeof x.id === "string" && isScreen(x.screen));
   const [screens, setScreens] = createSignal<SavedScreen[]>(savedScreens());
-  const [recent, setRecent] = createSignal<string[]>(readJson<Persisted>(SCREENS_KEY)?.recent ?? []);
+  const [recent, setRecent] = createSignal<string[]>(readJson<Persisted | null>(SCREENS_KEY, null)?.recent ?? []);
   // Another window, or the account's sync, changed the saved screens.
   kv.onExternalChange(SCREENS_KEY, () => {
     setScreens(savedScreens());
-    setRecent(readJson<Persisted>(SCREENS_KEY)?.recent ?? []);
+    setRecent(readJson<Persisted | null>(SCREENS_KEY, null)?.recent ?? []);
   });
   // Stock or ETF: the one shown, else (the Script Screener shown) the one it goes back to.
   const [type, setType] = createSignal<ScreenerType>(shown() === "etf" ? "etf" : "stock");
@@ -359,27 +350,21 @@ export type ScreenerMode = "split" | "overlay";
 export type ScreenerPlacement = "right" | "bottom" | "window";
 
 const panel = createRoot(() => {
-  const [open, setOpen] = createSignal(kv.getItem(OPEN_KEY) === "1");
-  const w = Number(kv.getItem(WIDTH_KEY));
-  const [width, setWidth] = createSignal(Number.isFinite(w) && w >= PANEL_MIN_WIDTH ? w : PANEL_DEFAULT_WIDTH);
+  const [open, setOpen] = persistedFlag(OPEN_KEY, false);
+  const [width, setWidth] = persistedNumber(WIDTH_KEY, PANEL_MIN_WIDTH, PANEL_DEFAULT_WIDTH);
   const [fullscreen, setFullscreen] = createSignal(false);
-  const stored = kv.getItem(PLACEMENT_KEY);
-  const [placement, setPlacement] = createSignal<ScreenerPlacement>(stored === "bottom" || stored === "window" ? stored : "right");
-  const h = Number(kv.getItem(HEIGHT_KEY));
-  const [height, setHeight] = createSignal(Number.isFinite(h) && h >= PANEL_MIN_HEIGHT ? h : PANEL_DEFAULT_HEIGHT);
-  const [mode, setMode] = createSignal<ScreenerMode>(kv.getItem(MODE_KEY) === "overlay" ? "overlay" : "split");
+  // Another window (the screener's own) moved the screener: follow. Whether it shows belongs to each window's tab.
+  const [placement, setPlacement] = persisted<ScreenerPlacement>(PLACEMENT_KEY, { parse: oneOf("right", "bottom", "window"), format: String, default: "right", sync: true });
+  const [height, setHeight] = persistedNumber(HEIGHT_KEY, PANEL_MIN_HEIGHT, PANEL_DEFAULT_HEIGHT);
+  const [mode, setMode] = persisted<ScreenerMode>(MODE_KEY, { parse: oneOf("split", "overlay"), format: String, default: "split" });
   // The overlay's width; none saved = half the window (the reference app).
-  const ow = Number(kv.getItem(OVERLAY_WIDTH_KEY));
-  const [overlayWidth, setOverlayWidth] = createSignal<number | null>(Number.isFinite(ow) && ow >= OVERLAY_MIN_WIDTH ? ow : null);
+  const [overlayWidth, setOverlayWidth] = persistedNumber(OVERLAY_WIDTH_KEY, OVERLAY_MIN_WIDTH, null);
   const [collapsed, setCollapsed] = createSignal(false);
   return {
     open, setOpen, width, setWidth, fullscreen, setFullscreen, placement, setPlacement, height, setHeight,
     mode, setMode, overlayWidth, setOverlayWidth, collapsed, setCollapsed,
   };
 });
-
-// Another window (the screener's own) moved the screener: follow. Whether it shows belongs to each window's tab.
-kv.onExternalChange(PLACEMENT_KEY, (v) => panel.setPlacement(v === "bottom" || v === "window" ? v : "right"));
 
 export const screenerPanel = {
   open: panel.open,
@@ -389,7 +374,6 @@ export const screenerPanel = {
     panel.setOpen(v);
     panel.setCollapsed(false);
     if (!v) panel.setFullscreen(false);
-    kv.setItem(OPEN_KEY, v ? "1" : "0");
   },
   /** Collapse panel: the panel closes and the rail button keeps a dot until it opens or closes again. */
   collapse(): void {
@@ -401,33 +385,28 @@ export const screenerPanel = {
   setMode(m: ScreenerMode): void {
     panel.setMode(m);
     panel.setFullscreen(false);
-    kv.setItem(MODE_KEY, m);
   },
   overlayWidth: panel.overlayWidth,
   /** Live overlay width while dragging; `commit` persists it. */
   setOverlayWidth(px: number, commit = false): void {
-    panel.setOverlayWidth(Math.max(OVERLAY_MIN_WIDTH, Math.round(px)));
-    if (commit) kv.setItem(OVERLAY_WIDTH_KEY, String(panel.overlayWidth()));
+    panel.setOverlayWidth(Math.max(OVERLAY_MIN_WIDTH, Math.round(px)), commit);
   },
   toggle(): void {
     screenerPanel.setOpen(!panel.open());
   },
   /** Live width while dragging; `commit` persists it. */
   setWidth(px: number, commit = false): void {
-    panel.setWidth(Math.max(PANEL_MIN_WIDTH, Math.round(px)));
-    if (commit) kv.setItem(WIDTH_KEY, String(panel.width()));
+    panel.setWidth(Math.max(PANEL_MIN_WIDTH, Math.round(px)), commit);
   },
   setFullscreen: panel.setFullscreen,
   placement: panel.placement,
   setPlacement(p: ScreenerPlacement): void {
     panel.setPlacement(p);
     panel.setFullscreen(false);
-    kv.setItem(PLACEMENT_KEY, p);
   },
   height: panel.height,
   /** Live height of the bottom panel while dragging; `commit` persists it. */
   setHeight(px: number, commit = false): void {
-    panel.setHeight(Math.max(PANEL_MIN_HEIGHT, Math.round(px)));
-    if (commit) kv.setItem(HEIGHT_KEY, String(panel.height()));
+    panel.setHeight(Math.max(PANEL_MIN_HEIGHT, Math.round(px)), commit);
   },
 };
