@@ -515,31 +515,9 @@
   gap: 8px;
 }
 
+/* The footer's buttons (components/Button.tsx): Ok alone is narrower than this. */
 .drawing-settings-btn {
-  height: 34px;
-  background: transparent;
-  color: var(--ot-text-max);
-  border: 1px solid var(--ot-text-max);
-  border-radius: 6px;
-  padding: 0 11px;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
   min-width: 44px;
-}
-
-.drawing-settings-btn.secondary:hover {
-  background-color: var(--ot-surface-hover);
-}
-
-.drawing-settings-btn.primary {
-  background-color: var(--ot-surface-contrast);
-  border-color: var(--ot-strong);
-  color: var(--ot-text-inverse);
-}
-
-.drawing-settings-btn.primary:hover {
-  background-color: var(--ot-surface-contrast-max);
 }
 
 /* ── Visibility tab — per-interval matrix (dialog widens to 453px, 50px row

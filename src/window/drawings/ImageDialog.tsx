@@ -8,6 +8,7 @@
 import { createSignal, onCleanup, Show } from "solid-js";
 import { IMAGE_MAX_SIDE, IMAGE_TYPES } from "lightweight-charts-drawing/core/kinds/images";
 import { saveDrawingImage } from "./image-store";
+import { Button } from "../../components/Button";
 import { DialogClose, createDialogKeys } from "../../components/Dialog";
 import { TransparencySlider } from "../../components/Sliders";
 
@@ -117,16 +118,17 @@ export function ImageDialog(props: {
         </div>
         <footer class="drawing-settings-footer image-dialog-footer">
           <div class="drawing-settings-footer-buttons">
-            <button type="button" name="cancel" class="drawing-settings-btn secondary" onClick={props.onClose}>Cancel</button>
-            <button
-              type="button"
+            <Button name="cancel" tone="outline" textSize={14} class="drawing-settings-btn" onClick={props.onClose}>Cancel</Button>
+            <Button
               name="submit"
               data-name="submit-button"
-              class="drawing-settings-btn primary"
+              tone="primary"
+              textSize={14}
+              class="drawing-settings-btn"
               onClick={() => { if (submit()) props.onClose(); }}
             >
               Ok
-            </button>
+            </Button>
           </div>
         </footer>
       </div>

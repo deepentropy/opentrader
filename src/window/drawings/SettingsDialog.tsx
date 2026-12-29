@@ -30,6 +30,7 @@ import { styleTab } from "./settings/style-tab";
 import { textBoxRows, textTab } from "./settings/text-tab";
 import { coordinatesTab } from "./settings/coordinates-tab";
 import { visibilityTab } from "./settings/visibility-tab";
+import { Button } from "../../components/Button";
 import { DialogClose, createDialogKeys } from "../../components/Dialog";
 
 // The dialog's pages live in settings/: one module per page (inputs, style,
@@ -267,23 +268,19 @@ export function SettingsDialog(props: SettingsDialogProps) {
             </Show>
           </div>
           <div class="drawing-settings-footer-buttons">
-            <button
-              type="button"
-              name="cancel"
-              class="drawing-settings-btn secondary"
-              onClick={cancel}
-            >
+            <Button name="cancel" tone="outline" textSize={14} class="drawing-settings-btn" onClick={cancel}>
               Cancel
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               name="submit"
               data-name="submit-button"
-              class="drawing-settings-btn primary"
+              tone="primary"
+              textSize={14}
+              class="drawing-settings-btn"
               onClick={props.onClose}
             >
               Ok
-            </button>
+            </Button>
           </div>
         </footer>
       </div>
