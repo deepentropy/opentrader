@@ -32,6 +32,7 @@ import { CountdownPrimitive } from "./countdown";
 import { ChartControlBar } from "./ChartControlBar";
 import { ZOOM_FACTOR } from "./control-bar";
 import { iconNode } from "./inline-icon";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { appearanceFrom, uiTheme } from "../header/chart-settings";
@@ -865,9 +866,9 @@ export function ChartView(props: ChartViewProps) {
             </Show>
             {/* A data plugin may serve no days. */}
             <Show when={symbolServesResolution(props.symbol, "1D")}>
-              <button type="button" class="ot-interval-unsupported__button" onClick={() => props.onSetInterval?.("1D")}>
+              <Button tone="primary" class="ot-interval-unsupported__button" onClick={() => props.onSetInterval?.("1D")}>
                 Switch to a D
-              </button>
+              </Button>
             </Show>
           </div>
         </div>
@@ -884,8 +885,8 @@ export function ChartView(props: ChartViewProps) {
                   <>
                     <strong class="ot-interval-unsupported__title">Tick data unavailable for this symbol</strong>
                     <div class="ot-interval-unsupported__text">To continue using volume footprints with this symbol, turn off tick-based calculation. Up moves will count as buys, and down moves as sells.</div>
-                    <button
-                      type="button"
+                    <Button
+                      tone="primary"
                       class="ot-interval-unsupported__button"
                       onClick={() => {
                         props.onFocus?.();
@@ -893,15 +894,15 @@ export function ChartView(props: ChartViewProps) {
                       }}
                     >
                       Use up/down prices
-                    </button>
+                    </Button>
                   </>
                 }
               >
                 <strong class="ot-interval-unsupported__title">This interval isn't supported for tick data</strong>
                 <div class="ot-interval-unsupported__text">Tick-based footprint calculations are available only on intervals of 1D and lower. To continue, switch to a lower interval.</div>
-                <button type="button" class="ot-interval-unsupported__button" onClick={() => props.onSetInterval?.("1D")}>
+                <Button tone="primary" class="ot-interval-unsupported__button" onClick={() => props.onSetInterval?.("1D")}>
                   Switch to 1D
-                </button>
+                </Button>
               </Show>
             </div>
           </div>
