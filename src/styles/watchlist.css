@@ -684,40 +684,6 @@ html.theme-light .watchlist-col-guide {
   z-index: 60;
 }
 
-/* A popover row.  Toggle row = label then trailing switch; check/radio rows =
- * leading control then label.  32px tall, 14px text. */
-.wl-settings-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 0;
-  background: transparent;
-  color: var(--ot-text);
-  font: inherit;
-  font-size: 14px;
-  line-height: 18px;
-  text-align: start;
-  cursor: default;
-  -webkit-app-region: no-drag;
-}
-.wl-settings-item:hover {
-  background-color: var(--ot-surface-hover);
-}
-.wl-settings-label {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* The Table-view toggle row pushes its switch to the right edge. */
-.wl-settings-item:not(.wl-settings-item--check) .wl-settings-label {
-  flex: 1;
-}
-
 /* Monochrome track/thumb switch — ON state: 38×20 white track
  * (#f2f2f2), 14px dark thumb (#2e2e2e) pushed right. */
 .wl-settings-switch {

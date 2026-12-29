@@ -11,6 +11,7 @@ import { For } from "solid-js";
 import type { WlColumnKey, WlSettings, WlSymbolDisplay } from "../../data/watchlist";
 import { WL_COLUMNS, WL_ICONS, WL_SYMBOL_DISPLAY } from "./watchlist/ui";
 import { CheckMarkBox, SwitchMark } from "../../components/form";
+import { Menu, MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { addedTitle } from "./watchlist/added-columns";
 
@@ -43,89 +44,83 @@ export function WatchlistSettingsMenu(props: Props) {
     props.onChange({ ...props.settings, symbolDisplay: value });
 
   return (
-    <div ref={ref} class="ot-popover watchlist-settings" role="menu" aria-label="Watchlist settings">
-      <button
-        type="button"
+    <Menu ref={ref} textSize={14} class="watchlist-settings" role="menu" aria-label="Watchlist settings">
+      <MenuItem
         role="menuitemcheckbox"
         aria-checked={props.settings.tableView}
-        class="wl-settings-item"
         data-value="table-view-switcher"
+        trailing={<SwitchMark variant="menu" on={props.settings.tableView} />}
         onClick={() => props.onChange({ ...props.settings, tableView: !props.settings.tableView })}
       >
-        <span class="wl-settings-label apply-overflow-tooltip">Table view</span>
-        <SwitchMark variant="menu" on={props.settings.tableView} />
-      </button>
+        <span class="wl-menu-text apply-overflow-tooltip">Table view</span>
+      </MenuItem>
 
-      <div class="ot-popover__divider" />
+      <MenuSeparator />
 
-      <div class="ot-popover__section-title">Customize columns</div>
+      <MenuTitle>Customize columns</MenuTitle>
       <For each={WL_COLUMNS}>
         {(c) => (
-          <button
-            type="button"
+          <MenuItem
             role="menuitemcheckbox"
             aria-checked={props.settings.columns[c.key]}
             aria-label={c.menuLabel}
-            class="wl-settings-item wl-settings-item--check"
             data-qa-id={c.key}
+            icon={<CheckMarkBox variant="menu" checked={props.settings.columns[c.key]} />}
             onClick={() => toggleColumn(c.key)}
           >
-            <CheckMarkBox variant="menu" checked={props.settings.columns[c.key]} />
-            <span class="wl-settings-label apply-overflow-tooltip">{c.menuLabel}</span>
-          </button>
+            <span class="wl-menu-text apply-overflow-tooltip">{c.menuLabel}</span>
+          </MenuItem>
         )}
       </For>
       <For each={props.settings.added}>
         {(c) => (
-          <button
-            type="button"
+          <MenuItem
             role="menuitemcheckbox"
             aria-checked="true"
-            class="wl-settings-item wl-settings-item--check"
             data-qa-id={c.key}
+            icon={<CheckMarkBox variant="menu" checked />}
             onClick={() => props.onChange({ ...props.settings, added: props.settings.added.filter((a) => a.key !== c.key) })}
           >
-            <CheckMarkBox variant="menu" checked />
-            <span class="wl-settings-label apply-overflow-tooltip" data-no-translate>{addedTitle(c)}</span>
-          </button>
+            <span class="wl-menu-text apply-overflow-tooltip" data-no-translate>{addedTitle(c)}</span>
+          </MenuItem>
         )}
       </For>
-      <button type="button" role="menuitem" class="wl-settings-item wl-settings-item--check" data-qa-id="add-column" onClick={() => props.onAddColumn()}>
-        <span class="wl-settings-add" aria-hidden="true" innerHTML={WL_ICONS.plus} />
-        <span class="wl-settings-label apply-overflow-tooltip">Add column…</span>
-      </button>
+      <MenuItem
+        role="menuitem"
+        data-qa-id="add-column"
+        icon={<span class="wl-settings-add" aria-hidden="true" innerHTML={WL_ICONS.plus} />}
+        onClick={() => props.onAddColumn()}
+      >
+        <span class="wl-menu-text apply-overflow-tooltip">Add column…</span>
+      </MenuItem>
 
-      <div class="ot-popover__divider" />
+      <MenuSeparator />
 
-      <div class="ot-popover__section-title">Symbol display</div>
-      <button
-        type="button"
+      <MenuTitle>Symbol display</MenuTitle>
+      <MenuItem
         role="menuitemcheckbox"
         aria-checked={props.settings.logo}
         aria-label="Logo"
-        class="wl-settings-item wl-settings-item--check"
         data-qa-id="logo"
+        icon={<CheckMarkBox variant="menu" checked={props.settings.logo} />}
         onClick={() => props.onChange({ ...props.settings, logo: !props.settings.logo })}
       >
-        <CheckMarkBox variant="menu" checked={props.settings.logo} />
-        <span class="wl-settings-label apply-overflow-tooltip">Logo</span>
-      </button>
+        <span class="wl-menu-text apply-overflow-tooltip">Logo</span>
+      </MenuItem>
       <For each={WL_SYMBOL_DISPLAY}>
         {(o) => (
-          <button
-            type="button"
+          <MenuItem
             role="menuitemradio"
             aria-checked={props.settings.symbolDisplay === o.value}
             aria-label={o.label}
-            class="wl-settings-item wl-settings-item--check"
             data-qa-id={o.value}
+            icon={<Radio checked={props.settings.symbolDisplay === o.value} />}
             onClick={() => setSymbolDisplay(o.value)}
           >
-            <Radio checked={props.settings.symbolDisplay === o.value} />
-            <span class="wl-settings-label apply-overflow-tooltip">{o.label}</span>
-          </button>
+            <span class="wl-menu-text apply-overflow-tooltip">{o.label}</span>
+          </MenuItem>
         )}
       </For>
-    </div>
+    </Menu>
   );
 }
