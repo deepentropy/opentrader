@@ -25,6 +25,7 @@ import { Icon } from "../../components/Icon";
 import { For, Show, createMemo, createSignal, onCleanup, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { createPopover } from "../../components/popover";
+import { Tooltip } from "../../components/Tooltip";
 import { iconNode } from "./inline-icon";
 import type { IndicatorLegendRow } from "./indicators/indicator-controller";
 import type { StudyError } from "./indicators/indicator-layer";
@@ -425,26 +426,27 @@ function LegendToggler(p: { count: number; collapsed: boolean; bgColor?: string;
       : (p.count === 1 ? "Hide indicator legend" : "Hide indicators legend");
   return (
     <div class="ot-ind-legend-toggler-wrap" data-qa-id="legend-toggler-wrapper">
-      <button
-        type="button"
-        class="ot-ind-legend-toggler"
-        classList={{ "is-closed": p.collapsed, "is-single": p.count <= 1 }}
-        style={{ "background-color": bgAt(p.bgColor, 80) }}
-        title={title()}
-        aria-label={title()}
-        data-qa-id="legend-toggler"
-        onClick={(e) => {
-          e.stopPropagation();
-          p.onToggle();
-        }}
-      >
-        <span class="ot-ind-legend-toggler-arrow">
-          {iconNode("glyph-caret-down-15", { "aria-hidden": "true" })}
-        </span>
-        <Show when={p.collapsed && p.count > 1}>
-          <span class="ot-ind-legend-toggler-count" data-qa-id="legend-collapsed-sources-counter">{p.count}</span>
-        </Show>
-      </button>
+      <Tooltip text={title()} side="bottom">
+        <button
+          type="button"
+          class="ot-ind-legend-toggler"
+          classList={{ "is-closed": p.collapsed, "is-single": p.count <= 1 }}
+          style={{ "background-color": bgAt(p.bgColor, 80) }}
+          aria-label={title()}
+          data-qa-id="legend-toggler"
+          onClick={(e) => {
+            e.stopPropagation();
+            p.onToggle();
+          }}
+        >
+          <span class="ot-ind-legend-toggler-arrow">
+            {iconNode("glyph-caret-down-15", { "aria-hidden": "true" })}
+          </span>
+          <Show when={p.collapsed && p.count > 1}>
+            <span class="ot-ind-legend-toggler-count" data-qa-id="legend-collapsed-sources-counter">{p.count}</span>
+          </Show>
+        </button>
+      </Tooltip>
     </div>
   );
 }

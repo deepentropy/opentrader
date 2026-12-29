@@ -11,6 +11,7 @@ import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { fitMenuRef } from "../../components/menu-fit";
 import { endEdge, inlineSign } from "../../components/reading-direction";
+import { Tooltip } from "../../components/Tooltip";
 import { contextMenuShown } from "./menu-escape";
 import { iconNode } from "./inline-icon";
 
@@ -120,15 +121,16 @@ export function ChartContextMenu(props: Props) {
           selected={openSub() === n.id}
           trailing={
             n.onRemove && (
-              <button
-                type="button"
-                class="ot-chart-ctx-remove"
-                aria-label="Remove"
-                title="Remove"
-                onClick={(e) => { e.stopPropagation(); props.onClose(); n.onRemove!(); }}
-              >
-                {iconNode("glyph-trash-18", { "aria-hidden": "true" })}
-              </button>
+              <Tooltip text="Remove" side="top">
+                <button
+                  type="button"
+                  class="ot-chart-ctx-remove"
+                  aria-label="Remove"
+                  onClick={(e) => { e.stopPropagation(); props.onClose(); n.onRemove!(); }}
+                >
+                  {iconNode("glyph-trash-18", { "aria-hidden": "true" })}
+                </button>
+              </Tooltip>
             )
           }
           onMouseEnter={(e) => {

@@ -10,6 +10,7 @@ import { levelFromPrice, positionLevels, positionRiskSize, POSITION_DEFAULTS } f
 import { iconNode } from "../../chart/inline-icon";
 import { DialogRow } from "./controls";
 import { CheckField, DecimalInput, OptionSelect } from "../../../components/form";
+import { Tooltip } from "../../../components/Tooltip";
 import { VolumeProfileInputRows } from "./volume-profile";
 import { POSITION_KINDS, PRICE_SOURCE_LABELS, QTY_PRECISION_OPTIONS, VWAP_SOURCES } from "./kind-config";
 import { type SettingsCx } from "./context";
@@ -173,9 +174,11 @@ export function inputsTab(cx: SettingsCx): JSX.Element {
             options={["Standard Deviation", "Percentage"]}
             onChange={(v) => patchStyle({ vwapBandsMode: v === "Percentage" ? "percent" : "stdev" })}
           />
-          <span class="drawing-settings-info" title="Determines the units used to calculate the distance of the bands. When 'Percentage' is selected, a multiplier of 1 means 1%.">
-            {iconNode("glyph-info-fill-18")}
-          </span>
+          <Tooltip text="Determines the units used to calculate the distance of the bands. When 'Percentage' is selected, a multiplier of 1 means 1%." side="bottom">
+            <span class="drawing-settings-info">
+              {iconNode("glyph-info-fill-18")}
+            </span>
+          </Tooltip>
         </DialogRow>
         <For each={props.drawing.style.levels ?? VWAP_BAND_DEFAULTS}>
           {(lvl, i) => {

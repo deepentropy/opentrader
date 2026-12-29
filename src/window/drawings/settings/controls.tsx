@@ -6,6 +6,7 @@ import { createSignal, For, Show } from "solid-js";
 import { CheckMarkBox } from "../../../components/form";
 import { Chevron } from "../../../components/form/glyphs";
 import { createPopover } from "../../../components/popover";
+import { Tooltip } from "../../../components/Tooltip";
 import { iconNode } from "../../chart/inline-icon";
 
 export function DialogRow(props: { label?: string; children: import("solid-js").JSX.Element }) {
@@ -21,12 +22,16 @@ export function DialogRow(props: { label?: string; children: import("solid-js").
 export function FontStyleToggles(props: { bold: boolean; italic: boolean; onBold: (v: boolean) => void; onItalic: (v: boolean) => void }) {
   return (
     <>
-      <button type="button" class={"drawing-settings-text-toggle" + (props.bold ? " active" : "")} aria-pressed={props.bold} title="Bold" onClick={() => props.onBold(!props.bold)}>
-        {iconNode("glyph-text-bold-28", { "aria-hidden": "true" })}
-      </button>
-      <button type="button" class={"drawing-settings-text-toggle" + (props.italic ? " active" : "")} aria-pressed={props.italic} title="Italic" onClick={() => props.onItalic(!props.italic)}>
-        {iconNode("glyph-text-italic-28", { "aria-hidden": "true" })}
-      </button>
+      <Tooltip text="Bold" side="bottom">
+        <button type="button" class={"drawing-settings-text-toggle" + (props.bold ? " active" : "")} aria-pressed={props.bold} aria-label="Bold" onClick={() => props.onBold(!props.bold)}>
+          {iconNode("glyph-text-bold-28", { "aria-hidden": "true" })}
+        </button>
+      </Tooltip>
+      <Tooltip text="Italic" side="bottom">
+        <button type="button" class={"drawing-settings-text-toggle" + (props.italic ? " active" : "")} aria-pressed={props.italic} aria-label="Italic" onClick={() => props.onItalic(!props.italic)}>
+          {iconNode("glyph-text-italic-28", { "aria-hidden": "true" })}
+        </button>
+      </Tooltip>
     </>
   );
 }

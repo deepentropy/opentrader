@@ -15,6 +15,7 @@ import { ColorPanel } from "../../components/ColorPanel";
 import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { deleteTemplate, loadTemplates, saveTemplate, type DrawingTemplate } from "./templates";
 import { showConfirm, showRename } from "../../components/Dialogs";
+import { Tooltip } from "../../components/Tooltip";
 
 export function ColorPopover(props: { value: string; onChange: (c: string) => void; onClose: () => void }) {
   return (
@@ -165,22 +166,23 @@ export function TemplatesMenu(props: {
             role="menuitem"
             class="dt-templates-item"
             trailing={
-              <span
-                class="dt-templates-del"
-                role="button"
-                aria-label="Remove"
-                title="Remove"
-                onClick={(e) => { e.stopPropagation(); remove(t.name); }}
-              >
-                <Show
-                  when={toolbar()}
-                  fallback={
-                    iconNode("glyph-trash-18", { "aria-hidden": "true" })
-                  }
+              <Tooltip text="Remove" side="top">
+                <span
+                  class="dt-templates-del"
+                  role="button"
+                  aria-label="Remove"
+                  onClick={(e) => { e.stopPropagation(); remove(t.name); }}
                 >
-                  {iconNode("glyph-x-18", { "aria-hidden": "true" })}
-                </Show>
-              </span>
+                  <Show
+                    when={toolbar()}
+                    fallback={
+                      iconNode("glyph-trash-18", { "aria-hidden": "true" })
+                    }
+                  >
+                    {iconNode("glyph-x-18", { "aria-hidden": "true" })}
+                  </Show>
+                </span>
+              </Tooltip>
             }
             onClick={() => { props.onApply(t); props.onClose(); }}
           >
