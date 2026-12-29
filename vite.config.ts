@@ -6,15 +6,13 @@ import tailwindcss from "@tailwindcss/vite";
 import tauriConf from "./src-tauri/tauri.conf.json";
 // @ts-expect-error plain JavaScript plugin (scripts/)
 import { indicatorManifest } from "./scripts/indicator-manifest-plugin.mjs";
+// Shared drawing core: the sibling repo deepentropy/lightweight-charts-drawing, read from source so edits there
+// reload here without a build.
+import { drawingAliases, drawingCore, drawingRuntime } from "./scripts/drawing-paths.mjs";
+import { bindingsStubAlias } from "./scripts/bindings-stub.mjs";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
-
-// Shared drawing core: the sibling repo deepentropy/lightweight-charts-drawing
-// (its src/core, and src/runtime for the chart bridge), read from source so
-// edits there reload here without a build.
-const drawingCore = fileURLToPath(new URL("../lightweight-charts-drawing/src/core", import.meta.url));
-const drawingRuntime = fileURLToPath(new URL("../lightweight-charts-drawing/src/runtime", import.meta.url));
 
 // Web build (`--mode web`): the desktop bridge modules are replaced by src/web,
 // which talks to the OpenTrader server (src-tauri/crates/server) instead.
@@ -27,7 +25,7 @@ const webShims = [
 // panel alone, full width, served by deploy/community. No desktop bridge and
 // no app server: the bindings, the dialogs and the opener are stand-ins.
 const communityShims = [
-  { find: /^(\.\.?\/)+bindings$/, replacement: fileURLToPath(new URL("./src/community-site/shims/bindings.ts", import.meta.url)) },
+  bindingsStubAlias,
   { find: /^(\.\.?\/)+components\/Dialogs$/, replacement: fileURLToPath(new URL("./src/community-site/shims/dialogs.ts", import.meta.url)) },
   { find: /^@tauri-apps\/plugin-opener$/, replacement: fileURLToPath(new URL("./src/web/tauri-opener.ts", import.meta.url)) },
 ];
@@ -117,8 +115,7 @@ export default defineConfig(async ({ mode }: { mode: string }) => ({
   optimizeDeps: { include: ["lightweight-charts-indicators/helpers", "lightweight-charts-indicators/sources", "lightweight-charts-indicators/loader"] },
   resolve: {
     alias: [
-      { find: /^lightweight-charts-drawing\/core/, replacement: drawingCore },
-      { find: /^lightweight-charts-drawing\/runtime/, replacement: drawingRuntime },
+      ...drawingAliases,
       ...(mode === "web" ? webShims : []),
       ...(COMMUNITY(mode) ? communityShims : []),
     ],
