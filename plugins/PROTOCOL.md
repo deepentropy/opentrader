@@ -13,6 +13,8 @@ Users install plugins from **Settings > Plugins**, either from the catalog or fr
 
 To write one, start from [`template/`](template/README.md): a working data and broker plugin in one Python file, with the steps to develop, package and publish it.
 
+Every message below has reference examples in [`fixtures/`](fixtures): one JSON file per method (`broker.place.json`, `data.bars.json`…) with named cases, each a request and its answer or a notification, plus `errors.json` (the error codes) and `methods.json` (every method, who sends it, and the capability it needs). The app's own readers and writers are tested against these files, so a plugin in any language can check what it sends and reads against them.
+
 ## Package
 
 A plugin package is a zip. It holds `opentrader-plugin.json` at its root, plus the plugin's files:
