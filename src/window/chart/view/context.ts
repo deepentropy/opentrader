@@ -363,7 +363,13 @@ type Intersection<U> = (U extends unknown ? (u: U) => void : never) extends (i: 
  *  ChartCx: a part left out is a compile error. */
 export function createChartCx<P extends Part[]>(core: ChartCore, ...parts: P): ChartCore & Intersection<ReturnType<P[number]>> {
   const cx = core as ChartCore & Intersection<ReturnType<P[number]>>;
-  // Getters of a part's state (its mutable fields) stay getters on the context.
-  for (const part of parts) Object.defineProperties(cx, Object.getOwnPropertyDescriptors(part(cx as unknown as ChartCx)));
+  for (const part of parts) withParts(cx, part(cx as unknown as ChartCx));
   return cx;
+}
+
+/** `into` with the members of `parts` added: the context with a part, or a part made of several. Getters of a part's
+ *  state (its mutable fields) stay getters. */
+export function withParts<T extends object, P extends object[]>(into: T, ...parts: P): T & Intersection<P[number]> {
+  for (const part of parts) Object.defineProperties(into, Object.getOwnPropertyDescriptors(part));
+  return into as T & Intersection<P[number]>;
 }

@@ -1,10 +1,10 @@
 import { translateWith } from "../../../i18n/translator";
 /*
- * Bar history of a chart view: scroll-back paging with read-ahead, date-range
- * sync (driver and follower), time sync and the Go to jumps, and the
- * end-of-history icon.
+ * Bar history of a chart view: scroll-back paging with read-ahead, the newer pages of a window of past bars, the
+ * loads that take the chart to a date, and the end-of-history icon. It creates the two parts that load through it:
+ * the date-range sync (range-sync.ts) and the Go to jumps (goto.ts).
  */
-import { createEffect, createMemo, onCleanup, untrack } from "solid-js";
+import { onCleanup } from "solid-js";
 import { isDarkColor } from "../canvas-util";
 import { HISTORY_END_ICONS, HISTORY_END_MIN_BARS, type HistoryEndKind } from "../history-end-marker";
 import { providerCapabilities } from "../../../data/providers/capabilities";
@@ -22,57 +22,32 @@ import {
 } from "../../../data/datafeed";
 import { type Candle } from "../../../bindings";
 import { isTransformType, type OHLC } from "../chart-types";
-import { layoutSync } from "../layout-sync";
 import { dayKeyer } from "../../../data/bars/day-key";
-import { intervalSeconds, isSecondOrMinute } from "../../../data/interval";
-import { activeLink, postLinkRange } from "../../../data/tab-link-bus";
 import {
   toOHLC,
   LOAD_MORE_THRESHOLD,
-  MIN_VISIBLE_BARS,
-  SYNC_MIN_BARS,
-  MAX_FUTURE_SHARE,
   SYNC_LOAD_MAX_BARS,
   GOTO_WINDOW_PAGES,
   INDICATOR_RENDER_DEBOUNCE_MS,
-  SYNC_LOAD_QUIET_MS,
-  barsSpan,
 } from "./helpers";
-import { type ChartCx } from "./context";
-import { emitAppEvent } from "../../../data/app-events";
+import { withParts, type ChartCx } from "./context";
 import { waitBeforeRetry } from "../../../data/connection";
 import type { SessionId } from "../../../data/session";
 import { lastAtOrBefore, lowerBound } from "../../../data/bars/time-search";
 import { pendingRange } from "../pending-range";
-import { shownRangeStart, tradingDaysBetween, wantsPastWindow } from "../past-window";
+import { tradingDaysBetween, wantsPastWindow } from "../past-window";
 import { serverNow } from "../../../data/server-clock";
+import { createRangeSync, type RangeSyncApi } from "./range-sync";
+import { createGoto, type GotoApi } from "./goto";
 
 /** How often a window of past bars looks whether the view needs its next newer page. */
 const NEWER_CHECK_MS = 100;
 
-export type GotoOpts = {
-  /** Centre the target even when it is already in view (the reference app Go to). */
-  alignIfVisible?: boolean;
-  /** The user's own move (Go to): the new view is persisted and sent to
-   *  synced panes / linked tabs like a scroll. Sync followers leave it off. */
-  driver?: boolean;
-  /** Bar index of the target (default: the sync rule). */
-  index?: (sec: number) => number;
-  /** Put the target bar at this edge of the view at `barSpacing` instead of
-   *  centring it at the current one (an interval switch keeping its date). */
-  edge?: { side: "left" | "right"; barSpacing: number };
-};
-
-/** What createHistory adds to the chart context. */
-export interface HistoryApi {
-  broadcastRange: (force: boolean) => void;
+/** What createHistory adds to the chart context, with what its two parts add. */
+export interface HistoryApi extends RangeSyncApi, GotoApi {
   completeHistory: (sym: string, int: string, session: SessionId, isCurrent: () => boolean) => Promise<void>;
   fetchGen: number;
-  goToRange: (fromSec: number, toSec: number) => Promise<void>;
-  goToTime: (targetSec: number, opts?: GotoOpts) => Promise<void>;
-  gotoDateIndex: (sec: number) => number;
   historyExhausted: boolean;
-  holdLinkQuiet: () => void;
   loadingMore: boolean;
   maybeLoadOlder: () => void;
   /** A load's bars are set: the window of past bars handed to it, or the latest bars. */
@@ -85,76 +60,47 @@ export interface HistoryApi {
   /** Leave a window of past bars: load the latest bars again, then `then`. */
   returnToLive: (then?: () => void) => void;
   openHistoryEndDialog: () => void;
-  pendingLinkTime: number | null;
   prefetch: {
     gen: number;
     beforeSec: number;
     rows: Promise<Candle[] | null>;
   } | null;
-  queueSyncRange: (from: number, to: number, future?: number) => void;
-  scheduleSyncRun: (delayMs: number) => void;
   startPrefetch: (sym: string, int: string, gen: number, beforeSec: number) => void;
-  suppressCrosshairBroadcast: boolean;
-  readonly syncGuard: boolean;
-  readonly syncTarget: {
-    from: number;
-    to: number;
-    future: number;
-  } | null;
   updateHistoryEnd: () => void;
 }
 
-export function createHistory(cx: ChartCx): HistoryApi {
-  const { chartReady, currentTokens, historyEnd, paneId, props, refreshIndicatorLegend, refreshLegend } = cx;
-  // Suppress flags: set while APPLYING an inbound sync so the resulting
-  // crosshair / range event isn't re-broadcast (which would echo-loop).
-  let suppressCrosshairBroadcast = false;
-  let suppressRangeBroadcast = false;
-  // "Date range" sync rules: ONLY the active pane drives, it broadcasts only
-  // when a whole bar enters/leaves the view, and followers apply the LATEST
-  // target in a later task, loading any missing history to the target in one
-  // request first.
-  // Whole-bar key (first/last visible bar times) of the last broadcast.
-  let lastRangeKey = "";
-  // Latest inbound target; a newer one replaces it before it is applied.
-  let syncTarget: { from: number; to: number; future: number } | null = null;
-  let syncTimer: number | undefined;
-  // When the latest target arrived (history loads wait for a still driver).
-  let syncTargetAt = 0;
-  // True while the sync loader loads the bars of its target.
-  let syncLoading = false;
-  // Guard while an inbound range lands. The library applies setVisibleRange on
-  // its NEXT paint and fires the range-change callback there, so the guard is
-  // held for two frames: no broadcast, no persist, no scroll-back pager for a
-  // view the pane did not choose itself.
-  let syncGuard = false;
-  let syncGuardSeq = 0;
-  // Loads for an inbound target in flight (sync follower, linked time): the
-  // views the data apply of a window of past bars frames are not this pane's
-  // own either. The view framed after them holds the guard above.
-  let inboundLoads = 0;
-  const holdSyncGuard = () => {
-    syncGuard = true;
-    const my = ++syncGuardSeq;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (my === syncGuardSeq) syncGuard = false;
-    }));
-  };
-  // Held for two frames after new data framed the view (load, tab switch,
-  // interval switch): that view is not a user change, so it is not sent to
-  // linked tabs (only the active chart's range changes are sent, and a tab
-  // switch reloads nothing).
-  let linkQuiet = false;
-  let linkQuietSeq = 0;
-  const holdLinkQuiet = () => {
-    linkQuiet = true;
-    const my = ++linkQuietSeq;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (my === linkQuietSeq) linkQuiet = false;
-    }));
-  };
-  // A linked time that arrived while this pane was loading its bars.
-  let pendingLinkTime: number | null = null;
+/** What the range sync and the Go to jumps use of the bar loaders (each takes the members it reads). */
+export interface BarLoader {
+  /** Every loaded bar; in Bar Replay the bars replayed. */
+  loaded: () => OHLC[];
+  /** The view asked for, drawn or not yet. */
+  viewRange: () => { from: number; to: number } | null;
+  indexAtOrBefore: (targetSec: number) => number;
+  indexAtOrAfter: (targetSec: number) => number;
+  barsPerDay: () => number;
+  dailyWhole: () => boolean;
+  needsSyncLoad: (fromSec: number, maxBars?: number) => boolean;
+  newerMissing: (toSec: number) => boolean;
+  wantsWindow: (fromSec: number, toSec: number) => boolean;
+  /** Load the bars [fromSec, toSec] lacks; false when the series changed underneath or a newer jump took over. */
+  loadRange: (fromSec: number, toSec: number, wanted: () => boolean, minDays?: number) => Promise<boolean>;
+}
+
+/** What the bar loaders read of the chart context, with what the two parts read. */
+type Needs = Pick<
+  ChartCx,
+  "activeType" | "allBars" | "appendBars" | "chart" | "controller" | "crosshairActive" | "currentTokens"
+  | "dropFutureSeries" | "hidden" | "history" | "historyEnd" | "interval" | "lastLegendTime"
+  | "mainLastIndex" | "nextBars" | "prependBars" | "props" | "raw" | "rawDaily" | "refreshControlBars"
+  | "refreshIndicatorLegend" | "refreshLegend" | "renderCompareAll" | "replaceBars" | "replayActive"
+  | "replayOnPrepend" | "series" | "seriesId" | "session" | "sessions" | "setReloadTick" | "setSeriesData"
+  | "sliceAtEnd" | "sliceFrom" | "updateCountdown" | "updateSessionBreaks" | "withCrosshairParked"
+> &
+  Parameters<typeof createRangeSync>[0] &
+  Parameters<typeof createGoto>[0];
+
+export function createHistory(cx: Needs): HistoryApi {
+  const { currentTokens, historyEnd, props, refreshIndicatorLegend, refreshLegend } = cx;
 
   /** Scroll-back paging guards — block overlapping fetches and latch once the
    *  backend reports no older bars. Reset on symbol/interval change. */
@@ -594,74 +540,6 @@ export function createHistory(cx: ChartCx): HistoryApi {
     return Math.min(lowerBound(cx.raw, targetSec), cx.raw.length - 1);
   }
 
-  // ── Date-range sync, driver side ────────────────────────────────────────
-  /** Broadcast this pane's visible dates when it is the ACTIVE pane and a
-   *  whole bar entered or left the view (only the active chart drives).
-   *  Dates, not logical indices, so panes on
-   *  other intervals line up. `force` re-sends an unchanged range (pane just
-   *  became active, or sync was just switched on). A change the user made is
-   *  also sent to linked tabs when the group's Date range channel is on,
-   *  independent of this layout's own toggle. */
-  function broadcastRange(force: boolean) {
-    if (!cx.chart || !props.active || cx.swapping || suppressRangeBroadcast) return;
-    const toLayout = layoutSync().dateRange;
-    const toLink = !force && !linkQuiet && !!activeLink()?.channels.dateRange;
-    if (!toLayout && !toLink) return;
-    const r = cx.chart.timeScale().getVisibleRange();
-    if (!r) return;
-    const future = futureShare();
-    const key = `${r.from}:${r.to}:${future.toFixed(2)}`;
-    if (!force && key === lastRangeKey) return;
-    lastRangeKey = key;
-    if (toLayout) {
-      emitAppEvent("chart-sync-range", { from: r.from as number, to: r.to as number, future, sourceId: paneId });
-    }
-    if (toLink) postLinkRange(r.from as number, r.to as number, future);
-  }
-  /** Share of this pane's width after its newest bar (0 when the newest bar is
-   *  not in view). The visible dates stop at that bar, so without it a pane
-   *  scrolled into that space made the others stretch to their newest bar
-   *  instead of scrolling with it. */
-  function futureShare(): number {
-    const lr = cx.chart?.timeScale().getVisibleLogicalRange();
-    const last = cx.raw.length - 1;
-    const all = loaded();
-    if (!lr || last < 0 || cx.raw[last].time !== all[all.length - 1]?.time) return 0;
-    const span = lr.to - lr.from;
-    const after = lr.to - (last + 0.5);
-    return span > 0 && after > 0 ? Math.min(MAX_FUTURE_SHARE, after / span) : 0;
-  }
-  // Every chart re-syncs to the newly active chart's range when the active
-  // chart changes or date-range sync is switched on. Memos, so only a real
-  // change counts: `layoutSync()` and `props.active` re-run with every tab
-  // update (a follower's saved view range too), which re-sent the active
-  // range and undid any scroll of a pane that is not the active one.
-  const dateRangeSyncOn = createMemo(() => layoutSync().dateRange);
-  const isActive = createMemo(() => !!props.active);
-  createEffect(() => {
-    chartReady();
-    if (!isActive() || !dateRangeSyncOn()) return;
-    untrack(() => broadcastRange(true));
-  });
-
-  // ── Date-range sync, follower side ──────────────────────────────────────
-  /** Queue an inbound date-range target. Only the latest target is kept, and
-   *  it is applied in a later task so the driving pane's gesture never waits
-   *  on its followers (a newer target supersedes the previous request). */
-  function queueSyncRange(from: number, to: number, future = 0) {
-    syncTarget = { from, to, future };
-    syncTargetAt = performance.now();
-    scheduleSyncRun(0);
-  }
-  function scheduleSyncRun(delayMs: number) {
-    if (syncTimer !== undefined) return;
-    syncTimer = window.setTimeout(() => {
-      syncTimer = undefined;
-      void runSyncRange();
-    }, delayMs);
-  }
-  onCleanup(() => window.clearTimeout(syncTimer));
-
   /** True when the target predates the loaded bars and more can be loaded
    *  (below `maxBars`: Infinity asks whether the target is loaded at all). The
    *  daily family holds its full history already, except a data plugin's. */
@@ -778,104 +656,6 @@ export function createHistory(cx: ChartCx): HistoryApi {
     const nextOldest = (cx.rawDaily.length > 0 ? cx.rawDaily[0]?.time : loaded()[0]?.time) as number | undefined;
     if (nextOldest !== undefined) startPrefetch(reqSym, reqInt, reqGen, nextOldest);
     return true;
-  }
-
-  /** Apply the latest date-range target: load the bars it lacks (history
-   *  back to it in one request, the newer pages of a window of past bars up to
-   *  it, or far from the loaded bars a window around it, as the Go to does),
-   *  then frame the target once. */
-  async function runSyncRange() {
-    if (!syncTarget || syncLoading || !cx.chart || !cx.series) return;
-    // No data yet (first load / symbol swap): the apply effect re-runs this
-    // once the bars land.
-    if (cx.raw.length === 0 || cx.history.loading || cx.swapping) return;
-    // The scroll-back pager or a time-sync jump is prepending: wait for it, so
-    // two loaders never prepend overlapping windows.
-    if (loadingMore) {
-      scheduleSyncRun(50);
-      return;
-    }
-    const target = syncTarget;
-    const from = shownFrom(target.from, target.to);
-    // Missing bars: wait until the driver is still, so a scroll loads once
-    // at its end instead of on every move (the pane holds its view meanwhile).
-    const missing = needsSyncLoad(from, Infinity) || newerMissing(target.to);
-    const quietIn = SYNC_LOAD_QUIET_MS - (performance.now() - syncTargetAt);
-    if (quietIn > 0 && missing) {
-      scheduleSyncRun(quietIn);
-      return;
-    }
-    syncLoading = true;
-    inboundLoads++;
-    try {
-      if (!(await loadRange(from, target.to, () => true, tradingDaysBetween(from, target.to)))) return;
-    } finally {
-      syncLoading = false;
-      inboundLoads--;
-    }
-    // A newer target came during the load: loaded and framed by its own run.
-    if (syncTarget !== target) {
-      scheduleSyncRun(0);
-      return;
-    }
-    syncTarget = null;
-    applySyncRange(from, target.to, false, syncIndex, target.future);
-  }
-
-  /** Start of the part of [fromSec, toSec] this pane can show (shownRangeStart):
-   *  the range itself when its start is loaded. */
-  function shownFrom(fromSec: number, toSec: number): number {
-    if (!cx.chart || !needsSyncLoad(fromSec, Infinity)) return fromSec;
-    const ts = cx.chart.timeScale();
-    return shownRangeStart(fromSec, toSec, ts.width() / ts.options().minBarSpacing, barsPerDay());
-  }
-
-  /** Bar index holding a synced time on this pane: the bar of that day on
-   *  daily/weekly/monthly (DWM targets snap to the trading day), the first
-   *  bar at/after it on intraday frames. */
-  function syncIndex(sec: number): number {
-    const iv = cx.interval();
-    // Tick bars snap as daily ones do here.
-    const dwm = !isSecondOrMinute(iv);
-    return dwm ? indexAtOrBefore(sec) : indexAtOrAfter(sec);
-  }
-
-  /** Frame [fromSec, toSec] on this pane:
-   *  the same dates as the driving pane, bar spacing adapting to fit (the
-   *  library's min bar spacing then keeps the right edge). `driver`: the
-   *  user's own move (Go to custom range), not guarded like an inbound sync.
-   *  `indexOf`: bar index of a time (default: the sync rule). `future`: share
-   *  of the driving pane's width after its newest bar, kept here so the panes
-   *  scroll together into that space. */
-  function applySyncRange(fromSec: number, toSec: number, driver = false, indexOf: (sec: number) => number = syncIndex, future = 0) {
-    const guard = () => { if (!driver) holdSyncGuard(); };
-    if (!cx.chart || cx.raw.length === 0) return;
-    // The chart is given the loaded bars of the range (a slice elsewhere: bar-slice.ts).
-    cx.sliceAround(toSec < (loaded()[0]?.time as number) ? toSec : fromSec);
-    const ts = cx.chart.timeScale();
-    const last = cx.raw.length - 1;
-    // Target entirely older than the loaded history (history floor or the sync
-    // depth cap): show the oldest bars at the current zoom instead of
-    // collapsing onto one bar.
-    if (toSec < (cx.raw[0].time as number)) {
-      const cur = viewRange();
-      const span = cur ? Math.max(MIN_VISIBLE_BARS, cur.to - cur.from) : 100;
-      guard();
-      ts.setVisibleLogicalRange({ from: -0.5, to: span - 0.5 });
-      return;
-    }
-    const i = indexOf(fromSec);
-    let l = Math.max(i, indexOf(toSec));
-    if (l - i + 1 < SYNC_MIN_BARS) l = i + SYNC_MIN_BARS - 1;
-    if (future > 0) {
-      guard();
-      ts.setVisibleLogicalRange({ from: i - 0.5, to: i - 0.5 + (l - i + 1) / (1 - future) });
-      return;
-    }
-    // A range reaching the latest bar keeps the pane's right margin.
-    if (l >= last) l = Math.max(l, last + (ts.options().rightOffset ?? 0));
-    guard();
-    ts.setVisibleLogicalRange({ from: i - 0.5, to: l + 0.5 });
   }
 
   /** Display bars per trading day, measured on the loaded bars. */
@@ -1048,165 +828,52 @@ export function createHistory(cx: ChartCx): HistoryApi {
     then?.();
   }
 
-  /** Bar index for a "Go to" date (the reference app `_gotoTimeImpl`): intraday, the bar
-   *  holding the time (the reference app aligns the target to its bar start), else the first
-   *  bar after it; the first bar at/after the date on DWM. */
-  function gotoDateIndex(sec: number): number {
-    const iv = cx.interval();
-    // Tick bars are found as daily ones are.
-    const step = isSecondOrMinute(iv) ? intervalSeconds(iv) : null;
-    if (step === null) return indexAtOrAfter(sec);
-    const i = indexAtOrBefore(sec);
-    const t = cx.raw[i].time as number;
-    return t <= sec && sec < t + step ? i : indexAtOrAfter(sec);
-  }
+  // The two parts that load through the loaders above; these hold the sync's guard while a view lands that the pane
+  // did not choose.
+  const loader: BarLoader = { loaded, viewRange, indexAtOrBefore, indexAtOrAfter, barsPerDay, dailyWhole, needsSyncLoad, newerMissing, wantsWindow, loadRange };
+  const sync = createRangeSync(cx, loader);
+  const { holdSyncGuard } = sync;
+  const goto = createGoto(cx, loader, sync);
 
-
-  /** Bumped per goToTime / goToRange call so a newer jump supersedes an
-   *  in-flight older one. */
-  let gotoGen = 0;
-  /** Receiving side of "Time" sync and linked tabs (target aligned to the
-   *  centre, no alignment when already visible): when the clicked time is
-   *  already in view nothing moves; otherwise the pane loads the bars to it if
-   *  needed (loadRange: far back a window of bars around it) and centres it at
-   *  the current bar spacing. It only scrolls: the crosshair is the crosshair
-   *  sync's business. The Go to dialog uses it with `alignIfVisible` and
-   *  `driver` (the reference app `gotoTime`). */
-  async function goToTime(targetSec: number, opts: GotoOpts = {}) {
-    if (!cx.chart || !cx.series || cx.raw.length === 0) return;
-    const ts = cx.chart.timeScale();
-    // An edge takes the bar holding the time at the right, the first bar from it at the left.
-    const indexOf = opts.index ?? (opts.edge ? (opts.edge.side === "right" ? indexAtOrBefore : indexAtOrAfter) : syncIndex);
-    const isLoaded = (loaded()[0].time as number) <= targetSec || dailyWhole() || historyExhausted;
-    const cur = viewRange();
-    const onChart = targetSec >= (cx.raw[0].time as number) && targetSec <= (cx.raw[cx.raw.length - 1].time as number);
-    if (isLoaded && onChart && cur && !opts.alignIfVisible) {
-      const idx = indexOf(targetSec);
-      if (idx >= cur.from && idx <= cur.to) return;
-    }
-    // Another loader is prepending: retry once it is done.
-    if (loadingMore) {
-      window.setTimeout(() => void goToTime(targetSec, opts), 50);
-      return;
-    }
-    const myGoto = ++gotoGen;
-    const wanted = () => myGoto === gotoGen;
-    // Darken while the target history loads (same dim-and-hold treatment as a
-    // symbol load), debounced so an in-memory jump never flashes it.
-    const dimTimer = wantsWindow(targetSec, targetSec) || needsSyncLoad(targetSec) ? window.setTimeout(() => cx.setDimmed(true), 160) : 0;
-    // A follower's load is not its own move (see inboundLoads).
-    if (!opts.driver) inboundLoads++;
-    try {
-      if (!(await loadRange(targetSec, targetSec, wanted))) return;
-      if (myGoto !== gotoGen || !cx.chart) return;
-      // The chart is given the loaded bars around the date (a slice elsewhere: bar-slice.ts).
-      cx.sliceAround(targetSec);
-      const idx = indexOf(targetSec);
-      if (!opts.driver) holdSyncGuard();
-      if (opts.edge) {
-        const span = barsSpan(ts.width(), opts.edge.barSpacing);
-        // A right edge older than the history (its floor): the oldest bars show from the left.
-        const before = opts.edge.side === "right" && targetSec < (cx.raw[0].time as number);
-        const from = opts.edge.side === "left" || before ? (before ? 0 : idx) - 0.5 : idx + 0.5 - span;
-        ts.setVisibleLogicalRange({ from, to: from + span });
-        return;
-      }
-      const r = viewRange();
-      const span = r ? r.to - r.from : 120;
-      ts.setVisibleLogicalRange({ from: idx - span / 2, to: idx + span / 2 });
-    } finally {
-      if (!opts.driver) inboundLoads--;
-      clearTimeout(dimTimer);
-      // Only the latest jump clears the dim.
-      if (myGoto === gotoGen) cx.setDimmed(false);
-    }
-  }
-
-  /** Go to "Custom range" (the reference app `setTimeFrame` with a time range): load the
-   *  history back to `fromSec` if needed (far back, a window around the range),
-   *  then frame [fromSec, toSec] like a date-range sync target. The user's own
-   *  move: persisted and sent to synced panes. */
-  async function goToRange(fromSec: number, toSec: number) {
-    if (!cx.chart || !cx.series || cx.raw.length === 0) return;
-    // Retried once the other loader is done; the caller waits for the frame (a journal share pictures it).
-    if (loadingMore) {
-      await new Promise((r) => window.setTimeout(r, 50));
-      return goToRange(fromSec, toSec);
-    }
-    const myGoto = ++gotoGen;
-    const wanted = () => myGoto === gotoGen;
-    const dimTimer = wantsWindow(fromSec, toSec) || needsSyncLoad(fromSec) ? window.setTimeout(() => cx.setDimmed(true), 160) : 0;
-    try {
-      if (!(await loadRange(fromSec, toSec, wanted))) return;
-      if (myGoto !== gotoGen || !cx.chart) return;
-      // The reference app `gotoTimeRange`: both ends go to the first bar at/after their time.
-      applySyncRange(fromSec, toSec, true, indexAtOrAfter);
-    } finally {
-      clearTimeout(dimTimer);
-      if (myGoto === gotoGen) cx.setDimmed(false);
-    }
-  }
-
-  return {
-    broadcastRange,
-    completeHistory,
-    get fetchGen() {
-      return fetchGen;
+  return withParts(
+    {
+      completeHistory,
+      get fetchGen() {
+        return fetchGen;
+      },
+      set fetchGen(v: typeof fetchGen) {
+        fetchGen = v;
+      },
+      get historyExhausted() {
+        return historyExhausted;
+      },
+      set historyExhausted(v: typeof historyExhausted) {
+        historyExhausted = v;
+      },
+      get loadingMore() {
+        return loadingMore;
+      },
+      set loadingMore(v: typeof loadingMore) {
+        loadingMore = v;
+      },
+      loadApplied,
+      loadLanded,
+      maybeLoadOlder,
+      openHistoryEndDialog,
+      get pastWindowEnd() {
+        return pastWindowEnd;
+      },
+      returnToLive,
+      get prefetch() {
+        return prefetch;
+      },
+      set prefetch(v: typeof prefetch) {
+        prefetch = v;
+      },
+      startPrefetch,
+      updateHistoryEnd,
     },
-    set fetchGen(v: typeof fetchGen) {
-      fetchGen = v;
-    },
-    goToRange,
-    goToTime,
-    gotoDateIndex,
-    get historyExhausted() {
-      return historyExhausted;
-    },
-    set historyExhausted(v: typeof historyExhausted) {
-      historyExhausted = v;
-    },
-    holdLinkQuiet,
-    get loadingMore() {
-      return loadingMore;
-    },
-    set loadingMore(v: typeof loadingMore) {
-      loadingMore = v;
-    },
-    loadApplied,
-    loadLanded,
-    maybeLoadOlder,
-    openHistoryEndDialog,
-    get pastWindowEnd() {
-      return pastWindowEnd;
-    },
-    returnToLive,
-    get pendingLinkTime() {
-      return pendingLinkTime;
-    },
-    set pendingLinkTime(v: typeof pendingLinkTime) {
-      pendingLinkTime = v;
-    },
-    get prefetch() {
-      return prefetch;
-    },
-    set prefetch(v: typeof prefetch) {
-      prefetch = v;
-    },
-    queueSyncRange,
-    scheduleSyncRun,
-    startPrefetch,
-    get suppressCrosshairBroadcast() {
-      return suppressCrosshairBroadcast;
-    },
-    set suppressCrosshairBroadcast(v: typeof suppressCrosshairBroadcast) {
-      suppressCrosshairBroadcast = v;
-    },
-    get syncGuard() {
-      return syncGuard || inboundLoads > 0;
-    },
-    get syncTarget() {
-      return syncTarget;
-    },
-    updateHistoryEnd,
-  };
+    sync.api,
+    goto,
+  );
 }
