@@ -1,0 +1,2074 @@
+[
+  {
+    "name": "get_chart",
+    "title": "Get chart",
+    "description": "The focused chart tab: its layout, the focused pane, and for each pane the symbol, interval, chart type, session, studies (id, type, name, input values) and compared symbols (symbol, label). Call it first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "get_diagnostics",
+    "title": "Get diagnostic info",
+    "description": "For a bug report: the app version, the computer, the window size and scaling, the focused tab's charts (symbol, interval, chart type, data source, bars loaded, studies with their changed inputs, drawings), Bar Replay, the plugins and the last errors, as Markdown to paste whole in the issue.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "set_symbol",
+    "title": "Set symbol",
+    "description": "Show a symbol on the focused chart (\"AAPL\" or \"NASDAQ:AAPL\"). Linked charts follow, as when the user picks it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol"
+      ]
+    }
+  },
+  {
+    "name": "set_interval",
+    "title": "Set interval",
+    "description": "Change the focused chart's interval. Ids: minutes as a number (\"1\", \"5\", \"60\", \"240\"), \"1D\", \"1W\", \"1M\", seconds as \"1S\", ticks as \"10T\" (the symbols of a data plugin with ticks).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "interval": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "interval"
+      ]
+    }
+  },
+  {
+    "name": "get_bars",
+    "title": "Get bars",
+    "description": "The latest OHLCV bars of the focused chart, oldest first. time = bar open, UNIX seconds. Live data may be delayed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "Bars to return (default 100, max 5000)."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "get_chart_data",
+    "title": "Get chart data",
+    "description": "The values of the focused chart by bar, oldest first: the main series and every visible study output and compared symbol (one column each, as the chart's data export). Use it to check what a study computes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "Bars to return (default 50, max 2000)."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "screenshot",
+    "title": "Screenshot",
+    "description": "A PNG image of the focused chart tab as the user sees it (all charts of its layout, legends, studies, drawings).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "list_indicators",
+    "title": "List indicators",
+    "description": "Find built-in indicators, strategies and the user's scripts by name or id. Gives ids for add_indicator.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Words of the name or id (\"rsi\", \"moving average\"). Empty: all."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Default 50, max 500."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "describe_indicator",
+    "title": "Describe indicator",
+    "description": "An indicator's or strategy's help text (about: what it computes, how to read it, its main inputs), inputs (id, type, default, options, range) and outputs, by id from list_indicators. Explain an indicator from its about, not from memory.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "add_indicator",
+    "title": "Add indicator",
+    "description": "Add an indicator or strategy to the focused chart (one more instance each call), optionally with inputs. Gives the study id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id from list_indicators."
+        },
+        "inputs": {
+          "type": "object",
+          "description": "Input id → value (describe_indicator)."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "set_indicator_inputs",
+    "title": "Set indicator inputs",
+    "description": "Change inputs of a study on the focused chart (study id from get_chart). Other inputs keep their values.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "studyId": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object",
+          "description": "Input id → value."
+        }
+      },
+      "required": [
+        "studyId",
+        "inputs"
+      ]
+    }
+  },
+  {
+    "name": "remove_indicator",
+    "title": "Remove indicator",
+    "description": "Remove a study from the focused chart (with the studies built on it). The user can undo it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "studyId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "studyId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "get_strategy_report",
+    "title": "Get strategy report",
+    "description": "The Strategy Tester results of a strategy on the focused chart: performance (net profit, drawdown, profit factor, trades…) and the latest trades. Waits while it runs. Amounts are in the report currency; *Percent values are fractions (0.05 = 5%).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "studyId": {
+          "type": "string",
+          "description": "Strategy study id (get_chart). Default: the chart's first strategy."
+        },
+        "trades": {
+          "type": "integer",
+          "description": "Latest trades to include (default 20, max 500)."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "list_scripts",
+    "title": "List scripts",
+    "description": "The scripts (OakScript editor): the user's own (group \"mine\") and the data plugins' (group \"plugin: <name>\", read-only: write_script refuses them, copy the source into a new script to change one). Each with id, name, indicator or strategy, and whether the focused chart shows it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "read_script",
+    "title": "Read script",
+    "description": "The source of a script.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scriptId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scriptId"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "write_script",
+    "title": "Write script",
+    "description": "Save a script's source (a new script without scriptId) and compile it. Gives the compile result: its inputs and plots, or the error with line and column to fix. A chart showing the script redraws it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scriptId": {
+          "type": "string",
+          "description": "Script to overwrite. Absent: a new script."
+        },
+        "name": {
+          "type": "string",
+          "description": "Script name (new script, or rename)."
+        },
+        "source": {
+          "type": "string",
+          "description": "The whole script source."
+        }
+      },
+      "required": [
+        "source"
+      ]
+    }
+  },
+  {
+    "name": "compile_script",
+    "title": "Compile script",
+    "description": "Compile a saved script: its inputs and plots, or the error with line and column.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scriptId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scriptId"
+      ]
+    }
+  },
+  {
+    "name": "add_script_to_chart",
+    "title": "Add script to chart",
+    "description": "Add a script to the focused chart (an indicator, or a strategy that then runs in the Strategy Tester). Compiles it first when needed. Gives the study id; check its values with get_chart_data and errors with get_chart.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scriptId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scriptId"
+      ]
+    }
+  },
+  {
+    "name": "list_drawings",
+    "title": "List drawings",
+    "description": "The drawings on the focused chart: id, kind, points (time in UNIX seconds, price), text, style.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "add_drawing",
+    "title": "Add drawing",
+    "description": "Draw on the focused chart. kind: a drawing tool (\"trend-line\", \"horizontal-line\", \"rectangle\", \"fib-retracement\", \"text\", \"long-position\"… see the opentrader://drawings/tools resource for each kind and its point count). points: [{time (UNIX seconds of a bar), price}]. style: overrides of the default style (color, width, lineStyle…).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "time": {
+                "type": "number"
+              },
+              "price": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "time",
+              "price"
+            ]
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "style": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "points"
+      ]
+    }
+  },
+  {
+    "name": "update_drawing",
+    "title": "Update drawing",
+    "description": "Move a drawing (points), change its text or its style (merged into the current style).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "drawingId": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "time": {
+                "type": "number"
+              },
+              "price": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "style": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "drawingId"
+      ]
+    }
+  },
+  {
+    "name": "remove_drawing",
+    "title": "Remove drawing",
+    "description": "Remove a drawing from the focused chart. The user can undo it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "drawingId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "drawingId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "set_visible_range",
+    "title": "Set visible range",
+    "description": "Show the dates from → to on the focused chart (as Go to > Custom range): older history loads when needed. from, to: UNIX seconds or \"YYYY-MM-DD\". Gives the first and last bars now in view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Start: UNIX seconds or \"YYYY-MM-DD\"."
+        },
+        "to": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "End: UNIX seconds or \"YYYY-MM-DD\". Default: now."
+        }
+      },
+      "required": [
+        "from"
+      ]
+    }
+  },
+  {
+    "name": "open_panel",
+    "title": "Open panel",
+    "description": "Show a panel of the window: watchlist (the watchlist and the symbol's details), alerts (the alerts and their log), object_tree (the chart's objects (studies, drawings) and the data window), community (the community posts), screener (the stock screener), trade_journal (the trade journal), script_editor (the script editor (OakScript)), strategy_tester (the Strategy Tester (a strategy's backtest report, under the chart)).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "panel": {
+          "type": "string",
+          "enum": [
+            "watchlist",
+            "alerts",
+            "object_tree",
+            "community",
+            "screener",
+            "trade_journal",
+            "script_editor",
+            "strategy_tester"
+          ]
+        }
+      },
+      "required": [
+        "panel"
+      ]
+    }
+  },
+  {
+    "name": "list_screener_fields",
+    "title": "List screener fields",
+    "description": "The fields run_screen can filter, sort and return: id, title and kind. Ids as in the screener (close, change, volume, market_cap_basic, EMA50, RSI, sector, indexes...). Prices of the US market, data delayed 15 minutes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "run_screen",
+    "title": "Run a screen",
+    "description": "Screen US stocks on the screener fields. filters: [{field, op, value}] with op \">\", \">=\", \"<\", \"<=\", \"=\", \"!=\", \"between\" ([low, high]), \"outside\", \"in\" (a list of texts); value can be {\"field\": \"<id>\"} to compare two fields (close > EMA200). scope: \"market\" (default), {\"watchlist\": \"<name>\"} or {\"index\": \"SPX\"|\"NDX\"|\"DJI\"|...}. Or screen: the name of a saved or popular screen (list_screens), run as the user set it up. Returns the total and the first rows (limit, default 50, max 500).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Fields to return (default: close, change, volume, market_cap_basic)."
+        },
+        "sort": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "order": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        },
+        "scope": {},
+        "screen": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "list_screens",
+    "title": "List screens",
+    "description": "The user's saved stock screens, the popular screens, and the user's saved script screens (indicator scans).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "open_screen",
+    "title": "Open a screen",
+    "description": "Show a saved or popular stock screen, or a saved script screen, in the screener panel (opens the panel).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "save_screen",
+    "title": "Save a screen",
+    "description": "Save a stock screen under a name and show it in the screener panel. filters as in run_screen (op \">\", \">=\", \"<\", \"<=\", \"=\", \"between\", \"outside\", or \"in\" for Sector, Industry, Index); scope: {\"watchlist\": \"<name>\"} or {\"index\": \"SPX\"}; columns: fields to show, or columnSet: overview, performance, valuation, dividends, profitability, incomeStatement, balanceSheet, cashFlow, perShare, technicals, extendedHours. A screen of that name is replaced only with replace: true. Returns how many symbols it finds.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "columnSet": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "order": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        },
+        "scope": {},
+        "replace": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "delete_screen",
+    "title": "Delete a screen",
+    "description": "Delete one of the user's saved stock screens. Ask the user first: it cannot be undone.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "import_trades",
+    "title": "Import trades",
+    "description": "Add a list of trades to the trade journal (a new journal, or `into` an existing one by name) and open the Trade journal tab. Each trade needs symbol, entry and exit; side (long/short), qty, entryPrice, exitPrice, fees and notes are optional. An entry or exit given as a date only, when the other has a time, is read at the day's regular open (entry) or close (exit). Missing prices are read on the bars; P&L, run-up and drawdown are computed in the background (see list_journal_trades). A file of trades: file (an attached file's id) or csv (its text) instead of trades, read by the app with mapping (field -> column name, over the columns it guessed: read_trade_file first), and dateOrder / decimalComma / symbol when needed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of a new journal."
+        },
+        "into": {
+          "type": "string",
+          "description": "Name of an existing journal to add to."
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "\"exchange\" (default: each symbol's exchange zone), \"UTC\" or an IANA zone the times are in."
+        },
+        "trades": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "symbol": {
+                "type": "string"
+              },
+              "entry": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "\"YYYY-MM-DD\", \"YYYY-MM-DD HH:MM[:SS]\", ISO with offset, or UNIX seconds."
+              },
+              "exit": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "long",
+                  "short"
+                ]
+              },
+              "qty": {
+                "type": "number"
+              },
+              "entryPrice": {
+                "type": "number"
+              },
+              "exitPrice": {
+                "type": "number"
+              },
+              "fees": {
+                "type": "number"
+              },
+              "notes": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "symbol",
+              "entry",
+              "exit"
+            ]
+          }
+        },
+        "file": {
+          "type": "string",
+          "description": "Id of a file attached to the chat (instead of trades)."
+        },
+        "csv": {
+          "type": "string",
+          "description": "The text of a CSV file of trades (instead of trades)."
+        },
+        "mapping": {
+          "type": "object",
+          "description": "Field -> column name of the file, over the guessed ones (null leaves a field out). Fields: symbol, entry, exit, entryClock, exitClock, side, qty, entryPrice, exitPrice, fees, notes (entryClock / exitClock: a separate time column)."
+        },
+        "dateOrder": {
+          "type": "string",
+          "enum": [
+            "ymd",
+            "mdy",
+            "dmy"
+          ],
+          "description": "Order of numeric dates (\"05/01/2026\"); default: detected, else month first."
+        },
+        "decimalComma": {
+          "type": "boolean",
+          "description": "Numbers written 1 234,50 (default: when the file's delimiter is ;)."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Every trade's symbol, when the file has no symbol column."
+        }
+      }
+    }
+  },
+  {
+    "name": "read_trade_file",
+    "title": "Read trade file",
+    "description": "The columns of a file of trades (file: an attached file's id, or csv: its text), its first rows, its row count, and the columns the app guessed for each field (mapping: field -> column; missing: required fields without one). Then import_trades with the file and the mapping the guess lacks or gets wrong.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Id of a file attached to the chat."
+        },
+        "csv": {
+          "type": "string",
+          "description": "The text of a CSV file."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "list_journal_trades",
+    "title": "List journal trades",
+    "description": "The journals (names, trade counts) and the trades of one (default: the one shown), with the values read on the bars: entry/exit price (estimated when not imported), pnl, pnlPct, runUpPct, drawdownPct (fractions). status: ok, pending (still reading), unknown (symbol), nodata. entryDateOnly / exitDateOnly: that side was given as a date (read at the regular open / close).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Journal name (default: the one shown)."
+        },
+        "wait": {
+          "type": "boolean",
+          "description": "Wait (up to 25 s) until no trade is pending: call again while some are."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "journal_summary",
+    "title": "Journal summary",
+    "description": "The totals of a journal (default: the one shown), computed by the app: trades, winners and losers (net of fees), winRate, netPnl and its currency (netPnlByCurrency when the trades are in several), averagePnlPct, averageWinPct, averageLossPct, profitFactor, average run-up and drawdown, the best and worst trade (*Pct and winRate are fractions). by: also the same totals per symbol, side, day, week, month or year of entry (exchange time). Waits up to 25 s for the trades to be computed; pending: trades still being read (call again for the final figures). Quote these figures; don't add up list_journal_trades yourself.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Journal name (default: the one shown)."
+        },
+        "by": {
+          "type": "string",
+          "enum": [
+            "none",
+            "symbol",
+            "side",
+            "day",
+            "week",
+            "month",
+            "year"
+          ],
+          "description": "Totals per group too (default \"none\")."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "show_journal_trade",
+    "title": "Show a journal trade",
+    "description": "Show a trade of a journal on the active chart (its symbol, an interval that fits it, framed from entry to exit), optionally starting Bar Replay at its entry.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "description": "Trade number (list_journal_trades)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Journal name (default: the one shown)."
+        },
+        "replay": {
+          "type": "boolean",
+          "description": "Start Bar Replay at the entry."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    }
+  },
+  {
+    "name": "import_series",
+    "title": "Import bars (CSV)",
+    "description": "Read bars given as CSV text into the symbol LOCAL:<name>, for charts, studies, scripts, the Strategy Tester and bar replay, with no live data. Columns: time, open, high, low, close, volume (or time and one value), a header line optional; times are UNIX seconds or ms, dates, \"YYYY-MM-DD HH:MM[:SS]\" or ISO with an offset. The bar size is found from the times (seconds, minutes, day, week, month). A series holds one set of bars per bar size: bars of another size add to the series (e.g. recent 1-minute bars and years of daily bars), bars of the same size replace those. Each interval is built from the bar sizes that can build it, the coarsest first and the finer ones where it has no bars. Trading hours (the session, in the series' time zone) are those its intraday bars show unless tradingHours sets them: future bars of intraday charts are placed in them and bars built from finer ones start at their open; bars outside them stay. Show it with set_symbol. In scripts, request.seed(source, name, expression) reads it too.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Ticker: A-Z, 0-9, '.', '_' or '-', at most 42."
+        },
+        "csv": {
+          "type": "string",
+          "description": "The file's text."
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA zone of times written without an offset and of the days (default \"UTC\")."
+        },
+        "description": {
+          "type": "string"
+        },
+        "tradingHours": {
+          "type": "string",
+          "description": "\"HHMM-HHMM\" (e.g. \"0915-1530\"; a close at or before the open is the next day's), or \"auto\": those the bars show. None: unchanged."
+        }
+      },
+      "required": [
+        "name",
+        "csv"
+      ]
+    }
+  },
+  {
+    "name": "list_series",
+    "title": "List imported series",
+    "description": "The imported series (LOCAL:<name> symbols): time zone, trading hours (HHMM-HHMM or \"all day\"; tradingHoursSet: set rather than read from the bars) and, for each bar size it holds, the bar count and first and last bar time (UNIX seconds).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "delete_series",
+    "title": "Delete an imported series",
+    "description": "Remove an imported series and its bars, or only its bars of one bar size (cannot be undone: ask the user first).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name, with or without LOCAL:."
+        },
+        "barSize": {
+          "type": "string",
+          "description": "One bar size of list_series (\"15\", \"1D\"…); none: the whole series."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "list_watchlists",
+    "title": "List watchlists",
+    "description": "The user's watchlists: name, symbol count, sections, whether it is the one shown and flagged as a favourite. The colour lists (Red list…) hold the symbols flagged with that colour. fromPlugin: a data plugin's list, kept up to date by the plugin and read-only (make a copy to change it).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "get_watchlist",
+    "title": "Get watchlist",
+    "description": "The symbols of a watchlist (default: the one shown): the ones with no section first, then each section with its symbols and its subsections (collapsed: shown folded), with their colour flag and the name a symbol or formula is shown under.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Watchlist name (default: the one shown)."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create_watchlist",
+    "title": "Create watchlist",
+    "description": "Create a watchlist and show it. symbols: put with no section; sections: [{name, symbols, subsections: [{name, symbols}]}] (section names are upper-cased, as in the app; sections nest two levels deep). A symbol may be a formula, and \"Name=formula\" shows the formula under that name (\"BigCap=NVDA*2+AAPL*3\"). A name already in use takes \" 2\". A list holds at most 1000 symbols and sections.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "symbols": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "subsections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "symbols": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "add_to_watchlist",
+    "title": "Add to watchlist",
+    "description": "Add symbols to a watchlist (default: the one shown) and show it: at the end of the list, or at the end of a section (made when the list has none of that name, at the end of the list or, with subsectionOf, as a subsection at the end of that section); position \"top\": at the top of the list or of the section instead. \"Name=formula\" shows a formula under that name. Symbols already in the list are skipped (move_in_watchlist moves them). A list holds at most 1000 symbols and sections: symbols that would pass it are refused, none added.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string",
+          "description": "Watchlist name (default: the one shown)."
+        },
+        "section": {
+          "type": "string"
+        },
+        "subsectionOf": {
+          "type": "string",
+          "description": "A section: the section made goes in it, as a subsection."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom"
+          ],
+          "description": "Default: bottom."
+        }
+      },
+      "required": [
+        "symbols"
+      ]
+    }
+  },
+  {
+    "name": "remove_from_watchlist",
+    "title": "Remove from watchlist",
+    "description": "Remove symbols from a watchlist (default: the one shown). They go to the \"Deleted symbols\" list, where the user can take them back. sections: section headers to remove; their symbols stay and join the section above (or the symbols with no section), their subsections become sections.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "move_in_watchlist",
+    "title": "Move in watchlist",
+    "description": "Move symbols of a watchlist (default: the one shown) and show it. They go together, in the order given, to the top or the bottom of the list (position), of a section (section), or right before / after one of its symbols (before, after). To sort a list in any order, move all its symbols to the top in that order. The list's top is above its first section; its bottom is the end of its last section.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string",
+          "description": "Watchlist name (default: the one shown)."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom"
+          ],
+          "description": "Default: top."
+        },
+        "section": {
+          "type": "string",
+          "description": "The top or bottom of this section instead of the list's."
+        },
+        "before": {
+          "type": "string",
+          "description": "A symbol of the list: right before it (instead of position)."
+        },
+        "after": {
+          "type": "string",
+          "description": "A symbol of the list: right after it (instead of position)."
+        }
+      },
+      "required": [
+        "symbols"
+      ]
+    }
+  },
+  {
+    "name": "edit_watchlist_section",
+    "title": "Edit watchlist section",
+    "description": "Change a section of a watchlist (default: the one shown) and show it. newName: rename it (upper-cased; a name in use takes \" 2\"). A place moves it with its symbols and subsections: into another section as its subsection, at its end (its own subsections come along: two levels at most); into: null takes a subsection out of its section, a section right after it; before / after another section; position top / bottom of the list. A subsection moved before or after a section stays a subsection, of the section it lands in. collapsed: fold or unfold it. Remove a section with remove_from_watchlist.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Watchlist name (default: the one shown)."
+        },
+        "newName": {
+          "type": "string"
+        },
+        "into": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A section: it becomes its subsection. null: a subsection leaves its section."
+        },
+        "before": {
+          "type": "string",
+          "description": "Another section: right before it."
+        },
+        "after": {
+          "type": "string",
+          "description": "Another section: right after it, its symbols and subsections."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom"
+          ],
+          "description": "The list's first section or its end."
+        },
+        "collapsed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "section"
+      ]
+    }
+  },
+  {
+    "name": "name_in_watchlist",
+    "title": "Name a symbol in a watchlist",
+    "description": "Show a symbol of a watchlist (default: the one shown) under a name instead of its symbol, as a basket formula (\"BigCap\" for NVDA*2+AAPL*3), or under its symbol again (shownAs: null). symbol: as the list holds it, its ticker or the name it shows under now.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string"
+        },
+        "shownAs": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "Watchlist name (default: the one shown)."
+        }
+      },
+      "required": [
+        "symbol",
+        "shownAs"
+      ]
+    }
+  },
+  {
+    "name": "rename_watchlist",
+    "title": "Rename watchlist",
+    "description": "Rename a watchlist.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "newName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "newName"
+      ]
+    }
+  },
+  {
+    "name": "delete_watchlist",
+    "title": "Delete watchlist",
+    "description": "Delete a watchlist. The colour lists, \"Deleted symbols\" and the last list cannot be deleted. Ask the user first: it cannot be undone.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "open_watchlist",
+    "title": "Open watchlist",
+    "description": "Show a watchlist in the watchlist panel.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "flag_symbols",
+    "title": "Flag symbols",
+    "description": "Flag symbols with a colour (red, blue, green, orange, purple, cyan, pink), or remove their flag (color: null). A flag belongs to the symbol: it shows in every list and adds it to that colour's list.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "red",
+            "blue",
+            "green",
+            "orange",
+            "purple",
+            "cyan",
+            "pink",
+            null
+          ]
+        }
+      },
+      "required": [
+        "symbols",
+        "color"
+      ]
+    }
+  },
+  {
+    "name": "list_alerts",
+    "title": "List alerts",
+    "description": "The user's alerts (id, symbol, condition, interval, frequency, status: active, triggered, stopped, expired) and the latest fired events of the log.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "description": "Only the alerts of this symbol."
+        },
+        "fired": {
+          "type": "integer",
+          "description": "Log events to return (default 20)."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create_alert",
+    "title": "Create alert",
+    "description": "Create an alert and show the Alerts panel. The source is the price, a study of the focused chart (study: its id from get_chart; plot: its number or title), or a symbol compared on it (study: {\"symbol\": \"NASDAQ:MSFT\"}). condition: crossing, crossing_up, crossing_down, greater, less (with value: a number, \"price\" for a study or compared-symbol source, another study's plot {\"study\",\"plot\"}, or a compared symbol {\"symbol\"}; or drawingId); entering, exiting, inside, outside (with low and high: numbers, study plots or compared symbols; or the drawingId of a channel, a rectangle or a fib drawing with level and level2); moving_up, moving_down (an amount), moving_up_pct, moving_down_pct (a percentage) with value and bars; alert_condition (a study's alertcondition(), alertCondition: its id or title), alert_function (a script's alert() calls), strategy_orders, strategy_orders_and_alerts, strategy_alerts (a strategy's order fills and alert() calls); hits_level (drawingId of a long or short position); a vertical line takes crossing (the time reaches it), a fib drawing its level, an anchored VWAP its line; screen_enter, screen_exit (with screen: a saved stock screen's name; a symbol entering or leaving its results). and: up to 4 more conditions, each with the same fields and its own interval; the alert fires when all hold (not after a strategy, alert_function or a position). symbol: default the focused chart's (studies and drawings: the focused chart's); interval: the focused chart's by default. frequency: only_once (default), every_time, and on a study or a compared symbol once_per_bar, once_per_bar_close; alert() calls, order fills, vertical lines and positions set their own. The message defaults to the condition (alert() calls give their own).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "condition": {
+          "type": "string",
+          "enum": [
+            "crossing",
+            "crossing_up",
+            "crossing_down",
+            "greater",
+            "less",
+            "entering",
+            "exiting",
+            "inside",
+            "outside",
+            "moving_up",
+            "moving_down",
+            "moving_up_pct",
+            "moving_down_pct",
+            "hits_level",
+            "alert_condition",
+            "alert_function",
+            "strategy_orders_and_alerts",
+            "strategy_orders",
+            "strategy_alerts",
+            "screen_enter",
+            "screen_exit"
+          ]
+        },
+        "study": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "description": "The source: a study of the focused chart (its id from get_chart), or a symbol compared on it {\"symbol\": \"NASDAQ:MSFT\"} (get_chart: compares). Default: the price.",
+          "properties": {
+            "symbol": {
+              "type": "string"
+            }
+          }
+        },
+        "plot": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "The study's plot: its number (0 first) or title. Default: the first."
+        },
+        "alertCondition": {
+          "type": "string",
+          "description": "alert_condition: the study's condition, by id or title (default: its first)."
+        },
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "object"
+          ],
+          "description": "What the source is compared with: a number, \"price\" (a study or compared-symbol source, crossing / greater / less), a study plot {\"study\": id, \"plot\": number or title}, or a compared symbol {\"symbol\"}. Moving conditions: the amount or percentage.",
+          "properties": {
+            "study": {
+              "type": "string"
+            },
+            "plot": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "symbol": {
+              "type": "string"
+            }
+          }
+        },
+        "low": {
+          "type": [
+            "number",
+            "object"
+          ],
+          "description": "Channel conditions: the lower bound, a number, a study plot {\"study\", \"plot\"} or a compared symbol {\"symbol\"}."
+        },
+        "high": {
+          "type": [
+            "number",
+            "object"
+          ],
+          "description": "Channel conditions: the upper bound, a number, a study plot {\"study\", \"plot\"} or a compared symbol {\"symbol\"}."
+        },
+        "bars": {
+          "type": "integer",
+          "description": "Moving conditions: within this many bars (1-300 on the price, 2-300 on a study; default the fewest)."
+        },
+        "drawingId": {
+          "type": "string",
+          "description": "Compare with a drawing of the focused chart (list_drawings)."
+        },
+        "level": {
+          "type": "number",
+          "description": "Fib drawing: the level's coefficient (default 0.5, else its first visible level)."
+        },
+        "level2": {
+          "type": "number",
+          "description": "Fib drawing, channel conditions: the lower bound's coefficient (default the next level)."
+        },
+        "line": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Anchored VWAP: its line, by number (0 first) or name: VWAP, Lower Band, Lower Band_2, Lower Band_3, Upper Band, Upper Band_2, Upper Band_3. Default VWAP."
+        },
+        "interval": {
+          "type": "string",
+          "description": "The interval the condition reads (a study, a move in N bars). Default: the focused chart's."
+        },
+        "and": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "condition": {
+                "type": "string",
+                "enum": [
+                  "crossing",
+                  "crossing_up",
+                  "crossing_down",
+                  "greater",
+                  "less",
+                  "entering",
+                  "exiting",
+                  "inside",
+                  "outside",
+                  "moving_up",
+                  "moving_down",
+                  "moving_up_pct",
+                  "moving_down_pct",
+                  "hits_level",
+                  "alert_condition",
+                  "alert_function",
+                  "strategy_orders_and_alerts",
+                  "strategy_orders",
+                  "strategy_alerts",
+                  "screen_enter",
+                  "screen_exit"
+                ]
+              },
+              "study": {
+                "type": [
+                  "string",
+                  "object"
+                ],
+                "description": "The source: a study of the focused chart (its id from get_chart), or a symbol compared on it {\"symbol\": \"NASDAQ:MSFT\"} (get_chart: compares). Default: the price.",
+                "properties": {
+                  "symbol": {
+                    "type": "string"
+                  }
+                }
+              },
+              "plot": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The study's plot: its number (0 first) or title. Default: the first."
+              },
+              "alertCondition": {
+                "type": "string",
+                "description": "alert_condition: the study's condition, by id or title (default: its first)."
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                  "object"
+                ],
+                "description": "What the source is compared with: a number, \"price\" (a study or compared-symbol source, crossing / greater / less), a study plot {\"study\": id, \"plot\": number or title}, or a compared symbol {\"symbol\"}. Moving conditions: the amount or percentage.",
+                "properties": {
+                  "study": {
+                    "type": "string"
+                  },
+                  "plot": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "symbol": {
+                    "type": "string"
+                  }
+                }
+              },
+              "low": {
+                "type": [
+                  "number",
+                  "object"
+                ],
+                "description": "Channel conditions: the lower bound, a number, a study plot {\"study\", \"plot\"} or a compared symbol {\"symbol\"}."
+              },
+              "high": {
+                "type": [
+                  "number",
+                  "object"
+                ],
+                "description": "Channel conditions: the upper bound, a number, a study plot {\"study\", \"plot\"} or a compared symbol {\"symbol\"}."
+              },
+              "bars": {
+                "type": "integer",
+                "description": "Moving conditions: within this many bars (1-300 on the price, 2-300 on a study; default the fewest)."
+              },
+              "drawingId": {
+                "type": "string",
+                "description": "Compare with a drawing of the focused chart (list_drawings)."
+              },
+              "level": {
+                "type": "number",
+                "description": "Fib drawing: the level's coefficient (default 0.5, else its first visible level)."
+              },
+              "level2": {
+                "type": "number",
+                "description": "Fib drawing, channel conditions: the lower bound's coefficient (default the next level)."
+              },
+              "line": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "Anchored VWAP: its line, by number (0 first) or name: VWAP, Lower Band, Lower Band_2, Lower Band_3, Upper Band, Upper Band_2, Upper Band_3. Default VWAP."
+              },
+              "interval": {
+                "type": "string",
+                "description": "The interval the condition reads (a study, a move in N bars). Default: the focused chart's."
+              }
+            },
+            "required": [
+              "condition"
+            ]
+          }
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "screen": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "only_once",
+            "once_per_bar",
+            "once_per_bar_close",
+            "every_time"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "expires": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "\"YYYY-MM-DD\" (the start of that day), \"YYYY-MM-DD HH:MM\", both in the user's time zone, or UNIX seconds (default: no expiry)."
+        }
+      },
+      "required": [
+        "condition"
+      ]
+    }
+  },
+  {
+    "name": "update_alert",
+    "title": "Update alert",
+    "description": "Change an alert: enabled (switch it on or off), value / low / high / bars (its first condition's numbers), frequency, name, message, expires (null: no expiry). An edited alert starts again.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number"
+        },
+        "high": {
+          "type": "number"
+        },
+        "bars": {
+          "type": "integer"
+        },
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "only_once",
+            "once_per_bar",
+            "once_per_bar_close",
+            "every_time"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "expires": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "delete_alert",
+    "title": "Delete alert",
+    "description": "Delete an alert. Ask the user first: it cannot be undone.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "list_layouts",
+    "title": "List layouts",
+    "description": "The saved chart layouts (name, focused symbol and interval, last saved, favourite) and the window's tabs (index, title, the layout each shows, unsaved changes of the active one).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "open_layout",
+    "title": "Open layout",
+    "description": "Open a saved layout in the active tab. With unsaved changes the app asks the user whether to save them first (the answer is theirs).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "save_layout",
+    "title": "Save layout",
+    "description": "Save the active tab's charts: into the layout it shows, or under name as a new saved layout (a copy when the tab already shows one).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "delete_layout",
+    "title": "Delete layout",
+    "description": "Delete a saved layout (the charts of the tabs stay). Ask the user first: it cannot be undone.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "switch_tab",
+    "title": "Switch tab",
+    "description": "Make another chart tab of the window the active one (index from list_layouts). The chart tools then act on it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index"
+      ]
+    }
+  },
+  {
+    "name": "list_community_posts",
+    "title": "List community posts",
+    "description": "Community posts (ideas with entry/stop/target and their outcome, analysis, questions, post-mortems): of a symbol's community (symbol), found by a search (query), or the home feed. With a symbol, also its open ideas, positioning (long / short) and the outcome of its ideas of the last 90 days. sort: useful (default) or new; type: idea, analysis, question, postmortem.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "idea",
+            "analysis",
+            "question",
+            "postmortem"
+          ]
+        },
+        "sort": {
+          "type": "string",
+          "enum": [
+            "useful",
+            "new"
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "read_community_post",
+    "title": "Read a community post",
+    "description": "A community post with its full text, its idea's levels and outcome, and its replies.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "open_community_post",
+    "title": "Open a community post",
+    "description": "Show a community post in the Community panel; chart: true also opens its shared chart on the active chart.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "chart": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "get_fundamentals",
+    "title": "Get company fundamentals",
+    "description": "A company's financial statements per fiscal quarter or year (reported figures, in its currency), its latest earnings release (date, bmo / amc, EPS, revenue) and the projected next one (estimated: true, not an announced date). statement: summary (default), income, balance or cash_flow, about ten items each; or items: item keys (revenue, netIncome, totalAssets, freeCashFlow…). period: quarterly (default) or annual; limit: periods, newest first (default 4, at most 12). coverage is the first period served. Funds and ETFs have none; most foreign filers (20-F) report years only, in their own currency.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "description": "Default: the focused chart's symbol"
+        },
+        "statement": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "income",
+            "balance",
+            "cash_flow"
+          ]
+        },
+        "period": {
+          "type": "string",
+          "enum": [
+            "quarterly",
+            "annual"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Item keys, instead of a statement"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "get_revenue_breakdown",
+    "title": "Get revenue breakdown",
+    "description": "Where a company's revenue comes from, as filed in its periodic reports: revenue and profit per business segment, revenue per product line, per country or region, and major customers (often unnamed, \"Customer A\") with their share of revenue. by: segments, products, geography, customers (default all); period: annual (default) or quarterly; limit: reports, newest first (default 1, at most 4); top: members per breakdown, largest first (default 8). share is the member's part of the consolidated figure; overlapping: true when members overlap (a region and its countries, subtotals, intersegment sales), so they do not add up. Values in the report's currency. For what the company does, read item 1 of its latest annual report (list_filings, read_filing).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "description": "Default: the focused chart's symbol"
+        },
+        "by": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "segments",
+              "products",
+              "geography",
+              "customers"
+            ]
+          }
+        },
+        "period": {
+          "type": "string",
+          "enum": [
+            "annual",
+            "quarterly"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "top": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_filings",
+    "title": "List company filings",
+    "description": "A company's regulatory filings, newest first: id (for read_filing), form, date it became public (time: bmo / amc), period, 8-K items, event types, link. forms: [\"10-K\", \"10-Q\", \"8-K\"…] (a form takes its amendments; insiders' reports only when asked); events: event types (executive_change, restatement, activist_stake…); since / until: YYYY-MM-DD; limit: default 10, at most 25. more: true when older ones remain: ask again with before: next.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "description": "Default: the focused chart's symbol"
+        },
+        "forms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "activist_stake",
+              "agreement",
+              "agreement_end",
+              "amended_report",
+              "auditor_change",
+              "bankruptcy",
+              "control_change",
+              "cyber_incident",
+              "deal_completed",
+              "debt_acceleration",
+              "delisting_notice",
+              "deregistration",
+              "executive_change",
+              "going_private",
+              "impairment",
+              "issuer_tender",
+              "late_filing",
+              "merger_vote",
+              "new_debt",
+              "offering",
+              "passive_stake",
+              "registration",
+              "restatement",
+              "restructuring",
+              "rights_change",
+              "shelf",
+              "tender_offer",
+              "unregistered_sale"
+            ]
+          }
+        },
+        "since": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "until": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
+        "before": {
+          "type": "string",
+          "description": "The next cursor of the previous answer"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "read_filing",
+    "title": "Read a filing",
+    "description": "The text of a filing from list_filings (id). Without section: its contents (items such as 1A risk factors, 7 MD&A; 10-Q items with their part, II-1A; 8-K items 2.02…; exhibits ex99.1). With section: up to 6000 characters from offset (default 0) and next, the offset of the following page (null at the end). For figures use get_fundamentals. symbol: the filing's company (default: the focused chart's).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Accession id from list_filings"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_notes",
+    "title": "List notes",
+    "description": "The user's notes on symbols, newest first: id (for read_note), symbol, date (local time), the start of the text, and whether a chart picture is kept. symbol: only that symbol's notes; query: notes whose text has these words.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "description": "A symbol (\"AAPL\" or \"NASDAQ:AAPL\"). Default: every symbol."
+        },
+        "query": {
+          "type": "string",
+          "description": "Words the note's text has."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "read_note",
+    "title": "Read note",
+    "description": "A note whole: its symbol, dates (local time), text, whether a chart picture is kept, and the charts shown when it was written (symbol and interval of each).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id from list_notes."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "add_note",
+    "title": "Add note",
+    "description": "Write a note on a symbol (default: the focused chart's), as the user does in the Details panel. It keeps the charts shown now; picture: true also keeps a picture of the focused chart. Write what the user asked to note, in their words.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "description": "Default: the focused chart's symbol."
+        },
+        "text": {
+          "type": "string"
+        },
+        "picture": {
+          "type": "boolean",
+          "description": "Keep a picture of the focused chart with the note."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  {
+    "name": "delete_note",
+    "title": "Delete note",
+    "description": "Delete a note (and its chart picture). Ask the user first: it cannot be undone.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id from list_notes."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  }
+]
