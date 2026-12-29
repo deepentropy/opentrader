@@ -5,68 +5,36 @@
  */
 import studyWorkerUrl from "../../../backtester/worker?worker&url";
 import type { StudyJob, StudyReply } from "./study-worker-types";
-import { startWorker, type AppWorker } from "../../../data/worker-start";
+import { POOL_SIZE, WorkerPool, type WorkerEnded } from "../../../data/worker-pool";
 
 const JOB_TIMEOUT_MS = 120_000;
 
-type Slot = { worker: AppWorker; pending: Map<number, { resolve: (r: StudyReply) => void; timer: ReturnType<typeof setTimeout> }> };
-
-/** One worker per four cores, two to four: a slow study does not delay the others. */
-const POOL_SIZE = Math.min(4, Math.max(2, Math.floor((globalThis.navigator?.hardwareConcurrency ?? 8) / 4)));
-const slots: (Slot | null)[] = Array.from({ length: POOL_SIZE }, () => null);
-let seq = 0;
+const pool = new WorkerPool<StudyJob, StudyReply>({ url: studyWorkerUrl, where: "study", size: POOL_SIZE });
 
 /** Studies can calculate off the window's thread here (not in tests, where there are no workers). */
 export function studyWorkersAvailable(): boolean {
   return typeof Worker !== "undefined";
 }
 
-/** The worker ended: `culprit` (or every job, when none) fails, the other jobs are asked again. */
-function failAll(slot: Slot, message: string, culprit?: number): void {
-  for (const [id, p] of slot.pending) {
-    clearTimeout(p.timer);
-    p.resolve(culprit === undefined || id === culprit ? { id, error: message, missing: [], ms: 0 } : { id, retry: true, missing: [], ms: 0 });
-  }
-  slot.pending.clear();
-}
-
-function open(index: number): Slot {
-  const slot: Slot = {
-    worker: startWorker(studyWorkerUrl, "study", {
-      message: (e: MessageEvent<StudyReply>) => {
-        const p = slot.pending.get(e.data.id);
-        if (!p) return;
-        slot.pending.delete(e.data.id);
-        clearTimeout(p.timer);
-        p.resolve(e.data);
-      },
-      crash: () => close(index, "The calculation stopped."),
-    }),
-    pending: new Map(),
-  };
-  slots[index] = slot;
-  return slot;
-}
-
-function close(index: number, message: string, culprit?: number): void {
-  const slot = slots[index];
-  if (!slot) return;
-  slots[index] = null;
-  slot.worker.terminate();
-  failAll(slot, message, culprit);
+/** The error of a job whose worker ended under it. */
+function endedMessage(end: WorkerEnded): string {
+  return end.why === "timeout" ? "The calculation took too long." : "The calculation stopped.";
 }
 
 /** Calculate a study in a worker: `slot`, the one its jobs went to (it keeps the study's last result), else the
  *  least busy one. Never rejects: a failure comes back as the reply's error. */
 export function calculateInWorker(job: Omit<StudyJob, "id" | "kind">, slot?: number): Promise<{ reply: StudyReply; slot: number }> {
-  let index = 0;
-  if (slot !== undefined && slot < slots.length) index = slot;
-  else for (let i = 1; i < slots.length; i++) if ((slots[i]?.pending.size ?? 0) < (slots[index]?.pending.size ?? 0)) index = i;
-  const s = slots[index] ?? open(index);
-  const id = ++seq;
+  const index = slot !== undefined && slot < pool.size ? slot : pool.leastPending();
+  const worker = pool.slot(index);
+  const id = pool.nextId();
   return new Promise((resolve) => {
-    const timer = setTimeout(() => close(index, "The calculation took too long.", id), JOB_TIMEOUT_MS);
-    s.pending.set(id, { resolve: (reply) => resolve({ reply, slot: index }), timer });
-    s.worker.postMessage({ ...job, id, kind: "study" } satisfies StudyJob);
+    pool.request(
+      worker,
+      { ...job, id, kind: "study" },
+      JOB_TIMEOUT_MS,
+      (reply) => resolve({ reply, slot: index }),
+      // The job that took too long fails, the others it held back are asked again; a crash fails every job.
+      (end) => resolve({ reply: end.why === "timeout" && !end.culprit ? { id, retry: true, missing: [], ms: 0 } : { id, error: endedMessage(end), missing: [], ms: 0 }, slot: index }),
+    );
   });
 }
