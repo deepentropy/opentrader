@@ -132,4 +132,80 @@ mod tests {
         let mon = NaiveDate::from_ymd_opt(2026, 9, 28).unwrap();
         assert_eq!(prev_trading_day(mon), NaiveDate::from_ymd_opt(2026, 9, 25));
     }
+
+    /// The New York date of an instant, by seconds and by milliseconds.
+    fn dates(t: DateTime<Utc>) -> (Option<NaiveDate>, Option<NaiveDate>) {
+        (trading_calendar::ny_date(t.timestamp()), ny_date_ms(t.timestamp_millis() as f64))
+    }
+
+    /// The rule written here by hand, the same every year: summer time from the second Sunday of March 07:00 UTC
+    /// to the first Sunday of November 06:00 UTC. Each clock change is read a minute before and on the minute.
+    #[test]
+    fn clock_changes_follow_the_rule_of_every_year() {
+        // Year, day of March, day of November.
+        let changes = [
+            (2000, 12, 5),
+            (2005, 13, 6),
+            (2007, 11, 4),
+            (2010, 14, 7),
+            (2015, 8, 1),
+            (2020, 8, 1),
+            (2021, 14, 7),
+            (2024, 10, 3),
+            (2026, 8, 1),
+            (2027, 14, 7),
+            (2032, 14, 7),
+        ];
+        for (y, march, november) in changes {
+            let day = |m, d| NaiveDate::from_ymd_opt(y, m, d);
+            let midnight = |t: DateTime<Utc>| Some(t.timestamp() as f64);
+            // Spring: 01:59 in winter time (06:59 UTC) is followed by 03:00 in summer time.
+            assert_eq!((ny_offset_hours(utc(y, 3, march, 6, 59)), ny_offset_hours(utc(y, 3, march, 7, 0))), (-5, -4), "{y}");
+            // That Sunday starts in winter time (05:00 UTC), the Monday in summer time (04:00 UTC).
+            assert_eq!(dates(utc(y, 3, march, 4, 59)), (day(3, march - 1), day(3, march - 1)), "{y}");
+            assert_eq!(dates(utc(y, 3, march, 5, 0)), (day(3, march), day(3, march)), "{y}");
+            assert_eq!(dates(utc(y, 3, march + 1, 3, 59)), (day(3, march), day(3, march)), "{y}");
+            assert_eq!(dates(utc(y, 3, march + 1, 4, 0)), (day(3, march + 1), day(3, march + 1)), "{y}");
+            // Midnight takes the offset of its day's noon: right on every day but the Sunday of the change (no
+            // session), which reads an hour off.
+            assert_eq!(ny_midnight_sec(day(3, march - 1).unwrap()), midnight(utc(y, 3, march - 1, 5, 0)), "{y}");
+            assert_eq!(ny_midnight_sec(day(3, march).unwrap()), midnight(utc(y, 3, march, 4, 0)), "{y}");
+            assert_eq!(ny_midnight_sec(day(3, march + 1).unwrap()), midnight(utc(y, 3, march + 1, 4, 0)), "{y}");
+            // Autumn: 01:59 in summer time (05:59 UTC) is followed by 01:00 in winter time.
+            assert_eq!((ny_offset_hours(utc(y, 11, november, 5, 59)), ny_offset_hours(utc(y, 11, november, 6, 0))), (-4, -5), "{y}");
+            // That Sunday starts in summer time (04:00 UTC), the Monday in winter time (05:00 UTC).
+            let eve = day(11, november).and_then(|d| d.pred_opt());
+            assert_eq!(dates(utc(y, 11, november, 3, 59)), (eve, eve), "{y}");
+            assert_eq!(dates(utc(y, 11, november, 4, 0)), (day(11, november), day(11, november)), "{y}");
+            assert_eq!(dates(utc(y, 11, november + 1, 4, 59)), (day(11, november), day(11, november)), "{y}");
+            assert_eq!(dates(utc(y, 11, november + 1, 5, 0)), (day(11, november + 1), day(11, november + 1)), "{y}");
+            assert_eq!(ny_midnight_sec(eve.unwrap()), midnight(utc(y, 11, november, 4, 0) - Duration::days(1)), "{y}");
+            assert_eq!(ny_midnight_sec(day(11, november).unwrap()), midnight(utc(y, 11, november, 5, 0)), "{y}");
+            assert_eq!(ny_midnight_sec(day(11, november + 1).unwrap()), midnight(utc(y, 11, november + 1, 5, 0)), "{y}");
+        }
+    }
+
+    /// From 2007 on, the rule is New York's own: every hour of twenty years reads as the time zone data says.
+    /// Before 2007 the clocks changed in April and October, and the rule is applied all the same.
+    #[test]
+    fn rule_is_new_yorks_own_from_2007_on() {
+        use chrono::Offset;
+        use chrono_tz::America::New_York;
+        let zone_offset = |t: DateTime<Utc>| i64::from(t.with_timezone(&New_York).offset().fix().local_minus_utc()) / 3600;
+        let mut t = utc(2007, 1, 1, 0, 0);
+        while t < utc(2027, 1, 1, 0, 0) {
+            assert_eq!(ny_offset_hours(t), zone_offset(t), "{t}");
+            let day = Some(t.with_timezone(&New_York).date_naive());
+            assert_eq!(dates(t), (day, day), "{t}");
+            t += Duration::hours(1);
+        }
+        // 20/03/2006: winter time in New York (summer time started on 2 April), summer time by the rule.
+        let t = utc(2006, 3, 20, 12, 0);
+        assert_eq!((ny_offset_hours(t), zone_offset(t)), (-4, -5));
+        // 01/11/2006: winter time in New York (since 29 October), summer time by the rule (until 5 November).
+        let t = utc(2006, 11, 1, 2, 0);
+        assert_eq!(dates(t), (NaiveDate::from_ymd_opt(2006, 10, 31), NaiveDate::from_ymd_opt(2006, 10, 31)));
+        assert_eq!(t.with_timezone(&New_York).date_naive(), NaiveDate::from_ymd_opt(2006, 10, 31).unwrap());
+        assert_eq!((ny_offset_hours(t), zone_offset(t)), (-4, -5));
+    }
 }
