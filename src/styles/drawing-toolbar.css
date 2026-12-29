@@ -60,10 +60,6 @@
   margin: 0 8px 6px;
   background-color: var(--ot-line-rule);
 }
-/* The .drawing-toolbar-sep div we used to insert manually is now obsolete;
- * keep the rule for any stragglers but render nothing. */
-.drawing-toolbar-sep { display: none; }
-
 /* Drawing-toolbar button — dimensions only; the rounded hover pill comes
  * from the shared `.ot-toolbar-button` base.  CSS variables set the pill
  * geometry: 9 px left/right, 2 px top/bottom, 6 px corner radius — yields a

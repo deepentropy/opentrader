@@ -105,12 +105,6 @@
   padding-inline: 5px;
 }
 
-/* ── Color picker: icon over a colour bar; native <input type=color> sits
- *    invisibly over the icon to receive the click. */
-.selected-toolbar-color-btn {
-  cursor: pointer;
-}
-
 .selected-toolbar-icon-wrap {
   display: inline-flex;
   flex-direction: column;
@@ -131,17 +125,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.selected-toolbar-color-input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  border: 0;
-  padding: 0;
 }
 
 /* ── Width cycler: thickness bar + "<n>px" label, side-by-side. */
@@ -246,10 +229,7 @@
 .dt-templates-del:hover { color: var(--ot-text); background-color: var(--ot-surface-mark); }
 .dt-menu-sep { height: 1px; background: var(--ot-surface-hover); margin: 4px 0; }
 
-/* "More" menu (214px dropdown) + its Visual-order submenu.
- * Right-aligned under the last button so it never spills past the toolbar. */
-.dt-more-popover { width: 214px; left: auto; right: 0; }
-.dt-more-submenu-host { position: relative; }
+/* The "More" menu's Visual-order submenu. */
 .dt-order-submenu {
   position: absolute;
   top: -8px;
@@ -275,16 +255,4 @@
 .dt-order-submenu.opens-left::before {
   left: auto;
   right: -6px;
-}
-.dt-menu-shortcut {
-  margin-inline-start: auto;
-  font-size: 12px;
-  color: var(--ot-gray-400);
-  white-space: nowrap;
-}
-.dt-menu-subarrow {
-  margin-inline-start: auto;
-  display: inline-flex;
-  align-items: center;
-  opacity: 0.7;
 }

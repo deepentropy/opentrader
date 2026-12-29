@@ -4,20 +4,6 @@
  * --ot-good / --ot-down tokens (also used by chart candles).
  */
 
-/* Wrapper that stacks the watchlist (h≈706) over its details pane (h≈246). */
-/* Watchlist widget:
- * 331 px wide, NO border-left (the chart pane provides the edge),
- * 14 px body font, header strip 48 px tall with 16 px horizontal padding
- * and no border-bottom (the column-header row's border supplies the line). */
-.right-rail-watchlist-pane {
-  width: var(--ot-rail-width, 331px);
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  background-color: var(--ot-chart-bg);
-  -webkit-app-region: no-drag;
-}
-
 /* `.watchlist` only needs `flex: 1` + `min-height: 0` so it expands inside
  * the rail container; the rest (width, bg, flex column, font) comes from
  * the shared `.ot-rail-panel` base. */
@@ -169,10 +155,6 @@
 .watchlist-tab.active .watchlist-tab-round {
   background-color: var(--ot-surface-contrast);
   border-color: var(--ot-strong);
-}
-.watchlist-tab-emoji {
-  font-size: 12px;
-  line-height: 1;
 }
 /* Initial-letter fallback for lists with neither flag nor emoji. */
 .watchlist-tab-initial {
@@ -338,13 +320,6 @@ html.theme-light .watchlist-col-guide {
   /* "Symbol" starts at 16px (12px flag gutter + 4px cell padding), the
    * same x as the row logo below. */
   padding-inline-start: 16px;
-}
-
-.watchlist-column-last,
-.watchlist-column-changePercent,
-.watchlist-column-prePost {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Sortable column headers — label plus a sort-arrow indicator (18px icon,
@@ -560,19 +535,6 @@ html.theme-light .watchlist-col-guide {
 /* Market fully closed (overnight / weekend) — muted grey instead of amber. */
 .watchlist-status-dot.closed {
   background-color: var(--ot-text-muted);
-}
-
-.watchlist-last {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-
-.watchlist-change-percent,
-.watchlist-prepost {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-  /* Regular weight throughout the table (14px/400). */
-  font-weight: 400;
 }
 
 /* Up = #22ab94 (the brighter symbol-change green; --ot-good

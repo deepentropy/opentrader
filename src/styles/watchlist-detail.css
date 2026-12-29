@@ -307,7 +307,6 @@
 .watchlist-detail-state-icon svg { display: block; width: 14px; height: 14px; }
 /* The closed state is prefixed with a dash glyph ("— Market closed"). */
 .watchlist-detail-state-dash { color: inherit; }
-.watchlist-detail-last-time { color: var(--ot-gray-550); }
 
 .watchlist-detail-range {
   display: grid;

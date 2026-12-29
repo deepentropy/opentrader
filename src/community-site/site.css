@@ -419,8 +419,6 @@ a.cs-act:hover { color: var(--cs-chalk); }
 .cs-rate { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; padding: 20px; background: var(--cs-slate); }
 .cs-rate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .cs-rate-head h5 { margin: 0; }
-.cs-rate-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-rate-n { margin-inline-start: 6px; font-weight: 600; }
 .cs-reply { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; padding: 20px 0; border-bottom: 1px solid var(--cs-rule); }
 .cs-reply.is-answer { box-shadow: inset 2px 0 0 var(--cs-up); padding-inline-start: 12px; }
 .cs-reply-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }

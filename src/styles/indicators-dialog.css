@@ -449,12 +449,6 @@ html.theme-light {
   font-size: 14px;
 }
 
-/* Likes: rgb(219,219,219). */
-.indicators-boosts-cell {
-  font-size: 14px;
-  color: var(--ot-text);
-}
-
 /* ── Fundamentals tab ─────────────────────────────────────────────────── */
 .indicators-fund {
   display: flex;

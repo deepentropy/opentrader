@@ -403,20 +403,6 @@
   padding: 0;
 }
 
-.drawing-settings-line-preview {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 28px;
-  border: 1px solid var(--ot-line-rule);
-  border-radius: 4px;
-}
-
-.drawing-settings-width-select,
-.drawing-settings-style-select,
-/* Select (OptionSelect: the app's select): 100 px; Extend / Stats / Stats position 180 px. Long values
- * are cut with an ellipsis ("Standar..."). */
 .cp3-select.drawing-settings-select {
   width: 100px;
   border-radius: 6px;
@@ -786,10 +772,6 @@
 /* The end selects follow the colour / thickness button directly. */
 .drawing-settings-row-inputs:has(.drawing-settings-end-btn) .drawing-settings-color-thickness {
   flex: 0 0 auto;
-}
-.drawing-settings-unit {
-  color: var(--ot-text);
-  font-size: 13px;
 }
 
 /* ── Image dialog (380×403, drop zone 340×190 #2E2E2E with a 1px dashed

@@ -23,10 +23,6 @@
   max-height: 80vh;
   overflow: hidden;
 }
-.ot-popover--scrollable > .ot-popover__scroll {
-  max-height: inherit;
-  overflow-y: auto;
-}
 
 /* Hairline separator between sections inside a popover (1 px line in
  * --ot-line-rule with 4 px side margin). */

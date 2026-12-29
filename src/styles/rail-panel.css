@@ -19,16 +19,6 @@
   -webkit-app-region: no-drag;
 }
 
-/* Plain header title for panels without a switcher control. */
-.rail-panel-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ot-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* Rail width handle: a clear 5 px strip over the panel's left edge. */
 .rail-width-handle {
   position: absolute;

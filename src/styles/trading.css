@@ -1265,36 +1265,6 @@ html.theme-light {
   margin: 0;
   font: 600 20px/24px var(--trd-font);
 }
-.trd-select-search {
-  display: flex;
-  align-items: center;
-  width: 216px;
-  height: 34px;
-  border: 1px solid var(--trd-input-border);
-  border-radius: 8px;
-}
-.trd-select-search-icon {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  transform: scale(0.65);
-}
-.trd-select-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: inherit;
-  font: 400 14px/18px var(--trd-font);
-}
-.trd-select-search-clear {
-  display: inline-flex;
-  margin-right: 6px;
-  border: 0;
-  background: transparent;
-  color: var(--ot-text-muted);
-}
 .trd-select-grid {
   display: flex;
   flex-wrap: wrap;
@@ -1755,16 +1725,6 @@ html.theme-light {
 .trd-notice-text {
   white-space: normal;
 }
-.trd-summary-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-bottom: 16px;
-}
-.trd-summary-table th:first-child {
-  color: var(--ot-text);
-  font-weight: 600;
-}
 .trd-empty {
   display: flex;
   flex-direction: column;
@@ -1782,25 +1742,6 @@ html.theme-light {
 .trd-empty-text {
   font: 400 14px/18px var(--trd-font);
   color: var(--ot-text-muted);
-}
-.trd-empty-btn {
-  margin-top: 8px;
-  height: 34px;
-  padding: 0 16px;
-  font-size: 14px;
-}
-.trd-spinner {
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--ot-surface-press);
-  border-top-color: var(--ot-text);
-  border-radius: 50%;
-  animation: trd-spin 0.8s linear infinite;
-}
-@keyframes trd-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* A field picked from a list (the time in force, the broker's own fields, #346 / #349): the value in a box with a

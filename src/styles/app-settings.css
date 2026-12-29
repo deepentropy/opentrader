@@ -291,7 +291,6 @@
 }
 
 /* Generic select / input / button */
-.app-settings-select,
 .app-settings-input {
   width: 100%;
   max-width: 320px;
@@ -557,15 +556,6 @@
   line-height: 16px;
   overflow-wrap: anywhere;
 }
-/* Downloading: the arrow bobs (the reference app download-icon.css). */
-.update-app-status-icon .download-icon-arrow {
-  animation: update-app-download-arrow 1.1s linear infinite;
-}
-@keyframes update-app-download-arrow {
-  0% { transform: translate(0, 0); animation-timing-function: ease-in-out; }
-  50% { transform: translate(0, calc(-11.75px * (1 - 0.83) - 1px)); animation-timing-function: ease-in-out; }
-  100% { transform: translate(0, 0); animation-timing-function: ease-in-out; }
-}
 /* The reference app ui-lib spinner, small: 24px, r 11, stroke 2, half arc, 1 s turn. */
 .update-app-spinner {
   display: block;
@@ -617,8 +607,7 @@
 
 /* Disabled rows (features this app has no backing for): greyed, inert. */
 .app-settings-check.is-disabled,
-.app-settings-field.is-disabled .app-settings-field-label,
-.app-settings-select:disabled {
+.app-settings-field.is-disabled .app-settings-field-label {
   opacity: 0.5;
   cursor: default;
   pointer-events: none;
