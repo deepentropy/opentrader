@@ -1,6 +1,7 @@
 /*
  * A small menu of the AI assistant panel, under or above its button.
  */
+import { Menu } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 
 /** A small menu under (or above) its button; a click outside or Escape closes it. Its Escape is marked handled:
@@ -14,8 +15,8 @@ export function Popup(props: { onClose: () => void; class?: string; children: an
     escape: "mark",
   });
   return (
-    <div ref={el} class={"asst-popup " + (props.class ?? "")} role="menu">
+    <Menu ref={el} rowHeight={36} textSize={14} class={props.class ? `asst-popup ${props.class}` : "asst-popup"} role="menu">
       {props.children}
-    </div>
+    </Menu>
   );
 }

@@ -4,6 +4,7 @@
  * Nothing comes with the installer; Remove is in the panel's menu once it is there.
  */
 import { Show, onMount } from "solid-js";
+import { Button } from "../../components/Button";
 import { translateWith } from "../../i18n/translator";
 import { cancelLocal, gb, installLocal, localBlocker, localError, localInfo, localProgress, refreshLocal } from "../../data/assistant/local";
 
@@ -27,7 +28,7 @@ export function AssistantSetup() {
                   <div class="asst-progress"><div style={{ width: `${pct()}%` }} /></div>
                   <div class="asst-inline">
                     <span class="asst-muted">{translateWith("Activating… {0}%", pct())}</span>
-                    <button type="button" class="asst-btn" data-i18n-sense="action" onClick={cancelLocal}>Stop</button>
+                    <Button size={30} data-i18n-sense="action" onClick={cancelLocal}>Stop</Button>
                   </div>
                 </div>
               }
@@ -38,9 +39,9 @@ export function AssistantSetup() {
                     <span class="asst-beta-tag">Beta</span>
                     It can make mistakes and some steps may fail.
                   </p>
-                  <button type="button" class="asst-btn is-primary" onClick={() => void installLocal()}>
+                  <Button size={30} tone="primary" class="asst-main-action" onClick={() => void installLocal()}>
                     {translateWith("Activate ({0})", gb(i().downloadBytes))}
-                  </button>
+                  </Button>
                 </>
               }>
                 {(why) => <span class="asst-muted">{why()}</span>}

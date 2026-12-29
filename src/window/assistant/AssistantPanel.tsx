@@ -1,4 +1,4 @@
-import { translate, translateWith } from "../../i18n/translator";
+import { translate, translateAs, translateWith } from "../../i18n/translator";
 /*
  * The AI assistant panel (right rail's AI button), laid out as the reference desktop app's (3.5.0, measured over CDP
  * on 04/11/2026, .tmp/ai-panel): an overlay at the window's right (or a split view), its header with "Move overlay to
@@ -10,7 +10,10 @@ import { translate, translateWith } from "../../i18n/translator";
  * there is no model or effort picker. The chat runs the app's agent tools (src/data/assistant/session.ts).
  */
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup, onMount } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { MenuItem, MenuSeparator } from "../../components/Menu";
+import { Tooltip } from "../../components/Tooltip";
 import { confirmDelete } from "../../components/Dialogs";
 import { createResizeDrag } from "../../components/resize-drag";
 import { AnswerText, symbolsOf } from "./AnswerText";
@@ -82,24 +85,29 @@ export function AssistantPanel(props: { ticker: string }) {
       <section class="scr-panel asst-panel" aria-label="AI assistant">
         <header class="scr-panel-header">
           <div class="scr-panel-title-block">
-            <button
-              type="button"
-              class="scr-light-btn scr-light-btn--ghost is-icon-only"
-              title={overlay() ? "Move overlay to split-view" : "Move split-view to overlay"}
-              aria-label={overlay() ? "Move overlay to split-view" : "Move split-view to overlay"}
-              onClick={() => assistantPanel.setMode(overlay() ? "split" : "overlay")}
-            >
-              <Icon name={overlay() ? "scr-overlay-to-split" : "scr-split-to-overlay"} size={28} />
-            </button>
+            <Tooltip text={overlay() ? "Move overlay to split-view" : "Move split-view to overlay"} side="bottom">
+              <button
+                type="button"
+                class="scr-light-btn scr-light-btn--ghost is-icon-only"
+                aria-label={overlay() ? "Move overlay to split-view" : "Move split-view to overlay"}
+                onClick={() => assistantPanel.setMode(overlay() ? "split" : "overlay")}
+              >
+                <Icon name={overlay() ? "scr-overlay-to-split" : "scr-split-to-overlay"} size={28} />
+              </button>
+            </Tooltip>
             <span class="scr-panel-title">AI assistant</span>
           </div>
           <div class="scr-panel-buttons">
-            <button type="button" class="scr-light-btn scr-light-btn--ghost is-icon-only" title="Collapse panel" aria-label="Collapse panel" onClick={() => assistantPanel.collapse()}>
-              <Icon name="st-footer-collapse-panel" size={28} />
-            </button>
-            <button type="button" class="scr-light-btn scr-light-btn--ghost is-icon-only" data-i18n-sense="action" title="Close" aria-label="Close" onClick={() => assistantPanel.setOpen(false)}>
-              <Icon name="scr-panel-close" size={28} />
-            </button>
+            <Tooltip text="Collapse panel" side="bottom">
+              <button type="button" class="scr-light-btn scr-light-btn--ghost is-icon-only" aria-label="Collapse panel" onClick={() => assistantPanel.collapse()}>
+                <Icon name="st-footer-collapse-panel" size={28} />
+              </button>
+            </Tooltip>
+            <Tooltip text={translateAs("Close", "action")} side="bottom">
+              <button type="button" class="scr-light-btn scr-light-btn--ghost is-icon-only" aria-label="Close" onClick={() => assistantPanel.setOpen(false)}>
+                <Icon name="scr-panel-close" size={28} />
+              </button>
+            </Tooltip>
           </div>
         </header>
         <div class="asst-body">
@@ -189,17 +197,17 @@ function ChatView(props: { ticker: string; onOpenChats: () => void }) {
         </button>
         <Show when={menuOpen()}>
           <Popup onClose={() => setMenuOpen(false)} class="asst-chat-menu">
-            <button type="button" class="asst-menu-item" role="menuitem" disabled={!activeChat()} onClick={() => { setMenuOpen(false); newChat(); }}>
+            <MenuItem role="menuitem" disabled={!activeChat()} onClick={() => { setMenuOpen(false); newChat(); }}>
               Create new chat
-            </button>
-            <div class="asst-menu-sep" />
-            <button type="button" class="asst-menu-item" role="menuitem" disabled={!chats().length} onClick={() => { setMenuOpen(false); props.onOpenChats(); }}>
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem role="menuitem" disabled={!chats().length} onClick={() => { setMenuOpen(false); props.onOpenChats(); }}>
               Open chat…
-            </button>
-            <div class="asst-menu-sep" />
-            <button type="button" class="asst-menu-item" role="menuitem" disabled={running()} onClick={() => { setMenuOpen(false); void removeLocal(); }}>
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem role="menuitem" disabled={running()} onClick={() => { setMenuOpen(false); void removeLocal(); }}>
               Remove the model from this computer
-            </button>
+            </MenuItem>
           </Popup>
         </Show>
       </div>
@@ -253,9 +261,11 @@ function ChatView(props: { ticker: string; onOpenChats: () => void }) {
               {(f) => (
                 <span class="asst-file">
                   <span class="asst-file-name" data-no-translate>{f.name}</span>
-                  <button type="button" class="asst-file-remove" title="Remove file" aria-label="Remove file" onClick={() => setFiles((l) => l.filter((x) => x.id !== f.id))}>
-                    <Icon name="tab-close" size={12} />
-                  </button>
+                  <Tooltip text="Remove file" side="top">
+                    <button type="button" class="asst-file-remove" aria-label="Remove file" onClick={() => setFiles((l) => l.filter((x) => x.id !== f.id))}>
+                      <Icon name="tab-close" size={12} />
+                    </button>
+                  </Tooltip>
                 </span>
               )}
             </For>
@@ -280,20 +290,26 @@ function ChatView(props: { ticker: string; onOpenChats: () => void }) {
           }}
         />
         <div class="asst-composer-row">
-          <button type="button" class="asst-attach" title="Attach a file" aria-label="Attach a file" disabled={running()} onClick={pickFiles}>
-            <Icon name="ai-attach" size={28} />
-          </button>
+          <Tooltip text="Attach a file" side="top">
+            <button type="button" class="asst-attach" aria-label="Attach a file" disabled={running()} onClick={pickFiles}>
+              <Icon name="ai-attach" size={28} />
+            </button>
+          </Tooltip>
           <Show
             when={running()}
             fallback={
-              <button type="button" class="asst-send" title="Send message" aria-label="Send message" disabled={(!draft().trim() && !files().length) || !localInfo()?.installed} onClick={() => submit()}>
-                <Icon name="ai-send" size={28} class="ot-flip-rtl" />
-              </button>
+              <Tooltip text="Send message" side="top">
+                <button type="button" class="asst-send" aria-label="Send message" disabled={(!draft().trim() && !files().length) || !localInfo()?.installed} onClick={() => submit()}>
+                  <Icon name="ai-send" size={28} class="ot-flip-rtl" />
+                </button>
+              </Tooltip>
             }
           >
-            <button type="button" class="asst-send is-stop" data-i18n-sense="action" title="Stop" aria-label="Stop" onClick={stop}>
-              <Icon name="ai-stop" size={28} />
-            </button>
+            <Tooltip text={translateAs("Stop", "action")} side="top">
+              <button type="button" class="asst-send is-stop" aria-label="Stop" onClick={stop}>
+                <Icon name="ai-stop" size={28} />
+              </button>
+            </Tooltip>
           </Show>
         </div>
       </div>
@@ -321,10 +337,10 @@ function UpdateBanner() {
           fallback={
             <>
               <span class="asst-update-text">A new version of the assistant is available.</span>
-              <button type="button" class="asst-btn is-primary" disabled={running()} onClick={() => void updateLocal()}>
+              <Button size={30} tone="primary" class="asst-main-action" disabled={running()} onClick={() => void updateLocal()}>
                 {translateWith("Update ({0})", sizeText(bytes()))}
-              </button>
-              <button type="button" class="asst-btn" onClick={() => setUpdateLater(true)}>Later</button>
+              </Button>
+              <Button size={30} onClick={() => setUpdateLater(true)}>Later</Button>
             </>
           }
         >
@@ -384,28 +400,30 @@ function Message(props: { message: ChatMessage; known: Map<string, string> }) {
           <Show when={m().trace}>
             {(trace) => (
               <div class="asst-rate">
-                <button
-                  type="button"
-                  class="asst-rate-btn"
-                  classList={{ "is-on": m().rating === "good" }}
-                  title="Good answer"
-                  aria-label="Good answer"
-                  aria-pressed={m().rating === "good"}
-                  onClick={() => rateAnswer(trace(), "good")}
-                >
-                  <Icon name="ai-thumb-up" size={18} />
-                </button>
-                <button
-                  type="button"
-                  class="asst-rate-btn"
-                  classList={{ "is-on": m().rating === "bad" }}
-                  title="Bad answer"
-                  aria-label="Bad answer"
-                  aria-pressed={m().rating === "bad"}
-                  onClick={() => rateAnswer(trace(), "bad")}
-                >
-                  <Icon name="ai-thumb-down" size={18} />
-                </button>
+                <Tooltip text="Good answer" side="bottom">
+                  <button
+                    type="button"
+                    class="asst-rate-btn"
+                    classList={{ "is-on": m().rating === "good" }}
+                    aria-label="Good answer"
+                    aria-pressed={m().rating === "good"}
+                    onClick={() => rateAnswer(trace(), "good")}
+                  >
+                    <Icon name="ai-thumb-up" size={18} />
+                  </button>
+                </Tooltip>
+                <Tooltip text="Bad answer" side="bottom">
+                  <button
+                    type="button"
+                    class="asst-rate-btn"
+                    classList={{ "is-on": m().rating === "bad" }}
+                    aria-label="Bad answer"
+                    aria-pressed={m().rating === "bad"}
+                    onClick={() => rateAnswer(trace(), "bad")}
+                  >
+                    <Icon name="ai-thumb-down" size={18} />
+                  </button>
+                </Tooltip>
               </div>
             )}
           </Show>
@@ -434,8 +452,8 @@ function Step(props: { step: ToolStep }) {
       <Show when={props.step.status === "confirm"}>
         <div class="asst-confirm">
           <span>Allow this? It cannot be undone.</span>
-          <button type="button" class="asst-btn is-danger" onClick={() => answerConfirm(props.step.id, true)}>Allow</button>
-          <button type="button" class="asst-btn" onClick={() => answerConfirm(props.step.id, false)}>Don't allow</button>
+          <Button size={30} tone="outline" class="asst-allow" onClick={() => answerConfirm(props.step.id, true)}>Allow</Button>
+          <Button size={30} onClick={() => answerConfirm(props.step.id, false)}>Don't allow</Button>
         </div>
       </Show>
       <Show when={props.step.image}>
@@ -472,8 +490,8 @@ function Handoff(props: { step: ToolStep }) {
       <div class="asst-handoff-title">For a coding agent</div>
       <div class="asst-handoff-text" data-no-translate>{prompt()}</div>
       <div class="asst-handoff-actions">
-        <button type="button" class="asst-btn" onClick={copy}>{copied() ? "Copied" : "Copy request"}</button>
-        <button type="button" class="asst-btn" onClick={() => setAppSettingsTab("agents")}>Connect a coding agent</button>
+        <Button size={30} onClick={copy}>{copied() ? "Copied" : "Copy request"}</Button>
+        <Button size={30} onClick={() => setAppSettingsTab("agents")}>Connect a coding agent</Button>
       </div>
     </div>
   );
@@ -498,7 +516,7 @@ function ChatList(props: { onDone: () => void }) {
   return (
     <div class="asst-column asst-chats">
       <div class="asst-section-head">
-        <button type="button" class="scr-light-btn scr-light-btn--ghost" onClick={props.onDone}>‹ Back</button>
+        <Button tone="ghost" onClick={props.onDone}>‹ Back</Button>
         <span class="asst-section-title">Open chat</span>
       </div>
       <input class="asst-field" placeholder="Search" value={query()} onInput={(e) => setQuery(e.currentTarget.value)} />
@@ -534,8 +552,8 @@ function ChatList(props: { onDone: () => void }) {
                   }}
                 />
               </Show>
-              <button type="button" class="asst-btn" onClick={() => setEditing(c.id)}>Rename</button>
-              <button type="button" class="asst-btn" onClick={() => askDeleteChat(c.id, c.title)}>Delete</button>
+              <Button size={30} onClick={() => setEditing(c.id)}>Rename</Button>
+              <Button size={30} onClick={() => askDeleteChat(c.id, c.title)}>Delete</Button>
             </div>
           )}
         </For>

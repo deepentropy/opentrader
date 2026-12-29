@@ -6,6 +6,28 @@
  */
 .asst-panel {
   color: var(--ot-text-dim);
+  /* The panel's own greys: in the dark theme they sit between two steps of the app's ladder (the reference's
+     values), so they are written here; the light theme takes the role next to each. */
+  --asst-card: #222; /* a suggestion, the user's message */
+  --asst-card-hover: var(--ot-surface-hover);
+  --asst-low: #1a1a1a; /* the update banner, an attached file */
+  --asst-well: #111; /* a step's detail, a row of the chat list */
+  --asst-line: #555; /* the composer's border */
+  --asst-attach-hover: #2a2a2a;
+  --asst-remove-hover: #333;
+  --asst-send-off: #303030; /* Send with nothing to send */
+  --asst-send-off-text: #555;
+}
+html.theme-light .asst-panel {
+  --asst-card: var(--ot-surface-hover);
+  --asst-card-hover: var(--ot-surface-press);
+  --asst-low: var(--ot-surface-sunk);
+  --asst-well: var(--ot-surface-sunk);
+  --asst-line: var(--ot-line-control);
+  --asst-attach-hover: var(--ot-surface-hover);
+  --asst-remove-hover: var(--ot-surface-press);
+  --asst-send-off: var(--ot-surface-press);
+  --asst-send-off-text: var(--ot-text-off);
 }
 .asst-body {
   flex: 1 1 auto;
@@ -41,9 +63,9 @@
   gap: 8px;
   margin-block: 8px 0;
   padding: 8px 12px;
-  border: 1px solid var(--ot-gray-800);
+  border: 1px solid var(--ot-line-faint);
   border-radius: 8px;
-  background-color: #1a1a1a;
+  background-color: var(--asst-low);
   font-size: 13px;
   line-height: 18px;
 }
@@ -88,48 +110,15 @@
 .asst-caret.is-open {
   transform: rotate(180deg);
 }
+/* The menu itself is the shared one (components/Menu.tsx): only its place is here. */
 .asst-popup {
   position: absolute;
   z-index: 30;
-  display: flex;
-  flex-direction: column;
-  padding: 4px 0;
   min-width: 200px;
-  border-radius: 6px;
-  background-color: #1e1e1e;
-  box-shadow: 0 2px 4px var(--ot-shadow-20), 0 0 0 1px var(--ot-gray-750);
-  color: var(--ot-text);
-  font-size: 14px;
 }
 .asst-chat-menu {
   top: 38px;
   inset-inline-start: 0;
-}
-.asst-menu-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: default;
-}
-.asst-menu-item:hover:not(:disabled),
-.asst-menu-item.is-selected {
-  background-color: var(--ot-surface-hover);
-}
-.asst-menu-item:disabled {
-  color: var(--ot-text-off);
-}
-.asst-menu-sep {
-  height: 1px;
-  margin: 4px 0;
-  background-color: var(--ot-gray-750);
 }
 
 /* ── Messages ────────────────────────────────────────────────────────────── */
@@ -163,10 +152,10 @@
   min-height: 34px;
   padding-block: 0;
   padding-inline: 7px 11px;
-  border: 1px solid #222;
+  border: 1px solid var(--asst-card);
   border-radius: 8px;
-  background-color: #222;
-  color: var(--ot-white);
+  background-color: var(--asst-card);
+  color: var(--ot-text-strong);
   font: inherit;
   font-size: 16px;
   line-height: 24px;
@@ -174,19 +163,19 @@
   cursor: default;
 }
 .asst-suggestion:hover:not(:disabled) {
-  background-color: var(--ot-gray-800);
-  border-color: var(--ot-gray-800);
+  background-color: var(--asst-card-hover);
+  border-color: var(--asst-card-hover);
 }
 .asst-suggestion:disabled {
-  color: var(--ot-gray-450);
+  color: var(--ot-text-muted);
 }
 .asst-user {
   align-self: flex-end;
   max-width: 85%;
   padding: 8px 12px;
   border-radius: 8px;
-  background-color: #222;
-  color: var(--ot-white);
+  background-color: var(--asst-card);
+  color: var(--ot-text-strong);
   font-size: 14px;
   line-height: 20px;
   white-space: pre-wrap;
@@ -204,7 +193,7 @@
 }
 .asst-reasoning {
   font-size: 12px;
-  color: var(--ot-gray-450);
+  color: var(--ot-text-muted);
 }
 .asst-reasoning > div {
   white-space: pre-wrap;
@@ -212,7 +201,7 @@
 }
 .asst-error,
 .asst-status.is-error {
-  color: var(--ot-red-500);
+  color: var(--ot-down);
   font-size: 13px;
 }
 .asst-thinking {
@@ -224,7 +213,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--ot-gray-450);
+  background-color: var(--ot-surface-mid);
   animation: asst-blink 1.2s infinite ease-in-out;
 }
 .asst-thinking span:nth-child(2) {
@@ -242,7 +231,7 @@
 .asst-step {
   font-size: 13px;
   line-height: 18px;
-  color: var(--ot-gray-450);
+  color: var(--ot-text-muted);
 }
 .asst-step summary {
   display: flex;
@@ -258,10 +247,10 @@
   flex: 0 0 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--ot-gray-650);
+  background-color: var(--ot-text-off);
 }
 .asst-step.is-done .asst-step-dot {
-  background-color: var(--ot-teal-400);
+  background-color: var(--ot-up-text);
 }
 .asst-step.is-running .asst-step-dot,
 .asst-step.is-pending .asst-step-dot,
@@ -270,7 +259,7 @@
   animation: asst-blink 1.2s infinite ease-in-out;
 }
 .asst-step.is-error .asst-step-dot {
-  background-color: var(--ot-red-500);
+  background-color: var(--ot-down);
 }
 .asst-step-title {
   overflow: hidden;
@@ -278,7 +267,7 @@
   white-space: nowrap;
 }
 .asst-step-flag {
-  color: var(--ot-gray-300);
+  color: var(--ot-text-soft);
 }
 .asst-step-detail {
   margin-block: 4px 0;
@@ -287,7 +276,7 @@
   overflow: auto;
   padding: 6px 8px;
   border-radius: 6px;
-  background-color: #111;
+  background-color: var(--asst-well);
   font-size: 12px;
   line-height: 16px;
   white-space: pre-wrap;
@@ -306,7 +295,6 @@
   margin-block: 6px 0;
   margin-inline: 14px 0;
   padding: 10px 12px;
-  border: 1px solid var(--ot-border);
   border-radius: 6px;
   color: var(--ot-text);
 }
@@ -330,7 +318,7 @@
   margin-inline: 14px 0;
   max-width: calc(100% - 14px);
   border-radius: 6px;
-  border: 1px solid var(--ot-gray-800);
+  border: 1px solid var(--ot-line-faint);
 }
 
 /* ── Composer ────────────────────────────────────────────────────────────── */
@@ -341,14 +329,14 @@
   gap: 6px;
   padding-block: 12px 4px;
   padding-inline: 16px 4px;
-  border: 1px solid #555;
+  border: 1px solid var(--asst-line);
   border-radius: 8px;
 }
 .asst-composer:focus-within {
-  border-color: var(--ot-gray-450);
+  border-color: var(--ot-line-mid);
 }
 .asst-composer.is-dropping {
-  border-color: var(--ot-gray-200);
+  border-color: var(--ot-text);
   border-style: dashed;
 }
 /* Files attached to the message being written, and to a sent one */
@@ -365,9 +353,9 @@
   max-width: 100%;
   padding-block: 2px;
   padding-inline: 8px 4px;
-  border: 1px solid var(--ot-gray-800);
+  border: 1px solid var(--ot-line-faint);
   border-radius: 6px;
-  background-color: #1a1a1a;
+  background-color: var(--asst-low);
   color: var(--ot-text);
   font-size: 12px;
   line-height: 18px;
@@ -383,12 +371,12 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--ot-gray-300);
+  color: var(--ot-text-soft);
   cursor: pointer;
 }
 .asst-file-remove:hover {
-  color: var(--ot-white);
-  background-color: #333;
+  color: var(--ot-text-strong);
+  background-color: var(--asst-remove-hover);
 }
 .asst-attach {
   flex: 0 0 28px;
@@ -402,12 +390,12 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--ot-gray-300);
+  color: var(--ot-text-soft);
   cursor: pointer;
 }
 .asst-attach:hover:not(:disabled) {
-  color: var(--ot-white);
-  background-color: #2a2a2a;
+  color: var(--ot-text-strong);
+  background-color: var(--asst-attach-hover);
 }
 .asst-attach:disabled {
   opacity: 0.4;
@@ -434,7 +422,7 @@
   line-height: 18px;
 }
 .asst-input::placeholder {
-  color: var(--ot-gray-300);
+  color: var(--ot-text-soft);
 }
 .asst-composer-row {
   display: flex;
@@ -443,9 +431,7 @@
   gap: 8px;
 }
 .asst-muted {
-  color: var(--ot-gray-450);
-}
-.asst-muted {
+  color: var(--ot-text-muted);
   font-size: 12px;
   line-height: 16px;
 }
@@ -457,28 +443,28 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid #303030;
+  border: 1px solid var(--asst-send-off);
   border-radius: 8px;
-  background-color: #303030;
-  color: #555;
+  background-color: var(--asst-send-off);
+  color: var(--asst-send-off-text);
   cursor: default;
 }
 .asst-send:not(:disabled) {
-  border-color: var(--ot-gray-200);
-  background-color: var(--ot-gray-200);
-  color: var(--ot-black);
+  border-color: var(--ot-surface-contrast-strong);
+  background-color: var(--ot-surface-contrast-strong);
+  color: var(--ot-text-on-contrast);
 }
 .asst-send.is-stop {
-  border-color: var(--ot-gray-200);
+  border-color: var(--ot-text);
   background-color: transparent;
-  color: var(--ot-gray-200);
+  color: var(--ot-text);
 }
 .asst-note {
   flex: 0 0 auto;
   margin: 4px 0 8px;
   font-size: 12px;
   line-height: 16px;
-  color: var(--ot-gray-450);
+  color: var(--ot-text-muted);
 }
 
 /* ── Models, chats ───────────────────────────────────────────────────────── */
@@ -509,7 +495,7 @@
   gap: 8px;
   padding: 8px;
   border-radius: 8px;
-  background-color: #111;
+  background-color: var(--asst-well);
 }
 .asst-chat-open {
   flex: 1 1 auto;
@@ -541,9 +527,9 @@
   height: 34px;
   box-sizing: border-box;
   padding: 0 10px;
-  border: 1px solid var(--ot-gray-700);
+  border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
-  background-color: var(--ot-black);
+  background-color: var(--ot-surface-page);
   color: var(--ot-text);
   font: inherit;
   font-size: 14px;
@@ -552,33 +538,14 @@
   outline: 0;
   border-color: var(--ot-accent);
 }
-.asst-btn {
-  flex: 0 0 auto;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--ot-gray-700);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ot-text);
-  font: inherit;
-  font-size: 13px;
-  cursor: default;
-}
-.asst-btn:hover:not(:disabled) {
-  background-color: var(--ot-gray-800);
-}
-.asst-btn:disabled {
-  color: var(--ot-gray-650);
-}
-.asst-btn.is-primary {
+/* The main action of a block (Activate, Update) keeps to the start of its row. */
+.asst-main-action {
   align-self: flex-start;
-  border-color: var(--ot-gray-200);
-  background-color: var(--ot-gray-200);
-  color: var(--ot-black);
 }
-.asst-btn.is-danger {
-  border-color: var(--ot-red-500);
-  color: var(--ot-red-500);
+/* Allow confirms something that cannot be undone: a quiet red button, the outline tone in red. */
+.asst-allow {
+  border-color: var(--ot-down);
+  color: var(--ot-down);
 }
 .asst-status {
   margin: 0;
@@ -593,7 +560,7 @@
 .asst-progress {
   height: 4px;
   border-radius: 2px;
-  background-color: var(--ot-gray-800);
+  background-color: var(--ot-surface-hover);
   overflow: hidden;
 }
 .asst-progress > div {
@@ -620,14 +587,14 @@
   margin-inline-end: 6px;
   padding: 0 6px;
   border-radius: 4px;
-  background-color: var(--ot-orange-500);
+  background-color: var(--ot-warn);
   color: #131722;
   font-size: 11px;
   font-weight: 600;
   line-height: 16px;
 }
 .asst-markdown a.asst-ticker {
-  color: var(--ot-blue-300);
+  color: var(--ot-link);
   text-decoration: none;
   cursor: pointer;
 }
@@ -649,13 +616,13 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ot-gray-650);
+  color: var(--ot-text-off);
   cursor: default;
 }
 .asst-rate-btn:hover {
-  background-color: var(--ot-gray-800);
-  color: var(--ot-gray-300);
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text-soft);
 }
 .asst-rate-btn.is-on {
-  color: var(--ot-gray-200);
+  color: var(--ot-text);
 }
