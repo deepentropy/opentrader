@@ -1,7 +1,8 @@
 /*
  * Home: the posts since the member's last visit (a week for visitors),
  * Most useful or Newest, filtered by type, ending with "You're caught up",
- * then the latest earlier posts.
+ * then the latest earlier posts. A visitor on a week without posts gets these
+ * alone, as "Latest posts".
  * Left: the member's tickers with their new posts, the type filter. Right:
  * the community's record over 30 days, the ideas resolving this week, the
  * questions still without an answer, the most wanted and recently shipped
@@ -94,6 +95,8 @@ export function Home() {
     kv.setItem(SORT_KEY, s);
   };
   const since = () => view()?.since ?? 0;
+  /** A visitor on a week without posts: the latest ones, without the new posts' counts, order and "caught up". */
+  const quiet = () => !!view()?.visitor && !view()!.counts.all;
   // Counts, the visit's start and the side lists are drawn once the view is in (no 0s and "nothing yet" first).
   const filters = (): { id: PostType | null; label: string; n: number | undefined }[] => [
     { id: null, label: "All", n: view()?.counts.all },
@@ -127,7 +130,7 @@ export function Home() {
             {(f) => (
               <button type="button" class={"cs-filter" + (type() === f.id ? " is-on" : "")} aria-pressed={type() === f.id} onClick={() => setType(f.id)}>
                 <span>{f.label}</span>
-                <span>{f.n}</span>
+                <span>{quiet() ? "" : f.n}</span>
               </button>
             )}
           </For>
@@ -139,29 +142,36 @@ export function Home() {
           <div>
             <Show when={view()} fallback={<><div class="cs-label">&nbsp;</div><h2>&nbsp;</h2></>}>
               {(v) => (
-                <>
+                <Show when={!quiet()} fallback={<><div class="cs-label">From the community</div><h2>Latest posts</h2></>}>
                   <div class="cs-label">{v().visitor ? "The past week" : `Since your last visit · ${dateTime(since())}`}</div>
                   <h2>
                     {v().counts.all} post{v().counts.all === 1 ? "" : "s"}, {v().resolved} idea{v().resolved === 1 ? "" : "s"} resolved
                   </h2>
-                </>
+                </Show>
               )}
             </Show>
           </div>
-          <Pills items={SORTS} value={sort()} onChange={pick} label="Sort" />
+          <Show when={view() && !quiet()}><Pills items={SORTS} value={sort()} onChange={pick} label="Sort" /></Show>
         </div>
         <Show when={data.error}><p class="cs-error">{errorText(data.error)}</p></Show>
         <Show when={view()} fallback={<p class="cs-loading">Loading…</p>}>
           <For each={view()!.posts}>{(p) => <FeedItem post={p} />}</For>
-          <div class="cs-caught">
-            <span class="cs-caught-mark" />
-            <div>
-              <strong>You're caught up.</strong> <span class="cs-fog">Older posts are {view()!.earlier.length ? "below, " : ""}in <a href="/search" onClick={go("/search")}>Search</a> and on each ticker page.</span>
+          <Show when={!quiet()}>
+            <div class="cs-caught">
+              <span class="cs-caught-mark" />
+              <div>
+                <strong>You're caught up.</strong> <span class="cs-fog">Older posts are {view()!.earlier.length ? "below, " : ""}in <a href="/search" onClick={go("/search")}>Search</a> and on each ticker page.</span>
+              </div>
             </div>
-          </div>
+          </Show>
           <Show when={view()!.earlier.length}>
-            <div class="cs-head is-strong is-sub cs-earlier"><h4>Earlier</h4></div>
+            <Show when={!quiet()}><div class="cs-head is-strong is-sub cs-earlier"><h4>Earlier</h4></div></Show>
             <For each={view()!.earlier}>{(p) => <FeedItem post={p} />}</For>
+          </Show>
+          <Show when={quiet()}>
+            <p class="cs-note cs-quiet-end">
+              {view()!.earlier.length ? "All posts are" : "Nothing here yet. All posts are"} in <a href="/search" onClick={go("/search")}>Search</a> and on each ticker page.
+            </p>
           </Show>
         </Show>
       </main>
