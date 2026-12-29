@@ -19,17 +19,14 @@
  * `symbol::closed_ticker`). The file changes once a month: it is kept on disk
  * with its ETag and revalidated at most once a day.
  */
-use crate::data::gateway::{self, ApiError, NO_TOKEN};
-use crate::data::market_rest::{http, rest_cache_root};
+use crate::data::gateway;
+use crate::data::market_rest::{revalidate, DiskCopy, Revalidated};
 use crate::data::{ticker_case, trading_calendar};
 use crate::sync::RwLockExt;
-use anyhow::{anyhow, Context, Result};
+use anyhow::{anyhow, Result};
 use chrono::NaiveDate;
-use reqwest::header::{AUTHORIZATION, ETAG, IF_NONE_MATCH};
-use reqwest::StatusCode;
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::{Arc, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 
@@ -163,10 +160,6 @@ pub fn clear_memo() {
     *slot().write_locked() = None;
 }
 
-fn dir() -> PathBuf {
-    rest_cache_root().join(CACHE_DIR)
-}
-
 /// The index of the day: from memory, else revalidated against the gateway (a
 /// 304 keeps the disk copy). After a failed request the copy read before (or
 /// the disk copy) is used for [`RETRY_AFTER`]. `None` when there is no index
@@ -193,7 +186,7 @@ pub async fn index() -> Option<Arc<Index>> {
             let before = slot().read_locked().as_ref().and_then(|h| h.index.clone());
             let index = match before {
                 Some(i) => Some(i),
-                None => tokio::fs::read(dir().join(FILE)).await.ok().and_then(|b| Index::parse(&b)).map(Arc::new),
+                None => DiskCopy::new(CACHE_DIR, FILE).read().await.and_then(|b| Index::parse(&b)).map(Arc::new),
             };
             (index, Some(Instant::now() + RETRY_AFTER))
         }
@@ -204,37 +197,23 @@ pub async fn index() -> Option<Arc<Index>> {
 
 /// The served index (`Ok(None)` when none is published yet).
 async fn fetch() -> Result<Option<Index>> {
-    let token = gateway::data_token().await.context(NO_TOKEN)?;
-    let (file, etag_file) = (dir().join(FILE), dir().join("etag"));
-    let disk = tokio::fs::read(&file).await.ok();
-    let mut req = http().get(format!("{}/history/v1/listings", gateway::origin())).header(AUTHORIZATION, format!("Bearer {token}"));
-    if disk.is_some() {
-        if let Ok(etag) = tokio::fs::read_to_string(&etag_file).await {
-            req = req.header(IF_NONE_MATCH, etag.trim());
-        }
-    }
-    let resp = req
-        .send()
-        .await
-        .map_err(|e| ApiError::transport("listings", format!("request failed: {}", e.without_url())))?;
-    match resp.status() {
-        StatusCode::NOT_FOUND => Ok(None),
-        StatusCode::NOT_MODIFIED => {
+    let copy = DiskCopy::new(CACHE_DIR, FILE);
+    let disk = copy.read().await;
+    let etag = match disk {
+        Some(_) => copy.etag().await,
+        None => None,
+    };
+    match revalidate("listings", &format!("{}/history/v1/listings", gateway::origin()), etag.as_deref()).await? {
+        Revalidated::NotFound(_) => Ok(None),
+        Revalidated::NotModified => {
             let bytes = disk.ok_or_else(|| anyhow!("listings: 304 without a cached file"))?;
             Index::parse(&bytes).map(Some).ok_or_else(|| anyhow!("listings: cached file unreadable"))
         }
-        status if status.is_success() => {
-            let etag = resp.headers().get(ETAG).and_then(|v| v.to_str().ok()).map(str::to_string);
-            let bytes = resp.bytes().await.context("listings: read response")?;
+        Revalidated::Fresh { bytes, etag } => {
             let index = Index::parse(&bytes).ok_or_else(|| anyhow!("listings: unreadable file"))?;
-            let _ = tokio::fs::create_dir_all(dir()).await;
-            let _ = tokio::fs::write(&file, &bytes).await;
-            if let Some(etag) = etag {
-                let _ = tokio::fs::write(&etag_file, etag).await;
-            }
+            copy.write(&bytes, etag.as_deref()).await;
             Ok(Some(index))
         }
-        status => Err(ApiError::from_answer("listings", status, None, &resp.bytes().await.unwrap_or_default()).into()),
     }
 }
 

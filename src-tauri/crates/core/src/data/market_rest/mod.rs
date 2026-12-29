@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::data::gateway::{self, ApiError, ErrorCode, MARKET, NO_TOKEN};
+use crate::data::gateway::{self, ApiError, ErrorCode, NO_TOKEN};
 
 mod aggs;
 mod cache;
@@ -34,6 +34,7 @@ mod news;
 mod prior_close;
 mod quotes;
 mod reference;
+mod revalidate;
 mod search;
 mod segments;
 mod snapshot;
@@ -58,6 +59,7 @@ pub use level1::fetch_quote;
 pub use market_snapshot::{fetch_market_snapshot, fetch_market_snapshot_counted, shape_feed_snapshots, ExtHours, FeedSnapshot, MarketRow};
 pub use news::{latest_news, NewsItem};
 pub use quotes::{fetch_snapshots, LiveTick, SnapQuote};
+pub(crate) use revalidate::{revalidate, DiskCopy, Revalidated};
 pub use reference::{
     fetch_icon, fetch_reference_tickers, fetch_reference_tickers_counted, fetch_ticker_info, listing_date, script_symbol_type, set_icon_proxy_base, ticker_changes, RefTicker,
     TickerInfo,
@@ -101,19 +103,18 @@ const RATE_LIMIT_MAX_WAIT: Duration = Duration::from_secs(20);
 /// Retries of one request after `RATE_LIMITED`.
 const RATE_LIMIT_RETRIES: usize = 2;
 
-/// `GET <MARKET>/<path>?<query>` with the app token; the body of a success
-/// answer. `what` names the request in error messages.
-async fn get_raw(what: &'static str, path: &str, query: &[(&str, String)]) -> Result<reqwest::Response, ApiError> {
+/// A request to the gateway with the app token: `request` makes it (once per
+/// try), the token is added here. A success answer is returned with its body
+/// unread; any other answer is the error, which carries its status. `what`
+/// names the request in error messages. Every gateway GET goes through here:
+/// the server clock is read from the answer, a refused install token is
+/// dropped, and a short rate limit is waited out.
+pub(crate) async fn send(what: &'static str, request: impl Fn() -> reqwest::RequestBuilder) -> Result<reqwest::Response, ApiError> {
     let token = gateway::data_token().await.ok_or_else(|| ApiError::transport(what, NO_TOKEN))?;
-    let url = format!("{MARKET}/{path}");
     let mut attempt = 0;
     loop {
-        let mut req = http().get(&url).query(query).bearer_auth(token);
-        // A subscriber's bars and snapshots come real-time (#252).
-        if let Some((pass, session)) = crate::data::pass::current_live() {
-            req = req.header(crate::data::pass::HEADER, pass).header(crate::data::pass::SESSION_HEADER, session);
-        }
-        let resp = req
+        let resp = request()
+            .bearer_auth(token)
             .send()
             .await
             .map_err(|e| ApiError::transport(what, format!("request failed: {}", e.without_url())))?;
@@ -148,6 +149,20 @@ async fn get_raw(what: &'static str, path: &str, query: &[(&str, String)]) -> Re
         }
         return Err(err);
     }
+}
+
+/// `GET <MARKET>/<path>?<query>`; the success answer, its body unread.
+async fn get_raw(what: &'static str, path: &str, query: &[(&str, String)]) -> Result<reqwest::Response, ApiError> {
+    let url = format!("{}/{path}", gateway::market());
+    send(what, || {
+        let req = http().get(&url).query(query);
+        // A subscriber's bars and snapshots come real-time (#252).
+        match crate::data::pass::current_live() {
+            Some((pass, session)) => req.header(crate::data::pass::HEADER, pass).header(crate::data::pass::SESSION_HEADER, session),
+            None => req,
+        }
+    })
+    .await
 }
 
 /// A JSON answer of the market API.

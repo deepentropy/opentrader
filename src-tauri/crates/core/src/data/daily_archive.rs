@@ -17,12 +17,10 @@
  * revalidated with its ETag at most once per day.
  */
 use crate::data::gateway::{self, ApiError, NO_TOKEN};
-use crate::data::market_rest::{self, http, Candle, DayMemo, Split};
+use crate::data::market_rest::{self, revalidate, Candle, DayMemo, Revalidated, Split};
 use crate::data::trading_calendar;
 use anyhow::{anyhow, Context, Result};
 use chrono::NaiveDate;
-use reqwest::header::{AUTHORIZATION, ETAG, IF_NONE_MATCH};
-use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -113,15 +111,11 @@ async fn load(ticker: &str) -> Result<Arc<Option<Archive>>> {
     if let Some(archive) = ARCHIVES.get(ticker, |as_of| *as_of == today) {
         return Ok(archive);
     }
-    let token = gateway::data_token().await.context(NO_TOKEN)?;
+    // Without a token nothing is served, not even the disk copy.
+    gateway::data_token().await.context(NO_TOKEN)?;
     let disk = read_disk(ticker).await;
+    let etag = disk.as_ref().and_then(|f| f.etag.as_deref());
 
-    let mut req = http()
-        .get(format!("{}/history/v1/daily/{ticker}", gateway::origin()))
-        .header(AUTHORIZATION, format!("Bearer {token}"));
-    if let Some(etag) = disk.as_ref().and_then(|f| f.etag.as_deref()) {
-        req = req.header(IF_NONE_MATCH, etag);
-    }
     let fetched: Result<Option<Archive>> = async {
         #[cfg(debug_assertions)]
         if gateway::test_outage("OPENTRADER_TEST_ARCHIVE_DOWN_SECS") {
@@ -129,21 +123,16 @@ async fn load(ticker: &str) -> Result<Arc<Option<Archive>>> {
         }
         // Transport and server errors keep their gateway code, so a load that
         // could not reach the server is asked again by the app.
-        let resp = req
-            .send()
-            .await
-            .map_err(|e| ApiError::transport("daily archive", format!("request failed: {}", e.without_url())))?;
-        match resp.status() {
-            StatusCode::NOT_FOUND => Ok(None),
-            StatusCode::NOT_MODIFIED => disk
+        match revalidate("daily archive", &format!("{}/history/v1/daily/{ticker}", gateway::origin()), etag).await? {
+            Revalidated::NotFound(_) => Ok(None),
+            Revalidated::NotModified => disk
                 .as_ref()
                 .map(|f| Some(f.bars.clone()))
                 .ok_or_else(|| anyhow!("daily archive: 304 without a cached file")),
-            status if status.is_success() => {
+            Revalidated::Fresh { bytes, etag } => {
                 #[cfg(test)]
                 FULL_DOWNLOADS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                let etag = resp.headers().get(ETAG).and_then(|v| v.to_str().ok()).map(str::to_string);
-                let bars: Archive = resp.json().await.context("daily archive: parse response json")?;
+                let bars: Archive = serde_json::from_slice(&bytes).context("daily archive: parse response json")?;
                 if !bars.is_consistent() {
                     return Err(anyhow!("daily archive: columns of different lengths"));
                 }
@@ -151,7 +140,6 @@ async fn load(ticker: &str) -> Result<Arc<Option<Archive>>> {
                 write_disk(ticker, &file).await;
                 Ok(Some(file.bars))
             }
-            status => Err(ApiError::from_answer("daily archive", status, None, &resp.bytes().await.unwrap_or_default()).into()),
         }
     }
     .await;

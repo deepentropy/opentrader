@@ -5,13 +5,12 @@
 //! An economic series is the symbol `ECONOMICS:<ID>`: one value per
 //! observation date (00:00 UTC), drawn as bars whose open, high, low and close
 //! are that value.
-use super::{get_json, http, rest_cache_root, SymbolSearchResult};
-use crate::sync::RwLockExt;
-use crate::data::gateway::{self, ApiError};
+use super::revalidate::KeptFile;
+use super::{get_json, SymbolSearchResult};
+use crate::data::gateway::ApiError;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, OnceLock, RwLock};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use crate::memo::Memo;
 
@@ -20,9 +19,6 @@ pub const EXCHANGE: &str = "ECONOMICS";
 /// Folder under the cache root ("Clear cache" deletes it).
 pub(super) const CACHE_DIR: &str = "economics_catalog";
 const FILE: &str = "catalog.json";
-const ETAG_FILE: &str = "etag";
-const CHECK_EVERY: Duration = Duration::from_secs(3600);
-const RETRY_AFTER: Duration = Duration::from_secs(120);
 /// Rows answered for one query.
 const LIMIT: usize = 300;
 /// A series is fetched again after this long (the gateway keeps it 3 h).
@@ -115,6 +111,8 @@ impl Filter<'_> {
 }
 
 struct Catalog {
+    /// The day the gateway built it for. Nothing reads it: a file without one is not a catalog.
+    #[allow(dead_code)]
     date: String,
     rows: Vec<EconomicMeta>,
     countries: Vec<EconomicCountry>,
@@ -123,18 +121,12 @@ struct Catalog {
     by_id: HashMap<String, usize>,
 }
 
-static CATALOG: OnceLock<RwLock<Option<Arc<Catalog>>>> = OnceLock::new();
-
-fn slot() -> &'static RwLock<Option<Arc<Catalog>>> {
-    CATALOG.get_or_init(|| RwLock::new(None))
-}
+/// Asked again every hour: the gateway adds to it through the day.
+static CATALOG: KeptFile<Catalog> =
+    KeptFile::new("economics catalog", "economics", "economics/catalog", (CACHE_DIR, FILE), Catalog::parse, |_| false);
 
 fn current() -> Option<Arc<Catalog>> {
-    slot().read_locked().clone()
-}
-
-fn dir() -> PathBuf {
-    rest_cache_root().join(CACHE_DIR)
+    CATALOG.held()
 }
 
 fn normalize(s: &str) -> String {
@@ -330,65 +322,9 @@ pub fn meta(id: &str) -> Option<EconomicMeta> {
     c.by_id.get(&id.to_uppercase()).map(|&i| c.rows[i].clone())
 }
 
-fn install(c: Catalog) {
-    *slot().write_locked() = Some(Arc::new(c));
-}
-
 /// Read the disk copy, then keep the catalog current in the background.
 pub fn init() {
-    crate::rt::spawn(async {
-        if let Ok(bytes) = tokio::fs::read(dir().join(FILE)).await {
-            if let Some(c) = Catalog::parse(&bytes) {
-                install(c);
-            }
-        }
-        loop {
-            let wait = match refresh().await {
-                Ok(()) => CHECK_EVERY,
-                Err(e) => {
-                    eprintln!("[economics] {e}");
-                    RETRY_AFTER
-                }
-            };
-            tokio::time::sleep(wait).await;
-        }
-    });
-}
-
-async fn refresh() -> Result<(), String> {
-    let token = gateway::data_token().await.ok_or(gateway::NO_TOKEN)?;
-    let etag = match current() {
-        Some(_) => tokio::fs::read_to_string(dir().join(ETAG_FILE)).await.ok(),
-        None => None,
-    };
-    let mut req = http().get(format!("{}/economics/catalog", gateway::market())).bearer_auth(token);
-    if let Some(etag) = etag.as_deref().map(str::trim).filter(|e| !e.is_empty()) {
-        req = req.header(reqwest::header::IF_NONE_MATCH, etag);
-    }
-    let resp = req.send().await.map_err(|e| format!("request failed: {}", e.without_url()))?;
-    let status = resp.status();
-    if status == reqwest::StatusCode::NOT_MODIFIED {
-        return Ok(());
-    }
-    if !status.is_success() {
-        return Err(format!("answer {status}"));
-    }
-    let etag = resp.headers().get(reqwest::header::ETAG).and_then(|v| v.to_str().ok()).map(str::to_string);
-    let bytes = resp.bytes().await.map_err(|e| format!("read failed: {}", e.without_url()))?;
-    let c = Catalog::parse(&bytes).ok_or("unreadable catalog")?;
-    let _ = tokio::fs::create_dir_all(dir()).await;
-    let _ = tokio::fs::write(dir().join(FILE), &bytes).await;
-    match etag {
-        Some(e) => {
-            let _ = tokio::fs::write(dir().join(ETAG_FILE), e).await;
-        }
-        None => {
-            let _ = tokio::fs::remove_file(dir().join(ETAG_FILE)).await;
-        }
-    }
-    let _ = &c.date;
-    install(c);
-    Ok(())
+    crate::rt::spawn(CATALOG.keep_current(|| {}));
 }
 
 /// One series: its description and observations (Unix seconds at 00:00 UTC,
@@ -570,6 +506,7 @@ mod tests {
                 "seasonal": ["SA"], "source": ["An agency"]})
             .to_string()
         };
+        let refresh = || CATALOG.refresh();
         let gw = FakeGateway::start(vec![
             Answer::status(404),
             Answer::status(500),
@@ -593,7 +530,7 @@ mod tests {
             refresh().await.unwrap();
             assert_eq!(held(), Some(("2001-01-02".into(), "AAA".into())));
             assert_eq!(std::fs::read_to_string(disk.join(FILE)).unwrap(), file("2001-01-02", "AAA"));
-            assert_eq!(std::fs::read_to_string(disk.join(ETAG_FILE)).unwrap(), "\"v1\"");
+            assert_eq!(std::fs::read_to_string(disk.join("etag")).unwrap(), "\"v1\"");
             // Not modified: the copy stays.
             refresh().await.unwrap();
             assert_eq!(held(), Some(("2001-01-02".into(), "AAA".into())));
@@ -601,7 +538,7 @@ mod tests {
             refresh().await.unwrap();
             assert_eq!(held(), Some(("2001-01-03".into(), "BBB".into())));
             assert_eq!(std::fs::read_to_string(disk.join(FILE)).unwrap(), file("2001-01-03", "BBB"));
-            assert!(!disk.join(ETAG_FILE).exists());
+            assert!(!disk.join("etag").exists());
             // A failure: an error, and the copy stays.
             assert!(refresh().await.is_err());
             assert_eq!(held(), Some(("2001-01-03".into(), "BBB".into())));
@@ -618,6 +555,6 @@ mod tests {
 
     /// Leave no catalog held for the other tests.
     fn forget() {
-        *slot().write_locked() = None;
+        CATALOG.forget();
     }
 }

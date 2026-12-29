@@ -7,8 +7,8 @@
 //! rebuilt: it is kept in memory and asked again with its ETag once an hour,
 //! so an unchanged index costs an empty answer. A company file is small and
 //! kept an hour like the other per-company answers.
-use super::{get_json, http};
-use crate::data::gateway::{self, ApiError, NO_TOKEN};
+use super::{get_json, revalidate, Revalidated};
+use crate::data::gateway::{self, ApiError};
 use crate::memo::Memo;
 use crate::sync::LockExt;
 use serde::{Deserialize, Serialize};
@@ -350,34 +350,14 @@ const WHAT: &str = "themes";
 
 /// The index and its ETag, or nothing when `etag` is still the served one.
 async fn ask_index(etag: Option<&str>) -> Result<Option<(ThemesIndex, Option<String>)>, ApiError> {
-    let token = gateway::data_token().await.ok_or_else(|| ApiError::transport(WHAT, NO_TOKEN))?;
-    let mut req = http().get(format!("{}/themes", gateway::market())).bearer_auth(token);
-    if let Some(etag) = etag {
-        req = req.header(reqwest::header::IF_NONE_MATCH, etag);
+    match revalidate(WHAT, &format!("{}/themes", gateway::market()), etag).await? {
+        Revalidated::Fresh { bytes, etag } => {
+            let index: FileIndex = serde_json::from_slice(&bytes).map_err(|e| ApiError::transport(WHAT, format!("unreadable answer: {e}")))?;
+            Ok(Some((index.into(), etag)))
+        }
+        Revalidated::NotModified => Ok(None),
+        Revalidated::NotFound(e) => Err(e),
     }
-    let resp = req
-        .send()
-        .await
-        .map_err(|e| ApiError::transport(WHAT, format!("request failed: {}", e.without_url())))?;
-    let status = resp.status();
-    if status == reqwest::StatusCode::NOT_MODIFIED {
-        return Ok(None);
-    }
-    if !status.is_success() {
-        let body = resp.bytes().await.unwrap_or_default();
-        return Err(ApiError::from_answer(WHAT, status, None, &body));
-    }
-    let etag = resp
-        .headers()
-        .get(reqwest::header::ETAG)
-        .and_then(|v| v.to_str().ok())
-        .map(str::to_string);
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| ApiError::transport(WHAT, format!("read failed: {}", e.without_url())))?;
-    let index: FileIndex = serde_json::from_slice(&bytes).map_err(|e| ApiError::transport(WHAT, format!("unreadable answer: {e}")))?;
-    Ok(Some((index.into(), etag)))
 }
 
 /// One company (`ticker` as the index spells it).

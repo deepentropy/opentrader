@@ -188,6 +188,9 @@ pub struct ApiError {
     pub reference: Option<String>,
     /// `Retry-After` of a `RATE_LIMITED` answer.
     pub retry_after: Option<Duration>,
+    /// HTTP status of the error answer; none when there was no answer (the
+    /// request failed or was not made).
+    pub status: Option<StatusCode>,
 }
 
 impl ApiError {
@@ -200,6 +203,7 @@ impl ApiError {
             message: "unknown symbol".into(),
             reference: None,
             retry_after: None,
+            status: None,
         }
     }
 
@@ -212,6 +216,7 @@ impl ApiError {
             message: message.into(),
             reference: None,
             retry_after: None,
+            status: None,
         }
     }
 
@@ -249,6 +254,7 @@ impl ApiError {
                 .unwrap_or_else(|| status.canonical_reason().unwrap_or("error").to_lowercase()),
             reference: parsed.and_then(|b| b.reference),
             retry_after,
+            status: Some(status),
         }
     }
 }

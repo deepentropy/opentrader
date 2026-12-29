@@ -5,23 +5,16 @@
 //! The answer is kept on disk with its ETag (`symbol_catalog/`): the next
 //! start reads it at once and only asks the gateway when the copy is from an
 //! earlier New York day (an unchanged copy answers 304).
-use super::{http, rest_cache_root, SymbolSearchResult};
-use crate::sync::RwLockExt;
-use crate::data::gateway;
+use super::revalidate::KeptFile;
+use super::SymbolSearchResult;
 use crate::data::{ticker_case, trading_calendar};
 use serde::Deserialize;
-use std::path::PathBuf;
-use std::sync::{Arc, OnceLock, RwLock};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 /// Folder under the cache root ("Clear cache" deletes it).
 pub(super) const CACHE_DIR: &str = "symbol_catalog";
 const FILE: &str = "symbols.json";
-const ETAG_FILE: &str = "etag";
-/// Check for a new day's catalog this often.
-const CHECK_EVERY: Duration = Duration::from_secs(3600);
-/// Retry after a failed download (or a catalog the gateway is still building).
-const RETRY_AFTER: Duration = Duration::from_secs(120);
 /// Rows answered for one query (ranked and cut again by the dialog).
 const LIMIT: usize = 1000;
 
@@ -54,23 +47,22 @@ pub(super) struct Catalog {
     rows: Vec<Row>,
 }
 
-static CATALOG: OnceLock<RwLock<Option<Arc<Catalog>>>> = OnceLock::new();
+/// Asked again hourly once the copy held is not today's (New York): the gateway builds one a day.
+static CATALOG: KeptFile<Catalog> = KeptFile::new("symbol catalog", "catalog", "catalog", (CACHE_DIR, FILE), Catalog::parse, |c| {
+    c.date == trading_calendar::ny_today().format("%Y-%m-%d").to_string()
+});
 /// True once the start's load is over (the disk copy read and the first
 /// download tried), whatever its outcome.
 static SETTLED: OnceLock<tokio::sync::watch::Sender<bool>> = OnceLock::new();
 /// Longest a search waits for the start's load before it asks the gateway.
 const START_WAIT: Duration = Duration::from_secs(10);
 
-fn slot() -> &'static RwLock<Option<Arc<Catalog>>> {
-    CATALOG.get_or_init(|| RwLock::new(None))
-}
-
 fn settled() -> &'static tokio::sync::watch::Sender<bool> {
     SETTLED.get_or_init(|| tokio::sync::watch::channel(false).0)
 }
 
 pub(super) fn current() -> Option<Arc<Catalog>> {
-    slot().read_locked().clone()
+    CATALOG.held()
 }
 
 /// The catalog, after waiting for the start's load when it is still under way
@@ -84,10 +76,6 @@ pub(super) async fn loaded() -> Option<Arc<Catalog>> {
     let mut rx = SETTLED.get()?.subscribe();
     let _ =tokio::time::timeout(START_WAIT, rx.wait_for(|done| *done)).await;
     current()
-}
-
-fn dir() -> PathBuf {
-    rest_cache_root().join(CACHE_DIR)
 }
 
 /// Lower case, every run of non-alphanumeric characters but `&`, `'` and `.`
@@ -189,73 +177,12 @@ fn word_start(key: &str, q: &str) -> Option<usize> {
     None
 }
 
-fn install(c: Catalog) {
-    *slot().write_locked() = Some(Arc::new(c));
-}
-
 /// Read the disk copy, then keep the catalog current in the background.
 pub fn init() {
     settled();
-    crate::rt::spawn(async {
-        if let Ok(bytes) = tokio::fs::read(dir().join(FILE)).await {
-            if let Some(c) = Catalog::parse(&bytes) {
-                install(c);
-            }
-        }
-        loop {
-            let wait = match refresh().await {
-                Ok(()) => CHECK_EVERY,
-                Err(e) => {
-                    eprintln!("[catalog] {e}");
-                    RETRY_AFTER
-                }
-            };
-            settled().send_replace(true);
-            tokio::time::sleep(wait).await;
-        }
-    });
-}
-
-/// Download the catalog when the loaded one is not today's (New York).
-async fn refresh() -> Result<(), String> {
-    let today = trading_calendar::ny_today().format("%Y-%m-%d").to_string();
-    let loaded = current();
-    if loaded.as_ref().is_some_and(|c| c.date == today) {
-        return Ok(());
-    }
-    let token = gateway::data_token().await.ok_or(gateway::NO_TOKEN)?;
-    let etag = match loaded {
-        Some(_) => tokio::fs::read_to_string(dir().join(ETAG_FILE)).await.ok(),
-        None => None,
-    };
-    let mut req = http().get(format!("{}/catalog", gateway::market())).bearer_auth(token);
-    if let Some(etag) = etag.as_deref().map(str::trim).filter(|e| !e.is_empty()) {
-        req = req.header(reqwest::header::IF_NONE_MATCH, etag);
-    }
-    let resp = req.send().await.map_err(|e| format!("request failed: {}", e.without_url()))?;
-    let status = resp.status();
-    if status == reqwest::StatusCode::NOT_MODIFIED {
-        // The gateway has not built today's file yet: keep the copy.
-        return Ok(());
-    }
-    if !status.is_success() {
-        return Err(format!("answer {status}"));
-    }
-    let etag = resp.headers().get(reqwest::header::ETAG).and_then(|v| v.to_str().ok()).map(str::to_string);
-    let bytes = resp.bytes().await.map_err(|e| format!("read failed: {}", e.without_url()))?;
-    let c = Catalog::parse(&bytes).ok_or("unreadable catalog")?;
-    let _ = tokio::fs::create_dir_all(dir()).await;
-    let _ = tokio::fs::write(dir().join(FILE), &bytes).await;
-    match etag {
-        Some(e) => {
-            let _ = tokio::fs::write(dir().join(ETAG_FILE), e).await;
-        }
-        None => {
-            let _ = tokio::fs::remove_file(dir().join(ETAG_FILE)).await;
-        }
-    }
-    install(c);
-    Ok(())
+    crate::rt::spawn(CATALOG.keep_current(|| {
+        settled().send_replace(true);
+    }));
 }
 
 #[cfg(test)]
@@ -322,6 +249,7 @@ mod tests {
             serde_json::json!({"date": date, "ticker": [ticker], "name": ["A company"], "type": ["stock"], "exchange": ["XNAS"], "market": ["stocks"]})
                 .to_string()
         };
+        let refresh = || CATALOG.refresh();
         let today = trading_calendar::ny_today().format("%Y-%m-%d").to_string();
         let gw = FakeGateway::start(vec![
             Answer::status(404),
@@ -347,7 +275,7 @@ mod tests {
             refresh().await.unwrap();
             assert_eq!(held(), Some(("2001-01-02".into(), "AAA".into())));
             assert_eq!(std::fs::read_to_string(disk.join(FILE)).unwrap(), file("2001-01-02", "AAA"));
-            assert_eq!(std::fs::read_to_string(disk.join(ETAG_FILE)).unwrap(), "\"v1\"");
+            assert_eq!(std::fs::read_to_string(disk.join("etag")).unwrap(), "\"v1\"");
             // Not modified: the copy stays.
             refresh().await.unwrap();
             assert_eq!(held(), Some(("2001-01-02".into(), "AAA".into())));
@@ -355,7 +283,7 @@ mod tests {
             refresh().await.unwrap();
             assert_eq!(held(), Some(("2001-01-03".into(), "BBB".into())));
             assert_eq!(std::fs::read_to_string(disk.join(FILE)).unwrap(), file("2001-01-03", "BBB"));
-            assert!(!disk.join(ETAG_FILE).exists());
+            assert!(!disk.join("etag").exists());
             // A failure: an error, and the copy stays.
             assert!(refresh().await.is_err());
             assert_eq!(held(), Some(("2001-01-03".into(), "BBB".into())));
@@ -376,6 +304,6 @@ mod tests {
 
     /// Leave no catalog held for the other tests.
     fn forget() {
-        *slot().write_locked() = None;
+        CATALOG.forget();
     }
 }
