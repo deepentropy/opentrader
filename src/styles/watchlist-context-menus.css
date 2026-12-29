@@ -1,7 +1,7 @@
 /* ── Context menus (right-click) ──
  * Symbol-row menu: 252px wide, 32px rows, an INLINE row of 7 flag-colour
  * buttons (28×28) under "Flag/Unflag", and an "Add … to watchlist" submenu.
- * Shell/rows reuse the shared `.ot-popover` + `.ot-menu-item`. */
+ * The shell and the rows are the shared menu's (components/Menu.tsx). */
 .watchlist-ctx-menu {
   min-width: 252px;
   /* At least this wide; a longer translation widens it. */
@@ -17,19 +17,6 @@
 .watchlist-ctx-menu .ot-menu-item__icon svg {
   width: 16px;
   height: 16px;
-}
-/* Trailing submenu chevron (the shared menuArrow points down; rotate it to
- * point right like a submenu indicator). */
-.ot-menu-item__submenu-arrow {
-  margin-inline-start: auto;
-  display: inline-flex;
-  align-items: center;
-  opacity: 0.7;
-}
-.ot-menu-item__submenu-arrow svg {
-  width: 11px;
-  height: 11px;
-  transform: rotate(-90deg);
 }
 
 /* Inline flag-colour row — 7 buttons of 28×28 starting at the label column

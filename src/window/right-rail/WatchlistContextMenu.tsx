@@ -40,8 +40,8 @@
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { FLAG_HEX, type FlagColor, type Row } from "../../data/watchlist";
-import { WL_ICONS } from "./watchlist/ui";
-import { iconMarkup } from "../../components/Icon";
+import { IconSvg } from "../../components/Icon";
+import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { iconNode } from "../chart/inline-icon";
 import type { WatchList } from "../../data/watchlist-store";
 
@@ -52,15 +52,15 @@ import { isRtl, menuLeftAt } from "../../components/reading-direction";
 import { translateWith } from "../../i18n/translator";
 
 // The row icons (names of src/assets/icons; the menu's CSS draws them 16 px).
-const ICON_PLUS = iconMarkup("glyph-plus-sm-18");
+const ICON_PLUS = "glyph-plus-sm-18";
 // Rows with a plus — the "Add section" grouping action.
-const ICON_SECTION = iconMarkup("glyph-rows-plus-18");
+const ICON_SECTION = "glyph-rows-plus-18";
 // Note with a pencil — the "Add note" action.
-const ICON_NOTE = iconMarkup("glyph-note-pencil-18");
+const ICON_NOTE = "glyph-note-pencil-18";
 // Plus in a circle — the "Add … to compare" action.
-const ICON_COMPARE = iconMarkup("glyph-plus-circle-18");
+const ICON_COMPARE = "glyph-plus-circle-18";
 // Plus-in-list — the "Add … to watchlist" action.
-const ICON_LIST_ADD = iconMarkup("glyph-list-plus-18");
+const ICON_LIST_ADD = "glyph-list-plus-18";
 
 /** Shared dismiss + viewport-flip behaviour for a fixed-position menu. */
 function useMenuShell(
@@ -155,14 +155,16 @@ export function WatchlistContextMenu(props: Props) {
   };
 
   return (
-    <div
+    <Menu
       ref={root}
-      class="ot-popover watchlist-ctx-menu"
+      class="watchlist-ctx-menu"
       role="menu"
       aria-label={multi() ? "Selection actions" : `${sym()} actions`}
       style={{ position: "fixed", left: `${pos().left}px`, top: `${pos().top}px`, "z-index": 1000 }}
     >
       <Show when={!blank()}>
+        {/* Written out, not a MenuItem with `shortcut`: the keys are a text of the catalog (src/i18n), which reads
+            them here. */}
         <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onToggleFlag(rows()))}>
           <span class="ot-menu-item__icon" aria-hidden="true" />
           <span class="ot-menu-item__label">{multi() ? "Flag/Unflag all selected" : translateWith("Flag/Unflag {0}", sym())}</span>
@@ -189,13 +191,12 @@ export function WatchlistContextMenu(props: Props) {
         </div>
       </Show>
 
-      <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onUnflagAll)}>
-        <span class="ot-menu-item__icon" aria-hidden="true" />
-        <span class="ot-menu-item__label">Unflag all symbols</span>
-      </button>
+      <MenuItem role="menuitem" iconSpace onClick={() => run(props.onUnflagAll)}>
+        Unflag all symbols
+      </MenuItem>
 
       <Show when={!blank()}>
-        <div class="ot-popover__divider" />
+        <MenuSeparator />
 
         {/* Add to watchlist — submenu of the lists + "Create new list…". */}
         <div
@@ -207,21 +208,19 @@ export function WatchlistContextMenu(props: Props) {
           }}
           onPointerLeave={() => setListsOpen(false)}
         >
-          <button
-            type="button"
+          <MenuItem
             role="menuitem"
-            class="ot-menu-item"
+            icon={<IconSvg name={ICON_LIST_ADD} />}
+            submenu
             aria-haspopup="menu"
             aria-expanded={listsOpen()}
             onClick={() => setListsOpen((o) => !o)}
           >
-            <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_LIST_ADD} />
-            <span class="ot-menu-item__label">{multi() ? "Add all selected to" : translateWith("Add {0} to watchlist", sym())}</span>
-            <span class="ot-menu-item__submenu-arrow ot-flip-rtl" aria-hidden="true" innerHTML={WL_ICONS.menuArrow} />
-          </button>
+            {multi() ? "Add all selected to" : translateWith("Add {0} to watchlist", sym())}
+          </MenuItem>
           <Show when={listsOpen()}>
-            <div
-              class="ot-popover watchlist-ctx-lists"
+            <Menu
+              class="watchlist-ctx-lists"
               classList={{ "opens-left": listsLeft() }}
               role="menu"
               aria-label="Target watchlist"
@@ -249,42 +248,38 @@ export function WatchlistContextMenu(props: Props) {
                 )}
               </For>
               <Show when={props.lists.length > 0}>
-                <div class="ot-popover__divider" />
+                <MenuSeparator />
               </Show>
-              <button type="button" role="menuitem" class="ot-menu-item watchlist-ctx-list-row" onClick={() => run(props.onCreateListWith)}>
-                <span class="ot-menu-item__label">Create new list…</span>
-              </button>
-            </div>
+              <MenuItem role="menuitem" onClick={() => run(props.onCreateListWith)}>
+                Create new list…
+              </MenuItem>
+            </Menu>
           </Show>
         </div>
 
         <Show when={props.canCompare}>
-          <button type="button" role="menuitem" class="ot-menu-item" data-name="add-to-compare" onClick={() => run(() => props.onAddCompare(rows()))}>
-            <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_COMPARE} />
-            <span class="ot-menu-item__label">{multi() ? "Add all selected to compare" : translateWith("Add {0} to compare", sym())}</span>
-          </button>
+          <MenuItem role="menuitem" icon={<IconSvg name={ICON_COMPARE} />} data-name="add-to-compare" onClick={() => run(() => props.onAddCompare(rows()))}>
+            {multi() ? "Add all selected to compare" : translateWith("Add {0} to compare", sym())}
+          </MenuItem>
         </Show>
       </Show>
 
       <Show when={!multi() && props.row}>
-        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onAddNote(props.row!))}>
-          <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_NOTE} />
-          <span class="ot-menu-item__label">{translateWith("Add note for {0}", sym())}</span>
-        </button>
+        <MenuItem role="menuitem" icon={<IconSvg name={ICON_NOTE} />} onClick={() => run(() => props.onAddNote(props.row!))}>
+          {translateWith("Add note for {0}", sym())}
+        </MenuItem>
       </Show>
 
       <Show when={props.row && props.onRenameRow}>
         {(rename) => (
           <>
-            <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => rename()(props.row!))}>
-              <span class="ot-menu-item__icon" aria-hidden="true" />
-              <span class="ot-menu-item__label">Rename…</span>
-            </button>
+            <MenuItem role="menuitem" iconSpace onClick={() => run(() => rename()(props.row!))}>
+              Rename…
+            </MenuItem>
             <Show when={props.row!.name}>
-              <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onRemoveRowName(props.row!))}>
-                <span class="ot-menu-item__icon" aria-hidden="true" />
-                <span class="ot-menu-item__label">Remove name</span>
-              </button>
+              <MenuItem role="menuitem" iconSpace onClick={() => run(() => props.onRemoveRowName(props.row!))}>
+                Remove name
+              </MenuItem>
             </Show>
           </>
         )}
@@ -292,21 +287,19 @@ export function WatchlistContextMenu(props: Props) {
 
 
       <Show when={props.canAdd}>
-        <div class="ot-popover__divider" />
+        <MenuSeparator />
 
-        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onAddSection)}>
-          <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_SECTION} />
-          <span class="ot-menu-item__label">Add section</span>
-        </button>
+        <MenuItem role="menuitem" icon={<IconSvg name={ICON_SECTION} />} onClick={() => run(props.onAddSection)}>
+          Add section
+        </MenuItem>
 
-        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onAddSymbol)}>
-          <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_PLUS} />
-          <span class="ot-menu-item__label">Add symbol</span>
-        </button>
+        <MenuItem role="menuitem" icon={<IconSvg name={ICON_PLUS} />} onClick={() => run(props.onAddSymbol)}>
+          Add symbol
+        </MenuItem>
       </Show>
 
       <CollapseRows canCollapse={props.canCollapseAll} canExpand={props.canExpandAll} onCollapseAll={props.onCollapseAll} run={run} />
-    </div>
+    </Menu>
   );
 }
 
@@ -314,18 +307,16 @@ export function WatchlistContextMenu(props: Props) {
 function CollapseRows(props: { canCollapse: boolean; canExpand: boolean; onCollapseAll: (value: boolean) => void; run: (fn: () => void) => void }) {
   return (
     <Show when={props.canCollapse || props.canExpand}>
-      <div class="ot-popover__divider" />
+      <MenuSeparator />
       <Show when={props.canCollapse}>
-        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => props.run(() => props.onCollapseAll(true))}>
-          <span class="ot-menu-item__icon" aria-hidden="true" />
-          <span class="ot-menu-item__label">Collapse all sections</span>
-        </button>
+        <MenuItem role="menuitem" iconSpace onClick={() => props.run(() => props.onCollapseAll(true))}>
+          Collapse all sections
+        </MenuItem>
       </Show>
       <Show when={props.canExpand}>
-        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => props.run(() => props.onCollapseAll(false))}>
-          <span class="ot-menu-item__icon" aria-hidden="true" />
-          <span class="ot-menu-item__label">Expand all sections</span>
-        </button>
+        <MenuItem role="menuitem" iconSpace onClick={() => props.run(() => props.onCollapseAll(false))}>
+          Expand all sections
+        </MenuItem>
       </Show>
     </Show>
   );
@@ -355,33 +346,29 @@ export function SectionContextMenu(props: SectionProps) {
   const run = (fn: () => void) => { fn(); props.onClose(); };
 
   return (
-    <div
+    <Menu
       ref={root}
-      class="ot-popover watchlist-ctx-menu watchlist-ctx-menu--section"
+      class="watchlist-ctx-menu watchlist-ctx-menu--section"
       role="menu"
       aria-label={`${props.name} section actions`}
       style={{ position: "fixed", left: `${pos().left}px`, top: `${pos().top}px`, "z-index": 1000 }}
     >
-      <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onRename(props.name))}>
-        <span class="ot-menu-item__icon" aria-hidden="true" />
-        <span class="ot-menu-item__label">Rename</span>
-      </button>
+      <MenuItem role="menuitem" iconSpace onClick={() => run(() => props.onRename(props.name))}>
+        Rename
+      </MenuItem>
       <Show when={props.canRemove}>
-        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(() => props.onRemove(props.name))}>
-          <span class="ot-menu-item__icon" aria-hidden="true" />
-          <span class="ot-menu-item__label">Remove section</span>
-        </button>
+        <MenuItem role="menuitem" iconSpace onClick={() => run(() => props.onRemove(props.name))}>
+          Remove section
+        </MenuItem>
       </Show>
-      <div class="ot-popover__divider" />
-      <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onAddSection)}>
-        <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_SECTION} />
-        <span class="ot-menu-item__label">Add section</span>
-      </button>
-      <button type="button" role="menuitem" class="ot-menu-item" onClick={() => run(props.onAddSymbol)}>
-        <span class="ot-menu-item__icon" aria-hidden="true" innerHTML={ICON_PLUS} />
-        <span class="ot-menu-item__label">Add symbol</span>
-      </button>
+      <MenuSeparator />
+      <MenuItem role="menuitem" icon={<IconSvg name={ICON_SECTION} />} onClick={() => run(props.onAddSection)}>
+        Add section
+      </MenuItem>
+      <MenuItem role="menuitem" icon={<IconSvg name={ICON_PLUS} />} onClick={() => run(props.onAddSymbol)}>
+        Add symbol
+      </MenuItem>
       <CollapseRows canCollapse={props.canCollapseAll} canExpand={props.canExpandAll} onCollapseAll={props.onCollapseAll} run={run} />
-    </div>
+    </Menu>
   );
 }
