@@ -32,7 +32,13 @@ export interface TickerInfoApi {
   watermarkLines: Accessor<WatermarkLine[]>;
 }
 
-export function createTickerInfo(cx: ChartCx): TickerInfoApi {
+type Needs = Pick<
+  ChartCx,
+  "appearance" | "chart" | "currentTokens" | "fullSymbol" | "intervalText" | "mainPane" | "mainPaneEpoch" | "props"
+  | "replayWatermark" | "setCurrency" | "ticker"
+>;
+
+export function createTickerInfo(cx: Needs): TickerInfoApi {
   const { appearance, currentTokens, fullSymbol, intervalText, props, ticker } = cx;
   const [legendDesc, setLegendDesc] = createSignal("");
   const [legendSource, setLegendSource] = createSignal("");

@@ -206,7 +206,7 @@ export function chartOf(opts: { interval?: string; active?: boolean } = {}) {
     paneId: 1,
     chartReady: () => 1,
     hidden: () => false,
-    currentTokens: () => ({ bg: "#000000", styles: {} }),
+    currentTokens: () => ({ bg: "#000000" }),
     historyEnd: { setState: noop, state: () => ({ kind: null }) },
     refreshIndicatorLegend: noop,
     refreshLegend: noop,

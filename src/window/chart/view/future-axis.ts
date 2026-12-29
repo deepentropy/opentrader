@@ -28,7 +28,13 @@ export interface FutureAxisApi {
   extendFutureBars: () => void;
 }
 
-export function createFutureAxis(cx: ChartCx): FutureAxisApi {
+type Needs = Pick<
+  ChartCx,
+  "activeType" | "chart" | "eventMarkers" | "interval" | "mainLastIndex" | "mainPane" | "props" | "raw" | "series"
+  | "session" | "sessions"
+>;
+
+export function createFutureAxis(cx: Needs): FutureAxisApi {
   const { props } = cx;
   // Rebuilt only when the symbol, interval, session or sessions change.
   let futureKey = "";

@@ -39,7 +39,13 @@ export interface AlertLayerApi {
   setAlertSeriesEpoch: Setter<number>;
 }
 
-export function createAlertLayer(cx: ChartCx): AlertLayerApi {
+type Needs = Pick<
+  ChartCx,
+  "appearance" | "chart" | "chartReady" | "compareLayers" | "compareSources" | "controller" | "currentTokens"
+  | "host" | "props" | "series" | "setCtxMenu"
+>;
+
+export function createAlertLayer(cx: Needs): AlertLayerApi {
   const { appearance, chartReady, currentTokens, props, setCtxMenu } = cx;
   // ── Alert labels (Settings → Alerts tab) ────────────────────────────────
   // An alert on one level or on a channel between two values draws its

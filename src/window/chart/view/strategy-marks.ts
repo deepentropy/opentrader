@@ -40,7 +40,12 @@ export interface StrategyMarksApi {
   strategyDialogConfig: (id: string, inputs: Record<string, unknown>) => StrategyDialogConfig | undefined;
 }
 
-export function createStrategyMarks(cx: ChartCx): StrategyMarksApi {
+type Needs = Pick<
+  ChartCx,
+  "controller" | "interval" | "paneId" | "props" | "raw" | "series" | "sessions" | "shownSeries"
+>;
+
+export function createStrategyMarks(cx: Needs): StrategyMarksApi {
   const { paneId, props } = cx;
   // Strategy trade marks on `series` (see applyStrategyMarkers).
   let tradeMarkers: ISeriesMarkersPluginApi<Time> | null = null;

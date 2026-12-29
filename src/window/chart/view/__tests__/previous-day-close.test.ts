@@ -57,7 +57,6 @@ function prevCloses(raw: OHLC[], props: { interval: string; session: string; tim
     appearance: () => ({}),
     currentTokens: () => ({ sessionBreaksVisible: false, text: "#fff", bg: "#000" }),
     chart: null,
-    series: null,
     raw,
     realTimeOf: (t: number) => t,
     syncFutureBars: noop,

@@ -20,7 +20,9 @@ export interface PointPickApi {
   PointPickLayer: () => JSX.Element;
 }
 
-export function createPointPick(cx: ChartCx): PointPickApi {
+type Needs = Pick<ChartCx, "chart" | "chartReady" | "host" | "leftAxisWidth" | "mainPane" | "props" | "raw" | "series">;
+
+export function createPointPick(cx: Needs): PointPickApi {
   const { props } = cx;
   const request = () => {
     const r = pointRequest();

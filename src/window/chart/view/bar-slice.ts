@@ -47,7 +47,13 @@ export interface BarSliceApi {
   sliceToStart: () => boolean;
 }
 
-export function createBarSlice(cx: ChartCx): BarSliceApi {
+type Needs = Pick<
+  ChartCx,
+  "activeType" | "allBars" | "chart" | "controller" | "crosshairActive" | "raw" | "rawDaily" | "refreshLegend"
+  | "renderCompareAll" | "replayActive" | "series" | "setSeriesData" | "updateSessionBreaks"
+>;
+
+export function createBarSlice(cx: Needs): BarSliceApi {
   let from = 0;
   // The daily family is loaded whole (a few thousand bars to about 20,000): not sliced.
   const sliceable = () => !isTransformType(cx.activeType) && !cx.replayActive && cx.rawDaily.length === 0;

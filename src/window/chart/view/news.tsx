@@ -20,7 +20,13 @@ export interface NewsApi {
   toggleNewsCard: () => void;
 }
 
-export function createNews(cx: ChartCx): NewsApi {
+type Needs = Pick<
+  ChartCx,
+  "appearance" | "chart" | "fullSymbol" | "hidden" | "interval" | "leftAxisWidth" | "mainPane" | "mainPaneEpoch"
+  | "newsLollipop" | "onShownHooks" | "paneBoxes" | "paneRoot" | "props" | "scaleGeom"
+>;
+
+export function createNews(cx: Needs): NewsApi {
   const { appearance, fullSymbol, hidden, newsLollipop, onShownHooks, props } = cx;
   // -- Latest news (Events tab) ------------------------------------------
   // Latest updates: the newest headline of the symbol, refreshed

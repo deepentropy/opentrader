@@ -65,7 +65,13 @@ type Row = { name: string; value: string; icon?: keyof typeof SESSION_ICONS };
 type Group = { title: string; rows: Row[] };
 type Card = { title: string; kind: ChartEvent["kind"]; rows: Row[]; groups: Group[] };
 
-export function createEvents(cx: ChartCx): EventsApi {
+type Needs = Pick<
+  ChartCx,
+  "appearance" | "chart" | "eventMarkers" | "interval" | "leftAxisWidth" | "mainPane" | "mainPaneEpoch"
+  | "paneBoxes" | "paneRoot" | "props" | "scaleGeom"
+>;
+
+export function createEvents(cx: Needs): EventsApi {
   const { appearance, eventMarkers, props } = cx;
   const [eventCard, setEventCard] = createSignal<number | null>(null);
 

@@ -33,7 +33,13 @@ export interface TimeAxisApi {
   updateSessionBreaks: () => void;
 }
 
-export function createTimeAxis(cx: ChartCx): TimeAxisApi {
+type Needs = Pick<
+  ChartCx,
+  "appearance" | "chart" | "currentTokens" | "exchangeZone" | "interval" | "props" | "raw" | "realTimeOf"
+  | "session" | "sessions" | "syncFutureBars" | "updateHighLowLines" | "updatePrevClosePriceLine"
+>;
+
+export function createTimeAxis(cx: Needs): TimeAxisApi {
   const { appearance, currentTokens, props } = cx;
   // One instance per chart, re-attached to the price series whenever it's rebuilt (chart-type change).
   const sessionBreaks = new SessionBreaksPrimitive();

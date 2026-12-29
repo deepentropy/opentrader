@@ -37,7 +37,13 @@ type Placed = {
   timeLabel?: { x: number; text: string };
 };
 
-export function createStudyPoints(cx: ChartCx): StudyPointsApi {
+type Needs = Pick<
+  ChartCx,
+  "chart" | "chartReady" | "controller" | "edits" | "host" | "leftAxisWidth" | "mainPane" | "props" | "raw"
+  | "selectStudy" | "selectedStudy" | "series" | "studyOfSeries"
+>;
+
+export function createStudyPoints(cx: Needs): StudyPointsApi {
   const { props } = cx;
 
   // The study under the pointer (its plot hovered), kept while the pointer is on one of its anchors.

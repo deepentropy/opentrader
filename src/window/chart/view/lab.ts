@@ -19,7 +19,15 @@ import { STRATEGY_UPDATED_EVENT, getStrategyEntry, isStrategyId, strategyKeyOf }
 import { scriptIdOfStudy } from "../indicators/script-studies";
 import { trackScreenAction } from "../../../data/screen-telemetry";
 
-export function createLabProbe(cx: ChartCx): void {
+/** With what the bars of the studies read (studyBars). */
+type Needs = Pick<
+  ChartCx,
+  "activeType" | "allBars" | "chart" | "chartReady" | "controller" | "goToRange" | "goToTime" | "interval"
+  | "lastBarForming" | "paneId" | "props" | "session" | "shownSeries"
+> &
+  Parameters<typeof studyBars>[0];
+
+export function createLabProbe(cx: Needs): void {
   const { props } = cx;
   const chartId = () => props.chartUid ?? String(cx.paneId);
   const runBars = () => barsInRange(studyBars(cx), props.testRange);
