@@ -95,25 +95,13 @@ html.theme-dark .plan-beta-free {
   color: var(--ot-text-dim);
   font-size: 13px;
 }
+/* A sign-in button is as wide as its column; the provider's logo sits at its start, the label stays centred. */
 .plan-signin-button {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 34px;
-  border: 1px solid var(--ot-gray-650);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
 }
 .plan-signin-logo {
   position: absolute;
   inset-inline-start: 12px;
-}
-.plan-signin-button:hover {
-  background-color: var(--ot-gray-800);
 }
 .action-button {
   -webkit-app-region: no-drag;

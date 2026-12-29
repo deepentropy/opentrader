@@ -6,6 +6,7 @@ import { CheckField } from "../../../components/form";
 import { analyticsAvailable, analyticsEnabled, PRIVACY_URL, setAnalyticsEnabled } from "../../../data/analytics";
 import { clearAppCache, factoryReset, openLink } from "./io";
 import { ConfirmButton, Section } from "./parts";
+import { Button } from "../../../components/Button";
 
 export function ServiceTab() {
   const [cleared, setCleared] = createSignal(false);
@@ -14,7 +15,7 @@ export function ServiceTab() {
       <Section label="APP DATA">
         <div class="app-settings-action-row">
           <span class="app-settings-action-label">App cache</span>
-          <Show when={!cleared()} fallback={<button type="button" class="app-settings-btn" disabled>Cleared</button>}>
+          <Show when={!cleared()} fallback={<Button size={32} tone="soft" class="app-settings-btn" disabled>Cleared</Button>}>
             <ConfirmButton
               label="Clear cache"
               confirmLabel="Confirm clear"

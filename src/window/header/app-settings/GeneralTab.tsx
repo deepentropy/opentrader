@@ -8,6 +8,7 @@ import { isTauri } from "../../shell/window-bridge";
 import { CheckField, SelectControl } from "../../../components/form";
 import type { ThemeSetting } from "../../shell/app-theme";
 import { Section } from "./parts";
+import { Button } from "../../../components/Button";
 import { settings, setSettings, WHEEL_SPEEDS } from "../../../data/app-settings";
 
 /** A labelled speed select of the Mouse wheel section. */
@@ -127,9 +128,9 @@ export function GeneralTab(props: { themeSetting: ThemeSetting; onThemeChange: (
             >
               {downloadPath()}
             </span>
-            <button type="button" class="app-settings-btn" data-name="downloads-change" disabled={settings.downloadAsk} onClick={() => void changeFolder()}>
+            <Button size={32} tone="soft" class="app-settings-btn" data-name="downloads-change" disabled={settings.downloadAsk} onClick={() => void changeFolder()}>
               <span data-i18n-sense="action">Change</span>
-            </button>
+            </Button>
           </div>
           <CheckField variant="settings" label="Always ask where to save files" checked={settings.downloadAsk} onChange={() => setSettings("downloadAsk", !settings.downloadAsk)} />
         </Section>

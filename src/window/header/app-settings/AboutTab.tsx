@@ -10,6 +10,7 @@ import { ECONOMIC_DATA_NOTICE, ECONOMIC_DATA_TERMS_URL } from "../../../data/eco
 import { CHART_LIBRARY_NOTICE, COMMUNITY_INDICATOR_LICENCES_URL, OPEN_SOURCE_CREDITS } from "../../../data/open-source-notices";
 import { diagnosticsText } from "../../../data/diagnostics";
 import { openLink } from "./io";
+import { Button } from "../../../components/Button";
 import { isTauri } from "../../shell/window-bridge";
 import { translateWith } from "../../../i18n/translator";
 
@@ -141,12 +142,12 @@ function ReportProblem(props: { version?: string }) {
     <div class="app-settings-about-report">
       <span class="app-settings-about-notice">Found a bug? The report opens with the diagnostic info of this window filled in: check it before posting.</span>
       <div class="app-settings-about-report-buttons">
-        <button type="button" class="app-settings-btn" onClick={report}>
+        <Button size={32} tone="soft" class="app-settings-btn" onClick={report}>
           Report a bug
-        </button>
-        <button type="button" class="app-settings-btn" onClick={copy}>
+        </Button>
+        <Button size={32} tone="soft" class="app-settings-btn" onClick={copy}>
           {copied() ? "Copied" : "Copy diagnostic info"}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -225,9 +226,9 @@ function UpdateAppBlock() {
         <UpdateSpinner />
       </Show>
       <Show when={state() === "ready-to-install"}>
-        <button type="button" class="update-app-relaunch" onClick={installUpdate}>
+        <Button size={28} textSize={14} tone="outline" class="update-app-relaunch" onClick={installUpdate}>
           Relaunch
-        </button>
+        </Button>
       </Show>
     </div>
   );

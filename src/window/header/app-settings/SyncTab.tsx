@@ -15,6 +15,7 @@ import { dateText } from "../../../i18n/format";
 import { translate, translatePlural, translateWith } from "../../../i18n/translator";
 import { openLink } from "./io";
 import { ConfirmButton, Section } from "./parts";
+import { Button } from "../../../components/Button";
 
 const TERMS_URL = "https://opentrader.markets/terms.html";
 
@@ -58,7 +59,7 @@ function SignIn() {
         fallback={
           <div class="app-settings-action-row">
             <span class="app-settings-action-label">Finish signing in in your browser…</span>
-            <button type="button" class="app-settings-btn" onClick={cancelSignIn}>Cancel</button>
+            <Button size={32} tone="soft" class="app-settings-btn" onClick={cancelSignIn}>Cancel</Button>
           </div>
         }
       >
@@ -67,10 +68,10 @@ function SignIn() {
             <Show when={providers()!.length} fallback={<span class="app-settings-note app-settings-sync-note">Sign-in is not available right now.</span>}>
               <For each={providers()!}>
                 {(p) => (
-                  <button type="button" class="plan-signin-button" data-name={`sync-signin-${p}`} onClick={() => go(p)}>
+                  <Button textSize={13} class="plan-signin-button" data-name={`sync-signin-${p}`} onClick={() => go(p)}>
                     <Show when={p !== "dev"}><Icon name={`signin-${p}`} size={18} class="plan-signin-logo" /></Show>
                     <span>{translateWith(p === "email" ? "Continue with e-mail" : "Continue with {0}", PROVIDER_LABELS[p] ?? p)}</span>
-                  </button>
+                  </Button>
                 )}
               </For>
             </Show>
@@ -166,7 +167,7 @@ export function SyncTab() {
         <Show when={me()} fallback={<SignIn />}>
           <div class="app-settings-action-row">
             <span class="app-settings-action-label">{translateWith("Signed in as {0}", me()!.user.name)}</span>
-            <button type="button" class="app-settings-btn" data-name="sync-sign-out" onClick={() => void signOut()}>Sign out</button>
+            <Button size={32} tone="soft" class="app-settings-btn" data-name="sync-sign-out" onClick={() => void signOut()}>Sign out</Button>
           </div>
           <CheckField variant="settings" label="Sync this computer with my account" checked={syncOn()} onChange={() => setSyncEnabled(!syncOn())} />
           <div class="app-settings-note">
@@ -178,9 +179,9 @@ export function SyncTab() {
           <Show when={syncOn()}>
             <div class="app-settings-action-row app-settings-sync-status">
               <span class="app-settings-action-label" classList={{ "is-error": syncStatus().kind === "error" }} data-name="sync-status">{statusLine()}</span>
-              <button type="button" class="app-settings-btn" data-name="sync-now" disabled={syncStatus().kind === "syncing" || syncStatus().kind === "choosing"} onClick={syncNow}>
+              <Button size={32} tone="soft" class="app-settings-btn" data-name="sync-now" disabled={syncStatus().kind === "syncing" || syncStatus().kind === "choosing"} onClick={syncNow}>
                 Sync now
-              </button>
+              </Button>
             </div>
             <Show when={syncTooLarge().length}>
               <div class="app-settings-field-error">
@@ -200,7 +201,7 @@ export function SyncTab() {
         <Section label="THE ACCOUNT'S COPY">
           <div class="app-settings-action-row">
             <span class="app-settings-action-label">Delete what the account keeps</span>
-            <Show when={!deleted()} fallback={<button type="button" class="app-settings-btn" disabled>Deleted</button>}>
+            <Show when={!deleted()} fallback={<Button size={32} tone="soft" class="app-settings-btn" disabled>Deleted</Button>}>
               <ConfirmButton label="Delete" confirmLabel="Confirm delete" onConfirm={remove} />
             </Show>
           </div>

@@ -6,6 +6,7 @@ import { CheckField } from "../../../components/form";
 import type { AgentServerStatus } from "../../../bindings";
 import { agentServer, type AgentServerResult } from "./io";
 import { ConfirmButton, Section } from "./parts";
+import { Button } from "../../../components/Button";
 import { IconSvg } from "../../../components/Icon";
 
 export function AgentsTab() {
@@ -105,7 +106,7 @@ http_headers = { "Authorization" = "Bearer ${s.token}" }` },
                   <div class="app-settings-agents-setup">
                     <div class="app-settings-agents-setup-head">
                       <span class="app-settings-field-label">{x.label}</span>
-                      <button type="button" class="app-settings-btn" onClick={() => copy(x.id, x.command)}>{copied() === x.id ? "Copied" : "Copy"}</button>
+                      <Button size={32} tone="soft" class="app-settings-btn" onClick={() => copy(x.id, x.command)}>{copied() === x.id ? "Copied" : "Copy"}</Button>
                     </div>
                     <pre class="app-settings-code" data-no-translate>{shown() ? x.command : x.command.split(s().token).join("•".repeat(12))}</pre>
                     <Show when={x.note}>{(n) => <div class="app-settings-note">{n()}</div>}</Show>

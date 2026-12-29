@@ -6,6 +6,7 @@ import { Icon } from "../../../components/Icon";
 import { CheckField } from "../../../components/form";
 import { DEFAULT_TAB_TITLE_PARTS, TAB_TITLE_LABEL, type TabTitlePartState } from "../../shell/tab-title";
 import { Section } from "./parts";
+import { Button } from "../../../components/Button";
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -93,7 +94,7 @@ export function TabsTab(props: { parts: TabTitlePartState[]; onChange: (p: TabTi
         </div>
       </Section>
       <div class="app-settings-control-button">
-        <button type="button" class="app-settings-btn" onClick={reset}>Back to defaults</button>
+        <Button size={32} tone="soft" class="app-settings-btn" onClick={reset}>Back to defaults</Button>
       </div>
     </>
   );

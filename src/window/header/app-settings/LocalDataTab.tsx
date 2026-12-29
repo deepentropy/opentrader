@@ -16,6 +16,7 @@ import {
 import { TIMEZONES } from "../../../data/timezones";
 import { pickFolder } from "./io";
 import { Section } from "./parts";
+import { Button } from "../../../components/Button";
 import { translate, translatePlural, translateWith } from "../../../i18n/translator";
 
 /** Zones a folder's times may be in: UTC and the chart's cities, one row per zone. */
@@ -54,9 +55,9 @@ export function LocalDataTab() {
       <div class="app-settings-local-add">
         <span class="app-settings-field-label">Times without an offset are in</span>
         <SelectControl value={zone()} options={FOLDER_ZONES.map((z) => z.iana)} labelOf={zoneLabel} width={200} onPick={setZone} />
-        <button type="button" class="app-settings-btn" data-name="add-local-folder" onClick={() => void add()}>
+        <Button size={32} tone="soft" class="app-settings-btn" data-name="add-local-folder" onClick={() => void add()}>
           Add folder…
-        </button>
+        </Button>
       </div>
       <Show when={error()}>{(e) => <span class="app-settings-field-error">{e()}</span>}</Show>
     </div>
@@ -92,12 +93,12 @@ function LocalFolderCard(props: { folder: LocalFolder }) {
         <span class="app-settings-local-path" title={f().path}>
           {f().path}
         </span>
-        <button type="button" class="app-settings-btn" data-name="sync-local-folder" disabled={!!progress()} onClick={() => void syncLocalFolder(f().path).catch(() => {})}>
+        <Button size={32} tone="soft" class="app-settings-btn" data-name="sync-local-folder" disabled={!!progress()} onClick={() => void syncLocalFolder(f().path).catch(() => {})}>
           Sync now
-        </button>
-        <button type="button" class="app-settings-btn" title="Its series stay" onClick={() => removeLocalFolder(f().path)}>
+        </Button>
+        <Button size={32} tone="soft" class="app-settings-btn" title="Its series stay" onClick={() => removeLocalFolder(f().path)}>
           Remove
-        </button>
+        </Button>
       </div>
       <div class="app-settings-local-row">
         <span class="app-settings-field-label">Times without an offset are in</span>

@@ -305,21 +305,6 @@
 .app-settings-input:disabled {
   opacity: 0.5;
 }
-.app-settings-btn {
-  height: 32px;
-  padding: 0 16px;
-  border-radius: 6px;
-  border: 0;
-  background: var(--ot-surface-press);
-  color: var(--ot-strong);
-  font-size: 13px;
-  cursor: pointer;
-}
-.app-settings-btn:hover { background: var(--ot-surface-mark); }
-.app-settings-btn:disabled { opacity: 0.5; cursor: default; }
-/* Armed state of the two-click confirm buttons (Clear cache / Factory reset). */
-.app-settings-btn.is-armed { background: var(--ot-red-500); color: var(--ot-white); }
-.app-settings-btn.is-armed:hover { background: var(--ot-red-400); }
 
 /* Field (label above control) */
 .app-settings-field {
@@ -579,30 +564,9 @@
   from { transform: rotate(0deg); }
   to { transform: rotate(-1turn); }
 }
-/* "Relaunch": ui-lib button secondary black xsmall (the reference app 3.4.1: 28px, radius 6,
- * padding 0 7, 1px border). */
+/* "Relaunch" keeps its width beside the status text. */
 .update-app-relaunch {
   flex-shrink: 0;
-  height: 28px;
-  padding: 0 7px;
-  border: 1px solid var(--ot-line-max);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ot-text-strong);
-  font-size: 14px;
-  line-height: 18px;
-  outline: none;
-  cursor: default;
-}
-.update-app-relaunch:hover {
-  border-color: var(--ot-surface-contrast);
-  background: var(--ot-surface-contrast);
-  color: var(--ot-text-on-strong);
-}
-.update-app-relaunch:active {
-  border-color: var(--ot-surface-contrast-soft);
-  background: var(--ot-surface-contrast-soft);
-  color: var(--ot-text-on-strong);
 }
 
 /* Disabled rows (features this app has no backing for): greyed, inert. */
@@ -641,7 +605,7 @@
 .app-settings-local-error { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; padding: 2px 0; color: var(--ot-red-400); }
 .app-settings-local-error-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ot-text-dim); }
 .app-settings-local-folder .app-settings-btn,
-.app-settings-local-add .app-settings-btn { flex: none; white-space: nowrap; }
+.app-settings-local-add .app-settings-btn { flex: none; }
 .app-settings-local-row .app-settings-field-label,
 .app-settings-local-add .app-settings-field-label { white-space: nowrap; }
 /* Plugins tab (#313) */
@@ -700,7 +664,6 @@
 .app-settings-plugin-tab:hover { background: var(--ot-surface-mark); color: var(--ot-strong); }
 .app-settings-plugin-tab.is-active { background: var(--ot-surface-mark); color: var(--ot-strong); font-weight: 600; }
 .app-settings-plugin-tabs-end { margin-inline-start: auto; }
-.app-settings-plugin-tabs .app-settings-btn { height: 28px; padding: 0 12px; }
 .app-settings-plugin-page { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .app-settings-plugin-page .app-settings-local-head { flex-wrap: wrap; }
 /* A plugin's settings: the name (with its (i) help) on the left, the control on the right. */
@@ -720,6 +683,6 @@
 .app-settings-plugin-name { font-weight: 600; color: var(--ot-strong); }
 .app-settings-plugin .app-settings-btn,
 .app-settings-plugin-preview .app-settings-btn,
-.app-settings-plugin-entry .app-settings-btn { flex: none; white-space: nowrap; }
+.app-settings-plugin-entry .app-settings-btn { flex: none; }
 .app-settings-plugin-map-row { display: flex; align-items: center; gap: 8px; }
 .app-settings-plugin-map-row .app-settings-input { flex: 1; min-width: 0; }

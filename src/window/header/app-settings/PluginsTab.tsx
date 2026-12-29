@@ -11,6 +11,7 @@ import type { CatalogEntry, InstallStep, PackagePreview, PluginInfo, PluginsStat
 import { translate, translateWith } from "../../../i18n/translator";
 import { openLink, plugins, type Result } from "./io";
 import { ConfirmButton, Section } from "./parts";
+import { Button } from "../../../components/Button";
 import { PluginToastsSetting } from "./PluginToastsSetting";
 
 const PROTOCOL = "https://github.com/deepentropy/opentrader/blob/main/plugins/PROTOCOL.md";
@@ -80,12 +81,12 @@ export function PluginsTab() {
               {(p) => <PluginCard plugin={p} busy={busy()} take={take} />}
             </For>
             <div class="app-settings-local-add">
-              <button type="button" class="app-settings-btn" data-name="plugins-catalog" disabled={busy() === "catalog"} onClick={() => void loadCatalog()}>
+              <Button size={32} tone="soft" class="app-settings-btn" data-name="plugins-catalog" disabled={busy() === "catalog"} onClick={() => void loadCatalog()}>
                 {catalog() ? "Refresh catalog" : "Browse catalog"}
-              </button>
-              <button type="button" class="app-settings-btn" data-name="plugins-install-file" onClick={() => void pickFile()}>
+              </Button>
+              <Button size={32} tone="soft" class="app-settings-btn" data-name="plugins-install-file" onClick={() => void pickFile()}>
                 Install from file…
-              </button>
+              </Button>
             </div>
             <Show when={preview()}>
               {(pv) => (
@@ -109,18 +110,19 @@ export function PluginsTab() {
                     </div>
                   </Show>
                   <div class="app-settings-local-head">
-                    <button
-                      type="button"
+                    <Button
+                      size={32}
+                      tone="soft"
                       class="app-settings-btn"
                       data-name="plugin-preview-install"
                       disabled={busy() === "file"}
                       onClick={() => void take("file", plugins.installFile(pv().path)).then((ok) => ok && setPreview(null))}
                     >
                       {pv().verified ? translate("Install") : translate("Install anyway")}
-                    </button>
-                    <button type="button" class="app-settings-btn" onClick={() => setPreview(null)}>
+                    </Button>
+                    <Button size={32} tone="soft" class="app-settings-btn" onClick={() => setPreview(null)}>
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </section>
               )}
@@ -145,9 +147,9 @@ export function PluginsTab() {
                           </div>
                           <Show when={action()} fallback={<span class="app-settings-local-status">Installed</span>}>
                             {(a) => (
-                              <button type="button" class="app-settings-btn" disabled={busy() === `catalog:${e.id}`} onClick={() => void take(`catalog:${e.id}`, plugins.installCatalog(e.id))}>
+                              <Button size={32} tone="soft" class="app-settings-btn" disabled={busy() === `catalog:${e.id}`} onClick={() => void take(`catalog:${e.id}`, plugins.installCatalog(e.id))}>
                                 {a()}
-                              </button>
+                              </Button>
                             )}
                           </Show>
                         </div>
@@ -298,7 +300,7 @@ function PluginCard(props: { plugin: PluginInfo; busy: string | null; take: (wha
           )}
         </For>
         <span class="app-settings-plugin-tabs-end">
-          <ConfirmButton label="Remove" confirmLabel="Remove the plugin" onConfirm={() => void props.take(`remove:${m().id}`, plugins.remove(m().id))} />
+          <ConfirmButton size={28} label="Remove" confirmLabel="Remove the plugin" onConfirm={() => void props.take(`remove:${m().id}`, plugins.remove(m().id))} />
         </span>
       </div>
       <Show when={open() === "setup"}>
@@ -374,12 +376,12 @@ function InstallStepRow(props: { plugin: PluginInfo; step: InstallStep; index: n
         )}
       </For>
       <div class="app-settings-local-head">
-        <button type="button" class="app-settings-btn" onClick={() => void browse()}>
+        <Button size={32} tone="soft" class="app-settings-btn" onClick={() => void browse()}>
           Choose folder…
-        </button>
-        <button type="button" class="app-settings-btn" data-name="plugin-copy" disabled={chosen().size === 0} onClick={() => void copy()}>
+        </Button>
+        <Button size={32} tone="soft" class="app-settings-btn" data-name="plugin-copy" disabled={chosen().size === 0} onClick={() => void copy()}>
           {translateWith("Copy {0}", fileName())}
-        </button>
+        </Button>
       </div>
       <Show when={error()}>{(e) => <span class="app-settings-field-error">{e()}</span>}</Show>
     </div>
@@ -419,9 +421,9 @@ function PluginSettings(props: { plugin: PluginInfo; take: (what: string, p: Pro
               onInput={(e) => set(f.key, e.currentTarget.value)}
             />
             <Show when={saved(f)}>
-              <button type="button" class="app-settings-btn" data-name="plugin-forget-secret" onClick={() => void props.take(`forget:${m().id}`, plugins.forgetSecret(m().id, f.key))}>
+              <Button size={32} tone="soft" class="app-settings-btn" data-name="plugin-forget-secret" onClick={() => void props.take(`forget:${m().id}`, plugins.forgetSecret(m().id, f.key))}>
                 {translate("Forget")}
-              </button>
+              </Button>
             </Show>
           </span>
         );
@@ -473,9 +475,9 @@ function PluginSettings(props: { plugin: PluginInfo; take: (what: string, p: Pro
       </div>
       <Show when={(m().settings ?? []).length > 0}>
         <div class="app-settings-local-head">
-          <button type="button" class="app-settings-btn" data-name="plugin-settings-apply" onClick={() => void apply()}>
+          <Button size={32} tone="soft" class="app-settings-btn" data-name="plugin-settings-apply" onClick={() => void apply()}>
             {translate("Apply")}
-          </button>
+          </Button>
         </div>
       </Show>
     </div>
@@ -516,19 +518,19 @@ function SymbolMap(props: { plugin: PluginInfo; take: (what: string, p: Promise<
             <input class="app-settings-input" placeholder={EXAMPLE[0]} value={r.symbol} onInput={(e) => set(i(), "symbol", e.currentTarget.value)} data-no-translate />
             <span aria-hidden="true">→</span>
             <input class="app-settings-input" placeholder={EXAMPLE[1]} value={r.ticker} onInput={(e) => set(i(), "ticker", e.currentTarget.value)} data-no-translate />
-            <button type="button" class="app-settings-btn" onClick={() => setRows((x) => x.filter((_, j) => j !== i()))}>
+            <Button size={32} tone="soft" class="app-settings-btn" onClick={() => setRows((x) => x.filter((_, j) => j !== i()))}>
               Remove
-            </button>
+            </Button>
           </div>
         )}
       </For>
       <div class="app-settings-local-head">
-        <button type="button" class="app-settings-btn" onClick={() => setRows((x) => [...x, { symbol: "", ticker: "" }])}>
+        <Button size={32} tone="soft" class="app-settings-btn" onClick={() => setRows((x) => [...x, { symbol: "", ticker: "" }])}>
           Add symbol
-        </button>
-        <button type="button" class="app-settings-btn" data-name="plugin-symbols-apply" onClick={apply}>
+        </Button>
+        <Button size={32} tone="soft" class="app-settings-btn" data-name="plugin-symbols-apply" onClick={apply}>
           {translate("Apply")}
-        </button>
+        </Button>
       </div>
     </div>
   );

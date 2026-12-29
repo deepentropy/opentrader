@@ -20,6 +20,7 @@ import {
 } from "../../data/paid/plan";
 import { translateAs, translateWith } from "../../i18n/translator";
 import { dateText } from "../../i18n/format";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { offerShown as shown, signInFromOffer, type PlanDialogFrom } from "../../data/paid/offer-stats";
 
@@ -129,8 +130,8 @@ function SignInButtons(props: { onDone: () => void; beta?: boolean }) {
     <div class="plan-signin">
       <For each={providers() ?? []}>
         {(p) => (
-          <button
-            type="button"
+          <Button
+            textSize={13}
             class="plan-signin-button"
             onClick={() => signInFromOffer(p, !!props.beta).then(props.onDone).then(props.beta ? refreshPass : goOn).catch((e) => e?.message !== "cancelled" && failed(e))}
           >
@@ -140,7 +141,7 @@ function SignInButtons(props: { onDone: () => void; beta?: boolean }) {
                 ? translateWith(p === "email" ? "Continue with e-mail" : "Continue with {0}", PROVIDER_LABELS[p] ?? p)
                 : translateWith(p === "email" ? "Upgrade with e-mail" : "Upgrade with {0}", PROVIDER_LABELS[p] ?? p)}
             </span>
-          </button>
+          </Button>
         )}
       </For>
     </div>
