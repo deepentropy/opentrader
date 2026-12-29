@@ -1,26 +1,16 @@
 /* The order ticket's presets, menus, quantity calculator and favourites. */
 /* ─── Order ticket field types (#139) ─── */
 html.theme-dark {
-  --trd-menu-bg: #1f1f1f;
-  --trd-menu-text: #dbdbdb;
-  --trd-menu-hover: #2e2e2e;
-  --trd-menu-selected-bg: #f2f2f2;
-  --trd-menu-selected-text: #0f0f0f;
-  --trd-menu-muted: #8c8c8c;
-  --trd-menu-info: #575757;
-  --trd-menu-divider: #2e2e2e;
-  --trd-label-open-bg: #2e2e2e;
+  --trd-menu-muted: var(--ot-gray-450);
+  --trd-menu-info: var(--ot-gray-650);
+  --trd-menu-divider: var(--ot-gray-800);
+  --trd-label-open-bg: var(--ot-gray-800);
 }
 html.theme-light {
-  --trd-menu-bg: #fff;
-  --trd-menu-text: #0f0f0f;
-  --trd-menu-hover: #f2f2f2;
-  --trd-menu-selected-bg: #2e2e2e;
-  --trd-menu-selected-text: #fff;
-  --trd-menu-muted: #707070;
-  --trd-menu-info: #b8b8b8;
-  --trd-menu-divider: #ebebeb;
-  --trd-label-open-bg: #f2f2f2;
+  --trd-menu-muted: var(--ot-gray-550);
+  --trd-menu-info: var(--ot-gray-300);
+  --trd-menu-divider: var(--ot-gray-150);
+  --trd-label-open-bg: var(--ot-gray-100);
 }
 .trd-tk-head-btns {
   display: inline-flex;
@@ -391,17 +381,23 @@ html.theme-dark .trd-preset-dlg { --trd-dlg-divider: #464646; }
 }
 html.theme-dark {
   --trd-fav-border: #464646;
-  --trd-fav-text: #ebebeb;
+  --trd-fav-text: var(--ot-gray-150);
   --trd-fav-hover: #1a1a1a;
-  --trd-fav-applied-bg: #f2f2f2;
-  --trd-fav-applied-text: #000;
+  --trd-fav-applied-text: var(--ot-black);
 }
 html.theme-light {
   --trd-fav-border: var(--ot-gray-150);
   --trd-fav-text: var(--ot-gray-900);
   --trd-fav-hover: var(--ot-gray-100);
-  --trd-fav-applied-bg: var(--ot-gray-800);
   --trd-fav-applied-text: var(--ot-gray-150);
+}
+:root {
+  --trd-menu-bg: var(--ot-surface-raised);
+  --trd-menu-text: var(--ot-text);
+  --trd-menu-hover: var(--ot-surface-hover);
+  --trd-menu-selected-bg: var(--ot-surface-contrast);
+  --trd-menu-selected-text: var(--ot-text-on-strong);
+  --trd-fav-applied-bg: var(--ot-surface-contrast);
 }
 /* Favourite star of a preset row: on hover, kept while starred. */
 .trd-preset-favorite {

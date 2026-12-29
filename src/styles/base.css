@@ -72,14 +72,14 @@ body {
  * maximum-contrast text (white on dark) and the text of an inverse (light on
  * dark, dark on light) button. */
 html.theme-light {
-  --ot-strong: #0f0f0f;
-  --ot-text-max: #0f0f0f;
-  --ot-text-inverse: #fff;
+  --ot-strong: var(--ot-gray-900);
+  --ot-text-max: var(--ot-gray-900);
+  --ot-text-inverse: var(--ot-white);
 }
 html.theme-dark {
-  --ot-strong: #f2f2f2;
-  --ot-text-max: #fff;
-  --ot-text-inverse: #0f0f0f;
+  --ot-strong: var(--ot-gray-100);
+  --ot-text-max: var(--ot-white);
+  --ot-text-inverse: var(--ot-gray-900);
 }
 
 /* Shadows, backdrops and tints the components share. Both themes use the
@@ -110,25 +110,25 @@ html.theme-dark {
 
 /* Chart-pane tokens — referenced by ChartView.tsx through getComputedStyle. */
 html.theme-light {
-  --ot-chart-bg: #ffffff;
+  --ot-chart-bg: var(--ot-white);
   --ot-chart-text: var(--ot-gray-900);
   --ot-chart-grid: var(--ot-gray-150);
   --ot-chart-up: var(--ot-teal-500);
   --ot-chart-down: var(--ot-red-500);
   /* Crosshair label background, light theme. */
-  --ot-chart-crosshair-label-bg: #0f0f0f;
+  --ot-chart-crosshair-label-bg: var(--ot-gray-900);
   --ot-chart-pane-separator: var(--ot-gray-150);
   --ot-legend-title-color: var(--ot-text);
   /* Active chart's legend title (gray-900 on the light theme). */
   --ot-legend-title-active-color: var(--ot-gray-900);
 
   /* Popover surface shorthand — used by menu.css. */
-  --ot-popover-bg: #fff;
+  --ot-popover-bg: var(--ot-white);
   --ot-popover-shadow: 0 2px 4px #0003;
 }
 
 html.theme-dark {
-  --ot-chart-bg: #0f0f0f;
+  --ot-chart-bg: var(--ot-gray-900);
   --ot-chart-text: var(--ot-gray-200);
   /* Standard dark grid: rgba(242,242,242,0.2) dotted (reads ~#3C3C3C on
      the #0f0f0f pane). */
@@ -136,13 +136,13 @@ html.theme-dark {
   --ot-chart-up: var(--ot-teal-500);
   --ot-chart-down: var(--ot-red-500);
   /* Crosshair label background, dark theme. */
-  --ot-chart-crosshair-label-bg: #3d3d3d;
-  --ot-chart-pane-separator: var(--ot-line-rule, #4a4a4a);
+  --ot-chart-crosshair-label-bg: var(--ot-gray-750);
+  --ot-chart-pane-separator: var(--ot-line-rule, var(--ot-gray-700));
   /* Legend symbol title is #B2B5BE (values stay --ot-text). */
   --ot-legend-title-color: #b2b5be;
   --ot-legend-title-active-color: var(--ot-gray-200);
 
-  --ot-popover-bg: #1f1f1f;
+  --ot-popover-bg: var(--ot-gray-850);
   --ot-popover-shadow: 0 2px 4px #0006;
 }
 

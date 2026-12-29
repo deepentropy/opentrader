@@ -113,7 +113,7 @@
   padding: 0 5px;
   border-radius: 4px;
   background: rgba(41, 98, 255, 0.18);
-  color: #5b9cf6;
+  color: var(--ot-blue-300);
   font: 600 10px/16px var(--trd-font);
   letter-spacing: 0.4px;
 }
@@ -137,10 +137,10 @@
   border-radius: 50%;
   margin-bottom: 16px;
   font-size: 18px;
-  background: #2962ff;
+  background: var(--ot-blue-500);
 }
 .trd-broker-card.is-active {
-  border-color: #2962ff;
+  border-color: var(--ot-blue-500);
 }
 .trd-select-foot {
   display: flex;
@@ -503,7 +503,7 @@
   color: var(--trd-pos);
 }
 .trd-status-cancelled {
-  color: #ff9800;
+  color: var(--ot-orange-500);
 }
 .trd-status-rejected {
   color: var(--trd-sell);
@@ -515,7 +515,7 @@
   color: var(--trd-sell);
 }
 .trd-notice-warning {
-  color: #ff9800;
+  color: var(--ot-orange-500);
 }
 .trd-notice-info {
   color: var(--trd-pos);
@@ -711,10 +711,10 @@
   white-space: nowrap;
 }
 .trd-tk-level-leg .is-tp {
-  color: #089981;
+  color: var(--ot-teal-500);
 }
 .trd-tk-level-leg .is-sl {
-  color: #ff9800;
+  color: var(--ot-orange-500);
 }
 .trd-tk-level-fields {
   display: flex;

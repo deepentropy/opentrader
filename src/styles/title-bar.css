@@ -54,7 +54,7 @@ html.theme-dark .data-delay-badge.is-realtime {
   min-height: 280px;
   border: none;
   border-radius: 6px;
-  background: #fff;
+  background: var(--ot-white);
   color-scheme: light;
 }
 .plan-payment-note {

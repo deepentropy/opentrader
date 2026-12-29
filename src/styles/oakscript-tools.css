@@ -105,7 +105,7 @@
   flex: 0 0 18px;
   display: inline-flex;
   justify-content: center;
-  color: #cc2f3c;
+  color: var(--ot-red-600);
 }
 .oak-profiler__bar {
   pointer-events: auto;
@@ -115,7 +115,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  background: #593a1b;
+  background: var(--ot-orange-alt-800);
   border-radius: 0 3px 3px 0;
   cursor: default;
 }
@@ -149,7 +149,7 @@
   pointer-events: none;
 }
 .oak-profiler__on-bar .oak-profiler__text {
-  color: #ffffff;
+  color: var(--ot-white);
 }
 .oak-profiler__bar.is-faint .oak-profiler__text {
   font-weight: 400;
@@ -166,7 +166,7 @@
   padding: 0 4px;
   border-radius: 4px;
   font-size: 12px;
-  color: #cc2f3c;
+  color: var(--ot-red-600);
   background: var(--ot-chart-bg);
 }
 .oak-profiler__nav:hover {
@@ -296,10 +296,10 @@
   color: var(--ot-text-muted);
 }
 .oak-log--warning .oak-log__msg {
-  color: #ff9800;
+  color: var(--ot-orange-500);
 }
 .oak-log--error .oak-log__msg {
-  color: #f23645;
+  color: var(--ot-red-500);
 }
 .oak-log__actions {
   display: none;
@@ -368,10 +368,10 @@
   width: 5px;
 }
 .monaco-editor .oak-line-deco--added::before {
-  background: #089950;
+  background: var(--ot-green-500);
 }
 .monaco-editor .oak-line-deco--modified::before {
-  background-image: linear-gradient(-45deg, #2962ff 25%, #0000 25%, #0000 50%, #2962ff 50%, #2962ff 75%, #0000 75%, #0000);
+  background-image: linear-gradient(-45deg, var(--ot-blue-500) 25%, #0000 25%, #0000 50%, var(--ot-blue-500) 50%, var(--ot-blue-500) 75%, #0000 75%, #0000);
   background-size: 3px 3px;
 }
 /* Removed lines: a pointer on the line below the gap (on the first line when they were at the top). */
@@ -381,7 +381,7 @@
   bottom: -4px;
   inset-inline-start: 0;
   border-block: 4px solid transparent;
-  border-inline-start: 5px solid #f23645;
+  border-inline-start: 5px solid var(--ot-red-500);
   z-index: 2;
 }
 .monaco-editor .oak-line-deco--removed.is-top::after {
@@ -389,7 +389,7 @@
   top: -4px;
 }
 .monaco-editor .oak-line-deco--removed:hover::before {
-  background-color: #f23645;
+  background-color: var(--ot-red-500);
 }
 .monaco-editor .oak-line-deco--removed:hover::after {
   display: none;
@@ -456,24 +456,24 @@
   flex: 1;
   min-height: 0;
 }
-.oak-diff-zone--added { border-bottom-color: #089950; }
-.oak-diff-zone--added .oak-diff-zone__arrow { background: #089950; }
-.oak-diff-zone--added .oak-diff-zone__header { background: #1a3326; border-color: #089950; }
+.oak-diff-zone--added { border-bottom-color: var(--ot-green-500); }
+.oak-diff-zone--added .oak-diff-zone__arrow { background: var(--ot-green-500); }
+.oak-diff-zone--added .oak-diff-zone__header { background: #1a3326; border-color: var(--ot-green-500); }
 .oak-diff-zone--added .oak-diff-zone__action:hover::before { background: #056636; }
-.oak-diff-zone--removed { border-bottom-color: #f23645; }
-.oak-diff-zone--removed .oak-diff-zone__arrow { background: #f23645; }
-.oak-diff-zone--removed .oak-diff-zone__header { background: #331f20; border-color: #f23645; }
+.oak-diff-zone--removed { border-bottom-color: var(--ot-red-500); }
+.oak-diff-zone--removed .oak-diff-zone__arrow { background: var(--ot-red-500); }
+.oak-diff-zone--removed .oak-diff-zone__header { background: var(--ot-red-alt-900); border-color: var(--ot-red-500); }
 .oak-diff-zone--removed .oak-diff-zone__action:hover::before { background: #802028; }
-.oak-diff-zone--modified { border-bottom-color: #2962ff; }
-.oak-diff-zone--modified .oak-diff-zone__arrow { background: #2962ff; }
-.oak-diff-zone--modified .oak-diff-zone__header { background: #131313; border-color: #2962ff; }
-.oak-diff-zone--modified .oak-diff-zone__action:hover::before { background: #142e61; }
+.oak-diff-zone--modified { border-bottom-color: var(--ot-blue-500); }
+.oak-diff-zone--modified .oak-diff-zone__arrow { background: var(--ot-blue-500); }
+.oak-diff-zone--modified .oak-diff-zone__header { background: #131313; border-color: var(--ot-blue-500); }
+.oak-diff-zone--modified .oak-diff-zone__action:hover::before { background: var(--ot-blue-alt-800); }
 html.theme-light .oak-diff-zone--added .oak-diff-zone__header { background: #daf2e6; }
 html.theme-light .oak-diff-zone--added .oak-diff-zone__action:hover::before { background: #70cc9e; }
-html.theme-light .oak-diff-zone--removed .oak-diff-zone__header { background: #ffebec; }
+html.theme-light .oak-diff-zone--removed .oak-diff-zone__header { background: var(--ot-red-50); }
 html.theme-light .oak-diff-zone--removed .oak-diff-zone__action:hover::before { background: #faa1a4; }
-html.theme-light .oak-diff-zone--modified .oak-diff-zone__header { background: #e3effd; }
-html.theme-light .oak-diff-zone--modified .oak-diff-zone__action:hover::before { background: #90bff9; }
+html.theme-light .oak-diff-zone--modified .oak-diff-zone__header { background: var(--ot-blue-50); }
+html.theme-light .oak-diff-zone--modified .oak-diff-zone__action:hover::before { background: var(--ot-blue-200); }
 
 /* ── More menu: Release notes and Help (#325) ──────────────────────────── */
 .oak-more-menu__link-row {
@@ -498,7 +498,7 @@ html.theme-light .oak-diff-zone--modified .oak-diff-zone__action:hover::before {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f23645;
+  background: var(--ot-red-500);
 }
 .oak-more-menu__new-dot {
   margin-inline-start: 6px;

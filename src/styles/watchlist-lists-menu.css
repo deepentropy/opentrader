@@ -3,12 +3,12 @@
  * 6 px inside the panel, 14 px text, the current list as an inverted pill.
  * Its greys (#131313, #222, #303030) are not in the shared palette. */
 .watchlist-menu {
-  --wl-menu-bg: #fff;
-  --wl-menu-text: #000;
+  --wl-menu-bg: var(--ot-white);
+  --wl-menu-text: var(--ot-black);
   --wl-menu-secondary: var(--ot-gray-550);
   --wl-menu-hover: var(--ot-gray-100);
   --wl-menu-current-bg: #222;
-  --wl-menu-current-text: #fff;
+  --wl-menu-current-text: var(--ot-white);
   --wl-menu-divider: var(--ot-gray-150);
   --wl-menu-action-hover: var(--ot-gray-150);
   position: absolute;
@@ -33,7 +33,7 @@ html.theme-dark .watchlist-menu {
   --wl-menu-secondary: var(--ot-gray-450);
   --wl-menu-hover: #222;
   --wl-menu-current-bg: var(--ot-gray-100);
-  --wl-menu-current-text: #000;
+  --wl-menu-current-text: var(--ot-black);
   --wl-menu-divider: #303030;
   --wl-menu-action-hover: #464646;
 }

@@ -3,7 +3,7 @@
  * hovered; darker under the pointer. */
 .watchlist-flag-spot {
   display: none;
-  color: var(--wl-flag, #c9c9c9);
+  color: var(--wl-flag, var(--ot-gray-250));
   cursor: default;
 }
 html.theme-dark .watchlist-flag-spot {
@@ -19,14 +19,14 @@ html.theme-dark .watchlist-flag-spot {
   color: var(--wl-flag-hover, var(--ot-gray-300));
 }
 html.theme-dark .watchlist-flag-spot:hover {
-  color: var(--wl-flag-hover, #636363);
+  color: var(--wl-flag-hover, var(--ot-gray-600));
 }
 
 /* The strip: beside the flag, centred on it, with an arrow pointing at it. */
 .wl-flag-strip {
-  --wl-strip-bg: #fff;
+  --wl-strip-bg: var(--ot-white);
   --wl-strip-shadow: var(--ot-gray-150);
-  --wl-strip-hover-dot: #fff;
+  --wl-strip-hover-dot: var(--ot-white);
   position: fixed;
   z-index: 1000;
   transform: translateY(-50%);
@@ -34,7 +34,7 @@ html.theme-dark .watchlist-flag-spot:hover {
 html.theme-dark .wl-flag-strip {
   --wl-strip-bg: #555;
   --wl-strip-shadow: #464646;
-  --wl-strip-hover-dot: #000;
+  --wl-strip-hover-dot: var(--ot-black);
 }
 .wl-flag-strip__wrap {
   padding-block: 10px;

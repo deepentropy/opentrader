@@ -277,8 +277,8 @@
 .cm-codebox .cm-ln { display: inline-block; min-width: 3ch; margin-inline-end: 14px; color: var(--cm-hl-ln); text-align: end; user-select: none; -webkit-user-select: none; }
 .cm-codebox .cm-ln::before { content: attr(data-n); }
 /* The script editor's colours. */
-.cm-markdown { --cm-hl-com: #808080; --cm-hl-kw: #42bda8; --cm-hl-num: #f57f17; --cm-hl-str: #f77c80; --cm-hl-fn: #5b9cf6; --cm-hl-ln: #6a6d78; }
-html.theme-light .cm-markdown { --cm-hl-com: #6e7781; --cm-hl-kw: #00857a; --cm-hl-num: #c25700; --cm-hl-str: #c4262e; --cm-hl-fn: #1e53e5; --cm-hl-ln: #9598a1; }
+.cm-markdown { --cm-hl-com: var(--ot-gray-500); --cm-hl-kw: var(--ot-teal-300); --cm-hl-num: #f57f17; --cm-hl-str: #f77c80; --cm-hl-fn: var(--ot-blue-300); --cm-hl-ln: #6a6d78; }
+html.theme-light .cm-markdown { --cm-hl-com: #6e7781; --cm-hl-kw: #00857a; --cm-hl-num: #c25700; --cm-hl-str: #c4262e; --cm-hl-fn: var(--ot-blue-600); --cm-hl-ln: #9598a1; }
 .cm-markdown .hl-com { color: var(--cm-hl-com); }
 .cm-markdown .hl-kw { color: var(--cm-hl-kw); }
 .cm-markdown .hl-num, .cm-markdown .hl-con { color: var(--cm-hl-num); }

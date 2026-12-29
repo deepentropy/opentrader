@@ -99,7 +99,7 @@
 }
 .lab-data__badge.is-pinned {
   background: var(--ot-accent);
-  color: #fff;
+  color: var(--ot-white);
 }
 .lab-data__span {
   color: var(--ot-text);
@@ -154,7 +154,7 @@
 }
 .lab-data__badge.is-out {
   background: var(--ot-warn);
-  color: #fff;
+  color: var(--ot-white);
 }
 .lab-sample__table thead th {
   color: var(--ot-text-muted);
@@ -191,7 +191,7 @@
 .lab-button--primary:not(:disabled) {
   border-color: var(--ot-accent);
   background: var(--ot-accent);
-  color: #fff;
+  color: var(--ot-white);
 }
 .lab-button--primary:hover:not(:disabled) {
   background: var(--ot-accent-text-strong);

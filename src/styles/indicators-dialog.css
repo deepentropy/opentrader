@@ -307,16 +307,16 @@
 /* Row colours per theme (reference): hover is neutral grey, the keyboard
    selection blue; the star's hover inside a selected row is a deeper blue. */
 html.theme-dark {
-  --ot-ind-row-hover: var(--ot-gray-800, #2e2e2e);
-  --ot-ind-row-selected: var(--ot-blue-alt-900, #132042);
-  --ot-ind-row-selected-star-hover: var(--ot-blue-alt-700, #143a87);
-  --ot-ind-metric-dot: var(--ot-gray-600, #636363);
+  --ot-ind-row-hover: var(--ot-gray-800, var(--ot-gray-800));
+  --ot-ind-row-selected: var(--ot-blue-alt-900, var(--ot-blue-alt-900));
+  --ot-ind-row-selected-star-hover: var(--ot-blue-alt-700, var(--ot-blue-alt-700));
+  --ot-ind-metric-dot: var(--ot-gray-600, var(--ot-gray-600));
 }
 html.theme-light {
-  --ot-ind-row-hover: var(--ot-gray-100, #f2f2f2);
-  --ot-ind-row-selected: var(--ot-blue-50, #e3effd);
-  --ot-ind-row-selected-star-hover: var(--ot-blue-200, #90bff9);
-  --ot-ind-metric-dot: var(--ot-gray-200, #dbdbdb);
+  --ot-ind-row-hover: var(--ot-gray-100, var(--ot-gray-100));
+  --ot-ind-row-selected: var(--ot-blue-50, var(--ot-blue-50));
+  --ot-ind-row-selected-star-hover: var(--ot-blue-200, var(--ot-blue-200));
+  --ot-ind-metric-dot: var(--ot-gray-200, var(--ot-gray-200));
 }
 
 /* Row: 32px, 8px radius. */

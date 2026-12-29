@@ -14,20 +14,20 @@
  * #151): selected menu row / pressed header button, toolbar seam, the Auto
  * select interval switch. */
 html.theme-dark {
-  --ot-replay-selected-bg: #f2f2f2;
-  --ot-replay-selected-text: #0f0f0f;
-  --ot-replay-toolbar-border: #2e2e2e;
-  --ot-replay-switch-on: #f2f2f2;
-  --ot-replay-switch-off: #707070;
-  --ot-replay-switch-knob: #0f0f0f;
+  --ot-replay-selected-bg: var(--ot-gray-100);
+  --ot-replay-selected-text: var(--ot-gray-900);
+  --ot-replay-toolbar-border: var(--ot-gray-800);
+  --ot-replay-switch-on: var(--ot-gray-100);
+  --ot-replay-switch-off: var(--ot-gray-550);
+  --ot-replay-switch-knob: var(--ot-gray-900);
 }
 html.theme-light {
-  --ot-replay-selected-bg: #2e2e2e;
-  --ot-replay-selected-text: #fff;
-  --ot-replay-toolbar-border: #ebebeb;
-  --ot-replay-switch-on: #2e2e2e;
-  --ot-replay-switch-off: #9c9c9c;
-  --ot-replay-switch-knob: #fff;
+  --ot-replay-selected-bg: var(--ot-gray-800);
+  --ot-replay-selected-text: var(--ot-white);
+  --ot-replay-toolbar-border: var(--ot-gray-150);
+  --ot-replay-switch-on: var(--ot-gray-800);
+  --ot-replay-switch-off: var(--ot-gray-400);
+  --ot-replay-switch-knob: var(--ot-white);
 }
 
 .ot-replay-toolbar {
@@ -286,10 +286,10 @@ html.theme-light {
   animation: ot-replay-toolbar-flash 0.7s ease-in-out 0s 2;
 }
 html.theme-dark {
-  --ot-replay-flash-bg: #132042;
+  --ot-replay-flash-bg: var(--ot-blue-alt-900);
 }
 html.theme-light {
-  --ot-replay-flash-bg: #e3effd;
+  --ot-replay-flash-bg: var(--ot-blue-50);
 }
 @keyframes ot-replay-toolbar-flash {
   0%,
@@ -359,8 +359,8 @@ html.theme-light {
   pointer-events: auto;
 }
 html.theme-light {
-  --ot-replay-caution-bg: #fff;
-  --ot-replay-caution-text: #0f0f0f;
+  --ot-replay-caution-bg: var(--ot-white);
+  --ot-replay-caution-text: var(--ot-gray-900);
 }
 .ot-replay-caution__icon {
   display: flex;

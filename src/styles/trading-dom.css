@@ -5,32 +5,26 @@
  * stop-limit; controls, position, actions and market rows under it).
  */
 html.theme-dark {
-  --trd-tab-selected: #4a4a4a;
-  --trd-tab-selected-text: #fff;
-  --trd-tab-shadow: #0f0f0f;
-  --trd-dom-last: #2e2e2e;
-  --trd-dom-btn-border: #4a4a4a;
-  --trd-dom-btn-text: #fff;
+  --trd-tab-selected: var(--ot-gray-700);
+  --trd-tab-shadow: var(--ot-gray-900);
+  --trd-dom-last: var(--ot-gray-800);
+  --trd-dom-btn-border: var(--ot-gray-700);
   --trd-dom-grid: var(--ot-gray-750);
   --trd-dom-long: #223d54;
   --trd-dom-short: #49283b;
-  --trd-dom-buy-meter: #132042;
-  --trd-dom-buy-meter-active: #142e61;
+  --trd-dom-buy-meter: var(--ot-blue-alt-900);
   --trd-dom-sell-meter: var(--ot-red-alt-900);
   --trd-dom-sell-meter-active: var(--ot-red-alt-800);
 }
 html.theme-light {
-  --trd-tab-selected: #fff;
-  --trd-tab-selected-text: #0f0f0f;
+  --trd-tab-selected: var(--ot-white);
   --trd-tab-shadow: rgba(0, 0, 0, 0.1);
-  --trd-dom-last: #f2f2f2;
-  --trd-dom-btn-border: #dbdbdb;
-  --trd-dom-btn-text: #0f0f0f;
+  --trd-dom-last: var(--ot-gray-100);
+  --trd-dom-btn-border: var(--ot-gray-200);
   --trd-dom-grid: var(--ot-gray-50);
   --trd-dom-long: #d8f0fa;
   --trd-dom-short: #ffdbe1;
-  --trd-dom-buy-meter: #e3effd;
-  --trd-dom-buy-meter-active: #bbd9fb;
+  --trd-dom-buy-meter: var(--ot-blue-50);
   --trd-dom-sell-meter: var(--ot-red-50);
   --trd-dom-sell-meter-active: var(--ot-red-100);
 }
@@ -474,7 +468,11 @@ html.theme-light {
   background: var(--trd-float-bg);
   box-shadow: 0 2px 4px var(--ot-shadow-40);
 }
-html.theme-dark { --trd-float-bg: #1f1f1f; }
-html.theme-light { --trd-float-bg: #fff; }
+:root {
+  --trd-tab-selected-text: var(--ot-text-strong);
+  --trd-dom-btn-text: var(--ot-text-strong);
+  --trd-dom-buy-meter-active: var(--ot-surface-accent-select);
+  --trd-float-bg: var(--ot-surface-raised);
+}
 .trd-tk-header.is-draggable { cursor: grab; }
 .trd-tk-header.is-draggable:active { cursor: grabbing; }

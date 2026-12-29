@@ -502,7 +502,7 @@ html.theme-light .oak-panel__readonly-close:active::before { background: var(--o
   color: var(--ot-text-quiet);
 }
 .oak-panel__link.is-linked .oak-panel__link-mark {
-  color: #22ab94;
+  color: var(--ot-teal-400);
 }
 
 /* An editor tab (#325): the editor under the tab strip, in place of the chart layout. */

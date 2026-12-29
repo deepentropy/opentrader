@@ -10,8 +10,8 @@
   min-height: 0;
   min-width: 0;
   font-size: 12px;
-  --desk-up: var(--ot-chart-up, #089981);
-  --desk-down: var(--ot-chart-down, #f23645);
+  --desk-up: var(--ot-chart-up, var(--ot-teal-500));
+  --desk-down: var(--ot-chart-down, var(--ot-red-500));
   --desk-line: var(--ot-line-rule);
   --desk-window-bg: var(--ot-surface-raised);
   --desk-title-bg: var(--ot-surface-hover);
