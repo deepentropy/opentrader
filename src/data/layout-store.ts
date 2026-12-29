@@ -129,17 +129,6 @@ export function isUnnamedLayout(name: string): boolean {
   return /^Unnamed\d*$/.test(name);
 }
 
-/** Default name for a layout created without one: "Unnamed", then "Unnamed1",
- *  "Unnamed2", … picking the lowest free suffix. */
-export function nextUnnamedName(): string {
-  const taken = new Set(layouts().map((l) => l.name));
-  if (!taken.has("Unnamed")) return "Unnamed";
-  for (let n = 1; ; n++) {
-    const name = `Unnamed${n}`;
-    if (!taken.has(name)) return name;
-  }
-}
-
 /** Create a new saved layout from a snapshot; returns the created record. */
 export function createLayout(name: string, snapshot: LayoutSnapshot): SavedLayout {
   const layout: SavedLayout = { id: newLayoutId(), name, snapshot: cloneSnapshot(snapshot), updatedAt: Date.now() };

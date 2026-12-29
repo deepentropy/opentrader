@@ -302,22 +302,8 @@ async function pollMovingRefs(): Promise<void> {
 }
 
 let started = false;
-let unlisten: (() => void) | null = null;
-let pollTimer: ReturnType<typeof setInterval> | null = null;
 /** Bumped when the nearest alert expiry time is reached (re-runs the expiry effect). */
 const [expiryTick, setExpiryTick] = createSignal(0);
-
-/** Stop the engine's tick listener (the subscription effect lives in a root and
- *  persists). Mainly for tests / teardown; the app runs the engine for life. */
-export function stopAlertEngine(): void {
-  unlisten?.();
-  unlisten = null;
-  if (pollTimer != null) {
-    clearInterval(pollTimer);
-    pollTimer = null;
-  }
-  started = false;
-}
 
 /** Start the engine: wire the tick listener, hand the backend its rules and
  *  keep it subscribed to the union of enabled-rule symbols. Idempotent.
@@ -331,9 +317,7 @@ export function startAlertEngine(windowLabel = "main"): void {
     windowLabel,
   );
 
-  onTradeTick(onTick).then((u) => {
-    unlisten = u;
-  });
+  void onTradeTick(onTick);
 
   // Once per run of the app (a visit on the web build): the fires missed while it was not running.
   replayMissedOnce();
@@ -341,7 +325,7 @@ export function startAlertEngine(windowLabel = "main"): void {
   // Bars of the uncharted operands: prime once, then refresh every minute.
   void pollMovingRefs();
   void pollDrawingBars();
-  pollTimer = setInterval(() => {
+  setInterval(() => {
     void pollMovingRefs();
     void pollDrawingBars();
   }, INDICATOR_POLL_MS);

@@ -46,11 +46,6 @@ const REGISTRY: Record<string, FrontendProvider> = { gateway };
 /** Currently active adapter — the bundled default until `syncProvider()` runs. */
 let active: FrontendProvider = gateway;
 
-/** The active adapter object (use when you need the whole adapter). */
-export function activeProvider(): FrontendProvider {
-  return active;
-}
-
 // Hooks delegate to `active` (resolved at call time) so consumers follow the
 // backend's choice once syncProvider() completes. Functions stay functions;
 // the two value hooks are exposed as accessors for the same reason.

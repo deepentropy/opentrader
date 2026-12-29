@@ -396,7 +396,6 @@ export function replayOfTab(tab: string): TabReplay {
 export const replayEnabled = () => cur().enabled();
 export const replaySelecting = () => cur().selecting();
 export const replayPlaying = () => cur().playing();
-export const replayPanes = () => cur().inReplay();
 export const replayPoint = () => cur().point();
 export const replayMode = () => cur().mode();
 export const replayTiming = () => cur().timing();
@@ -404,7 +403,6 @@ export const replayDelay = () => cur().delay();
 export const replayFixedUpdate = () => cur().fixedUpdate();
 export const replayDateDialog = () => cur().dateDialog();
 export const replayActivePane = () => cur().activePane();
-export const replayEpoch = () => cur().epoch();
 export const replayFinished = () => cur().finished();
 export const replayStartSeq = () => cur().startSeq();
 /** The focused chart of the pane's tab is this pane. */

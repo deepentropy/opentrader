@@ -62,5 +62,3 @@ export const TOP_TABS: Tab[] = [
     "iconName": "rr-script-editor-button"
   }
 ];
-
-export const INITIAL_RIGHT_RAIL_ACTIVE = "base";

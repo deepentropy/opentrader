@@ -390,9 +390,6 @@ export function createSeriesForType(
 
 /** The footprint view of each footprint series. */
 const footprintViews = new WeakMap<object, FootprintPaneView>();
-export function footprintViewOf(series: AnySeries | null | undefined): FootprintPaneView | null {
-  return series ? footprintViews.get(series) ?? null : null;
-}
 
 /** A price-based type's items as bars (synthetic time, OHLC, volume) and
  *  the real time of each: the studies run on them and the time axis shows the
