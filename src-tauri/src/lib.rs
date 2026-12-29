@@ -10,6 +10,7 @@ mod deep_link;
 mod host;
 mod network;
 mod plugins;
+mod store;
 mod window_session;
 
 // The data side lives in the core crate, shared with the web server.

@@ -339,7 +339,7 @@ pub fn broker_set_active(app: AppHandle, id: Option<String>) -> Result<BrokerSta
         c.active_broker = id;
         c.clone()
     };
-    super::write_config(&app, &config)?;
+    crate::store::save_config(&app, super::FILE, &config)?;
     forget_symbols(&app);
     changed(&app);
     let handle = app.clone();
@@ -387,7 +387,7 @@ pub fn broker_set_trading_enabled(app: AppHandle, enabled: bool) -> Result<Broke
         c.trading_enabled = enabled;
         c.clone()
     };
-    super::write_config(&app, &config)?;
+    crate::store::save_config(&app, super::FILE, &config)?;
     notice(&app, "info", if enabled { "Trading turned on".into() } else { "Trading turned off".into() });
     Ok(status(&app))
 }

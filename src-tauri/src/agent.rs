@@ -13,7 +13,7 @@ use axum::{
     routing::post,
     Router,
 };
-use opentrader_core::files;
+use crate::store;
 use serde::{Deserialize, Serialize};
 use opentrader_core::sync::LockExt;
 use std::collections::{HashMap, HashSet};
@@ -76,15 +76,6 @@ pub struct AgentServer {
     ready: Mutex<HashSet<String>>,
 }
 
-fn read_config(app: &AppHandle) -> Config {
-    app.path().app_config_dir().map(|d| files::load_or_default(&d.join(FILE))).unwrap_or_default()
-}
-
-fn write_config(app: &AppHandle, config: &Config) -> Result<(), String> {
-    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    files::save_json(&dir.join(FILE), config).map_err(|e| e.to_string())
-}
-
 fn new_token() -> Result<String, String> {
     let mut bytes = [0u8; 24];
     getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
@@ -107,11 +98,11 @@ fn status(app: &AppHandle) -> AgentServerStatus {
 }
 
 pub fn init(app: &AppHandle) {
-    let mut config = read_config(app);
+    let mut config: Config = store::config(app, FILE);
     if config.token.is_empty() {
         if let Ok(token) = new_token() {
             config.token = token;
-            let _ = write_config(app, &config);
+            let _ = store::save_config(app, FILE, &config);
         }
     }
     let enabled = config.enabled;
@@ -276,7 +267,7 @@ pub fn agent_server_set_enabled(app: AppHandle, enabled: bool) -> Result<AgentSe
         c.enabled = enabled;
         c.clone()
     };
-    write_config(&app, &config)?;
+    store::save_config(&app, FILE, &config)?;
     if enabled {
         start(&app);
     } else {
@@ -299,7 +290,7 @@ pub fn agent_server_set_port(app: AppHandle, port: u16) -> Result<AgentServerSta
         c.port = port;
         c.clone()
     };
-    write_config(&app, &config)?;
+    store::save_config(&app, FILE, &config)?;
     if config.enabled {
         start(&app);
     }
@@ -317,7 +308,7 @@ pub fn agent_server_new_token(app: AppHandle) -> Result<AgentServerStatus, Strin
         c.token = token;
         c.clone()
     };
-    write_config(&app, &config)?;
+    store::save_config(&app, FILE, &config)?;
     Ok(status(&app))
 }
 

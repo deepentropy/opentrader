@@ -3,9 +3,8 @@
  * connection is made. The password is never written there: it goes to the system's encrypted credential store
  * (Credential Manager, Keychain, Secret Service). Where that store isn't available it lasts until the app closes.
  */
-use opentrader_core::files;
+use crate::store::{self, Secret};
 use opentrader_core::net::{self, ProxySettings};
-use opentrader_core::sync::LockExt;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
@@ -26,44 +25,23 @@ struct SavedFile {
     has_password: bool,
 }
 
-fn credential(app: &AppHandle) -> keyring::Result<keyring::Entry> {
-    keyring::Entry::new(&app.config().identifier, ACCOUNT)
-}
-
-fn store_password(app: &AppHandle, password: &str) -> keyring::Result<()> {
-    let entry = credential(app)?;
-    if !password.is_empty() {
-        return entry.set_password(password);
-    }
-    match entry.delete_credential() {
-        Err(keyring::Error::NoEntry) => Ok(()),
-        other => other,
-    }
-}
-
-fn read_file(app: &AppHandle) -> SavedFile {
-    app.path().app_config_dir().map(|d| files::load_or_default(&d.join(FILE))).unwrap_or_default()
-}
-
-fn write_file(app: &AppHandle, file: &SavedFile) -> Result<(), String> {
-    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    files::save_json(&dir.join(FILE), file).map_err(|e| e.to_string())
+fn password(app: &AppHandle) -> Secret {
+    Secret::new(app, ACCOUNT).kept_in(&UNSAVED_PASSWORD)
 }
 
 /// Saves the settings, the password apart. An error: the password couldn't be stored (the rest is saved).
 fn save(app: &AppHandle, settings: &ProxySettings) -> Result<(), String> {
-    let stored = store_password(app, &settings.password);
+    let stored = password(app).set(&settings.password);
     let saved = stored.is_ok();
-    *UNSAVED_PASSWORD.locked() = (!saved).then(|| settings.password.clone());
     let mut settings = settings.clone();
     let has_password = saved && !settings.password.is_empty();
     settings.password.clear();
-    write_file(app, &SavedFile { settings, has_password })?;
+    store::save_config(app, FILE, &SavedFile { settings, has_password })?;
     stored.map_err(|e| format!("credential store: {e}"))
 }
 
 fn load(app: &AppHandle) -> ProxySettings {
-    let file = read_file(app);
+    let file: SavedFile = store::config(app, FILE);
     let mut settings = file.settings;
     // A password in the file (an earlier build): moved out of it.
     if !settings.password.is_empty() {
@@ -72,11 +50,13 @@ fn load(app: &AppHandle) -> ProxySettings {
         }
         return settings;
     }
-    if let Some(password) = UNSAVED_PASSWORD.locked().clone() {
+    let secret = password(app);
+    if let Some(password) = secret.unsaved() {
         settings.password = password;
     } else if file.has_password {
-        match credential(app).and_then(|entry| entry.get_password()) {
-            Ok(password) => settings.password = password,
+        match secret.get() {
+            Ok(Some(password)) => settings.password = password,
+            Ok(None) => eprintln!("[network] proxy password not read: {}", keyring::Error::NoEntry),
             Err(e) => eprintln!("[network] proxy password not read: {e}"),
         }
     }
@@ -109,9 +89,8 @@ pub fn set_proxy_settings(app: AppHandle, settings: ProxySettings) -> Result<(),
 #[specta::specta]
 pub fn reset_proxy_settings(app: AppHandle) -> Result<(), String> {
     net::set_proxy(&ProxySettings::default()).map_err(|e| format!("{e:#}"))?;
-    *UNSAVED_PASSWORD.locked() = None;
     if let Ok(dir) = app.path().app_config_dir() {
         let _ = std::fs::remove_file(dir.join(FILE));
     }
-    store_password(&app, "").map_err(|e| format!("credential store: {e}"))
+    password(&app).forget().map_err(|e| format!("credential store: {e}"))
 }

@@ -5,8 +5,9 @@
  * itself. The session token goes to the system's encrypted credential store; where that store isn't available it
  * lasts until the app closes.
  */
-use std::sync::Mutex;
+use crate::store::Secret;
 use opentrader_core::sync::LockExt;
+use std::sync::Mutex;
 use std::time::Duration;
 use tauri::AppHandle;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -91,20 +92,16 @@ pub fn community_auth_cancel() {
     CANCEL.notify_waiters();
 }
 
-fn credential(app: &AppHandle) -> keyring::Result<keyring::Entry> {
-    keyring::Entry::new(&app.config().identifier, ACCOUNT)
+fn session(app: &AppHandle) -> Secret {
+    Secret::new(app, ACCOUNT).kept_in(&UNSAVED_TOKEN)
 }
 
 /// The saved session token, if any.
 #[tauri::command]
 #[specta::specta]
 pub fn community_token_get(app: AppHandle) -> Option<String> {
-    if let Some(token) = UNSAVED_TOKEN.locked().clone() {
-        return Some(token);
-    }
-    match credential(&app).and_then(|e| e.get_password()) {
-        Ok(token) => Some(token),
-        Err(keyring::Error::NoEntry) => None,
+    match session(&app).get() {
+        Ok(token) => token,
         Err(e) => {
             eprintln!("[community] session not read: {e}");
             None
@@ -116,13 +113,9 @@ pub fn community_token_get(app: AppHandle) -> Option<String> {
 #[tauri::command]
 #[specta::specta]
 pub fn community_token_set(app: AppHandle, token: Option<String>) -> Result<(), String> {
-    let stored = credential(&app).and_then(|entry| match &token {
-        Some(t) => entry.set_password(t),
-        None => match entry.delete_credential() {
-            Err(keyring::Error::NoEntry) => Ok(()),
-            other => other,
-        },
-    });
-    *UNSAVED_TOKEN.locked() = if stored.is_ok() { None } else { token };
+    let stored = match &token {
+        Some(t) => session(&app).set(t),
+        None => session(&app).forget(),
+    };
     stored.map_err(|e| format!("credential store: {e}"))
 }

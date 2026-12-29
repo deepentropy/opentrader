@@ -16,6 +16,7 @@ pub mod fields;
 mod outbox;
 mod package;
 
+use crate::store::{self, Secret};
 use opentrader_core::files;
 use opentrader_core::plugins::hub::{Allowed, Hub, HubEvent};
 use opentrader_core::plugins::manifest::{self, Capability, Manifest, Runtime, SettingKind};
@@ -209,14 +210,13 @@ fn data_dir(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
     app.path().app_data_dir().map(|d| d.join("plugin-data").join(id)).map_err(|e| e.to_string())
 }
 
-fn secret(app: &AppHandle, id: &str, key: &str) -> keyring::Result<keyring::Entry> {
-    keyring::Entry::new(&app.config().identifier, &format!("plugin:{id}:{key}"))
+fn secret(app: &AppHandle, id: &str, key: &str) -> Secret {
+    Secret::new(app, format!("plugin:{id}:{key}"))
 }
 
 fn read_secret(app: &AppHandle, id: &str, key: &str) -> Option<String> {
-    match secret(app, id, key).and_then(|e| e.get_password()) {
-        Ok(v) => Some(v),
-        Err(keyring::Error::NoEntry) => None,
+    match secret(app, id, key).get() {
+        Ok(v) => v,
         Err(e) => {
             log(app, id, format!("Could not read the setting {key} from the credential store: {e}"));
             None
@@ -225,24 +225,12 @@ fn read_secret(app: &AppHandle, id: &str, key: &str) -> Option<String> {
 }
 
 fn forget_secret(app: &AppHandle, id: &str, key: &str) -> Result<(), String> {
-    match secret(app, id, key).and_then(|e| e.delete_credential()) {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("The credential store refused: {e}")),
-    }
+    secret(app, id, key).forget().map_err(|e| format!("The credential store refused: {e}"))
 }
 
 /// The manifest's password settings.
 fn secret_keys(m: &Manifest) -> Vec<String> {
     m.settings.iter().filter(|f| f.kind == SettingKind::Password).map(|f| f.key.clone()).collect()
-}
-
-fn read_config(app: &AppHandle) -> Config {
-    app.path().app_config_dir().map(|d| files::load_or_default(&d.join(FILE))).unwrap_or_default()
-}
-
-fn write_config(app: &AppHandle, config: &Config) -> Result<(), String> {
-    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    files::save_json(&dir.join(FILE), config).map_err(|e| e.to_string())
 }
 
 fn new_token() -> Result<String, String> {
@@ -333,7 +321,7 @@ pub fn init(app: &AppHandle) {
         events: Default::default(),
         fields: Default::default(),
         broker: Default::default(),
-        config: Mutex::new(read_config(app)),
+        config: Mutex::new(store::config(app, FILE)),
         error: Mutex::new(None),
         listening_on: Mutex::new(None),
         processes: Mutex::new(HashMap::new()),
@@ -708,7 +696,7 @@ fn install(app: &AppHandle, bytes: &[u8], verified: bool) -> Result<Manifest, St
         p.verified = verified;
         c.clone()
     };
-    write_config(app, &config)?;
+    store::save_config(app, FILE, &config)?;
     log(app, &m.id, format!("Installed version {}{}", m.version, if verified { "" } else { " (unverified)" }));
     apply(app);
     Ok(m)
@@ -736,7 +724,7 @@ fn update_plugin(app: &AppHandle, id: &str, f: impl FnOnce(&mut PluginConfig)) -
         f(c.plugins.entry(id.to_string()).or_default());
         c.clone()
     };
-    write_config(app, &config)
+    store::save_config(app, FILE, &config)
 }
 
 #[tauri::command]
@@ -759,7 +747,7 @@ pub fn plugins_set_port(app: AppHandle, port: u16) -> Result<PluginsStatus, Stri
         c.port = port;
         c.clone()
     };
-    write_config(&app, &config)?;
+    store::save_config(&app, FILE, &config)?;
     // Programs started with the old address start again with the new one.
     let ids: Vec<String> = state.processes.locked().keys().cloned().collect();
     for id in &ids {
@@ -865,9 +853,7 @@ pub fn plugin_set_settings(app: AppHandle, id: String, settings: BTreeMap<String
         if !secrets.contains(&k) {
             plain.insert(k, v);
         } else if !v.is_empty() {
-            secret(&app, &id, &k)
-                .and_then(|e| e.set_password(&v))
-                .map_err(|e| format!("The credential store refused the password: {e}"))?;
+            secret(&app, &id, &k).set(&v).map_err(|e| format!("The credential store refused the password: {e}"))?;
         }
     }
     update_plugin(&app, &id, |p| p.settings = plain)?;
@@ -966,7 +952,7 @@ pub async fn plugin_remove(app: AppHandle, id: String) -> Result<PluginsStatus, 
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
     let config = state.config.locked().clone();
-    write_config(&app, &config)?;
+    store::save_config(&app, FILE, &config)?;
     state.logs.locked().remove(&id);
     apply(&app);
     let _ = PluginRemoved { plugin: id.clone() }.emit(&app);
