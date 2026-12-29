@@ -211,9 +211,15 @@ function servedMinutes(): number[] {
   return providerCapabilities()?.resolutions.minutes ?? Object.values(INTRADAY_INTERVALS).map((i) => i.mins);
 }
 
-/** Minute bar sizes served for a symbol: its data plugin's, else the provider's. */
+/** Largest of the provider's minute bar sizes taken as it comes. Its larger bars are not on the session's grid:
+ *  two-hour bars start on even UTC hours (03:00 and 05:00 New York in winter, for a session that opens at 04:00)
+ *  and four-hour bars change grid inside one answer, so they are built from its hours (see sessionBaseMinutes). */
+const PROVIDER_GRID_MINUTES = 60;
+
+/** Minute bar sizes served for a symbol and taken as they come: its data plugin's, else the provider's up to
+ *  the hour. */
 function symbolMinutes(sessions: SymbolSessions): number[] {
-  return sessions.intervals.length ? servedMinuteSizes(sessions.intervals) : servedMinutes();
+  return sessions.intervals.length ? servedMinuteSizes(sessions.intervals) : servedMinutes().filter((m) => m <= PROVIDER_GRID_MINUTES);
 }
 
 /** Whether a symbol whose sessions are `sessions` has bars on `resolution`
@@ -1164,9 +1170,9 @@ function minuteBucket(sessions: SymbolSessions, resolution: string, timeSec: num
   const iv = spec.at(timeSec);
   if (!iv) return null;
   const bucketSecs = intra.mins * 60;
-  // Re-aggregated sizes (US 1H/2H/4H RTH) take the history's buckets
-  // (sessionBucketStart); the others keep the provider's clock grid, which
-  // already breaks at the open; a source's own grid (barOrigin) is kept too.
+  // Re-aggregated sizes (1H regular hours, 2H and 4H) take the history's
+  // buckets (sessionBucketStart); the others keep the provider's clock grid,
+  // which already breaks at the open; a source's own grid (barOrigin) is kept too.
   const base = sessionBaseMinutes(spec, intra.mins, symbolMinutes(sessions), sessions.barOrigin !== null);
   return sessions.barOrigin !== null
     ? sessions.barGridStart(timeSec, bucketSecs)
