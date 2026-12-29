@@ -17,6 +17,7 @@ import { TIMEZONES } from "../../../data/timezones";
 import { pickFolder } from "./io";
 import { Section } from "./parts";
 import { Button } from "../../../components/Button";
+import { Tooltip } from "../../../components/Tooltip";
 import { translate, translatePlural, translateWith } from "../../../i18n/translator";
 
 /** Zones a folder's times may be in: UTC and the chart's cities, one row per zone. */
@@ -96,9 +97,11 @@ function LocalFolderCard(props: { folder: LocalFolder }) {
         <Button size={32} tone="soft" class="app-settings-btn" data-name="sync-local-folder" disabled={!!progress()} onClick={() => void syncLocalFolder(f().path).catch(() => {})}>
           Sync now
         </Button>
-        <Button size={32} tone="soft" class="app-settings-btn" title="Its series stay" onClick={() => removeLocalFolder(f().path)}>
-          Remove
-        </Button>
+        <Tooltip text="Its series stay" side="bottom">
+          <Button size={32} tone="soft" class="app-settings-btn" onClick={() => removeLocalFolder(f().path)}>
+            Remove
+          </Button>
+        </Tooltip>
       </div>
       <div class="app-settings-local-row">
         <span class="app-settings-field-label">Times without an offset are in</span>

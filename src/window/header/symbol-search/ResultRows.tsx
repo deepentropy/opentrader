@@ -7,6 +7,7 @@ import { For, Show } from "solid-js";
 import type { FilteredRow } from "../../../data/symbol-search";
 import type { ComparePlacement } from "../../shell/tabs";
 import { ClosedBadge } from "../../../components/ClosedBadge";
+import { Tooltip } from "../../../components/Tooltip";
 import { renderHighlighted, rowFlag } from "./parts";
 import type { SymbolSearch } from "./search-model";
 import type { SymbolSearchProps } from "./types";
@@ -164,9 +165,11 @@ export function ResultRow(props: { ctx: RowContext; row: FilteredRow; i: () => n
         </div>
         <div class="symbol-search-exchange-source">
           <Show when={row.primaryExchange}>
-            <span class="symbol-search-primary-icon" title="Primary exchange" aria-hidden="true">
-              <IconSvg name="ui-crown-fill-14" />
-            </span>
+            <Tooltip text="Primary exchange" side="bottom">
+              <span class="symbol-search-primary-icon" aria-hidden="true">
+                <IconSvg name="ui-crown-fill-14" />
+              </span>
+            </Tooltip>
           </Show>
           <span
             class="symbol-search-exchange"
@@ -194,43 +197,46 @@ export function ResultRow(props: { ctx: RowContext; row: FilteredRow; i: () => n
       <Show when={s.category() === "local" && !dlg.watchlist && !s.multiMode()}>
         <div class="symbol-search-cell symbol-search-actions-cell">
           <span class="symbol-search-local-actions">
-            <button
-              type="button"
-              class="symbol-search-local-action"
-              title="Rename"
-              aria-label="Rename"
-              onClick={(e) => {
-                e.stopPropagation();
-                ctx.renameSeries(row.ticker);
-              }}
-            >
-              <IconSvg name="ui-pencil-18" />
-            </button>
-            <button
-              type="button"
-              class="symbol-search-local-action"
-              title="Trading hours"
-              aria-label="Trading hours"
-              data-name="trading-hours"
-              onClick={(e) => {
-                e.stopPropagation();
-                ctx.seriesHours(row.ticker);
-              }}
-            >
-              <IconSvg name="ui-clock-18" />
-            </button>
-            <button
-              type="button"
-              class="symbol-search-local-action"
-              title="Remove"
-              aria-label="Remove"
-              onClick={(e) => {
-                e.stopPropagation();
-                ctx.removeSeries(row.ticker);
-              }}
-            >
-              <IconSvg name="ui-trash-18" />
-            </button>
+            <Tooltip text="Rename" side="bottom">
+              <button
+                type="button"
+                class="symbol-search-local-action"
+                aria-label="Rename"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  ctx.renameSeries(row.ticker);
+                }}
+              >
+                <IconSvg name="ui-pencil-18" />
+              </button>
+            </Tooltip>
+            <Tooltip text="Trading hours" side="bottom">
+              <button
+                type="button"
+                class="symbol-search-local-action"
+                aria-label="Trading hours"
+                data-name="trading-hours"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  ctx.seriesHours(row.ticker);
+                }}
+              >
+                <IconSvg name="ui-clock-18" />
+              </button>
+            </Tooltip>
+            <Tooltip text="Remove" side="bottom">
+              <button
+                type="button"
+                class="symbol-search-local-action"
+                aria-label="Remove"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  ctx.removeSeries(row.ticker);
+                }}
+              >
+                <IconSvg name="ui-trash-18" />
+              </button>
+            </Tooltip>
           </span>
         </div>
       </Show>
@@ -240,41 +246,47 @@ export function ResultRow(props: { ctx: RowContext; row: FilteredRow; i: () => n
             <Show
               when={wl().has(row.symbolName)}
               fallback={
+                <Tooltip text="Add to Watchlist" side="bottom">
+                  <span
+                    role="img"
+                    class="symbol-search-action is-add"
+                    aria-label="Add to Watchlist"
+                    innerHTML={ICON_ADD}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      ctx.addRow(row);
+                      ctx.afterAction(e.shiftKey);
+                    }}
+                  />
+                </Tooltip>
+              }
+            >
+              <Tooltip text="Remove from Watchlist" side="bottom">
                 <span
                   role="img"
-                  class="symbol-search-action is-add"
-                  title="Add to Watchlist"
-                  innerHTML={ICON_ADD}
+                  class="symbol-search-action is-remove"
+                  aria-label="Remove from Watchlist"
+                  innerHTML={ICON_REMOVE}
                   onClick={(e) => {
                     e.stopPropagation();
-                    ctx.addRow(row);
+                    wl().remove(row.symbolName);
                     ctx.afterAction(e.shiftKey);
                   }}
                 />
-              }
-            >
-              <span
-                role="img"
-                class="symbol-search-action is-remove"
-                title="Remove from Watchlist"
-                innerHTML={ICON_REMOVE}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  wl().remove(row.symbolName);
-                  ctx.afterAction(e.shiftKey);
-                }}
-              />
-              <span
-                role="img"
-                class="symbol-search-action is-goto"
-                title="Go to symbol"
-                innerHTML={ICON_GOTO}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  wl().goTo(row.symbolName);
-                  dlg.onClose();
-                }}
-              />
+              </Tooltip>
+              <Tooltip text="Go to symbol" side="bottom">
+                <span
+                  role="img"
+                  class="symbol-search-action is-goto"
+                  aria-label="Go to symbol"
+                  innerHTML={ICON_GOTO}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    wl().goTo(row.symbolName);
+                    dlg.onClose();
+                  }}
+                />
+              </Tooltip>
             </Show>
           </div>
         )}

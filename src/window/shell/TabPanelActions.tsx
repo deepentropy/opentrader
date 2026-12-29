@@ -115,33 +115,35 @@ export function TabPanelActions(props: Props) {
       </Show>
       {/* New window (Ctrl+N) — multi-window only, so hidden off-shell. */}
       <Show when={isTauri()}>
-        <button
-          type="button"
-          class="action-button new-window-button"
-          data-qa-id="new-window-button"
-          title="New window"
-          aria-label="New window"
-          onClick={() => openNewWindow()}
-        >
-          <Icon name="tab-new-window" size={28} />
-        </button>
+        <Tooltip text="New window" side="bottom">
+          <button
+            type="button"
+            class="action-button new-window-button"
+            data-qa-id="new-window-button"
+            aria-label="New window"
+            onClick={() => openNewWindow()}
+          >
+            <Icon name="tab-new-window" size={28} />
+          </button>
+        </Tooltip>
       </Show>
       {/* A downloaded update swaps the main-menu button for the reference app's green
           "Update the app" button; it opens the same menu. */}
       <Show
         when={updateReady()}
         fallback={
-          <button
-            type="button"
-            class={"action-button main-menu-button" + (anchor() ? " opened" : "")}
-            data-qa-id="main-menu-button"
-            title="Main menu"
-            aria-label="Main menu"
-            aria-haspopup="menu"
-            onClick={toggleMenu}
-          >
-            <Icon name="main-menu-meatballs" size={28} />
-          </button>
+          <Tooltip text="Main menu" side="bottom">
+            <button
+              type="button"
+              class={"action-button main-menu-button" + (anchor() ? " opened" : "")}
+              data-qa-id="main-menu-button"
+              aria-label="Main menu"
+              aria-haspopup="menu"
+              onClick={toggleMenu}
+            >
+              <Icon name="main-menu-meatballs" size={28} />
+            </button>
+          </Tooltip>
         }
       >
         <button

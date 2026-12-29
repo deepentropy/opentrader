@@ -12,7 +12,7 @@ import { translateWith } from "../../i18n/translator";
  * The Symbol tab shows the style rows of the pane's chart type above "Data
  * modification".
  */
-import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Show, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import { chartTemplateDraft, chartTemplates, removeChartTemplate, saveChartTemplate, type SettingsTemplate } from "./chart-templates";
 import { createStore, reconcile } from "solid-js/store";
 import {
@@ -53,6 +53,7 @@ import { createPopover } from "../../components/popover";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { IconSvg } from "../../components/Icon";
+import { Tooltip } from "../../components/Tooltip";
 
 /** Symbol events (dividends, splits, earnings) exist on stocks, funds and depositary receipts; shown while the
  *  type is not known yet. */
@@ -89,17 +90,27 @@ type Props = {
 function TabGlyph(props: { icon: SettingsTabIcon }) {
   return <IconSvg name={props.icon} class="settings-tab-icon" />;
 }
+/** An icon after a row's label, with its tip under the mouse when it has one. */
+const TipIcon = (p: { tip?: string; children: JSX.Element }) => (
+  <Show when={p.tip} fallback={p.children}>
+    {(tip) => <Tooltip text={tip()} side="bottom">{p.children}</Tooltip>}
+  </Show>
+);
 const HelpIcon = (p: { tip?: string }) => (
-  <span class="cp3-help" title={p.tip} aria-hidden="true">
-    <IconSvg name="ui-question-fill-18" />
-  </span>
+  <TipIcon tip={p.tip}>
+    <span class="cp3-help" aria-hidden="true">
+      <IconSvg name="ui-question-fill-18" />
+    </span>
+  </TipIcon>
 );
 
 /** (i) info icon (the reference app's Trading rows). */
 const InfoIcon = (p: { tip?: string }) => (
-  <span class="cp3-help is-info" title={p.tip} aria-hidden="true">
-    <IconSvg name="ui-info-fill-18" />
-  </span>
+  <TipIcon tip={p.tip}>
+    <span class="cp3-help is-info" aria-hidden="true">
+      <IconSvg name="ui-info-fill-18" />
+    </span>
+  </TipIcon>
 );
 
 // Position of the footer "Template" menu, taken from its button.
@@ -524,15 +535,16 @@ function TemplateMenu(props: {
               class="settings-template-item"
               data-series-theme-item-theme-name={t.name}
               trailing={
-                <button
-                  type="button"
-                  class="settings-template-remove"
-                  aria-label="Remove"
-                  title="Remove"
-                  onClick={(e) => { e.stopPropagation(); remove(t.name); }}
-                >
-                  <IconSvg name="ui-trash-18" />
-                </button>
+                <Tooltip text="Remove" side="bottom">
+                  <button
+                    type="button"
+                    class="settings-template-remove"
+                    aria-label="Remove"
+                    onClick={(e) => { e.stopPropagation(); remove(t.name); }}
+                  >
+                    <IconSvg name="ui-trash-18" />
+                  </button>
+                </Tooltip>
               }
               onClick={() => { props.onApply(t); props.onClose(); }}
             >

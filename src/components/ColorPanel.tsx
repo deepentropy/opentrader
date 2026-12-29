@@ -17,6 +17,7 @@ import type { LineStyle } from "lightweight-charts-drawing/core/types";
 import { COLOR_ROWS } from "./color-palette";
 import { persisted } from "../data/persisted";
 import { fractionFromStart } from "./reading-direction";
+import { Tooltip } from "./Tooltip";
 import { applyOpacity, hexToRgb, parseColor } from "lightweight-charts-drawing/core/color";
 
 // Color helpers (hex or rgba() values) live in the drawing core.
@@ -155,15 +156,16 @@ export function ColorPanel(props: Props) {
               />
             )}
           </For>
-          <button
-            type="button"
-            class="cp-swatch cp-add"
-            title="Add custom color"
-            aria-label="Add custom color"
-            onClick={() => setMode("custom")}
-          >
-            +
-          </button>
+          <Tooltip text="Add custom color" side="bottom">
+            <button
+              type="button"
+              class="cp-swatch cp-add"
+              aria-label="Add custom color"
+              onClick={() => setMode("custom")}
+            >
+              +
+            </button>
+          </Tooltip>
         </div>
       </div>
 

@@ -13,6 +13,7 @@ import { Dialog } from "../../components/Dialog";
 import { confirmDelete } from "../../components/Dialogs";
 import { translateWith } from "../../i18n/translator";
 import { IconSvg } from "../../components/Icon";
+import { Tooltip } from "../../components/Tooltip";
 
 type Props = {
   layouts: SavedLayout[];
@@ -99,23 +100,24 @@ export function LayoutBrowserDialog(props: Props) {
               {/* Load-layout dialog: star cell at the row start, shown
                   on row hover, kept (filled) when favorited. Icons are
                   18px star paths. */}
-              <button
-                type="button"
-                class={`layout-browser-row-favorite${l.favorite ? " is-favorite" : ""}`}
-                data-name="list-item-favorite-button"
-                aria-label={l.favorite ? "Remove from favorites" : "Add to favorites"}
-                title={l.favorite ? "Remove from favorites" : "Add to favorites"}
-                onClick={() => props.onToggleFavorite(l.id)}
-              >
-                <Show
-                  when={l.favorite}
-                  fallback={
-                    <IconSvg name="ui-star-18" />
-                  }
+              <Tooltip text={l.favorite ? "Remove from favorites" : "Add to favorites"} side="bottom">
+                <button
+                  type="button"
+                  class={`layout-browser-row-favorite${l.favorite ? " is-favorite" : ""}`}
+                  data-name="list-item-favorite-button"
+                  aria-label={l.favorite ? "Remove from favorites" : "Add to favorites"}
+                  onClick={() => props.onToggleFavorite(l.id)}
                 >
-                  <IconSvg name="ui-star-fill-18" />
-                </Show>
-              </button>
+                  <Show
+                    when={l.favorite}
+                    fallback={
+                      <IconSvg name="ui-star-18" />
+                    }
+                  >
+                    <IconSvg name="ui-star-fill-18" />
+                  </Show>
+                </button>
+              </Tooltip>
               <button type="button" class="layout-browser-row-main" onClick={() => choose(l.id)}>
                 <span class="layout-browser-row-marker">{l.name.charAt(0).toUpperCase()}</span>
                 <span class="layout-browser-row-text">
@@ -128,15 +130,16 @@ export function LayoutBrowserDialog(props: Props) {
                   <span class="layout-browser-row-current">Current</span>
                 </Show>
               </button>
-              <button
-                type="button"
-                class="layout-browser-row-delete"
-                aria-label={`Delete ${l.name}`}
-                title="Delete layout"
-                onClick={() => askDelete(l)}
-              >
-                <IconSvg name="ui-trash-16" />
-              </button>
+              <Tooltip text="Delete layout" side="bottom">
+                <button
+                  type="button"
+                  class="layout-browser-row-delete"
+                  aria-label={`Delete ${l.name}`}
+                  onClick={() => askDelete(l)}
+                >
+                  <IconSvg name="ui-trash-16" />
+                </button>
+              </Tooltip>
             </div>
           )}
         </For>

@@ -18,6 +18,7 @@
  */
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { Tooltip } from "../../components/Tooltip";
 import { quoteFor } from "../../data/quotes";
 import { setSubscription, clearSubscription } from "../../data/subscriptions";
 import { TabContextMenu, type TabMenuAnchor } from "./TabContextMenu";
@@ -393,16 +394,19 @@ export function TabPanel(props: Props) {
           }}
         </For>
       </div>
-      <button
-        ref={newTabButton}
-        class="create-new-tab-button"
-        classList={{ opened: newTabMenu() }}
-        title="New tab"
-        aria-haspopup="menu"
-        onClick={() => setNewTabMenu(!newTabMenu())}
-      >
-        <Icon name="tab-new" size={14} />
-      </button>
+      <Tooltip text="New tab" side="bottom">
+        <button
+          ref={newTabButton}
+          class="create-new-tab-button"
+          classList={{ opened: newTabMenu() }}
+          // The name the title gave it, now that the tip is drawn by the app.
+          aria-label="New tab"
+          aria-haspopup="menu"
+          onClick={() => setNewTabMenu(!newTabMenu())}
+        >
+          <Icon name="tab-new" size={14} />
+        </button>
+      </Tooltip>
       <Show when={newTabMenu()}>
         <NewTabMenu
           anchor={newTabButton}

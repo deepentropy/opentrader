@@ -241,9 +241,11 @@ function PluginCard(props: { plugin: PluginInfo; busy: string | null; take: (wha
         </span>
         <Capabilities list={m().provides} />
         <Show when={!p().verified}>
-          <span class="app-settings-plugin-badge is-warning" title={translate("Not signed by OpenTrader")}>
-            Unverified
-          </span>
+          <Tooltip text={translate("Not signed by OpenTrader")} side="top">
+            <span class="app-settings-plugin-badge is-warning">
+              Unverified
+            </span>
+          </Tooltip>
         </Show>
         <Show when={m().homepage}>
           {(url) => (
