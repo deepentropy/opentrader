@@ -50,21 +50,6 @@
   color: var(--ot-text-muted);
   line-height: 18px;
 }
-.themes-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding-inline: 8px 10px;
-  border: 1px solid var(--themes-line);
-  border-radius: 6px;
-  background: none;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.themes-button:hover {
-  background: var(--themes-hover);
-}
 
 /* ── The bar ─────────────────────────────────────────────────────────────── */
 .themes-toolbar {

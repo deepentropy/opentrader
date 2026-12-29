@@ -13,6 +13,7 @@ import type { ScreenHost } from "../screens/ScreenTabView";
 import type { ThemesState } from "./themes-state";
 import { LoadingWheel } from "../../components/LoadingWheel";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { toFullSymbol } from "../../data/datafeed";
 import { basketFormula, groupCounts, groupsOf, loadThemes, members, searchThemes, sortedBy, type StockFilter, type ThemeGroup, type Themes, type ThemeStock } from "../../data/themes";
@@ -54,9 +55,9 @@ export default function ThemesScreen(props: ThemesScreenProps) {
               <div class="themes-message-detail" data-no-translate>
                 {error()}
               </div>
-              <button type="button" class="themes-button" onClick={load}>
+              <Button size={28} onClick={load}>
                 Try again
-              </button>
+              </Button>
             </div>
           )}
         </Match>

@@ -6,6 +6,7 @@
  */
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { loadThemeDetail, relation, type MovesWindow, type Neighbour, type Relation, type Share, type ThemeDetail, type Themes, type ThemeStock } from "../../data/themes";
 import { translateWith } from "../../i18n/translator";
@@ -95,10 +96,9 @@ export function CompanyDetail(props: Props) {
                   <span class="themes-detail-ticker" data-no-translate>
                     {stock().ticker}
                   </span>
-                  <button type="button" class="themes-button" onClick={() => props.onOpenChart(stock().ticker)}>
-                    <Icon name="desk-open-chart" size={18} />
-                    <span>Open chart</span>
-                  </button>
+                  <Button size={28} icon={<Icon name="desk-open-chart" size={18} />} onClick={() => props.onOpenChart(stock().ticker)}>
+                    Open chart
+                  </Button>
                 </div>
                 <div class="themes-detail-name" data-no-translate>
                   {stock().name}
