@@ -28,18 +28,6 @@
   text-overflow: ellipsis;
   font: 600 15px/20px var(--st-font);
 }
-.tj-btn {
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--ot-line-rule);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ot-text);
-  font: inherit;
-}
-.tj-btn:hover {
-  background: var(--ot-surface-hover);
-}
 .tj-toolbar-label {
   display: inline-flex;
   align-items: center;

@@ -7,6 +7,7 @@ import { numberFormat } from "../../i18n/format";
  * group's, context menu shares it to the Community (trade-journal-share.ts).
  */
 import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { Popover, PopDivider, PopItem } from "../../components/PopoverMenu";
@@ -305,9 +306,9 @@ export function TradeJournalView(props: Props) {
             <div class="tj-empty">
               <div>Import a CSV of trades: one row per trade with its symbol, entry date and exit date.</div>
               <div class="tj-muted">Side, quantity, prices, fees and notes are read when the file has them. A Strategy Tester list of trades can be imported as is.</div>
-              <button type="button" class="tj-btn" onClick={pickTradeFile}>
+              <Button size={28} onClick={pickTradeFile}>
                 Import trades…
-              </button>
+              </Button>
             </div>
           }
         >
