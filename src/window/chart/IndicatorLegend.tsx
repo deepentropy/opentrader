@@ -20,6 +20,7 @@
  * "Opened in OakScript Editor" pill; its panel's "Go there now" shows the
  * editor (reference legend status for a script open in its editor).
  */
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { For, Show, createMemo, createSignal, onCleanup, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
@@ -161,7 +162,9 @@ function StudyStatusPanel(props: {
             <Show when={props.action}>
               {(a) => (
                 <div class="ot-study-status-actions">
-                  <button type="button" class="ot-study-status-action" onClick={() => { a().onClick(); props.onClose(); }}>{a().label}</button>
+                  <Button size={28} textSize={14} tone="soft" class="ot-study-status-action" onClick={() => { a().onClick(); props.onClose(); }}>
+                    <span class="ot-study-status-action-label">{a().label}</span>
+                  </Button>
                 </div>
               )}
             </Show>

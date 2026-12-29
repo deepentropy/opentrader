@@ -713,23 +713,15 @@ html.theme-light .ot-study-error-title.is-error { color: var(--ot-red-800); }
 }
 .ot-study-error-title.is-opened { color: var(--ot-green-500); }
 .ot-study-status-actions { display: flex; }
+/* The panel's button (components/Button.tsx): under the text, never wider than the panel, a long label cut. */
 .ot-study-status-action {
-  box-sizing: border-box;
-  height: 28px;
   max-width: 100%;
   margin-top: 8px;
-  padding: 0 11px;
-  border: 1px solid var(--ot-surface-hover);
-  border-radius: 8px;
-  background-color: var(--ot-surface-hover);
-  color: var(--ot-text-strong);
-  font: inherit;
-  font-size: 14px;
-  line-height: 18px;
-  white-space: nowrap;
+}
+.ot-study-status-action-label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: default;
 }
 
 /* Indicators legend toggler (reference app 3.4.1): wrapper 3 px / 5 px,
