@@ -789,6 +789,10 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   min-height: 0;
   overflow-y: auto;
 }
+/* The popover is a column that shrinks when it is as high as the window allows: a divider keeps its line. */
+.scr-popover .ot-popover__divider {
+  flex: none;
+}
 .scr-item {
   display: flex;
   align-items: center;

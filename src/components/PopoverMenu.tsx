@@ -1,8 +1,6 @@
 /*
- * Screener popovers: the reference app ui-lib popover look (Desktop 3.4.1):
- * #1f1f1f, 10px radius, 6px padding, shadow 0 2px 4px rgba(0,0,0,.4),
- * 32px rows (48px with a description line), 6px row radius, hover #2e2e2e,
- * selected #f2f2f2 / #0f0f0f text, 11px #8c8c8c section titles.
+ * Screener popovers: the shared rounded Menu (components/Menu.tsx) with this file's own placing, and its rows,
+ * titles and dividers under the names the callers use.
  *
  * The popover opens under its anchor, start aligned (left, right in right to
  * left), with no gap, and is
@@ -12,6 +10,7 @@
 import { For, Show, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Icon } from "./Icon";
+import { Menu, MenuItem, MenuSeparator, MenuTitle } from "./Menu";
 import { createPopover } from "./popover";
 import { startAlignedLeft } from "./reading-direction";
 
@@ -70,14 +69,15 @@ export function Popover(props: PopoverProps) {
 
   return (
     <Portal mount={document.body}>
-      <div
+      <Menu
         ref={(node) => { el = node; popover(node); }}
+        look="rounded"
         class={`scr-popover${props.class ? " " + props.class : ""}`}
         style={{ width: props.width ? `${props.width}px` : undefined, "min-width": props.minWidth ? `${props.minWidth}px` : undefined }}
         role="dialog"
       >
         {props.children}
-      </div>
+      </Menu>
     </Portal>
   );
 }
@@ -100,40 +100,31 @@ type ItemProps = {
 /** One popover row. */
 export function PopItem(props: ItemProps) {
   return (
-    <div
+    <MenuItem
+      as="div"
       role="option"
       aria-selected={props.selected || undefined}
       aria-disabled={props.disabled || undefined}
-      class="scr-item"
-      classList={{ "is-selected": !!props.selected, "is-disabled": !!props.disabled, "has-desc": !!props.description }}
+      icon={props.icon ? <Icon name={props.icon} size={28} /> : undefined}
+      iconSpace={props.iconSpace}
+      description={props.description}
+      trailing={props.right}
+      selected={props.selected}
       onClick={() => !props.disabled && props.onClick?.()}
     >
-      <Show when={props.icon || props.iconSpace}>
-        <span class="scr-item-icon">
-          <Show when={props.icon}>
-            <Icon name={props.icon!} size={28} />
-          </Show>
-        </span>
+      <Show when={props.data} fallback={props.title}>
+        <span data-no-translate>{props.title}</span>
       </Show>
-      <span class="scr-item-text">
-        <span class="scr-item-title" data-no-translate={props.data || undefined}>{props.title}</span>
-        <Show when={props.description}>
-          <span class="scr-item-desc">{props.description}</span>
-        </Show>
-      </span>
-      <Show when={props.right}>
-        <span class="scr-item-right">{props.right}</span>
-      </Show>
-    </div>
+    </MenuItem>
   );
 }
 
 export function PopSectionTitle(props: { title: string }) {
-  return <div class="scr-section-title">{props.title}</div>;
+  return <MenuTitle>{props.title}</MenuTitle>;
 }
 
 export function PopDivider() {
-  return <div class="scr-pop-divider" role="separator" />;
+  return <MenuSeparator role="separator" />;
 }
 
 /** Search field of the list popovers. */
@@ -161,10 +152,9 @@ export function PopSearch(props: { value: string; onInput: (v: string) => void; 
 /** Nested list header with a back arrow ("< Market data"). */
 export function PopBack(props: { title: string; onClick: () => void }) {
   return (
-    <div class="scr-item scr-item-back" onClick={() => props.onClick()}>
-      <span class="scr-item-icon"><Icon name="scr-back" size={28} class="ot-flip-rtl" /></span>
-      <span class="scr-item-text"><span class="scr-item-title scr-item-title--strong">{props.title}</span></span>
-    </div>
+    <MenuItem as="div" class="scr-item-back" icon={<Icon name="scr-back" size={28} class="ot-flip-rtl" />} onClick={() => props.onClick()}>
+      <span class="scr-item-title--strong">{props.title}</span>
+    </MenuItem>
   );
 }
 

@@ -289,7 +289,7 @@
 /* Bar detalization / Script execution menus: a 14 px title (with Reset on
    the right for Script execution) over a divider, then the rows. */
 .st-pill-popover .st-exec-head,
-.st-pill-popover > .scr-section-title:first-child {
+.st-pill-popover > .ot-popover__section-title:first-child {
   margin-bottom: 6px;
   border-bottom: 1px solid var(--ot-line-rule);
 }
@@ -298,7 +298,7 @@
   align-items: center;
   justify-content: space-between;
 }
-.st-pill-popover .scr-section-title {
+.st-pill-popover .ot-popover__section-title {
   height: 40px;
   padding: 11px 8px;
   font-size: 14px;
@@ -306,7 +306,7 @@
   font-weight: 600;
   color: var(--ot-text);
 }
-.st-exec-head .scr-section-title { border: 0; margin: 0; }
+.st-exec-head .ot-popover__section-title { border: 0; margin: 0; }
 .st-exec-reset {
   all: unset;
   padding: 4px 8px;
@@ -327,7 +327,7 @@
   line-height: 16px;
   color: var(--ot-text-muted);
 }
-.scr-item.is-selected .st-pill-option-note { color: inherit; }
+.ot-menu-item--current .st-pill-option-note { color: inherit; }
 /* "Testing period" hover card: #3d3d3d, radius 4px, padding 6px 8px, 13/18. */
 .st-pill-hover-tip {
   display: none;
@@ -732,7 +732,7 @@
 }
 
 /* Scale / snapshot menus: uppercase 11px section title; Whitespaces switch row. */
-.st-equity-menu .scr-section-title {
+.st-equity-menu .ot-popover__section-title {
   text-transform: uppercase;
 }
 .st-switch-row {
