@@ -9,10 +9,9 @@
  * the other here. Without a stream (the free tier) the snapshots pass through.
  */
 use crate::data::market_rest::{Candle, LiveTick};
-use crate::data::trading_calendar;
-use crate::screener::clock::ny_offset_hours;
+use crate::data::{ny, trading_calendar};
 use crate::sync::LockExt;
-use chrono::{DateTime, Timelike, Utc};
+use chrono::{DateTime, Utc};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
 
@@ -208,13 +207,8 @@ pub fn regular_session(ms: f64) -> bool {
 
 fn in_regular(minute: i64) -> bool {
     let Some(utc) = DateTime::<Utc>::from_timestamp(minute * 60, 0) else { return false };
-    let local = utc + chrono::Duration::hours(ny_offset_hours(utc));
-    let day = local.date_naive();
-    if trading_calendar::trading_days_in_range(day, day).is_empty() {
-        return false;
-    }
-    let close = if trading_calendar::is_early_close(day) { 13 * 60 } else { 16 * 60 };
-    (9 * 60 + 30..close).contains(&(local.hour() * 60 + local.minute()))
+    let close = if trading_calendar::is_early_close(ny::local(utc).date()) { 13 * 60 } else { 16 * 60 };
+    ny::in_window(utc, 9 * 60 + 30..close)
 }
 
 #[cfg(test)]

@@ -23,7 +23,7 @@ use crate::data::types::{
 use crate::data::session::{Subsession, SymbolSession};
 use crate::data::symbol::SymbolRef;
 use crate::data::market_rest::economics;
-use crate::data::{daily_archive, gateway, listings, market_rest, market_stream, quote_poll, ticker_case, trading_calendar};
+use crate::data::{daily_archive, gateway, listings, market_rest, market_stream, ny, quote_poll, ticker_case, trading_calendar};
 use anyhow::Result;
 use chrono::{Datelike, NaiveDate};
 use std::sync::OnceLock;
@@ -281,9 +281,9 @@ async fn closed_info(sym: &SymbolRef, base: &SymbolRef, last: NaiveDate) -> Resu
 /// (unadjusted: a split inside the listing scales only older bars).
 async fn closed_snapshot(sym: &SymbolRef, base: &SymbolRef, last: NaiveDate) -> Result<Snapshot> {
     let source = ticker_case::to_source(&base.ticker);
-    let upto = |c: &Candle| trading_calendar::ny_date(c.time as i64).is_some_and(|d| d <= last);
+    let upto = |c: &Candle| ny::date(c.time as i64).is_some_and(|d| d <= last);
     let mut bars: Vec<Candle> = daily_archive::daily_bars(&source, false).await?.into_iter().filter(upto).collect();
-    if bars.last().and_then(|b| trading_calendar::ny_date(b.time as i64)) != Some(last) {
+    if bars.last().and_then(|b| ny::date(b.time as i64)) != Some(last) {
         // Ended after the archive's last session: its last bars from the recent source.
         let recent = market_rest::fetch_daily_aggs(&source, last - chrono::Duration::days(10), last, false).await?;
         let after = bars.last().map_or(f64::MIN, |b| b.time);

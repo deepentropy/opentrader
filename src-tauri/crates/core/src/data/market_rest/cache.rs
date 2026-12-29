@@ -4,7 +4,7 @@ use super::corporate_actions::{DIVIDENDS, SPLITS};
 use super::prior_close::PRIOR_CLOSES;
 use super::reference::{LISTING_DATES, TICKER_CHANGES};
 use super::Candle;
-use crate::data::{ticker_case, trading_calendar};
+use crate::data::{ny, ticker_case, trading_calendar};
 use chrono::NaiveDate;
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -167,7 +167,7 @@ async fn write_day_cache(
 /// post-market is 00:00-01:00 UTC next day), so a range ending on day D wrote a
 /// "D+1" file holding only those bars, which could replace D+1's full file.
 fn bar_date(bar: &Candle) -> Option<NaiveDate> {
-    trading_calendar::ny_date(bar.time as i64)
+    ny::date(bar.time as i64)
 }
 
 /// The *closed* days of an oldest-first ranged response, each with its bars, then the no-trade closed days with none

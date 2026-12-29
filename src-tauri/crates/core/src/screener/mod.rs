@@ -23,7 +23,7 @@ pub mod state;
 pub mod table;
 pub mod technicals;
 
-use crate::data::gateway;
+use crate::data::{gateway, ny};
 use crate::sync::{LockExt, RwLockExt};
 use crate::data::market_rest::{self, MarketRow, RefTicker};
 use chrono::NaiveDate;
@@ -428,7 +428,7 @@ async fn run(app: HostRef, inner: Arc<Inner>) {
             return;
         }
         let started = Instant::now();
-        let today = clock::ny_date_ms(crate::clock::utc().timestamp_millis() as f64);
+        let today = ny::date_ms(crate::clock::utc().timestamp_millis() as f64);
         // Sorted: the same lengths asked for in another order change nothing in the table.
         let mut wanted: Vec<String> = inner.custom.locked().clone();
         wanted.sort();
@@ -589,7 +589,7 @@ async fn prefetch() {
             eprintln!("[screener] prefetch state: {e:#}");
         }
     }
-    let today = clock::ny_date_ms(now.timestamp_millis() as f64);
+    let today = ny::date_ms(now.timestamp_millis() as f64);
     if today.is_some() && refs_cache_day() != today {
         match market_rest::fetch_reference_tickers_counted(None).await {
             Ok(list) => {

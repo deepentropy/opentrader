@@ -5,7 +5,7 @@
  * never waits on the network.
  */
 use crate::data::market_rest::{ExtHours, MarketRow, RefTicker};
-use crate::data::ticker_case;
+use crate::data::{ny, ticker_case};
 use crate::screener::clock;
 use crate::screener::state::StateFile;
 use chrono::NaiveDate;
@@ -74,7 +74,7 @@ impl Table {
         let ref_idx: HashMap<&str, usize> =
             refs.iter().enumerate().map(|(i, r)| (r.ticker.as_str(), i)).collect();
         let st_idx = state.as_ref().map(|s| s.index());
-        let today = clock::ny_date_ms(crate::clock::utc().timestamp_millis() as f64)
+        let today = ny::date_ms(crate::clock::utc().timestamp_millis() as f64)
             .unwrap_or_else(|| crate::clock::utc().date_naive());
         // Session of the not-yet-traded rows: the last session before today.
         let quiet_day = if clock::trading_day_on_or_before(today) == Some(today) {
@@ -100,7 +100,7 @@ impl Table {
             .map(|mut m| {
                 let r = ref_idx.get(m.ticker.as_str()).copied();
                 let st = st_idx.as_ref().and_then(|ix| ix.get(m.ticker.as_str()).copied());
-                let shown = if m.live { clock::ny_date_ms(m.updated_ms) } else { quiet_day };
+                let shown = if m.live { ny::date_ms(m.updated_ms) } else { quiet_day };
                 let join = match (&state, st, shown) {
                     (Some(s), Some(_), Some(d)) => {
                         *memo.entry(d).or_insert_with(|| join_mode(s.asof, d))
@@ -115,7 +115,7 @@ impl Table {
             .chain(quiet.into_iter().map(|mut m| {
                 let r = ref_idx.get(m.ticker.as_str()).copied();
                 let st = st_idx.as_ref().and_then(|ix| ix.get(m.ticker.as_str()).copied());
-                let shown = clock::ny_date_ms(m.updated_ms);
+                let shown = ny::date_ms(m.updated_ms);
                 let join = match (&state, shown) {
                     (Some(s), Some(d)) => join_mode(s.asof, d),
                     _ => Join::Missing,
@@ -148,7 +148,7 @@ fn last_bar(s: &StateFile, i: usize) -> Option<MarketRow> {
         volume: s.num("bar.volume", i).unwrap_or(0.0),
         prev_close,
         live: false,
-        updated_ms: (clock::ny_midnight_sec(day)? + 16.0 * 3600.0) * 1000.0,
+        updated_ms: (ny::midnight_sec(day)? + 16.0 * 3600.0) * 1000.0,
         ext: ExtHours::default(),
     })
 }

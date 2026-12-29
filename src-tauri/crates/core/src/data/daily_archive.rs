@@ -18,7 +18,7 @@
  */
 use crate::data::gateway::{self, ApiError, NO_TOKEN};
 use crate::data::market_rest::{self, revalidate, Candle, DayMemo, Revalidated, Split};
-use crate::data::trading_calendar;
+use crate::data::{ny, trading_calendar};
 use anyhow::{anyhow, Context, Result};
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
@@ -178,7 +178,7 @@ fn to_candles(archive: &Archive, splits: Option<&[Split]>) -> Vec<Candle> {
     (0..archive.t.len())
         .map(|i| {
             let time = archive.t[i] / 1000;
-            let factor = match (splits, trading_calendar::ny_date(time)) {
+            let factor = match (splits, ny::date(time)) {
                 (Some(splits), Some(date)) => split_factor(splits, date),
                 _ => 1.0,
             };

@@ -625,7 +625,7 @@ impl Ctx<'_> {
 pub fn step(s: &StateFile, i: usize, m: &MarketRow, t: Tech) -> Option<f64> {
     let pos = |v: f64| (v > 0.0).then_some(v);
     let new_month = m.updated_ms > 0.0
-        && crate::screener::clock::ny_date_ms(m.updated_ms).is_some_and(|d| {
+        && crate::data::ny::date_ms(m.updated_ms).is_some_and(|d| {
             use chrono::Datelike;
             (d.year(), d.month()) != (s.asof.year(), s.asof.month())
         });

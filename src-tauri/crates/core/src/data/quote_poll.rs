@@ -31,10 +31,9 @@
 use crate::data::live_quotes;
 use crate::data::market_rest::{self, LiveTick};
 use crate::data::provider::entitlements;
-use crate::data::trading_calendar;
 use crate::data::symbol::could_be_ticker;
-use crate::screener::clock::ny_offset_hours;
-use chrono::{DateTime, Timelike, Utc};
+use crate::data::ny;
+use chrono::{DateTime, Utc};
 use crate::data::market_stream::{ticker_of, ChartAggregate, ChartQuote, SubscribeMsg, SubscriptionState, TradeTick, WsHandle};
 use crate::host::{Event, HostRef};
 use std::collections::{HashMap, HashSet};
@@ -119,13 +118,7 @@ async fn run_poller(app: HostRef, mut rx: mpsc::Receiver<SubscribeMsg>) {
 /// True while the snapshot moves: a trading day from 04:00 to 20:20 New York
 /// (the extended session, plus the delayed feed's 15 minutes).
 fn in_session(utc: DateTime<Utc>) -> bool {
-    let local = utc + chrono::Duration::hours(ny_offset_hours(utc));
-    let day = local.date_naive();
-    if trading_calendar::trading_days_in_range(day, day).is_empty() {
-        return false;
-    }
-    let minute = local.hour() * 60 + local.minute();
-    (4 * 60..20 * 60 + 20).contains(&minute)
+    ny::in_window(utc, 4 * 60..20 * 60 + 20)
 }
 
 impl Poller {

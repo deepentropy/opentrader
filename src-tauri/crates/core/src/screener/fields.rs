@@ -648,7 +648,7 @@ fn live(f: Live, t: &Table, row: &Row) -> Option<f64> {
             if row.day.is_some_and(|d| d >= session) && m.volume > 0.0 { 1.0 } else { 0.0 }
         }
         Live::ValueTraded => pos(m.last)? * m.volume,
-        Live::SessionDay => crate::screener::clock::ny_midnight_sec(row.day?)?,
+        Live::SessionDay => crate::data::ny::midnight_sec(row.day?)?,
         Live::Vwap => (pos(m.high)? + pos(m.low)? + pos(m.last)?) / 3.0,
         Live::VolatilityD => {
             let (h, l, pc) = (pos(m.high)?, pos(m.low)?, m.prev_close.filter(|p| *p > 0.0)?);
@@ -695,7 +695,7 @@ fn state_num(t: &Table, row: &Row, key: &str, step: Step) -> Option<f64> {
             Step::Perf => perf(price?, next()?),
             Step::PerfYtd => {
                 // First session of a new year: the base is today's open.
-                let new_year = crate::screener::clock::ny_date_ms(m.updated_ms)
+                let new_year = crate::data::ny::date_ms(m.updated_ms)
                     .map(|d| chrono::Datelike::year(&d) != chrono::Datelike::year(&s.asof));
                 let base = if new_year == Some(true) { m.open } else { next()? };
                 perf(price?, base)

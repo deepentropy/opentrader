@@ -3,7 +3,7 @@
 use super::cache::{rest_cache_root, ticker_folder, REST_CACHE_DIR};
 use super::{get_json, DayMemo, TICKER_MEMO_CAP};
 use crate::data::gateway::ApiError;
-use crate::data::trading_calendar;
+use crate::data::ny;
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -21,7 +21,7 @@ use std::sync::Arc;
 /// The gateway keeps the bars of closed ranges until 04:00 New York, so before it their prices are still those of
 /// before the split: under the new epoch they would be kept for good. The minutes after cover an answer on its way.
 fn split_day_at(sec: i64) -> Option<NaiveDate> {
-    trading_calendar::ny_date(sec - (4 * 60 + 5) * 60)
+    ny::date(sec - (4 * 60 + 5) * 60)
 }
 
 /// [`split_day_at`] now: the splits up to this day are in the prices of the bars.
