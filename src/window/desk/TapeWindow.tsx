@@ -5,7 +5,8 @@
 import { For, Show, createMemo } from "solid-js";
 import { createTape } from "../../data/level1";
 import { displayTimeZone } from "../../data/session/symbol-sessions";
-import { clockText, priceText, sizeText } from "./desk-format";
+import { priceText } from "../../i18n/format";
+import { clockText, sizeText } from "./desk-format";
 
 /** Height of a row and of the header, CSS pixels (styles/desk.css). */
 const ROW_H = 18;

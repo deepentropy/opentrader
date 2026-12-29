@@ -19,14 +19,6 @@ export const shareText = (share: number | null | undefined): string => {
 export const corrText = (c: number | null | undefined): string =>
   missing(c) ? DASH : `${c < 0 ? "−" : ""}${numberText(Math.abs(c), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** A price: 2 decimals, 4 under 1. */
-export const priceText = (n: number | null | undefined): string =>
-  missing(n) ? DASH : numberText(n, { minimumFractionDigits: 2, maximumFractionDigits: n !== 0 && Math.abs(n) < 1 ? 4 : 2 });
-
-/** A change in percent with its sign. */
-export const changeText = (n: number | null | undefined, decimals = 2): string =>
-  missing(n) ? DASH : `${n > 0 ? "+" : n < 0 ? "−" : ""}${numberText(Math.abs(n), { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
-
 /** A range in percent, no sign. */
 export const rangeText = (n: number | null | undefined): string => (missing(n) ? DASH : `${numberText(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
 
@@ -35,9 +27,6 @@ export const amountText = (n: number | null | undefined): string => (missing(n) 
 
 /** A figure the file gives in millions (float in shares, traded value in dollars). */
 export const millionsText = (n: number | null | undefined): string => (missing(n) ? DASH : amountText(n * 1e6));
-
-/** "is-up" / "is-down" / "" for a move. */
-export const moveClass = (n: number | null | undefined): string => (missing(n) || n === 0 ? "" : n > 0 ? "is-up" : "is-down");
 
 /** A day of the files (YYYY-MM-DD) as dd/mm/yyyy; the text itself when it is not a day. */
 export function dayText(day: string): string {

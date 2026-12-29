@@ -59,6 +59,22 @@ export function numberText(n: number, options?: Intl.NumberFormatOptions): strin
   return numberFormat(options).format(n);
 }
 
+/** What a figure shows when it has no value. */
+const DASH = "—";
+const missing = (n: number | null | undefined): n is null | undefined => n == null || !Number.isFinite(n);
+
+/** A price where the symbol's own decimals are not known (the Scalping Desk, Themes): 2 decimals, up to 4 under 1
+ *  ("189.84", "0.1234"); a dash without a value. */
+export const priceText = (n: number | null | undefined): string =>
+  missing(n) ? DASH : numberText(n, { minimumFractionDigits: 2, maximumFractionDigits: n !== 0 && Math.abs(n) < 1 ? 4 : 2 });
+
+/** A change in percent with its sign ("+1.23%", "−17.30%", "0.00%"); a dash without a value. */
+export const signedPercentText = (n: number | null | undefined, decimals = 2): string =>
+  missing(n) ? DASH : `${n > 0 ? "+" : n < 0 ? "−" : ""}${numberText(Math.abs(n), { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
+
+/** The class of a move: "is-up", "is-down", none for no move or no value. */
+export const moveClass = (n: number | null | undefined): string => (missing(n) || n === 0 ? "" : n > 0 ? "is-up" : "is-down");
+
 /** The numbers of an English number text: "1,234.5" (one run of digits, its groups and decimals). */
 const ENGLISH_NUMBERS = /\d+(?:,\d{3})*(?:\.\d+)?/g;
 

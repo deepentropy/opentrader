@@ -8,7 +8,7 @@ import { createEffect, createMemo, For, on, onMount, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
 import type { ThemeGroup, Themes } from "../../data/themes";
 import { numberText } from "../../i18n/format";
-import { changeText, moveClass } from "./themes-format";
+import { moveClass, signedPercentText } from "../../i18n/format";
 
 type Props = {
   themes: Themes;
@@ -62,7 +62,7 @@ export function GroupList(props: Props) {
           {row.group.name}
         </span>
         <Show when={row.group.kind === "price" && row.group.ret63 != null}>
-          <span class={`themes-group-move ot-value ${moveClass(row.group.ret63)}`}>{changeText(row.group.ret63, 1)}</span>
+          <span class={`themes-group-move ot-value ${moveClass(row.group.ret63)}`}>{signedPercentText(row.group.ret63, 1)}</span>
         </Show>
         <span
           role="button"

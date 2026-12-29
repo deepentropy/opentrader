@@ -5,7 +5,8 @@ vi.mock("../../../data/kv", () => ({ getItem: () => null, setItem: vi.fn(), onEx
 import * as kv from "../../../data/kv";
 import { DEFAULT_PREFS, revivePrefs, setThemesPrefs, themesPrefs } from "../themes-prefs";
 import { reviveThemes } from "../themes-state";
-import { amountText, changeText, corrText, dayText, millionsText, moveClass, priceText, rangeText, shareText } from "../themes-format";
+import { moveClass, priceText, signedPercentText } from "../../../i18n/format";
+import { amountText, corrText, dayText, millionsText, rangeText, shareText } from "../themes-format";
 
 describe("what a Themes tab keeps", () => {
   it("revives the list, the group and the company", () => {
@@ -54,9 +55,9 @@ describe("the figures as text", () => {
     expect(shareText(null)).toBe("—");
     expect(corrText(0.836)).toBe("0.84");
     expect(corrText(-0.2)).toBe("−0.20");
-    expect(changeText(1.234)).toBe("+1.23%");
-    expect(changeText(-17.3, 1)).toBe("−17.3%");
-    expect(changeText(undefined)).toBe("—");
+    expect(signedPercentText(1.234)).toBe("+1.23%");
+    expect(signedPercentText(-17.3, 1)).toBe("−17.3%");
+    expect(signedPercentText(undefined)).toBe("—");
     expect(rangeText(9.36)).toBe("9.4%");
     expect(priceText(28.79)).toBe("28.79");
     expect(priceText(0.1234)).toBe("0.1234");

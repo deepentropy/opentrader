@@ -7,10 +7,10 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show }
 import { Icon } from "../../components/Icon";
 import { bucketOf, colorScale, LIGHT_CLASSIC, legendLabel, SCHEME_COLORS, squarify, type Placed, type Rect } from "../../data/screener-heatmap";
 import type { StockFilter, ThemeGroup, Themes } from "../../data/themes";
-import { numberText } from "../../i18n/format";
+import { numberText, signedPercentText } from "../../i18n/format";
 import { translatePlural } from "../../i18n/translator";
 import type { ThemeQuote } from "./theme-quotes";
-import { amountText, changeText } from "./themes-format";
+import { amountText } from "./themes-format";
 import { heatLevel, heatPath, type HeatBlock, type HeatTile } from "./themes-heatmap";
 
 type Props = {
@@ -118,7 +118,7 @@ export function ThemesHeatmap(props: Props) {
         if (showChange) {
           cy += px + 4;
           ctx.font = `${px - 1}px ${FONT}`;
-          ctx.fillText(changeText(t.change), x + tw / 2, cy);
+          ctx.fillText(signedPercentText(t.change), x + tw / 2, cy);
         }
       }
       if (b.header && b.block.group) {
@@ -127,7 +127,7 @@ export function ThemesHeatmap(props: Props) {
         ctx.textBaseline = "middle";
         ctx.font = `600 12px ${FONT}`;
         ctx.fillStyle = text;
-        const label = `${b.block.group.name}  ${changeText(b.block.tiles.length ? weighted(b.block) : null)}`;
+        const label = `${b.block.group.name}  ${signedPercentText(b.block.tiles.length ? weighted(b.block) : null)}`;
         ctx.fillText(ellipsize(ctx, label, b.rect.w - 10), b.rect.x + 5, b.header.y + b.header.h / 2 + 1);
         if (lit) {
           ctx.strokeStyle = "#3179F5";
@@ -170,7 +170,7 @@ export function ThemesHeatmap(props: Props) {
     if (!t) return hit.block.group?.name ?? "";
     const head = t.kind === "stock" ? `${t.id} · ${t.name}` : t.name;
     const count = t.kind === "group" ? `\n${translatePlural(t.count, { one: "{0} company", other: "{0} companies" }, numberText(t.count))}` : "";
-    return `${head}\n${changeText(t.change)} · ${amountText(t.weight)}${count}`;
+    return `${head}\n${signedPercentText(t.change)} · ${amountText(t.weight)}${count}`;
   };
 
   return (

@@ -12,7 +12,8 @@ import { quoteFor } from "../../data/quotes";
 import { level1For } from "../../data/level1";
 import { tickerOf } from "../../data/symbol-name";
 import { Icon } from "../../components/Icon";
-import { changeText, moveClass, percentText, priceText, sizeText, volumeText } from "./desk-format";
+import { moveClass, priceText, signedPercentText } from "../../i18n/format";
+import { changeText, sizeText, volumeText } from "./desk-format";
 
 type ColumnId = "symbol" | "last" | "change" | "percent" | "bid" | "bidSize" | "bidExchange" | "ask" | "askSize" | "askExchange" | "volume";
 
@@ -208,7 +209,7 @@ export function ListWindow(props: {
                     <td class="is-text" data-no-translate>{tickerOf(symbol)}</td>
                     <td class="ot-value">{priceText(q()?.last)}</td>
                     <td class={`ot-value ${moveClass(q()?.change)}`}>{changeText(q()?.change)}</td>
-                    <td class={`ot-value ${moveClass(q()?.changePercent)}`}>{percentText(q()?.changePercent)}</td>
+                    <td class={`ot-value ${moveClass(q()?.changePercent)}`}>{signedPercentText(q()?.changePercent)}</td>
                     <td class="ot-value is-bid">{priceText(l1()?.bid)}</td>
                     <td class="ot-value">{sizeText(l1()?.bidSize)}</td>
                     <td class="is-text desk-list-exchange" data-no-translate>{l1()?.bidExchange ?? ""}</td>

@@ -29,7 +29,7 @@ import { computeYearRange, type YearRange } from "./ticker-stats";
 import { detailQuote, widenYearRange } from "./detail-quote";
 import { quoteFor } from "../../data/quotes";
 import { clearSubscription, setSubscription } from "../../data/subscriptions";
-import { moveText, priceText } from "./watchlist/format";
+import { fmtPercent, moveText, priceText } from "./watchlist/format";
 import { persisted } from "../../data/persisted";
 import { onAppEvent } from "../../data/app-events";
 import { marketSession as marketSessionOf, type MarketSession } from "../../data/market-session";
@@ -69,10 +69,7 @@ function fmtSignedPrice(n: number | null | undefined, symbol?: string, price?: n
   return n < 0 ? `−${abs}` : abs;
 }
 function fmtSignedPercent(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(n)) return DASH;
-  if (n === 0) return localNumber("0.00%");
-  const abs = Math.abs(n).toFixed(2);
-  return localNumber(n < 0 ? `−${abs}%` : `${abs}%`);
+  return n == null || !Number.isFinite(n) ? DASH : fmtPercent(n);
 }
 function fmtCompact(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n) || n === 0) return DASH;

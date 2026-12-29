@@ -6,7 +6,8 @@ import { For, Match, Show, Switch } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { listedMicros, type ThemeGroup, type Themes } from "../../data/themes";
 import { numberText } from "../../i18n/format";
-import { changeText, corrText, moveClass } from "./themes-format";
+import { moveClass, signedPercentText } from "../../i18n/format";
+import { corrText } from "./themes-format";
 
 type Props = {
   themes: Themes;
@@ -59,7 +60,7 @@ export function MicroList(props: Props) {
               <Show when={g().kind === "price"}>
                 <dl class="themes-facts">
                   <dt>Return over 63 sessions</dt>
-                  <dd class={`ot-value ${moveClass(g().ret63)}`}>{changeText(g().ret63, 1)}</dd>
+                  <dd class={`ot-value ${moveClass(g().ret63)}`}>{signedPercentText(g().ret63, 1)}</dd>
                   <dt>Average correlation of its stocks</dt>
                   <dd class="ot-value">{corrText(g().avgCorr)}</dd>
                 </dl>

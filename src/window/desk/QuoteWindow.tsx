@@ -5,7 +5,8 @@
 import { createEffect, createSignal, on, onCleanup } from "solid-js";
 import { quoteFor } from "../../data/quotes";
 import { createTape, level1For } from "../../data/level1";
-import { changeText, moveClass, percentText, priceText, sizeText, volumeText } from "./desk-format";
+import { moveClass, priceText, signedPercentText } from "../../i18n/format";
+import { changeText, sizeText, volumeText } from "./desk-format";
 
 /** "is-up" / "is-down" for a short while after `value` rose or fell: the cell flashes. */
 function createFlash(value: () => number | null | undefined): () => string {
@@ -56,7 +57,7 @@ export function QuoteWindow(props: { symbol: string | undefined; slot: string })
       <div class="desk-quote-last">
         <span class={`desk-quote-price ot-value ${lastFlash()}`}>{priceText(last())}</span>
         <span class={`desk-quote-change ot-value ${moveClass(change())}`}>{changeText(change())}</span>
-        <span class={`desk-quote-change ot-value ${moveClass(change())}`}>{percentText(changePercent())}</span>
+        <span class={`desk-quote-change ot-value ${moveClass(change())}`}>{signedPercentText(changePercent())}</span>
       </div>
       <div class="desk-quote-sides">
         <div class={`desk-quote-side is-bid ${bidFlash()}`}>

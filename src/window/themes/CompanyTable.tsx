@@ -6,11 +6,11 @@
 import { createEffect, createMemo, For, on, Show } from "solid-js";
 import type { SortDir, ThemeGroup, Themes, ThemeStock } from "../../data/themes";
 import { translatePlural } from "../../i18n/translator";
-import { numberText } from "../../i18n/format";
+import { moveClass, numberText, priceText, signedPercentText } from "../../i18n/format";
 import { createRowWindow, rowIndices } from "../../components/row-window";
 import type { SortKey } from "./themes-prefs";
 import type { ThemeQuote } from "./theme-quotes";
-import { amountText, changeText, millionsText, moveClass, priceText, rangeText, shareText } from "./themes-format";
+import { amountText, millionsText, rangeText, shareText } from "./themes-format";
 
 export type CompanyRow = { stock: ThemeStock; purity: number };
 
@@ -151,7 +151,7 @@ export function CompanyTable(props: Props) {
                         <span class="ot-value">{shareText(r().purity)}</span>
                       </span>
                       <span class="themes-td is-numeric ot-value">{priceText(quote()?.last ?? r().stock.price)}</span>
-                      <span class={`themes-td is-numeric ot-value ${moveClass(quote()?.change)}`}>{changeText(quote()?.change)}</span>
+                      <span class={`themes-td is-numeric ot-value ${moveClass(quote()?.change)}`}>{signedPercentText(quote()?.change)}</span>
                       <span class="themes-td is-numeric ot-value">{amountText(quote()?.cap)}</span>
                       <span class="themes-td is-numeric ot-value">{millionsText(r().stock.float)}</span>
                       <span class="themes-td is-numeric ot-value">{millionsText(r().stock.adv)}</span>

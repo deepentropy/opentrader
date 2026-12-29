@@ -11,7 +11,8 @@ import { loadThemeDetail, relation, type MovesWindow, type Neighbour, type Relat
 import { translateWith } from "../../i18n/translator";
 import { numberText } from "../../i18n/format";
 import type { ThemeQuote } from "./theme-quotes";
-import { changeText, corrText, dayText, millionsText, moveClass, priceText, rangeText, shareText } from "./themes-format";
+import { moveClass, priceText, signedPercentText } from "../../i18n/format";
+import { corrText, dayText, millionsText, rangeText, shareText } from "./themes-format";
 
 type Props = {
   themes: Themes;
@@ -112,7 +113,7 @@ export function CompanyDetail(props: Props) {
                   <dd class="ot-value">
                     {priceText(quote()?.last ?? stock().price)}
                     <Show when={quote()?.change != null}>
-                      <span class={`themes-facts-move ${moveClass(quote()?.change)}`}>{changeText(quote()?.change)}</span>
+                      <span class={`themes-facts-move ${moveClass(quote()?.change)}`}>{signedPercentText(quote()?.change)}</span>
                     </Show>
                   </dd>
                 </div>
