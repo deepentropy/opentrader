@@ -4,6 +4,7 @@
  * dialog that no longer waits for anything. A direct login asks its second factor this way.
  */
 use crate::rpc::Out;
+use opentrader_plugin_api::methods;
 use serde_json::json;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -38,7 +39,7 @@ impl Prompts {
     fn open(&self, id: &str, p: &Prompt) {
         let image = (!p.image.is_empty()).then(|| base64(&p.image));
         self.out.notify(
-            "plugin.prompt",
+            methods::PLUGIN_PROMPT,
             json!({ "id": id, "title": p.title, "message": p.message, "input": p.input, "image": image }),
         );
     }
@@ -70,7 +71,7 @@ impl Prompts {
 
     /// Close a dialog.
     pub fn done(&self, id: &str) {
-        self.out.notify("plugin.promptDone", json!({ "id": id }));
+        self.out.notify(methods::PLUGIN_PROMPT_DONE, json!({ "id": id }));
     }
 }
 

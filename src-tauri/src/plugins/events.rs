@@ -11,6 +11,7 @@ use super::Plugins;
 use chrono::NaiveDate;
 use opentrader_core::plugins::hub::{PluginError, UNKNOWN_METHOD, UNKNOWN_SYMBOL};
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -145,7 +146,7 @@ async fn read(app: &AppHandle, r: &Route) -> opentrader_core::error::Result<Vec<
         return Ok(Vec::new());
     }
     let hub = app.state::<Plugins>().hub.clone();
-    match hub.request(&r.plugin, "data.events", json!({ "ticker": r.ticker }), TIMEOUT).await {
+    match hub.request(&r.plugin, methods::DATA_EVENTS, json!({ "ticker": r.ticker }), TIMEOUT).await {
         Ok(v) => Ok(parse(&v)),
         // A plugin without events, or a symbol it doesn't know: none.
         Err(PluginError::Rpc { code: UNKNOWN_METHOD, .. }) => {
@@ -249,7 +250,7 @@ mod tests {
 
     #[test]
     fn the_fixtures_events_read() {
-        use super::super::fixtures::{answered, case, fixture};
+        use opentrader_plugin_api::fixtures::{answered, case, fixture};
         let f = fixture("data.events");
         let e = parse(&answered(case(&f, "a dividend, a split and earnings")).unwrap());
         assert_eq!(e.iter().map(|e| e.kind.as_str()).collect::<Vec<_>>(), ["dividend", "split", "earnings"]);

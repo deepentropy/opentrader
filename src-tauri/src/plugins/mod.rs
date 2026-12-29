@@ -14,8 +14,6 @@ pub mod broker;
 pub mod data;
 pub mod events;
 pub mod fields;
-#[cfg(test)]
-mod fixtures;
 pub mod install;
 mod outbox;
 mod package;
@@ -29,6 +27,7 @@ use opentrader_core::plugins::hub::{Allowed, Hub, HubEvent};
 use opentrader_core::plugins::manifest::{self, Capability, Manifest, Runtime, SettingKind};
 use opentrader_core::plugins::API_VERSION;
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use process::{start_process, stop_process};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -342,7 +341,7 @@ pub fn init(app: &AppHandle) {
                     log(&handle, &plugin, "Disconnected");
                     changed(&handle);
                 }
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "plugin.prompt" => {
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::PLUGIN_PROMPT => {
                     let text = |k: &str| params.get(k).and_then(|v| v.as_str()).map(str::to_string);
                     let Some(id) = text("id") else { continue };
                     let plugin_name = installed_manifest(&handle, &plugin).map(|m| m.name).unwrap_or_else(|| plugin.clone());
@@ -357,12 +356,12 @@ pub fn init(app: &AppHandle) {
                     }
                     .emit(&handle);
                 }
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "plugin.promptDone" => {
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::PLUGIN_PROMPT_DONE => {
                     if let Some(id) = params.get("id").and_then(|v| v.as_str()) {
                         let _ = PluginPromptDone { plugin, id: id.to_string() }.emit(&handle);
                     }
                 }
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "plugin.toast" => {
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::PLUGIN_TOAST => {
                     let plugin_name = installed_manifest(&handle, &plugin).map(|m| m.name).unwrap_or_else(|| plugin.clone());
                     match plugin_toast(plugin.clone(), plugin_name, &params) {
                         Some(t) => {
@@ -372,13 +371,13 @@ pub fn init(app: &AppHandle) {
                         None => log(&handle, &plugin, "[error] plugin.toast: no message"),
                     }
                 }
-                Ok(HubEvent::Notification { method, params, .. }) if method == "data.serverTime" => {
+                Ok(HubEvent::Notification { method, params, .. }) if method == methods::DATA_SERVER_TIME => {
                     // A plugin's server time (Plugin API 12): the clock takes it when the gateway gave none.
                     if let Some(ms) = params.get("time").and_then(|v| v.as_f64()) {
                         opentrader_core::clock::observe(ms, opentrader_core::clock::Source::Plugin);
                     }
                 }
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "log" => {
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::LOG => {
                     let level = params.get("level").and_then(|v| v.as_str()).unwrap_or("info");
                     let message = params.get("message").and_then(|v| v.as_str()).unwrap_or_default();
                     log(&handle, &plugin, format!("[{level}] {message}"));
@@ -408,7 +407,7 @@ fn configure(app: &AppHandle, id: &str) {
         all.insert(key, value);
     }
     let provides = installed_manifest(app, id).map(|m| in_use(&m, &off)).unwrap_or_default();
-    let _ = state.hub.notify(id, "plugin.configure", serde_json::json!({ "settings": all, "provides": provides }));
+    let _ = state.hub.notify(id, methods::PLUGIN_CONFIGURE, serde_json::json!({ "settings": all, "provides": provides }));
 }
 
 /// The app's server clock for a plugin (`plugin.clock`, Plugin API 12): a plugin that stamps its quotes with the
@@ -420,7 +419,7 @@ fn clock_to(app: &AppHandle, id: &str) {
     }
     let r = opentrader_core::clock::reading();
     let params = serde_json::json!({ "time": r.now.round(), "offset": r.offset.round(), "source": r.source });
-    let _ = state.hub.notify(id, "plugin.clock", params);
+    let _ = state.hub.notify(id, methods::PLUGIN_CLOCK, params);
 }
 
 /// Tell the connected plugins that the server clock moved.
@@ -625,7 +624,7 @@ pub fn plugin_forget_secret(app: AppHandle, id: String, key: String) -> Result<P
 #[tauri::command]
 #[specta::specta]
 pub fn plugin_prompt_answer(app: AppHandle, plugin: String, id: String, value: Option<String>) {
-    let _ = app.state::<Plugins>().hub.notify(&plugin, "plugin.promptAnswer", serde_json::json!({ "id": id, "value": value }));
+    let _ = app.state::<Plugins>().hub.notify(&plugin, methods::PLUGIN_PROMPT_ANSWER, serde_json::json!({ "id": id, "value": value }));
 }
 
 /// A new token: the plugin is disconnected and must connect with the new one (its connection file is rewritten).
@@ -674,7 +673,7 @@ mod tests {
 
     #[test]
     fn the_fixtures_toasts_read() {
-        use super::fixtures::{case, fixture, sent};
+        use opentrader_plugin_api::fixtures::{case, fixture, sent};
         let f = fixture("plugin.toast");
         let t = toast(sent(case(&f, "whole"))).unwrap();
         assert_eq!((t.level.as_str(), t.message.as_str(), t.sound, t.position.as_deref()), ("info", "Instrument list reloaded", false, Some("top-right")));

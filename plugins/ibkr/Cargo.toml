@@ -13,6 +13,8 @@ name = "opentrader-ibkr"
 path = "src/main.rs"
 
 [dependencies]
+# The Plugin API's wire shapes, error codes and method names, the app's own: taken from this repository's checkout.
+opentrader-plugin-api = { path = "../../src-tauri/crates/plugin-api" }
 ibapi = "=5.1.0"
 # The direct login, without IB Gateway or TWS.
 ibx = { git = "https://github.com/deepentropy/ibx", tag = "v0.9.2" }
@@ -23,6 +25,10 @@ serde_json = "1"
 chrono = "0.4"
 chrono-tz = "0.10"
 time = "0.3"
+
+[dev-dependencies]
+# The Plugin API's reference messages (plugins/fixtures), which the tests check the plugin's side of the wire against.
+opentrader-plugin-api = { path = "../../src-tauri/crates/plugin-api", features = ["fixtures"] }
 
 [profile.release]
 strip = true

@@ -17,6 +17,7 @@ src/                     frontend (SolidJS, TypeScript)
   bindings.ts            generated from the Rust commands: never edit, it is gitignored
 src-tauri/               Rust: commands (src/commands/), windows, alerts, updates, agent.rs (MCP endpoint)
   crates/core            data side shared with the web server
+  crates/plugin-api      the Plugin API's shapes, error codes and method names; plugins/ibkr builds it too
   crates/server          the web build's backend
 ../lightweight-charts-drawing   drawing core, read from a sibling checkout (see README)
 ```

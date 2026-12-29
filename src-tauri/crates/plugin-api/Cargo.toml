@@ -1,0 +1,21 @@
+[package]
+name = "opentrader-plugin-api"
+version = "0.0.0"
+description = "OpenTrader: the Plugin API's wire shapes, error codes and method names, shared by the app and the plugins written in Rust"
+authors = ["OpenTrader contributors"]
+license = "MIT"
+repository = "https://github.com/deepentropy/opentrader"
+edition = "2021"
+publish = false
+
+[features]
+# The app's side: the shapes also go to its window, so they get their TypeScript types and are written whole, every
+# field present. Without it (a plugin), a field with nothing to say is left out of what is written (broker.rs).
+window = ["dep:specta"]
+# The reference messages of plugins/fixtures, for the tests of the app and of a plugin (fixtures.rs).
+fixtures = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+specta = { version = "2.0.0-rc.25", features = ["derive"], optional = true }

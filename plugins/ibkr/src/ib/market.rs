@@ -11,6 +11,7 @@ use ibapi::contracts::{Contract, ContractDetails};
 use ibapi::market_data::realtime::{MarketDepths, TickTypes};
 use ibapi::subscriptions::SubscriptionItem;
 use ibapi::Error as IbError;
+use opentrader_plugin_api::methods;
 use serde_json::json;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -122,7 +123,7 @@ impl Ibkr {
         // replace the capabilities').
         let routes = self.routes_of(contract.contract_id);
         let ticket_fields = (routes.len() > 1).then(|| [vec![orders::routing_field(&routes)], orders::ticket_fields()].concat());
-        Ok(Instrument { qty_min, qty_step, point_value: rate.map(|r| multiplier * r), ticket_fields })
+        Ok(Instrument { qty_min, qty_step, point_value: rate.map(|r| multiplier * r), ticket_fields, ..Default::default() })
     }
 
     fn routes_of(&self, cid: i32) -> Vec<String> {
@@ -178,7 +179,7 @@ impl Ibkr {
                     None => return,
                 },
                 _ = tokio::time::sleep_until(sent + QUOTE_EVERY), if pending => {
-                    self.out().notify("broker.quote", json!({ "ticker": ticker, "bid": quote.bid, "ask": quote.ask, "last": quote.last }));
+                    self.out().notify(methods::BROKER_QUOTE, json!({ "ticker": ticker, "bid": quote.bid, "ask": quote.ask, "last": quote.last }));
                     pending = false;
                     sent = tokio::time::Instant::now();
                 }
@@ -251,7 +252,7 @@ impl Ibkr {
                 },
                 _ = tokio::time::sleep_until(sent + QUOTE_EVERY), if pending => {
                     if let Some(q) = live.quote(ticker, chrono::Utc::now().timestamp()) {
-                        self.out().notify("data.quote", q);
+                        self.out().notify(methods::DATA_QUOTE, q);
                     }
                     pending = false;
                     sent = tokio::time::Instant::now();
@@ -304,14 +305,14 @@ impl Ibkr {
                     Some(Ok(SubscriptionItem::Notice(_))) => {}
                     Some(Err(e)) => {
                         // The book stopped (halted): the DOM must not show it as current.
-                        self.out().notify("broker.depth", json!({ "ticker": ticker, "snapshot": true, "bids": [], "asks": [] }));
+                        self.out().notify(methods::BROKER_DEPTH, json!({ "ticker": ticker, "snapshot": true, "bids": [], "asks": [] }));
                         return refused(e.to_string());
                     }
                     None => return,
                 },
                 _ = tokio::time::sleep_until(sent + QUOTE_EVERY), if pending => {
                     let (bids, asks) = book.levels();
-                    self.out().notify("broker.depth", json!({ "ticker": ticker, "snapshot": true, "bids": bids, "asks": asks }));
+                    self.out().notify(methods::BROKER_DEPTH, json!({ "ticker": ticker, "snapshot": true, "bids": bids, "asks": asks }));
                     pending = false;
                     sent = tokio::time::Instant::now();
                 }

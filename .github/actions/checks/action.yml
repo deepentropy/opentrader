@@ -16,6 +16,13 @@ runs:
       working-directory: opentrader/src-tauri
       run: cargo test --workspace --lib
 
+    # The Plugin API's crate alone, as a plugin builds it: what a plugin
+    # writes leaves out the fields the window is given whole.
+    - name: Plugin API tests, a plugin's build
+      shell: pwsh
+      working-directory: opentrader/src-tauri
+      run: cargo test -p opentrader-plugin-api --lib
+
     - name: Type check
       shell: pwsh
       working-directory: opentrader

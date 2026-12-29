@@ -537,6 +537,9 @@ impl Ibkr {
             stop_loss: None,
             duration: None,
             fields: Default::default(),
+            confirm_id: None,
+            exit_levels: Vec::new(),
+            filled_qty: None,
         };
         let mut order = orders::build_order(&ticket, &account);
         order.order_id = conn.client.next_order_id().await;

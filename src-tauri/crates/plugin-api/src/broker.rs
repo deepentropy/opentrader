@@ -6,18 +6,33 @@
  * Symbols are the broker's own tickers; the app maps its chart symbols to them (`broker.resolveSymbol`). Prices and
  * quantities are f64 and times UNIX milliseconds as f64 (specta exports no 64-bit integers). Quantities are in units
  * (shares, currency units, contracts), not lots: a plugin whose broker counts lots converts.
+ *
+ * Written two ways. A plugin leaves out of what it sends the fields it has nothing to say on (no exit levels, no
+ * pages, a ticket field without options): the app reads a field left out as its default. The app (feature `window`)
+ * writes every field to its window, whose TypeScript types say they are all there.
  */
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum Side {
     Buy,
     Sell,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+impl Side {
+    pub fn opposite(self) -> Side {
+        match self {
+            Side::Buy => Side::Sell,
+            Side::Sell => Side::Buy,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum OrderType {
     Market,
@@ -26,7 +41,8 @@ pub enum OrderType {
     StopLimit,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum OrderStatus {
     /// Sent, not yet acknowledged by the broker.
@@ -40,8 +56,16 @@ pub enum OrderStatus {
     Rejected,
 }
 
+impl OrderStatus {
+    /// Still able to fill.
+    pub fn active(self) -> bool {
+        matches!(self, OrderStatus::Placing | OrderStatus::Working | OrderStatus::Inactive)
+    }
+}
+
 /// Netting: one position per symbol. Hedging: several, each closed on its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum PositionMode {
     #[default]
@@ -49,14 +73,16 @@ pub enum PositionMode {
     Hedging,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct AccountRef {
     pub id: String,
     pub name: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct AccountValue {
     pub label: String,
@@ -65,7 +91,8 @@ pub struct AccountValue {
 }
 
 /// The selected account (the account manager's header and Account summary tab).
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct Account {
     pub id: String,
@@ -84,7 +111,8 @@ pub struct Account {
 }
 
 /// What the plugin's broker supports; the order ticket and the chart offer only that.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct BrokerCapabilities {
     pub order_types: Vec<OrderType>,
@@ -102,19 +130,24 @@ pub struct BrokerCapabilities {
     pub durations: Vec<OrderDuration>,
     /// A stop order may sit on either side of the market (a buy stop below the ask). Without it the app refuses one
     /// on the wrong side: it would trigger at once.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "std::ops::Not::not"))]
     pub stop_orders_both_sides: bool,
     /// The same for the stop price of a stop limit order.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "std::ops::Not::not"))]
     pub stop_limit_orders_both_sides: bool,
     /// A limit order may not cross the market (a buy limit above the ask). Without it such an order is sent, as a
     /// marketable limit, unless its price is more than half the market price away.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "std::ops::Not::not"))]
     pub strict_limit_price: bool,
     /// The broker previews an order before it is sent (`broker.previewOrder`: its commission, its margin…): the order
     /// ticket shows the confirmation page, unless the user turned it off.
     pub order_preview: bool,
     /// Several exit levels on an order or a position (`exitLevels` on orders, positions and tickets), each a part of
     /// its quantity with its own take profit and stop loss.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "std::ops::Not::not"))]
     pub exit_levels: bool,
     /// The most exit levels an order or a position takes (8 when left out).
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub max_exit_levels: Option<u32>,
 }
 
@@ -138,7 +171,8 @@ impl Default for BrokerCapabilities {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct TicketFieldOption {
     /// What the order carries (`fields.product = "CNC"`).
@@ -150,7 +184,8 @@ pub struct TicketFieldOption {
 /// A choice the broker needs with each order, beyond the app's own fields: a product type (intraday / delivery), a
 /// margin mode, trading outside regular hours… The order ticket shows it as a selector or a checkbox; the value picked
 /// goes with the order in `fields`.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct TicketField {
     pub id: String,
@@ -158,17 +193,22 @@ pub struct TicketField {
     /// A selector of `options`, or a checkbox whose value is "true" / "false".
     #[serde(rename = "type")]
     pub kind: TicketFieldKind,
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Vec::is_empty"))]
     pub options: Vec<TicketFieldOption>,
     /// The value picked at first; the first option (a checkbox: "false") when left out.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub default: Option<String>,
     /// The order types it applies to; all of them when empty. It is left out of the other orders.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Vec::is_empty"))]
     pub order_types: Vec<OrderType>,
     /// It is about the order's take profit or stop loss: shown, and sent, only while that exit is on.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub exit: Option<ExitLeg>,
 }
 
 /// How a ticket field is picked. An unknown kind is a selector.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum TicketFieldKind {
     #[default]
@@ -186,7 +226,8 @@ impl<'de> Deserialize<'de> for TicketFieldKind {
 }
 
 /// An exit of an order: its take profit or its stop loss.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum ExitLeg {
     TakeProfit,
@@ -194,7 +235,8 @@ pub enum ExitLeg {
 }
 
 /// A time in force the broker takes: "day", "gtc"… as the plugin names it, and what the ticket shows.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct OrderDuration {
     /// What the order carries (`duration: "gtc"`), and what `orders[].duration` reports.
@@ -202,37 +244,48 @@ pub struct OrderDuration {
     /// What the ticket shows; the id when empty.
     pub label: String,
     /// The order types it applies to; all of them when empty.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Vec::is_empty"))]
     pub order_types: Vec<OrderType>,
     /// The one picked at first; else the first that applies to the order type.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "std::ops::Not::not"))]
     pub default: bool,
 }
 
 /// How a ticker trades at the broker (`broker.instrument`): the quantities it takes and the money one point moves
 /// one unit by. Every field may be left out.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct Instrument {
     /// The smallest order, in units.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub qty_min: Option<f64>,
     /// Orders are whole multiples of it, in units: the lot size of a contract sized in lots.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub qty_step: Option<f64>,
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub qty_max: Option<f64>,
     /// Money (account currency) one unit gains or loses when the price moves by 1: a futures multiplier. 1 when left
     /// out.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub point_value: Option<f64>,
     /// This ticker's choices, in place of the capabilities' `ticketFields` (a product type that depends on the
     /// segment).
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub ticket_fields: Option<Vec<TicketField>>,
     /// This ticker's times in force, in place of the capabilities' `durations`.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub durations: Option<Vec<OrderDuration>>,
     /// The margin an order takes, as a share of its value (0.05 = 5 %, leverage 1:20): the order ticket's "Margin used"
     /// against the account's free margin.
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub margin_rate: Option<f64>,
 }
 
 /// An exit level of an order or a position: a part of its quantity with its own take profit and stop loss. `id` is the
 /// plugin's (kept across states, so the chart's lines follow the level); the app leaves it out of what it sends.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct ExitLevel {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -242,7 +295,8 @@ pub struct ExitLevel {
     pub stop_loss: Option<f64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct Position {
     pub id: String,
@@ -263,10 +317,12 @@ pub struct Position {
     pub stop_loss: Option<f64>,
     /// Its exit levels, in place of `takeProfit` / `stopLoss` (a broker with `capabilities.exitLevels`).
     #[serde(default)]
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Vec::is_empty"))]
     pub exit_levels: Vec<ExitLevel>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct Order {
     pub id: String,
@@ -298,13 +354,16 @@ pub struct Order {
     pub updated_ms: Option<f64>,
     /// The ticket fields it was placed with (`ticketFields`): sent again when it is modified.
     #[serde(default)]
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "BTreeMap::is_empty"))]
     pub fields: BTreeMap<String, String>,
     /// Its exit levels, in place of `takeProfit` / `stopLoss` (a broker with `capabilities.exitLevels`).
     #[serde(default)]
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Vec::is_empty"))]
     pub exit_levels: Vec<ExitLevel>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct Execution {
     pub id: String,
@@ -322,7 +381,8 @@ pub struct Execution {
 }
 
 /// The plugin's whole account state (`broker.state`), sent again whenever a part changes.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct BrokerState {
     /// The plugin is connected to its broker (logged in).
@@ -337,12 +397,14 @@ pub struct BrokerState {
     /// The broker's own tabs of the account manager (holdings, funds…), after Trade history. A page that doesn't read
     /// is left out, not the whole state.
     #[serde(deserialize_with = "pages_that_read")]
-    #[specta(type = Vec<AccountPage>)]
+    #[cfg_attr(feature = "window", specta(type = Vec<AccountPage>))]
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Vec::is_empty"))]
     pub pages: Vec<AccountPage>,
 }
 
 /// A tab of the broker's own (`pages`): one or more tables whose columns the broker defines.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct AccountPage {
     pub id: String,
@@ -353,7 +415,8 @@ pub struct AccountPage {
     pub tables: Vec<AccountPageTable>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct AccountPageTable {
     pub id: String,
@@ -369,7 +432,8 @@ pub struct AccountPageTable {
     pub rows: Vec<BTreeMap<String, Option<PageCell>>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct AccountPageColumn {
     pub id: String,
@@ -382,7 +446,8 @@ pub struct AccountPageColumn {
 }
 
 /// How a column's values show. An unknown format shows as text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum ColumnFormat {
     /// The broker's ticker: a row click shows it on the chart.
@@ -424,7 +489,8 @@ impl<'de> Deserialize<'de> for ColumnFormat {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct AccountPageSort {
     pub column: String,
@@ -437,7 +503,8 @@ const fn yes() -> bool {
 }
 
 /// A value of a page's table: a number or a text. A true / false reads as text, a list or an object as an empty text.
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(untagged)]
 pub enum PageCell {
     Number(f64),
@@ -461,7 +528,8 @@ fn pages_that_read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Account
 }
 
 /// An order notification (`broker.event`): the toasts.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct BrokerEvent {
     /// "placed" | "executed" | "modified" | "cancelled" | "rejected"
@@ -474,11 +542,13 @@ pub struct BrokerEvent {
     #[serde(default)]
     pub price: Option<f64>,
     #[serde(default)]
+    #[cfg_attr(not(feature = "window"), serde(skip_serializing_if = "Option::is_none"))]
     pub message: Option<String>,
 }
 
 /// What the order ticket sends (`broker.place`, and `broker.modify` with `orderId`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct OrderTicket {
     pub ticker: String,
@@ -509,7 +579,8 @@ pub struct OrderTicket {
 }
 
 /// What the broker says of an order before it is sent (`broker.previewOrder`): the order ticket's confirmation page.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct OrderPreview {
     /// Tables of label / value rows (commission, margin before and after…), each under its title when it has one.
@@ -523,7 +594,8 @@ pub struct OrderPreview {
     pub confirm_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "window", derive(specta::Type))]
 #[serde(default, rename_all = "camelCase")]
 pub struct PreviewSection {
     pub title: Option<String>,

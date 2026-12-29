@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn the_fixtures_watchlists_and_scripts_read() {
-        use super::super::super::fixtures::{case, fixture, sent};
+        use opentrader_plugin_api::fixtures::{case, fixture, sent};
         let (ex, whole) = maps();
         let lists = parse_watchlists(&ex, &whole, "algo", &sent(case(&fixture("data.watchlists"), "lists with sections")));
         assert_eq!(lists.iter().map(|l| (l.id.as_str(), l.name.as_str(), l.symbols.len())).collect::<Vec<_>>(), [("nifty50", "NIFTY 50", 2), ("nifty-fut", "NIFTY futures", 2)]);

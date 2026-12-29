@@ -50,6 +50,7 @@ use opentrader_core::data::market_stream::SubscriptionState;
 use opentrader_core::error::{Error, Result};
 use opentrader_core::plugins::hub::{Hub, HubEvent};
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -157,12 +158,12 @@ pub fn init(app: &AppHandle) {
                     state(&app).streaming.locked().remove(&plugin);
                     state(&app).tick_streaming.locked().remove(&plugin);
                 }
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "data.quote" => live::on_quote(&app, &plugin, params),
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "data.tick" => ticks::on_ticks(&app, &plugin, params),
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "data.watchlists" => lists::on_watchlists(&app, &plugin, params),
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "data.scripts" => lists::on_scripts(&app, &plugin, params),
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "data.eventsChanged" => super::events::on_changed(&app, &plugin, params),
-                Ok(HubEvent::Notification { plugin, method, params }) if method == "data.symbolInfoChanged" => info::on_info_changed(&app, &plugin, params),
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::DATA_QUOTE => live::on_quote(&app, &plugin, params),
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::DATA_TICK => ticks::on_ticks(&app, &plugin, params),
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::DATA_WATCHLISTS => lists::on_watchlists(&app, &plugin, params),
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::DATA_SCRIPTS => lists::on_scripts(&app, &plugin, params),
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::DATA_EVENTS_CHANGED => super::events::on_changed(&app, &plugin, params),
+                Ok(HubEvent::Notification { plugin, method, params }) if method == methods::DATA_SYMBOL_INFO_CHANGED => info::on_info_changed(&app, &plugin, params),
                 Ok(_) => {}
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
                 Err(_) => break,

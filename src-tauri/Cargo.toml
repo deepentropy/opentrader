@@ -12,7 +12,7 @@ edition = "2021"
 # The desktop app and the crates it shares with the web server; one lock file
 # and one target folder (src-tauri/).
 [workspace]
-members = ["crates/core", "crates/server"]
+members = ["crates/core", "crates/plugin-api", "crates/server"]
 
 [lib]
 # The `_lib` suffix may seem redundant but it is necessary
@@ -26,6 +26,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 opentrader-core = { path = "crates/core", features = ["tauri"] }
+# The Plugin API's method names (the wire shapes come through opentrader-core).
+opentrader-plugin-api = { path = "crates/plugin-api", features = ["window"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 # Durable, file-backed persistence for UI prefs + user data (drawings, layouts,
@@ -88,5 +90,7 @@ tempfile = "3"
 libc = "0.2"
 
 [dev-dependencies]
+# The Plugin API's reference messages (plugins/fixtures), which the tests of the plugins' readers read.
+opentrader-plugin-api = { path = "crates/plugin-api", features = ["fixtures"] }
 # The updater's HTTP client in tests (app_update.rs): its crypto provider, which the updater installs itself.
 rustls = { version = "0.23", default-features = false, features = ["ring"] }

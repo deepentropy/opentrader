@@ -24,8 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::Semaphore;
 
-pub const UNKNOWN_SYMBOL: i64 = -32004;
-pub const BUSY: i64 = -32005;
+pub use opentrader_plugin_api::codes::{BUSY, UNKNOWN_SYMBOL};
 /// How long a bars request waits for its turn before the app is told to ask again later.
 const TURN_WAIT: Duration = Duration::from_secs(20);
 const SEARCH_ROWS: usize = 50;

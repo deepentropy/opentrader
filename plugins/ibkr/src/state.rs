@@ -14,6 +14,7 @@ use crate::orders::{now_ms, Leg, EXIT_GROUP};
 use crate::rpc::Out;
 use crate::wire::*;
 use ibapi::orders::{OcaType, TimeInForce};
+use opentrader_plugin_api::methods;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
@@ -172,14 +173,14 @@ impl Tables {
     pub fn notice(&mut self, level: &str, message: impl Into<String>) {
         let message = message.into();
         println!("[{level}] {message}");
-        self.outbox.push(("broker.notice", json!({ "level": level, "message": message })));
+        self.outbox.push((methods::BROKER_NOTICE, json!({ "level": level, "message": message })));
     }
 
     /// A short message on the user's screen: what they would want to know while they watch a chart. Orders have their
     /// own (`event`).
     fn toast(&mut self, level: &str, message: &str, sound: bool) {
         if self.toasts {
-            self.outbox.push(("plugin.toast", json!({ "level": level, "message": message, "sound": sound })));
+            self.outbox.push((methods::PLUGIN_TOAST, json!({ "level": level, "message": message, "sound": sound })));
         }
     }
 
@@ -217,7 +218,7 @@ impl Tables {
     }
 
     pub fn event(&mut self, e: BrokerEvent) {
-        self.outbox.push(("broker.event", serde_json::to_value(e).unwrap_or_default()));
+        self.outbox.push((methods::BROKER_EVENT, serde_json::to_value(e).unwrap_or_default()));
     }
 
     /// Forget the account's data (new connection, account switch).
@@ -469,6 +470,7 @@ impl Tables {
                     realized_pnl: p.realized,
                     take_profit: tp.and_then(|o| o.limit),
                     stop_loss: sl.and_then(|o| o.stop),
+                    exit_levels: Vec::new(),
                 }
             })
             .collect();
@@ -497,6 +499,8 @@ impl Tables {
                     duration: Some(crate::orders::tif_word(&o.tif)),
                     message: o.message.clone(),
                     updated_ms: Some(o.updated_ms),
+                    fields: BTreeMap::new(),
+                    exit_levels: Vec::new(),
                 }
             })
             .collect();
@@ -510,10 +514,11 @@ impl Tables {
             accounts: self.accounts.iter().map(|a| AccountRef { id: a.clone(), name: a.clone() }).collect(),
             account: self.account.as_deref().map(|a| self.account_of(a)),
             position_mode: PositionMode::Netting,
-            capabilities: BrokerCapabilities::default(),
+            capabilities: crate::orders::capabilities(),
             positions,
             orders,
             executions,
+            pages: Vec::new(),
         }
     }
 
@@ -668,7 +673,7 @@ pub async fn push_states(store: std::sync::Arc<Store>) {
     let mut rx = store.subscribe();
     loop {
         let state = store.read(|t| serde_json::to_value(t.snapshot()).unwrap_or_default());
-        store.out().notify("broker.state", state);
+        store.out().notify(methods::BROKER_STATE, state);
         tokio::time::sleep(Duration::from_millis(250)).await;
         tokio::select! {
             r = rx.changed() => if r.is_err() { return },

@@ -9,6 +9,7 @@ use opentrader_core::data::coalesce;
 use opentrader_core::host::HostRef;
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -70,7 +71,7 @@ pub(super) fn push_subscriptions(s: &PluginData, hub: &Hub) {
         if hub.connected(&plugin).is_none() || s.streaming.locked().get(&plugin) == Some(&tickers) {
             continue;
         }
-        if hub.notify(&plugin, "data.subscribe", json!({ "tickers": tickers })).is_ok() {
+        if hub.notify(&plugin, methods::DATA_SUBSCRIBE, json!({ "tickers": tickers })).is_ok() {
             s.streaming.locked().insert(plugin, tickers);
         }
     }
@@ -349,7 +350,7 @@ mod tests {
 
     #[test]
     fn the_fixtures_quotes_read() {
-        use super::super::super::fixtures::{case, fixture, sent};
+        use opentrader_plugin_api::fixtures::{case, fixture, sent};
         let f = fixture("data.quote");
         let quote = |name: &str| serde_json::from_value::<super::Quote>(sent(case(&f, name))).unwrap();
         let q = quote("price and bars");

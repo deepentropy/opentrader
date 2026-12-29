@@ -11,6 +11,7 @@ use opentrader_core::plugins::broker::{BrokerEvent, BrokerState, ExitLevel, Inst
 use opentrader_core::plugins::hub::{HubEvent, PluginError, UNKNOWN_METHOD};
 use opentrader_core::plugins::manifest::Capability;
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
@@ -224,7 +225,7 @@ pub fn init(app: &AppHandle) {
 
 fn on_notification(app: &AppHandle, plugin: &str, method: &str, params: Value) {
     match method {
-        "broker.state" => match serde_json::from_value::<BrokerState>(params) {
+        methods::BROKER_STATE => match serde_json::from_value::<BrokerState>(params) {
             Ok(s) => {
                 state(app).states.locked().insert(plugin.to_string(), s);
                 if active(app).as_deref() == Some(plugin) {
@@ -233,7 +234,7 @@ fn on_notification(app: &AppHandle, plugin: &str, method: &str, params: Value) {
             }
             Err(e) => super::log(app, plugin, format!("[error] broker.state: {e}")),
         },
-        "broker.event" if active(app).as_deref() == Some(plugin) => match serde_json::from_value::<BrokerEvent>(params) {
+        methods::BROKER_EVENT if active(app).as_deref() == Some(plugin) => match serde_json::from_value::<BrokerEvent>(params) {
             Ok(event) => {
                 if event.kind == "rejected" {
                     notice(app, "error", format!("{} {}: {}", event.ticker, "rejected", event.message.clone().unwrap_or_default()));
@@ -242,17 +243,17 @@ fn on_notification(app: &AppHandle, plugin: &str, method: &str, params: Value) {
             }
             Err(e) => super::log(app, plugin, format!("[error] broker.event: {e}")),
         },
-        "broker.notice" if active(app).as_deref() == Some(plugin) => {
+        methods::BROKER_NOTICE if active(app).as_deref() == Some(plugin) => {
             let level = params.get("level").and_then(Value::as_str).unwrap_or("info").to_string();
             let message = params.get("message").and_then(Value::as_str).unwrap_or_default().to_string();
             notice(app, &level, message);
         }
-        "broker.quote" if active(app).as_deref() == Some(plugin) => {
+        methods::BROKER_QUOTE if active(app).as_deref() == Some(plugin) => {
             if let Ok(q) = serde_json::from_value::<BrokerQuote>(params) {
                 let _ = q.emit(app);
             }
         }
-        "broker.depth" if active(app).as_deref() == Some(plugin) => match serde_json::from_value::<BrokerDepth>(params) {
+        methods::BROKER_DEPTH if active(app).as_deref() == Some(plugin) => match serde_json::from_value::<BrokerDepth>(params) {
             Ok(d) => {
                 let _ = d.emit(app);
             }
@@ -273,7 +274,7 @@ fn forget_symbols(app: &AppHandle) {
 pub async fn refresh_state(app: &AppHandle) {
     let Ok(id) = connected_broker(app) else { return };
     let hub = app.state::<Plugins>().hub.clone();
-    match hub.request(&id, "broker.getState", json!({}), OPTIONAL_TIMEOUT).await {
+    match hub.request(&id, methods::BROKER_GET_STATE, json!({}), OPTIONAL_TIMEOUT).await {
         Ok(v) => match serde_json::from_value::<BrokerState>(v) {
             Ok(s) => {
                 state(app).states.locked().insert(id.clone(), s);
@@ -364,7 +365,7 @@ pub async fn broker_instrument(app: AppHandle, ticker: String) -> Result<Instrum
         return Ok(i.clone());
     }
     let hub = app.state::<Plugins>().hub.clone();
-    let found = match hub.request(&id, "broker.instrument", json!({ "ticker": ticker }), OPTIONAL_TIMEOUT).await {
+    let found = match hub.request(&id, methods::BROKER_INSTRUMENT, json!({ "ticker": ticker }), OPTIONAL_TIMEOUT).await {
         Ok(v) => serde_json::from_value::<Instrument>(v).map_err(|e| {
             super::log(&app, &id, format!("[error] broker.instrument: {e}"));
             e.to_string()
@@ -395,7 +396,7 @@ pub fn broker_set_trading_enabled(app: AppHandle, enabled: bool) -> Result<Broke
 #[tauri::command]
 #[specta::specta]
 pub async fn broker_select_account(app: AppHandle, account: String) -> Result<(), String> {
-    ask(&app, "broker.selectAccount", json!({ "account": account })).await.map(|_| ()).map_err(|e| failed(&app, "Account", e))
+    ask(&app, methods::BROKER_SELECT_ACCOUNT, json!({ "account": account })).await.map(|_| ()).map_err(|e| failed(&app, "Account", e))
 }
 
 /// The active broker's ticker for a chart symbol, None when it doesn't trade it. The user's own mapping (Settings >
@@ -418,7 +419,7 @@ pub async fn broker_resolve_symbol(app: AppHandle, symbol: String) -> Result<Opt
         return Ok(known.clone());
     }
     let ticker = symbol.split_once(':').map_or(symbol.as_str(), |(_, t)| t).to_string();
-    let v = ask(&app, "broker.resolveSymbol", json!({ "symbol": symbol, "ticker": ticker })).await?;
+    let v = ask(&app, methods::BROKER_RESOLVE_SYMBOL, json!({ "symbol": symbol, "ticker": ticker })).await?;
     let found = v.get("ticker").and_then(Value::as_str).map(str::to_string).filter(|t| !t.is_empty());
     state(&app).resolved.locked().insert(symbol, found.clone());
     Ok(found)
@@ -428,7 +429,7 @@ pub async fn broker_resolve_symbol(app: AppHandle, symbol: String) -> Result<Opt
 #[specta::specta]
 pub async fn broker_place(app: AppHandle, ticket: OrderTicket) -> Result<String, String> {
     require_trading(&app).map_err(|e| failed(&app, "Order", e))?;
-    let v = ask(&app, "broker.place", serde_json::to_value(&ticket).map_err(|e| e.to_string())?).await.map_err(|e| failed(&app, "Order", e))?;
+    let v = ask(&app, methods::BROKER_PLACE, serde_json::to_value(&ticket).map_err(|e| e.to_string())?).await.map_err(|e| failed(&app, "Order", e))?;
     Ok(v.get("orderId").map(|id| id.as_str().map(str::to_string).unwrap_or_else(|| id.to_string())).unwrap_or_default())
 }
 
@@ -437,7 +438,7 @@ pub async fn broker_place(app: AppHandle, ticket: OrderTicket) -> Result<String,
 #[tauri::command]
 #[specta::specta]
 pub async fn broker_preview_order(app: AppHandle, ticket: OrderTicket) -> Result<OrderPreview, String> {
-    let v = ask(&app, "broker.previewOrder", serde_json::to_value(&ticket).map_err(|e| e.to_string())?).await.map_err(|e| failed(&app, "Order preview", e))?;
+    let v = ask(&app, methods::BROKER_PREVIEW_ORDER, serde_json::to_value(&ticket).map_err(|e| e.to_string())?).await.map_err(|e| failed(&app, "Order preview", e))?;
     serde_json::from_value(v).map_err(|e| failed(&app, "Order preview", e.to_string()))
 }
 
@@ -447,20 +448,20 @@ pub async fn broker_modify(app: AppHandle, order_id: String, ticket: OrderTicket
     require_trading(&app).map_err(|e| failed(&app, "Modify", e))?;
     let mut params = serde_json::to_value(&ticket).map_err(|e| e.to_string())?;
     params["orderId"] = json!(order_id);
-    ask(&app, "broker.modify", params).await.map(|_| ()).map_err(|e| failed(&app, "Modify", e))
+    ask(&app, methods::BROKER_MODIFY, params).await.map(|_| ()).map_err(|e| failed(&app, "Modify", e))
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn broker_cancel(app: AppHandle, order_id: String) -> Result<(), String> {
-    ask(&app, "broker.cancel", json!({ "orderId": order_id })).await.map(|_| ()).map_err(|e| failed(&app, "Cancel", e))
+    ask(&app, methods::BROKER_CANCEL, json!({ "orderId": order_id })).await.map(|_| ()).map_err(|e| failed(&app, "Cancel", e))
 }
 
 /// Close a position, whole (`qty` None) or in part.
 #[tauri::command]
 #[specta::specta]
 pub async fn broker_close_position(app: AppHandle, position_id: String, qty: Option<f64>) -> Result<(), String> {
-    ask(&app, "broker.closePosition", json!({ "positionId": position_id, "qty": qty })).await.map(|_| ()).map_err(|e| failed(&app, "Close", e))
+    ask(&app, methods::BROKER_CLOSE_POSITION, json!({ "positionId": position_id, "qty": qty })).await.map(|_| ()).map_err(|e| failed(&app, "Close", e))
 }
 
 #[tauri::command]
@@ -478,7 +479,7 @@ pub async fn broker_set_position_brackets(
     if let Some(levels) = exit_levels.filter(|l| !l.is_empty()) {
         params["exitLevels"] = serde_json::to_value(levels).map_err(|e| e.to_string())?;
     }
-    ask(&app, "broker.setPositionBrackets", params)
+    ask(&app, methods::BROKER_SET_POSITION_BRACKETS, params)
         .await
         .map(|_| ())
         .map_err(|e| failed(&app, "Protect", e))
@@ -489,7 +490,7 @@ pub async fn broker_set_position_brackets(
 #[specta::specta]
 pub fn broker_watch_quotes(app: AppHandle, tickers: Vec<String>) -> Result<(), String> {
     let id = connected_broker(&app)?;
-    app.state::<Plugins>().hub.notify(&id, "broker.watchQuote", json!({ "tickers": tickers })).map_err(|e| e.to_string())
+    app.state::<Plugins>().hub.notify(&id, methods::BROKER_WATCH_QUOTE, json!({ "tickers": tickers })).map_err(|e| e.to_string())
 }
 
 /// The tickers whose order book the DOM shows (the whole set; empty: none).
@@ -497,7 +498,7 @@ pub fn broker_watch_quotes(app: AppHandle, tickers: Vec<String>) -> Result<(), S
 #[specta::specta]
 pub fn broker_watch_depth(app: AppHandle, tickers: Vec<String>) -> Result<(), String> {
     let id = connected_broker(&app)?;
-    app.state::<Plugins>().hub.notify(&id, "broker.watchDepth", json!({ "tickers": tickers })).map_err(|e| e.to_string())
+    app.state::<Plugins>().hub.notify(&id, methods::BROKER_WATCH_DEPTH, json!({ "tickers": tickers })).map_err(|e| e.to_string())
 }
 
 /// The user's chart symbol → broker ticker mapping of a broker plugin (Settings > Plugins).
@@ -513,7 +514,7 @@ pub fn broker_set_symbol_map(app: AppHandle, id: String, map: std::collections::
 
 #[cfg(test)]
 mod tests {
-    use super::super::fixtures::{case, cases, fixture, normal, sent};
+    use opentrader_plugin_api::fixtures::{case, cases, fixture, normal, sent};
     use super::{BrokerDepth, BrokerQuote};
     use serde_json::json;
 

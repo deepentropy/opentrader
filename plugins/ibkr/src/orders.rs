@@ -3,7 +3,7 @@
  * (a bracket when it carries a take profit or stop loss), the exit orders of a position, and reading the broker's
  * order types, statuses and times back.
  */
-use crate::wire::{OrderDuration, OrderStatus, OrderTicket, OrderType, Side, TicketField};
+use crate::wire::{BrokerCapabilities, ExitLeg, OrderDuration, OrderStatus, OrderTicket, OrderType, Side, TicketField, TicketFieldKind, TicketFieldOption};
 use ibapi::orders::OrderState;
 use ibapi::orders::{Action, OcaType, Order as IbOrder, OrderStatusKind, TimeInForce};
 
@@ -80,6 +80,12 @@ pub fn side_of(a: &Action) -> Side {
     }
 }
 
+/// What the broker supports (`capabilities`): every order type, exits on orders and positions, partial closes and
+/// modified orders, with the times in force and the ticket fields below, and a preview of each order.
+pub fn capabilities() -> BrokerCapabilities {
+    BrokerCapabilities { durations: durations(), ticket_fields: ticket_fields(), order_preview: true, ..Default::default() }
+}
+
 /// The times in force the order ticket offers (`capabilities.durations`): the day by default; at the opening and
 /// immediate or cancel for market and limit orders only, as the broker takes them.
 pub fn durations() -> Vec<OrderDuration> {
@@ -96,19 +102,19 @@ pub fn durations() -> Vec<OrderDuration> {
 /// The order ticket's Extra settings (reference: Outside RTH, and the same for the take profit and the stop loss): a
 /// market order never fills outside regular hours, so it has none.
 pub fn ticket_fields() -> Vec<TicketField> {
-    let check = |id: &str, label: &str, order_types: Vec<OrderType>, exit: Option<&str>| TicketField {
+    let check = |id: &str, label: &str, order_types: Vec<OrderType>, exit: Option<ExitLeg>| TicketField {
         id: id.into(),
         label: label.into(),
-        kind: "checkbox".into(),
+        kind: TicketFieldKind::Checkbox,
         options: Vec::new(),
         default: None,
         order_types,
-        exit: exit.map(String::from),
+        exit,
     };
     vec![
         check("outsideRth", "Outside RTH", vec![OrderType::Limit, OrderType::Stop, OrderType::StopLimit], None),
-        check("tpOutsideRth", "Outside RTH Take Profit", vec![], Some("takeProfit")),
-        check("slOutsideRth", "Outside RTH Stop Loss", vec![], Some("stopLoss")),
+        check("tpOutsideRth", "Outside RTH Take Profit", vec![], Some(ExitLeg::TakeProfit)),
+        check("slOutsideRth", "Outside RTH Stop Loss", vec![], Some(ExitLeg::StopLoss)),
     ]
 }
 
@@ -139,8 +145,8 @@ pub fn routing_field(routes: &[String]) -> TicketField {
     TicketField {
         id: "route".into(),
         label: "Routing".into(),
-        kind: "select".into(),
-        options: routes.iter().map(|r| crate::wire::FieldOption { value: r.clone(), label: r.clone() }).collect(),
+        kind: TicketFieldKind::Select,
+        options: routes.iter().map(|r| TicketFieldOption { value: r.clone(), label: r.clone() }).collect(),
         default: routes.first().cloned(),
         order_types: Vec::new(),
         exit: None,
@@ -452,6 +458,9 @@ mod tests {
             stop_loss: None,
             duration: None,
             fields: Default::default(),
+            confirm_id: None,
+            exit_levels: Vec::new(),
+            filled_qty: None,
         }
     }
 
@@ -477,7 +486,7 @@ mod tests {
             assert_eq!(tif_word(&with(&d.id, OrderType::Limit)), d.id);
         }
         assert_eq!(durations().iter().filter(|d| d.default).map(|d| d.id.as_str()).collect::<Vec<_>>(), ["day"]);
-        let caps = serde_json::to_value(crate::wire::BrokerCapabilities::default()).unwrap();
+        let caps = serde_json::to_value(capabilities()).unwrap();
         assert_eq!(caps["durations"][2], serde_json::json!({ "id": "opg", "label": "At The Opening", "orderTypes": ["market", "limit"] }));
         assert_eq!(caps["durations"][0], serde_json::json!({ "id": "day", "label": "Day", "default": true }));
     }
@@ -567,7 +576,7 @@ mod tests {
         // A market order never fills outside regular hours; an exit's box alone counts only with that exit.
         let m = OrderTicket { fields: tick(&["outsideRth", "slOutsideRth"]), ..ticket(OrderType::Market, None, None) };
         assert!(!build_order(&m, "DU1").outside_rth && !outside_rth_any(&m));
-        let caps = serde_json::to_value(crate::wire::BrokerCapabilities::default()).unwrap();
+        let caps = serde_json::to_value(capabilities()).unwrap();
         assert_eq!(caps["orderPreview"], true);
         assert_eq!(caps["ticketFields"][0], serde_json::json!({ "id": "outsideRth", "label": "Outside RTH", "type": "checkbox", "orderTypes": ["limit", "stop", "stopLimit"] }));
         assert_eq!(caps["ticketFields"][1]["exit"], "takeProfit");

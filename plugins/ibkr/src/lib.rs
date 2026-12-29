@@ -15,9 +15,11 @@ pub mod rpc;
 pub mod state;
 pub mod symbols;
 pub mod turns;
-pub mod wire;
+/// The Plugin API's broker shapes, the app's own (plugins/PROTOCOL.md, "Broker plugins").
+pub use opentrader_plugin_api::broker as wire;
 
 use ib::{Config, Ibkr};
+use opentrader_plugin_api::methods;
 use rpc::{params, Out, RpcError, PARSE_ERROR, UNKNOWN_METHOD};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -55,7 +57,7 @@ pub async fn run_session(addr: &str, plugin: &str, token: &str) -> Result<(), St
     });
     let mut lines = BufReader::new(read).lines();
 
-    out.send(json!({ "jsonrpc": "2.0", "id": 1, "method": "hello",
+    out.send(json!({ "jsonrpc": "2.0", "id": 1, "method": methods::HELLO,
         "params": { "plugin": plugin, "token": token, "api": API, "version": env!("CARGO_PKG_VERSION") } }));
     let answer = tokio::time::timeout(HELLO_TIMEOUT, async {
         while let Ok(Some(line)) = lines.next_line().await {
@@ -132,9 +134,7 @@ struct AccountParams {
 #[serde(rename_all = "camelCase")]
 struct ModifyParams {
     order_id: String,
-    /// What the app had seen filled (`qty` is then the whole order); left out by an older app.
-    #[serde(default)]
-    filled_qty: Option<f64>,
+    /// With what the app had seen filled (`filledQty`: `qty` is then the whole order); left out by an older app.
     #[serde(flatten)]
     ticket: OrderTicket,
 }
@@ -212,9 +212,9 @@ struct WatchParams {
 fn traded_ticker(ib: &Ibkr, method: &str, p: &Value) -> Option<String> {
     let text = |k: &str| p.get(k).and_then(Value::as_str);
     match method {
-        "broker.place" if text("type") == Some("market") => text("ticker").map(str::to_string),
-        "broker.modify" | "broker.cancel" => ib.store.read(|t| t.orders.get(text("orderId")?).map(|o| o.ticker.clone())),
-        "broker.closePosition" | "broker.setPositionBrackets" => {
+        methods::BROKER_PLACE if text("type") == Some("market") => text("ticker").map(str::to_string),
+        methods::BROKER_MODIFY | methods::BROKER_CANCEL => ib.store.read(|t| t.orders.get(text("orderId")?).map(|o| o.ticker.clone())),
+        methods::BROKER_CLOSE_POSITION | methods::BROKER_SET_POSITION_BRACKETS => {
             let cid: i32 = text("positionId")?.parse().ok()?;
             ib.store.read(|t| t.positions.get(&cid).map(|q| q.ticker.clone()))
         }
@@ -225,58 +225,59 @@ fn traded_ticker(ib: &Ibkr, method: &str, p: &Value) -> Option<String> {
 /// `held`: the request's turn on its ticker, let go once it is answered unless the request keeps it longer.
 async fn request(ib: &Arc<Ibkr>, method: &str, p: Value, held: Option<Held>) -> Result<Value, RpcError> {
     match method {
-        "broker.resolveSymbol" => {
+        methods::BROKER_RESOLVE_SYMBOL => {
             let r: ResolveParams = params(method, p)?;
             let ticker = r.ticker.unwrap_or_else(|| r.symbol.split_once(':').map_or(r.symbol.as_str(), |(_, t)| t).to_string());
             Ok(json!({ "ticker": ib.resolve_symbol(&r.symbol, &ticker).await? }))
         }
-        "data.search" => {
+        methods::DATA_SEARCH => {
             let r: SearchParams = params(method, p)?;
             ib.data.search(&ib.data_link()?, &r.query).await
         }
-        "data.symbolInfo" => {
+        methods::DATA_SYMBOL_INFO => {
             let r: TickerParams = params(method, p)?;
             ib.data.symbol_info(&ib.data_link()?, &r.ticker).await
         }
-        "data.bars" => {
+        methods::DATA_BARS => {
             let r: BarsParams = params(method, p)?;
             let count_back = r.count_back.filter(|c| c.is_finite() && *c >= 1.0).map_or(5000, |c| c as usize);
             ib.data.bars(&ib.data_link()?, &r.ticker, &r.resolution, r.from as i64, r.to as i64, count_back).await
         }
-        "broker.getState" => Ok(ib.store.read(|t| serde_json::to_value(t.snapshot()).unwrap_or_default())),
-        "broker.instrument" => {
+        methods::BROKER_GET_STATE => Ok(ib.store.read(|t| serde_json::to_value(t.snapshot()).unwrap_or_default())),
+        methods::BROKER_INSTRUMENT => {
             let r: InstrumentParams = params(method, p)?;
             Ok(serde_json::to_value(ib.instrument(&r.ticker).await?).unwrap_or_default())
         }
-        "broker.selectAccount" => {
+        methods::BROKER_SELECT_ACCOUNT => {
             let r: AccountParams = params(method, p)?;
             ib.select_account(&r.account)?;
             Ok(json!({}))
         }
-        "broker.place" => {
+        methods::BROKER_PLACE => {
             let t: OrderTicket = params(method, p)?;
             Ok(json!({ "orderId": ib.place(t, held).await? }))
         }
-        "broker.previewOrder" => {
+        methods::BROKER_PREVIEW_ORDER => {
             let t: OrderTicket = params(method, p)?;
             Ok(ib.preview(t).await?)
         }
-        "broker.modify" => {
+        methods::BROKER_MODIFY => {
             let r: ModifyParams = params(method, p)?;
-            ib.modify(&r.order_id, r.ticket, r.filled_qty).await?;
+            let app_filled = r.ticket.filled_qty;
+            ib.modify(&r.order_id, r.ticket, app_filled).await?;
             Ok(json!({}))
         }
-        "broker.cancel" => {
+        methods::BROKER_CANCEL => {
             let r: OrderParams = params(method, p)?;
             ib.cancel(&r.order_id).await?;
             Ok(json!({}))
         }
-        "broker.closePosition" => {
+        methods::BROKER_CLOSE_POSITION => {
             let r: CloseParams = params(method, p)?;
             ib.close_position(&r.position_id, r.qty, held).await?;
             Ok(json!({}))
         }
-        "broker.setPositionBrackets" => {
+        methods::BROKER_SET_POSITION_BRACKETS => {
             let r: BracketParams = params(method, p)?;
             ib.set_position_brackets(&r.position_id, r.take_profit, r.stop_loss).await?;
             Ok(json!({}))
@@ -287,7 +288,7 @@ async fn request(ib: &Arc<Ibkr>, method: &str, p: Value, held: Option<Held>) -> 
 
 fn notification(ib: &Arc<Ibkr>, method: &str, p: Value) {
     match method {
-        "plugin.configure" => {
+        methods::PLUGIN_CONFIGURE => {
             // The plugin's data folder, which the app gives its plugins (a direct login's restart token).
             let data = std::env::var_os("OPENTRADER_PLUGIN_DATA").filter(|d| !d.is_empty()).map(std::path::PathBuf::from);
             match params::<ConfigureParams>(method, p).map_err(|e| e.message).and_then(|r| Config::from_settings(&r.settings, data)) {
@@ -298,19 +299,19 @@ fn notification(ib: &Arc<Ibkr>, method: &str, p: Value) {
                 Err(e) => ib.store.update(|t| t.notice("error", e)),
             }
         }
-        "plugin.promptAnswer" => match params::<PromptAnswerParams>(method, p) {
+        methods::PLUGIN_PROMPT_ANSWER => match params::<PromptAnswerParams>(method, p) {
             Ok(r) => ib.prompts.answer(&r.id, r.value),
             Err(e) => println!("[warn] {}", e.message),
         },
-        "data.subscribe" => match params::<WatchParams>(method, p) {
+        methods::DATA_SUBSCRIBE => match params::<WatchParams>(method, p) {
             Ok(r) => ib.stream(r.tickers),
             Err(e) => println!("[warn] {}", e.message),
         },
-        "broker.watchQuote" => match params::<WatchParams>(method, p) {
+        methods::BROKER_WATCH_QUOTE => match params::<WatchParams>(method, p) {
             Ok(r) => ib.watch_quotes(r.tickers),
             Err(e) => println!("[warn] {}", e.message),
         },
-        "broker.watchDepth" => match params::<WatchParams>(method, p) {
+        methods::BROKER_WATCH_DEPTH => match params::<WatchParams>(method, p) {
             Ok(r) => ib.watch_depth(r.tickers),
             Err(e) => println!("[warn] {}", e.message),
         },
@@ -356,9 +357,9 @@ mod tests {
         )
         .unwrap();
         assert_eq!(r.order_id, "17:4");
-        assert_eq!((r.ticket.limit_price, r.ticket.stop_loss, r.filled_qty), (Some(1.01), Some(0.5), None));
+        assert_eq!((r.ticket.limit_price, r.ticket.stop_loss, r.ticket.filled_qty), (Some(1.01), Some(0.5), None));
         let r: ModifyParams = params("broker.modify", json!({ "orderId": "17:4", "ticker": "AAPL", "side": "buy", "type": "market", "qty": 100, "filledQty": 40 })).unwrap();
-        assert_eq!((r.ticket.qty, r.filled_qty), (100.0, Some(40.0)));
+        assert_eq!((r.ticket.qty, r.ticket.filled_qty), (100.0, Some(40.0)));
         let bad = params::<OrderTicket>("broker.place", json!({ "ticker": "AAPL" })).unwrap_err();
         assert_eq!(bad.code, rpc::BAD_PARAMS);
     }

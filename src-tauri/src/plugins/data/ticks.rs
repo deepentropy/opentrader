@@ -6,6 +6,7 @@ use crate::data::types::SubscribeMsg;
 use opentrader_core::error::Result;
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap};
@@ -60,7 +61,7 @@ pub async fn ticks(s: &PluginData, hub: &Hub, r: &Route, before_ms: Option<f64>,
     if let Some(from) = from_ms {
         params["from"] = json!(from.floor());
     }
-    let v = ask(hub, r, "data.ticks", params, BARS_TIMEOUT).await?;
+    let v = ask(hub, r, methods::DATA_TICKS, params, BARS_TIMEOUT).await?;
     let mut ticks = parse_ticks(v.get("ticks").unwrap_or(&Value::Null));
     ticks.retain(|t| t.time_ms < to && from_ms.is_none_or(|f| t.time_ms >= f.floor()));
     if from_ms.is_some() {
@@ -93,7 +94,7 @@ pub(super) fn push_tick_subscriptions(s: &PluginData, hub: &Hub) {
         if hub.connected(&plugin).is_none() || s.tick_streaming.locked().get(&plugin) == Some(&tickers) {
             continue;
         }
-        if hub.notify(&plugin, "data.watchTicks", json!({ "tickers": tickers })).is_ok() {
+        if hub.notify(&plugin, methods::DATA_WATCH_TICKS, json!({ "tickers": tickers })).is_ok() {
             s.tick_streaming.locked().insert(plugin, tickers);
         }
     }
@@ -124,7 +125,7 @@ mod tests {
 
     #[test]
     fn the_fixtures_ticks_read() {
-        use super::super::super::fixtures::{answered, case, fixture, sent};
+        use opentrader_plugin_api::fixtures::{answered, case, fixture, sent};
         let asked = answered(case(&fixture("data.ticks"), "the newest before a time")).unwrap();
         let pushed = sent(case(&fixture("data.tick"), "new ticks"));
         let read = |v: &serde_json::Value| super::parse_ticks(&v["ticks"]).iter().map(|t| (t.time_ms, t.price, t.volume)).collect::<Vec<_>>();

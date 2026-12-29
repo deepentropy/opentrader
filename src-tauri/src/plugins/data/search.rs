@@ -4,6 +4,7 @@ use super::{PluginData, INFO_TIMEOUT};
 use crate::data::types::SymbolSearchResult;
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -37,7 +38,7 @@ pub async fn search(s: &PluginData, hub: &Hub, query: &str) -> Vec<SymbolSearchR
         let query = query.to_string();
         let (exchanges, whole, only) = (exchanges.clone(), whole.clone(), only.clone());
         async move {
-            let v = hub.request(&plugin, "data.search", json!({ "query": query }), INFO_TIMEOUT).await.ok()?;
+            let v = hub.request(&plugin, methods::DATA_SEARCH, json!({ "query": query }), INFO_TIMEOUT).await.ok()?;
             let found: Vec<FoundSymbol> = serde_json::from_value(v.get("symbols")?.clone()).ok()?;
             Some(found_rows(&exchanges, &whole, &plugin, only.as_deref(), found))
         }
@@ -122,7 +123,7 @@ mod tests {
 
     #[test]
     fn the_fixtures_matches_read() {
-        use super::super::super::fixtures::{answered, case, cases, fixture};
+        use opentrader_plugin_api::fixtures::{answered, case, cases, fixture};
         let f = fixture("data.search");
         for a in cases(&f).iter().filter_map(answered) {
             let found: Vec<FoundSymbol> = serde_json::from_value(a["symbols"].clone()).unwrap();

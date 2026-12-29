@@ -3047,6 +3047,7 @@ dependencies = [
  "minisign-verify",
  "openssl",
  "opentrader-core",
+ "opentrader-plugin-api",
  "reqwest 0.12.28",
  "reqwest 0.13.4",
  "rustls",
@@ -3084,6 +3085,7 @@ dependencies = [
  "dirs",
  "flate2",
  "futures-util",
+ "opentrader-plugin-api",
  "percent-encoding",
  "reqwest 0.12.28",
  "serde",
@@ -3094,6 +3096,15 @@ dependencies = [
  "tokio",
  "tokio-socks",
  "tokio-tungstenite 0.24.0",
+]
+
+[[package]]
+name = "opentrader-plugin-api"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
 ]
 
 [[package]]

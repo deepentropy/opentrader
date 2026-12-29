@@ -14,6 +14,8 @@ publish = false
 tauri = ["dep:tauri-specta"]
 
 [dependencies]
+# The Plugin API's wire shapes, which a plugin written in Rust uses too; `window`: they go to the window as well.
+opentrader-plugin-api = { path = "../plugin-api", features = ["window"] }
 tauri-specta = { version = "2.0.0-rc.25", features = ["derive"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -42,3 +44,7 @@ tokio-socks = "0.5"
 # token stays out of the views.
 percent-encoding = "2"
 base64 = "0.22"
+
+[dev-dependencies]
+# The Plugin API's reference messages (plugins/fixtures), read by the hub's and the manifest's tests.
+opentrader-plugin-api = { path = "../plugin-api", features = ["fixtures"] }

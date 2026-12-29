@@ -5,10 +5,7 @@
 use serde_json::{json, Value};
 use tokio::sync::mpsc;
 
-pub const PARSE_ERROR: i64 = -32700;
-pub const UNKNOWN_METHOD: i64 = -32601;
-pub const BAD_PARAMS: i64 = -32602;
-pub const FAILED: i64 = -32000;
+pub use opentrader_plugin_api::codes::{BAD_PARAMS, FAILED, PARSE_ERROR, UNKNOWN_METHOD};
 
 /// A request's error answer; the app shows `message` to the user.
 #[derive(Debug, Clone, PartialEq)]

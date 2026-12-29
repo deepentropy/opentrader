@@ -9,6 +9,7 @@ use chrono::NaiveDate;
 use opentrader_core::error::{Error, Result};
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use serde_json::{json, Value};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -113,7 +114,7 @@ pub async fn bars(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: u3
         "ticker": r.ticker, "resolution": resolution,
         "from": from.max(0.0).floor(), "to": to.floor(), "countBack": ask_count.clamp(1, MAX_BARS),
     });
-    let v = ask(hub, r, "data.bars", params, BARS_TIMEOUT).await?;
+    let v = ask(hub, r, methods::DATA_BARS, params, BARS_TIMEOUT).await?;
     let mut bars = parse_bars(&v)?;
     bars.retain(|b| b.time >= from && b.time <= to);
     Ok(if bucket > 0 { rebuild(bars, bucket) } else { bars })
@@ -454,7 +455,7 @@ mod tests {
 
     #[test]
     fn the_fixtures_bars_read() {
-        use super::super::super::fixtures::{answered, case, fixture};
+        use opentrader_plugin_api::fixtures::{answered, case, fixture};
         let f = fixture("data.bars");
         let bars = |name: &str| parse_bars(&answered(case(&f, name)).unwrap()).unwrap();
         let b = bars("bars with volume");

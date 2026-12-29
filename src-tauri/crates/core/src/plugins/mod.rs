@@ -6,11 +6,13 @@
  * Here: the manifest a package carries and the server the plugins connect to. Installing, starting and the settings
  * screen belong to the desktop app (src-tauri/src/plugins).
  */
-pub mod broker;
 #[cfg(test)]
 mod fixtures;
 pub mod hub;
 pub mod manifest;
+
+/// The broker plugins' wire types, from the crate a plugin written in Rust shares with the app.
+pub use opentrader_plugin_api::broker;
 
 /// The Plugin API version this app speaks. 2: a data plugin may serve several exchanges (`exchanges`). 3: password
 /// settings, settings shown for another's value (`when`), prompts to the user (`plugin.prompt`) and a data folder.

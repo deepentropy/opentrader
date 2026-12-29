@@ -12,6 +12,7 @@ use super::manifest::Capability;
 use super::API_VERSION;
 use crate::error::Error;
 use crate::sync::LockExt;
+use opentrader_plugin_api::{codes, methods};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -76,11 +77,7 @@ impl std::fmt::Display for PluginError {
 impl std::error::Error for PluginError {}
 
 /// The error codes of plugins/PROTOCOL.md that the app tells apart from a plain failure.
-pub const UNKNOWN_METHOD: i64 = -32601;
-/// A symbol the plugin doesn't know (an expired contract, a renamed ticker).
-pub const UNKNOWN_SYMBOL: i64 = -32004;
-/// The plugin's source is busy (rate limited).
-pub const BUSY: i64 = -32005;
+pub use opentrader_plugin_api::codes::{BUSY, UNKNOWN_METHOD, UNKNOWN_SYMBOL};
 
 /// A data plugin's error as a command answers it. The window reads the code in brackets: a busy source, or a plugin
 /// not connected yet (its program still starting with the app, #371), is a failure of the moment, asked again
@@ -272,7 +269,7 @@ impl Hub {
         let hello = match self.check_hello(&first) {
             Ok(h) => h,
             Err((id, message)) => {
-                let _ = write.write_all(format!("{}\n", rpc_error(&id, -32001, &message)).as_bytes()).await;
+                let _ = write.write_all(format!("{}\n", rpc_error(&id, codes::REFUSED, &message)).as_bytes()).await;
                 return;
             }
         };
@@ -331,7 +328,7 @@ impl Hub {
     fn check_hello(&self, line: &str) -> Result<Hello, (Value, String)> {
         let msg: Value = serde_json::from_str(line).map_err(|_| (Value::Null, "Parse error".to_string()))?;
         let id = msg.get("id").cloned().unwrap_or(Value::Null);
-        if msg.get("method").and_then(Value::as_str) != Some("hello") {
+        if msg.get("method").and_then(Value::as_str) != Some(methods::HELLO) {
             return Err((id, "Send hello first".into()));
         }
         let params = msg.get("params").cloned().unwrap_or(Value::Null);
@@ -352,7 +349,7 @@ impl Hub {
 
     fn on_message(&self, plugin: &str, line: &str, out: &mpsc::UnboundedSender<String>, pending: &Mutex<HashMap<u64, Reply>>) {
         let Ok(msg) = serde_json::from_str::<Value>(line) else {
-            let _ = out.send(rpc_error(&Value::Null, -32700, "Parse error"));
+            let _ = out.send(rpc_error(&Value::Null, codes::PARSE_ERROR, "Parse error"));
             return;
         };
         let id = msg.get("id").cloned().filter(|v| !v.is_null());
@@ -360,8 +357,8 @@ impl Hub {
             // A request of the plugin: the app answers only `ping`.
             (Some(method), Some(id)) => {
                 let answer = match method {
-                    "ping" => json!({ "jsonrpc": "2.0", "id": id, "result": {} }).to_string(),
-                    _ => rpc_error(&id, -32601, &format!("Method not found: {method}")),
+                    methods::PING => json!({ "jsonrpc": "2.0", "id": id, "result": {} }).to_string(),
+                    _ => rpc_error(&id, codes::UNKNOWN_METHOD, &format!("Method not found: {method}")),
                 };
                 let _ = out.send(answer);
             }
@@ -378,7 +375,7 @@ impl Hub {
                 let Some(reply) = pending.locked().remove(&n) else { return };
                 let answer = match msg.get("error") {
                     Some(e) => Err(PluginError::Rpc {
-                        code: e.get("code").and_then(Value::as_i64).unwrap_or(-32000),
+                        code: e.get("code").and_then(Value::as_i64).unwrap_or(codes::FAILED),
                         message: e.get("message").and_then(Value::as_str).unwrap_or("Plugin error").to_string(),
                     }),
                     None => Ok(msg.get("result").cloned().unwrap_or(Value::Null)),

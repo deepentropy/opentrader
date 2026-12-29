@@ -1,80 +1,18 @@
 /*
  * The Plugin API's reference messages (plugins/fixtures, one file per method) against the plugin's side of the wire:
  * what the plugin writes is a fixture as it stands, field for field (a field left out stays out, a null stays a null),
- * and what the app writes reads here. The app checks the same files from its side
- * (src-tauri/crates/core/src/plugins/fixtures.rs), so a shape cannot change on one side alone.
+ * and what the app writes reads here. The shapes are the app's own (src-tauri/crates/plugin-api), which checks them
+ * against the same files.
  */
 use crate::ib::Ibkr;
 use crate::rpc::{self, Out};
 use crate::state::{ExecRow, OrdRow, PosRow, Tables};
 use crate::wire::*;
 use ibapi::orders::{OcaType, OrderState, TimeInForce};
+use opentrader_plugin_api::fixtures::{answered, case, cases, fixture, normal, rewritten, sent};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Value};
-
-fn fixture(name: &str) -> Value {
-    let path = format!("{}/../fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"))
-}
-
-fn cases(f: &Value) -> &Vec<Value> {
-    f["cases"].as_array().expect("cases")
-}
-
-fn case<'a>(f: &'a Value, name: &str) -> &'a Value {
-    cases(f).iter().find(|c| c["name"] == name).unwrap_or_else(|| panic!("no case {name}"))
-}
-
-/// What a case sends: a request's or a notification's params.
-fn sent(c: &Value) -> Value {
-    c.get("request").or_else(|| c.get("message")).map(|m| m["params"].clone()).expect("a request or a message")
-}
-
-fn answered(c: &Value) -> Value {
-    c["answer"]["result"].clone()
-}
-
-/// Numbers as the wire means them: 100 and 100.0 are one value.
-fn normal(v: &Value) -> Value {
-    match v {
-        Value::Number(n) => json!(n.as_f64()),
-        Value::Array(a) => Value::Array(a.iter().map(normal).collect()),
-        Value::Object(o) => Value::Object(o.iter().map(|(k, v)| (k.clone(), normal(v))).collect()),
-        other => other.clone(),
-    }
-}
-
-/// The fields of `whole` that `kept` lacks or holds another value for, as paths (`orders[0].fields`).
-fn lost(whole: &Value, kept: &Value) -> Vec<String> {
-    fn walk(whole: &Value, kept: Option<&Value>, path: String, out: &mut Vec<String>) {
-        match (whole, kept) {
-            (Value::Object(w), Some(Value::Object(k))) => {
-                for (key, v) in w {
-                    let at = if path.is_empty() { key.clone() } else { format!("{path}.{key}") };
-                    walk(v, k.get(key), at, out);
-                }
-            }
-            (Value::Array(w), Some(Value::Array(k))) if w.len() == k.len() => {
-                for (i, v) in w.iter().enumerate() {
-                    walk(v, k.get(i), format!("{path}[{i}]"), out);
-                }
-            }
-            (w, Some(k)) if normal(w) == normal(k) => {}
-            _ => out.push(path),
-        }
-    }
-    let mut out = Vec::new();
-    walk(whole, Some(kept), String::new(), &mut out);
-    out
-}
-
-/// `v` read as `T` and written again.
-fn rewritten<T: DeserializeOwned + Serialize>(v: &Value) -> Value {
-    let read: T = serde_json::from_value(v.clone()).unwrap_or_else(|e| panic!("{v}: {e}"));
-    serde_json::to_value(read).unwrap()
-}
 
 /// `T` writes `v` as it stands.
 fn writes<T: DeserializeOwned + Serialize>(v: &Value) {
@@ -152,7 +90,7 @@ fn the_state_goes_out_as_the_fixture_has_it() {
     let ibkr = sent(case(&f, "as the Interactive Brokers plugin sends it"));
     assert_eq!(normal(&serde_json::to_value(tables().snapshot()).unwrap()), normal(&ibkr));
     // The same state is the answer of broker.getState.
-    assert_eq!(answered(case(&fixture("broker.getState"), "as the Interactive Brokers plugin answers")), ibkr);
+    assert_eq!(answered(case(&fixture("broker.getState"), "as the Interactive Brokers plugin answers")), Some(ibkr));
     // The first state, before the broker is reached.
     let first = serde_json::to_value(Tables::default().snapshot()).unwrap();
     assert_eq!(normal(&first), normal(&sent(case(&f, "not connected, as the Interactive Brokers plugin sends it"))));
@@ -168,11 +106,11 @@ fn events_and_instruments_go_out_as_the_fixtures_have_them() {
     assert_eq!(normal(&serde_json::to_value(placed).unwrap()), normal(&sent(case(&f, "a market order placed, as the Interactive Brokers plugin sends it"))));
     let f = fixture("broker.instrument");
     for c in cases(&f).iter().filter(|c| c["name"].as_str().unwrap().contains("Interactive Brokers")) {
-        writes::<Instrument>(&answered(c));
+        writes::<Instrument>(&answered(c).unwrap());
     }
     let routes = ["SMART".to_string(), "ARCA".to_string()];
-    let stock = Instrument { qty_min: Some(1.0), qty_step: Some(1.0), point_value: Some(1.0), ticket_fields: Some([vec![crate::orders::routing_field(&routes)], crate::orders::ticket_fields()].concat()) };
-    assert_eq!(normal(&serde_json::to_value(stock).unwrap()), normal(&answered(case(&f, "a stock with several venues, as the Interactive Brokers plugin answers"))));
+    let stock = Instrument { qty_min: Some(1.0), qty_step: Some(1.0), point_value: Some(1.0), ticket_fields: Some([vec![crate::orders::routing_field(&routes)], crate::orders::ticket_fields()].concat()), ..Default::default() };
+    assert_eq!(Some(normal(&serde_json::to_value(stock).unwrap())), answered(case(&f, "a stock with several venues, as the Interactive Brokers plugin answers")).as_ref().map(normal));
 }
 
 #[test]
@@ -186,7 +124,7 @@ fn a_preview_goes_out_as_the_fixture_has_it() {
         initial_margin_after: Some(262.38),
         ..Default::default()
     };
-    assert_eq!(normal(&crate::orders::preview_of(&state, Vec::new())), normal(&answered(case(&f, "as the Interactive Brokers plugin answers"))));
+    assert_eq!(Some(normal(&crate::orders::preview_of(&state, Vec::new()))), answered(case(&f, "as the Interactive Brokers plugin answers")).as_ref().map(normal));
 }
 
 #[test]
@@ -206,27 +144,22 @@ fn a_chart_quote_goes_out_as_the_fixture_has_it() {
     assert_eq!(normal(&sent_now), normal(&sent(case(&fixture("data.quote"), "as the Interactive Brokers plugin sends it"))));
 }
 
-/// The app's shapes the plugin's copy reads, and what the copy has no field for: read, the value is dropped.
+/// What the app sends reads here. The plugin declares neither exit levels nor a confirmation id, so the app sends it
+/// none; one that came would be read and left unused.
 #[test]
 fn what_the_app_sends_reads() {
-    let dropped = |method: &str, name: &str| {
-        let v = sent(case(&fixture(method), name));
-        lost(&v, &rewritten::<OrderTicket>(&v))
-    };
-    assert_eq!(dropped("broker.place", "a market order"), Vec::<String>::new());
-    assert_eq!(dropped("broker.place", "a limit order with exits, ticket fields and a duration"), Vec::<String>::new());
-    assert_eq!(dropped("broker.place", "a stop limit order the user confirmed"), ["confirmId"]);
-    assert_eq!(dropped("broker.place", "exit levels"), ["exitLevels"]);
-    for c in cases(&fixture("broker.previewOrder")) {
-        rpc::params::<OrderTicket>("broker.previewOrder", sent(c)).unwrap();
+    for method in ["broker.place", "broker.previewOrder"] {
+        for c in cases(&fixture(method)) {
+            rpc::params::<OrderTicket>(method, sent(c)).unwrap();
+        }
     }
 
     let modify = |name: &str| rpc::params::<crate::ModifyParams>("broker.modify", sent(case(&fixture("broker.modify"), name))).unwrap();
     let m = modify("a partly filled order");
-    assert_eq!((m.order_id.as_str(), m.filled_qty, m.ticket.qty, m.ticket.stop_loss), ("17:42", Some(40.0), 120.0, Some(185.0)));
+    assert_eq!((m.order_id.as_str(), m.ticket.filled_qty, m.ticket.qty, m.ticket.stop_loss), ("17:42", Some(40.0), 120.0, Some(185.0)));
     assert_eq!((m.ticket.duration.as_deref(), m.ticket.fields.get("outsideRth").map(String::as_str)), (Some("gtc"), Some("true")));
-    assert_eq!(modify("nothing filled").filled_qty, Some(0.0));
-    assert_eq!(modify("an app older than filledQty").filled_qty, None);
+    assert_eq!(modify("nothing filled").ticket.filled_qty, Some(0.0));
+    assert_eq!(modify("an app older than filledQty").ticket.filled_qty, None);
 
     let f = fixture("broker.cancel");
     assert_eq!(rpc::params::<crate::OrderParams>("broker.cancel", sent(case(&f, "a working order"))).unwrap().order_id, "8813");
@@ -237,7 +170,8 @@ fn what_the_app_sends_reads() {
     let brackets = |name: &str| rpc::params::<crate::BracketParams>("broker.setPositionBrackets", sent(case(&f, name))).unwrap();
     let b = brackets("a take profit, no stop loss");
     assert_eq!((b.position_id.as_str(), b.take_profit, b.stop_loss), ("8812", Some(1.09), None));
-    // Exit levels have no field here: the request reads as one that removes every exit.
+    // The plugin declares no exit levels, so its reader has no field for them: such a request reads as one that
+    // removes every exit.
     let b = brackets("exit levels");
     assert_eq!((b.take_profit, b.stop_loss), (None, None));
 
@@ -268,57 +202,6 @@ fn what_the_app_sends_reads() {
     let f = fixture("data.bars");
     let b = rpc::params::<crate::BarsParams>("data.bars", sent(case(&f, "bars with volume"))).unwrap();
     assert_eq!((b.ticker.as_str(), b.resolution.as_str(), b.from, b.to, b.count_back), ("EURUSD", "5", 1730000000.0, 1730600000.0, Some(2000.0)));
-}
-
-/// The other plugins' states against the copy: what it has no field for is listed here, field by field, and what it
-/// asks for that the app does without.
-#[test]
-fn the_copy_lacks_these_fields_of_the_states() {
-    let f = fixture("broker.state");
-    let dropped = |v: &Value| lost(v, &rewritten::<BrokerState>(v));
-    let refused = |v: Value| serde_json::from_value::<BrokerState>(v).unwrap_err().to_string();
-    assert_eq!(dropped(&sent(case(&f, "the documented account"))), Vec::<String>::new());
-    assert_eq!(dropped(&sent(case(&f, "broker pages"))), ["pages"]);
-    // A ticket field is a selector when it names no type; the copy wants the type.
-    let mut levels = sent(case(&f, "exit levels, order fields and price rules"));
-    assert_eq!(refused(levels.clone()), "missing field `type`");
-    levels["capabilities"]["ticketFields"][0]["type"] = json!("select");
-    assert_eq!(
-        dropped(&levels),
-        [
-            "capabilities.exitLevels",
-            "capabilities.maxExitLevels",
-            "capabilities.stopLimitOrdersBothSides",
-            "capabilities.stopOrdersBothSides",
-            "capabilities.strictLimitPrice",
-            "orders[0].exitLevels",
-            "orders[0].fields",
-            "positions[0].exitLevels",
-        ]
-    );
-    // An order may leave out what it has filled and its status (nothing, working); the copy wants both.
-    let mut least = sent(case(&f, "the least of each row"));
-    assert_eq!(refused(least.clone()), "missing field `filledQty`");
-    least["orders"][0]["filledQty"] = json!(0);
-    assert_eq!(refused(least.clone()), "missing field `status`");
-    least["orders"][0]["status"] = json!("working");
-    assert_eq!(dropped(&least), Vec::<String>::new());
-    let f = fixture("broker.instrument");
-    let mut v = answered(case(&f, "every field"));
-    v["ticketFields"][0]["type"] = json!("select");
-    assert_eq!(lost(&v, &rewritten::<Instrument>(&v)), ["durations", "marginRate", "qtyMax"]);
-}
-
-#[test]
-fn the_error_codes_are_the_fixtures() {
-    let f = fixture("errors");
-    let code = |name: &str| f["errors"].as_array().unwrap().iter().find(|e| e["name"] == name).unwrap_or_else(|| panic!("no error {name}"))["code"].as_i64().unwrap();
-    assert_eq!(rpc::PARSE_ERROR, code("parse error"));
-    assert_eq!(rpc::UNKNOWN_METHOD, code("unknown method"));
-    assert_eq!(rpc::BAD_PARAMS, code("bad parameters"));
-    assert_eq!(rpc::FAILED, code("failed"));
-    assert_eq!(crate::datafeed::UNKNOWN_SYMBOL, code("unknown symbol"));
-    assert_eq!(crate::datafeed::BUSY, code("busy"));
 }
 
 /// Every request the app sends has its name here, but those the plugin leaves to the app's fallback, which it answers

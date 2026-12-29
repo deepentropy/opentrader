@@ -1044,10 +1044,19 @@ dependencies = [
  "futures-util",
  "ibapi",
  "ibx",
+ "opentrader-plugin-api",
  "serde",
  "serde_json",
  "time",
  "tokio",
+]
+
+[[package]]
+name = "opentrader-plugin-api"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

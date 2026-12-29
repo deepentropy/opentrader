@@ -7,6 +7,7 @@ use crate::data::types::{TickerInfo, Timespan};
 use opentrader_core::error::{Error, Result};
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
+use opentrader_plugin_api::methods;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
@@ -186,7 +187,7 @@ pub async fn info(s: &PluginData, hub: &Hub, r: &Route) -> Result<Arc<Info>> {
             }
         }
     }
-    let v = match ask(hub, r, "data.symbolInfo", json!({ "ticker": r.ticker }), INFO_TIMEOUT).await {
+    let v = match ask(hub, r, methods::DATA_SYMBOL_INFO, json!({ "ticker": r.ticker }), INFO_TIMEOUT).await {
         Ok(v) => v,
         // The plugin's "unknown symbol" answer.
         Err(Error::NotFound(_)) => {
@@ -327,7 +328,7 @@ pub struct PluginSymbolInfoChanged {
 
 #[cfg(test)]
 mod tests {
-    use super::super::super::fixtures::{answered, case, cases, fixture};
+    use opentrader_plugin_api::fixtures::{answered, case, cases, fixture};
     use super::super::route::{route, route_in};
     use super::super::testing::{info_json, iv, maps, FakeFeed};
     use super::*;
