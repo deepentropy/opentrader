@@ -13,6 +13,7 @@
  * sends its symbols to it.
  */
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { translate, translateWith } from "../../i18n/translator";
 import { SelectControl } from "../../components/form";
@@ -355,24 +356,31 @@ export default function DeskScreen(props: DeskScreenProps) {
               <Show when={kind === "positions"}>
                 <span class="desk-toolbar-gap" />
               </Show>
-              <button type="button" class="desk-toolbar-button" title={translateWith("Add a {0} window", translate(KIND_TITLE[kind]))} onClick={() => add(kind)}>
-                <Icon name={`desk-kind-${kind}`} size={18} />
-                <span>{KIND_TITLE[kind]}</span>
-              </button>
+              <Button
+                size={28}
+                textSize={12}
+                tone="ghost"
+                icon={<Icon name={`desk-kind-${kind}`} size={18} />}
+                title={translateWith("Add a {0} window", translate(KIND_TITLE[kind]))}
+                onClick={() => add(kind)}
+              >
+                {KIND_TITLE[kind]}
+              </Button>
             </>
           )}
         </For>
         <span class="desk-toolbar-gap" />
-        <button
-          type="button"
-          class="desk-toolbar-button"
+        <Button
+          size={28}
+          textSize={12}
+          tone="ghost"
+          icon={<Icon name="screen-desk" size={16} />}
           disabled={!props.state.windows.length}
           title="Lay the windows out side by side"
           onClick={() => props.onChange(tiled(props.state, room().w, room().h))}
         >
-          <Icon name="screen-desk" size={16} />
-          <span>Tile windows</span>
-        </button>
+          Tile windows
+        </Button>
         <span class="desk-toolbar-gap" />
         <div class="desk-toolbar-colors" role="radiogroup" aria-label="Colour of the desk" title={deskColorHint()}>
           <span class="desk-toolbar-label">Colour</span>

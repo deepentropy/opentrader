@@ -34,26 +34,6 @@
   color: var(--ot-text-muted);
   margin-inline-end: 4px;
 }
-.desk-toolbar-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding-inline: 6px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--ot-text);
-  font: inherit;
-  cursor: pointer;
-}
-.desk-toolbar-button:hover:not(:disabled) {
-  background: var(--ot-surface-hover);
-}
-.desk-toolbar-button:disabled {
-  color: var(--ot-text-off);
-  cursor: default;
-}
 .desk-toolbar-gap {
   width: 1px;
   height: 20px;
