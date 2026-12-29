@@ -17,12 +17,12 @@
  *
  * Requests that share an answer type (open / completed orders, executions) run one at a time behind `lists`.
  */
-use crate::datafeed::{DataFeed, Live};
+use crate::datafeed::{DataFeed, Live, UNKNOWN_SYMBOL};
 use crate::direct;
 use crate::link::{Feed, Link, Notices};
 use crate::orders::{self, Leg, EXIT_GROUP};
 use crate::prompt::Prompts;
-use crate::rpc::Out;
+use crate::rpc::{Out, RpcError};
 use crate::state::{Bracket, Mend, OrdRow, PosRow, Store, Tables};
 use crate::symbols;
 use crate::turns::{Held, Turns};
@@ -52,7 +52,12 @@ const RETRY_MIN: Duration = Duration::from_secs(2);
 const RETRY_MAX: Duration = Duration::from_secs(30);
 /// How long a request waits for the broker to accept or refuse an order before answering anyway.
 const SETTLE: Duration = Duration::from_secs(8);
+/// How long a refused cancel of a closed position's exit waits for that exit to show as cancelled.
+const EXIT_GONE: Duration = Duration::from_secs(2);
 const QUOTE_EVERY: Duration = Duration::from_millis(250);
+/// How long after a chart symbol's quote stopped it is asked again: twice as long each time, up to the maximum.
+const STREAM_RETRY: Duration = Duration::from_secs(15);
+const STREAM_RETRY_MAX: Duration = Duration::from_secs(300);
 /// How long an order waits for the broker's rules of its contract (`learn_rules`).
 const RULES_WAIT: Duration = Duration::from_secs(3);
 /// Rows of each side of an order book: what IB gives by default.
@@ -182,7 +187,7 @@ pub struct Ibkr {
     generation: AtomicU64,
     /// Ticker → contract to trade it with.
     contracts: Mutex<HashMap<String, Contract>>,
-    /// Contract id → contract, for the rows the broker reports.
+    /// Contract id → contract as looked up, for the rows the broker reports (their own contract has no venue).
     by_id: Mutex<HashMap<i32, Contract>>,
     /// Contract id → price step.
     ticks: Mutex<HashMap<i32, f64>>,
@@ -517,7 +522,6 @@ impl Ibkr {
                     }),
                     Some(Ok(SubscriptionItem::Data(AccountUpdate::PortfolioValue(p)))) => {
                         let cid = p.contract.contract_id;
-                        self.remember(&p.contract);
                         if p.position == 0.0 {
                             if let Some(h) = feeds.0.remove(&cid) {
                                 h.abort();
@@ -551,7 +555,7 @@ impl Ibkr {
                                 let me = self.clone();
                                 let c = conn.clone();
                                 let a = account.clone();
-                                tokio::spawn(async move { me.run_pnl_single(c, a, cid).await })
+                                tokio::spawn(async move { me.run_pnl_single(c, a, cid, mult).await })
                             });
                         }
                     }
@@ -586,7 +590,7 @@ impl Ibkr {
         }
     }
 
-    async fn run_pnl_single(self: Arc<Self>, conn: Arc<Conn>, account: String, cid: i32) {
+    async fn run_pnl_single(self: Arc<Self>, conn: Arc<Conn>, account: String, cid: i32, mult: f64) {
         let Some(mut sub) = conn.client.pnl_single(&account, cid).await else { return };
         while let Some(item) = sub.next().await {
             match item {
@@ -597,7 +601,7 @@ impl Ibkr {
                         }
                         if let Some(p) = t.positions.get_mut(&cid) {
                             if let (Some(v), true) = (orders::finite(Some(value)), position != 0.0) {
-                                p.last = Some((v / position).abs());
+                                p.last = Some(orders::price_of_value(v, position, mult));
                             }
                             p.unrealized = orders::finite(Some(unrealized_pnl)).or(p.unrealized);
                             p.realized = orders::finite(Some(realized_pnl)).or(p.realized);
@@ -723,7 +727,6 @@ impl Ibkr {
     }
 
     fn apply_order(&self, conn: &Conn, c: &Contract, o: &IbOrder, order_id: i32, status: &OrderStatusKind, message: Option<String>) {
-        self.remember(c);
         let key = orders::order_key(o.client_id, order_id, o.perm_id);
         let mine = o.client_id == conn.client_id && order_id > 0;
         let row = OrdRow { message, ..order_row(key, order_id, o.client_id, c, o, orders::status_of(status), mine) };
@@ -779,12 +782,6 @@ impl Ibkr {
 
     // ── Contracts ──────────────────────────────────────────────────────────
 
-    fn remember(&self, c: &Contract) {
-        if c.contract_id != 0 {
-            lock(&self.by_id).insert(c.contract_id, c.clone());
-        }
-    }
-
     fn remember_details(&self, d: &ContractDetails) -> Contract {
         let c = symbols::routed(d.contract.clone());
         if d.min_tick > 0.0 {
@@ -793,7 +790,7 @@ impl Ibkr {
         let positive = |v: Option<f64>| v.filter(|v| v.is_finite() && *v > 0.0);
         lock(&self.sizes).insert(c.contract_id, (positive(d.min_size), positive(d.size_increment)));
         lock(&self.routes).insert(c.contract_id, orders::routes(&d.valid_exchanges));
-        self.remember(&d.contract);
+        lock(&self.by_id).insert(c.contract_id, c.clone());
         lock(&self.contracts).insert(symbols::ticker_of(&c), c.clone());
         c
     }
@@ -853,13 +850,11 @@ impl Ibkr {
 
     /// The contract of a reported row, with its price step.
     async fn contract_by_id(&self, conn: &Conn, cid: i32) -> Result<Contract, String> {
-        let known = lock(&self.by_id).get(&cid).cloned();
-        if let (Some(c), true) = (known, lock(&self.ticks).contains_key(&cid)) {
-            return Ok(symbols::routed(c));
+        if let Some(c) = lock(&self.by_id).get(&cid) {
+            return Ok(c.clone());
         }
-        let query = Contract { contract_id: cid, ..Default::default() };
-        let details = conn.client.contract_details(&query).await.map_err(|e| format!("The contract {cid} is unknown: {e}"))?;
-        let d = details.first().ok_or_else(|| format!("The contract {cid} is unknown"))?;
+        let details = conn.client.contract_details(&symbols::by_id(cid)).await.map_err(|e| format!("The contract {cid} is unknown: {e}"))?;
+        let d = symbols::main_listing(&details).ok_or_else(|| format!("The contract {cid} is unknown"))?;
         Ok(self.remember_details(d))
     }
 
@@ -1435,6 +1430,11 @@ impl Ibkr {
                 self.resubmit(&conn, &contract, &exit, |o| o.total_quantity = total).await
             };
             if let Err(e) = done {
+                // Cancelling one exit cancels the other (one-cancels-all): refused, as it is gone already.
+                let gone = |t: &Tables| t.orders.get(&exit.key).is_some_and(|o| o.status == OrderStatus::Cancelled);
+                if left <= 0.0 && self.store.wait_until(EXIT_GONE, gone).await {
+                    continue;
+                }
                 self.store.update(|t| t.alarm("warn", format!("{}: the exit order {} was not updated: {e}", p.ticker, exit.key)));
             }
         }
@@ -1567,17 +1567,39 @@ impl Ibkr {
         }
     }
 
-    /// A chart symbol's quote: its ticks folded into the price, the forming minute and the day, sent at most every
-    /// `QUOTE_EVERY`.
+    /// A chart symbol's quote, asked again when it stops (a refused request, another session using the market data),
+    /// later each time. A reason is told once.
     async fn run_stream(self: Arc<Self>, conn: Arc<Conn>, ticker: String) {
-        let s = match self.data.resolve(&conn.client, &ticker).await {
-            Ok(s) => s,
-            Err(e) => return println!("[warn] no quote for {}:{ticker}: {}", crate::EXCHANGE, e.message),
-        };
-        let mut sub = match conn.client.quotes(&s.contract).await {
-            Ok(f) => f,
-            Err(e) => return println!("[warn] no quote for {}:{ticker}: {e}", crate::EXCHANGE),
-        };
+        let mut wait = STREAM_RETRY;
+        let mut told = String::new();
+        loop {
+            let asked = tokio::time::Instant::now();
+            let why = match self.stream_quote(&conn, &ticker).await {
+                Ok(()) => String::new(),
+                Err(e) if e.code == UNKNOWN_SYMBOL => return println!("[warn] no quote for {}:{ticker}: {}", crate::EXCHANGE, e.message),
+                Err(e) => e.message,
+            };
+            // Without the connection there is nothing to say: it tells its own loss, and its return asks again.
+            if !why.is_empty() && why != told && conn.client.is_connected() {
+                self.store.update(|t| t.notice("warn", format!("No live quote for {}:{ticker}: {why}", crate::EXCHANGE)));
+                told = why;
+            }
+            if asked.elapsed() > STREAM_RETRY_MAX {
+                wait = STREAM_RETRY;
+            }
+            tokio::time::sleep(wait).await;
+            wait = (wait * 2).min(STREAM_RETRY_MAX);
+            if !self.is_current(conn.generation) {
+                return;
+            }
+        }
+    }
+
+    /// One request of a chart symbol's quote, until it stops: its ticks folded into the price, the forming minute and
+    /// the day, sent at most every `QUOTE_EVERY`.
+    async fn stream_quote(&self, conn: &Conn, ticker: &str) -> Result<(), RpcError> {
+        let s = self.data.resolve(&conn.client, ticker).await?;
+        let mut sub = conn.client.quotes(&s.contract).await?;
         let mut live = Live::new(s.tz, s.kind == crate::datafeed::Kind::Forex);
         let mut sent = tokio::time::Instant::now() - QUOTE_EVERY;
         let mut pending = false;
@@ -1586,11 +1608,11 @@ impl Ibkr {
                 item = sub.next() => match item {
                     Some(Ok(SubscriptionItem::Data(tick))) => pending |= live.apply(&tick, chrono::Utc::now().timestamp()),
                     Some(Ok(SubscriptionItem::Notice(_))) => {}
-                    Some(Err(e)) => return println!("[warn] quote of {}:{ticker} stopped: {e}", crate::EXCHANGE),
-                    None => return,
+                    Some(Err(e)) => return Err(e.to_string().into()),
+                    None => return Ok(()),
                 },
                 _ = tokio::time::sleep_until(sent + QUOTE_EVERY), if pending => {
-                    if let Some(q) = live.quote(&ticker, chrono::Utc::now().timestamp()) {
+                    if let Some(q) = live.quote(ticker, chrono::Utc::now().timestamp()) {
                         self.out().notify("data.quote", q);
                     }
                     pending = false;

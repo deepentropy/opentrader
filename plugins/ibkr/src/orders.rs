@@ -112,6 +112,11 @@ pub fn ticket_fields() -> Vec<TicketField> {
     ]
 }
 
+/// The price of a position from its market value, which counts a contract's multiplier (MNQ: 2).
+pub fn price_of_value(value: f64, position: f64, multiplier: f64) -> f64 {
+    (value / position / multiplier).abs()
+}
+
 /// The venues IB lists for a contract that an order may be routed to (reference: its algo and internal venues left
 /// out), SMART first; one or none: no choice to make.
 pub fn routes(valid: &[String]) -> Vec<String> {
@@ -448,6 +453,13 @@ mod tests {
             duration: None,
             fields: Default::default(),
         }
+    }
+
+    #[test]
+    fn a_futures_price_leaves_the_multiplier_out() {
+        assert_eq!(price_of_value(56112.0, 1.0, 2.0), 28056.0);
+        assert_eq!(price_of_value(-712_720.0, -2.0, 100.0), 3563.6);
+        assert_eq!(price_of_value(3430.0, 10.0, 1.0), 343.0);
     }
 
     #[test]

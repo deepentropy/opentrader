@@ -37,6 +37,7 @@ const APPROVAL_NOTICE_AFTER: Duration = Duration::from_secs(3);
 /// Request ids start far above order ids: the broker's notices share one id space.
 const FIRST_REQUEST_ID: i64 = 1_000_000_000;
 const MARKET_DEPTH_RESET: i64 = 317;
+const NO_DEPTH_TO_CANCEL: i64 = 310;
 
 /// A direct login's settings.
 #[derive(Clone, PartialEq, Eq)]
@@ -582,6 +583,8 @@ impl Wrapper for Router {
             data(&r.depth, req_id, MarketDepths::Reset);
         } else if r.depth.contains_key(&req_id) {
             notice_to(&mut r.depth, req_id, n);
+        } else if error_code == NO_DEPTH_TO_CANCEL {
+            // The cancel of a book the broker refused: it is told already.
         } else if r.quotes.contains_key(&req_id) {
             notice_to(&mut r.quotes, req_id, n);
         } else if r.pnl.contains_key(&req_id) {
@@ -914,6 +917,7 @@ fn from_details(d: &x::ContractDetails) -> ContractDetails {
         market_name: d.market_name.clone(),
         min_tick: d.min_tick,
         long_name: d.long_name.clone(),
+        contract_month: d.contract_month.clone(),
         time_zone_id: d.time_zone_id.clone(),
         trading_hours: hours(&d.trading_hours),
         liquid_hours: hours(&d.liquid_hours),

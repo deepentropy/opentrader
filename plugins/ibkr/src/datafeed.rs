@@ -10,6 +10,7 @@
  */
 use crate::link::{BarTime, HistBar, HistError, HistQuery, HistSize, Link};
 use crate::rpc::{RpcError, FAILED};
+use crate::symbols::{main_listing, on_main_venue};
 use chrono::{Datelike, NaiveDate, TimeZone};
 use chrono_tz::Tz;
 use ibapi::contracts::tick_types::TickType;
@@ -114,13 +115,14 @@ impl DataFeed {
         }
         let mut tries: Vec<Contract> = Vec::new();
         if let Some(id) = lock(&self.saved).get(ticker).copied() {
-            tries.push(Contract { contract_id: id, ..Default::default() });
+            tries.push(crate::symbols::by_id(id));
         }
         tries.extend(guesses(ticker));
         for query in tries {
             match link.contract_details(&query).await {
                 Ok(list) => {
-                    let found = list.iter().find(|d| data_ticker(&d.contract).as_deref() == Some(ticker)).or(list.first());
+                    let named = list.iter().filter(|d| data_ticker(&d.contract).as_deref() == Some(ticker));
+                    let found = main_listing(named).or_else(|| main_listing(&list));
                     if let Some(d) = found {
                         return Ok(self.keep(ticker, describe(d)));
                     }
@@ -173,7 +175,7 @@ impl DataFeed {
                 ..Default::default()
             };
             let Ok(mut list) = link.contract_details(&wanted).await else { continue };
-            list.sort_by(|a, b| a.contract.last_trade_date_or_contract_month.cmp(&b.contract.last_trade_date_or_contract_month));
+            list.sort_by_cached_key(|d| (d.contract.last_trade_date_or_contract_month.clone(), d.contract.contract_id, !on_main_venue(d)));
             list.dedup_by_key(|d| d.contract.contract_id);
             // Typed whole ("ES"), the root's futures come first.
             let mut at = if root.symbol.as_str().eq_ignore_ascii_case(query) { 0 } else { rows.len() };
@@ -277,7 +279,7 @@ fn guesses(ticker: &str) -> Vec<Contract> {
     }
     out.push(Contract::stock(crate::symbols::broker_ticker(&t)).build());
     if is_future_code(&t) {
-        out.push(Contract { local_symbol: t.clone(), security_type: SecurityType::Future, currency: "USD".into(), ..Default::default() });
+        out.push(Contract { local_symbol: t.clone(), security_type: SecurityType::Future, currency: "USD".into(), exchange: "".into(), ..Default::default() });
     }
     out
 }
@@ -536,6 +538,7 @@ mod tests {
         let g = guesses("EURUSD");
         assert_eq!(g[0].security_type, SecurityType::ForexPair);
         assert_eq!(guesses("ESZ6").last().map(|c| c.local_symbol.as_str()), Some("ESZ6"));
+        assert_eq!(guesses("ESZ6").last().map(|c| c.exchange.as_str()), Some(""), "SMART lists no future");
         assert_eq!(guesses("AAPL").len(), 1);
     }
 

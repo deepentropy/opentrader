@@ -44,7 +44,7 @@ The plugin also serves `IBKR:` chart symbols with the broker's own data:
 
 - **US stocks and funds**: `IBKR:AAPL`, share classes with a dot (`IBKR:BRK.B`).
 - **Forex**: `IBKR:EURUSD` (midpoint bars, no volume).
-- **Futures**: the contract's code, `IBKR:ESZ6`. Typing the root (`ES`) in the symbol search lists the next expiries first.
+- **Futures**: the contract's code, `IBKR:ESZ6`, on its main exchange. Typing the root (`ES`) in the symbol search lists the next expiries first.
 
 Bars are 1, 5, 15, 30 and 60 minutes and days, extended hours included; the app builds the other sizes. One request goes at a time: the broker holds a burst of history requests for several seconds each, so scrolling far back on minute charts is slower than on other symbols. Minute history goes back a year, daily history as far as the broker has it. Quotes are real time where the account has the market data, delayed elsewhere. A symbol is looked up once, then kept in the plugin's data folder.
 
