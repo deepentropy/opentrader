@@ -1,12 +1,12 @@
 //! The events re-emitted to the frontend and the parsing of the stream's
 //! text frames into them.
 use super::subscriptions::SubscriptionState;
+use crate::data::coalesce::{Bar, Bars, Paced, LAST_PRICES};
 use crate::data::live_quotes;
 use crate::data::market_rest::Candle;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::time::Duration;
-use tokio::time::Instant;
+use std::time::Instant;
 use crate::host::{event, Event, HostRef};
 
 /// Per-minute bar (`bar1m` channel, or the polled snapshot) re-emitted to
@@ -169,18 +169,30 @@ event!(SecondAggregate, "second-aggregate");
 event!(TradeTick, "trade-tick");
 event!(ChartTrade, "chart-trade");
 
-/// How often the bars of the stream go to the views: about one display frame.
-pub(super) const BAR_FLUSH: Duration = Duration::from_millis(16);
-/// How often the trades do: the watchlist and the alerts read the last price.
-const TRADE_FLUSH: Duration = Duration::from_millis(100);
+impl Bar for ChartAggregate {
+    fn symbol(&self) -> &str {
+        &self.symbol
+    }
+    fn time(&self) -> f64 {
+        self.time
+    }
+}
 
-/// The stream's events since the last flush, the newest per symbol: a busy symbol (hundreds of messages a second)
-/// sends the views one event per flush instead of one per message, each a JSON message the page parses and handles
-/// (#261). A bar of another time first sends the one it follows, so a closed bar keeps its last values.
+impl Bar for SecondAggregate {
+    fn symbol(&self) -> &str {
+        &self.symbol
+    }
+    fn time(&self) -> f64 {
+        self.time
+    }
+}
+
+/// The stream's events since the last flush, the newest per symbol (`coalesce`): the bars every frame, the trades
+/// (the last prices) every tenth of a second. A bar of another time first sends the one it follows.
 pub(super) struct Pending {
     app: HostRef,
-    minute: HashMap<String, ChartAggregate>,
-    second: HashMap<String, SecondAggregate>,
+    minute: Bars<ChartAggregate>,
+    second: Bars<SecondAggregate>,
     /// Every trade of the charts: each adds its volume.
     chart_trades: Vec<ChartTrade>,
     /// The ticks of the tick charts, in order.
@@ -188,7 +200,8 @@ pub(super) struct Pending {
     /// The newest quote of each charted symbol.
     quotes: HashMap<String, ChartQuote>,
     trades: HashMap<String, TradeTick>,
-    trades_sent: Instant,
+    /// Starts with the session, and again with every flush that was due, with or without trades.
+    trades_sent: Paced,
     /// The trades of each symbol's current minute, as the bar the host's
     /// alert rules read with each trade.
     trade_bars: HashMap<String, Candle>,
@@ -196,7 +209,17 @@ pub(super) struct Pending {
 
 impl Pending {
     pub(super) fn new(app: &HostRef) -> Self {
-        Self { app: app.clone(), minute: HashMap::new(), second: HashMap::new(), chart_trades: Vec::new(), ticks: Vec::new(), quotes: HashMap::new(), trades: HashMap::new(), trades_sent: Instant::now(), trade_bars: HashMap::new() }
+        Self {
+            app: app.clone(),
+            minute: Bars::default(),
+            second: Bars::default(),
+            chart_trades: Vec::new(),
+            ticks: Vec::new(),
+            quotes: HashMap::new(),
+            trades: HashMap::new(),
+            trades_sent: Paced::from(LAST_PRICES, Instant::now()),
+            trade_bars: HashMap::new(),
+        }
     }
 
     pub(super) fn is_empty(&self) -> bool {
@@ -204,20 +227,14 @@ impl Pending {
     }
 
     fn minute(&mut self, agg: ChartAggregate) {
-        let time = agg.time;
-        if let Some(prev) = self.minute.insert(agg.symbol.clone(), agg) {
-            if prev.time != time {
-                let _ = prev.emit(&self.app);
-            }
+        if let Some(closed) = self.minute.put(agg) {
+            let _ = closed.emit(&self.app);
         }
     }
 
     fn second(&mut self, bar: SecondAggregate) {
-        let time = bar.time;
-        if let Some(prev) = self.second.insert(bar.symbol.clone(), bar) {
-            if prev.time != time {
-                let _ = prev.emit(&self.app);
-            }
+        if let Some(closed) = self.second.put(bar) {
+            let _ = closed.emit(&self.app);
         }
     }
 
@@ -248,10 +265,10 @@ impl Pending {
 
     /// Send the bars, and the trades when their interval is over.
     pub(super) fn flush(&mut self) {
-        for (_, agg) in self.minute.drain() {
+        for agg in self.minute.drain() {
             let _ = agg.emit(&self.app);
         }
-        for (_, bar) in self.second.drain() {
+        for bar in self.second.drain() {
             let _ = bar.emit(&self.app);
         }
         for trade in self.chart_trades.drain(..) {
@@ -263,7 +280,7 @@ impl Pending {
         for (_, quote) in self.quotes.drain() {
             let _ = quote.emit(&self.app);
         }
-        if self.trades_sent.elapsed() >= TRADE_FLUSH {
+        if self.trades_sent.due(Instant::now()) {
             self.flush_trades();
         }
     }
@@ -272,7 +289,7 @@ impl Pending {
         for (_, tick) in self.trades.drain() {
             let _ = tick.emit(&self.app);
         }
-        self.trades_sent = Instant::now();
+        self.trades_sent.restart(Instant::now());
     }
 }
 
@@ -598,7 +615,7 @@ mod tests {
         p.flush();
         assert!(rec.0.locked().is_empty());
         // the trade interval is over
-        p.trades_sent = Instant::now() - TRADE_FLUSH;
+        p.trades_sent = Paced::from(LAST_PRICES, Instant::now() - LAST_PRICES);
         p.flush();
         let out: Vec<_> = rec.0.locked().drain(..).map(|(n, v)| (n, v["price"].as_f64())).collect();
         assert_eq!(out, vec![("trade-tick", Some(2.0))]);
@@ -616,7 +633,7 @@ mod tests {
         let host: HostRef = rec.clone();
         let trade = |price: f64| TradeTick { symbol: "A".into(), price, change: None, change_percent: None, ext_change_percent: None, volume: None, source: None, trade_price: Some(price), trade_time: None, trade_high: None, trade_low: None, day_high: None, day_low: None };
         let mut p = Pending::new(&host);
-        p.trades_sent = Instant::now() - TRADE_FLUSH;
+        p.trades_sent = Paced::from(LAST_PRICES, Instant::now() - LAST_PRICES);
         p.minute(minute("A", 60.0, 2.0));
         p.flush();
         assert_eq!(rec.0.locked().drain(..).map(|(n, _)| n).collect::<Vec<_>>(), vec!["chart-aggregate"]);

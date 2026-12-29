@@ -102,7 +102,7 @@ impl SubscriptionState {
                 }
             },
         }
-        self.ticks_of = by_ticker(self.ticks.values().cloned().collect());
+        self.ticks_of = by_ticker(self.tick_symbols());
         self.charts_of = by_ticker(self.chart_symbols());
         self.all_of = by_ticker(self.all_symbols());
         let mut quoted = self.chart_symbols();
@@ -128,6 +128,21 @@ impl SubscriptionState {
     /// A view shows level 1 or ticks: what a delayed session streams besides the charts' bars.
     pub fn has_level1(&self) -> bool {
         !self.level1.is_empty() || !self.ticks.is_empty()
+    }
+
+    /// The charted symbol of every pane, one per slot: for a reader that compares them its own way.
+    pub fn chart_slots(&self) -> impl Iterator<Item = &str> {
+        self.charts.values().map(String::as_str)
+    }
+
+    /// The level 1 symbols of every view, one per view that shows it.
+    pub fn level1_slots(&self) -> impl Iterator<Item = &str> {
+        self.level1.values().flatten().map(String::as_str)
+    }
+
+    /// Every symbol whose ticks a slot shows.
+    pub fn tick_symbols(&self) -> HashSet<String> {
+        self.ticks.values().cloned().collect()
     }
 
     /// Every currently-charted symbol (any window, any pane), deduped.

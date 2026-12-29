@@ -2,6 +2,7 @@
 use super::info::{info, Info};
 use super::route::{route, symbol_of, Route};
 use super::{ask, now, state, PluginData, BARS_TIMEOUT};
+use crate::data::types::SubscribeMsg;
 use opentrader_core::error::Result;
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
@@ -71,20 +72,14 @@ pub async fn ticks(s: &PluginData, hub: &Hub, r: &Route, before_ms: Option<f64>,
 /// A chart pane (`owner`) shows `symbol` on a tick interval (None: no tick chart): its plugin streams its ticks
 /// (`data.tick`). Returns whether a plugin serves the symbol.
 pub fn watch_ticks(s: &PluginData, hub: &Hub, owner: &str, symbol: Option<&str>) -> bool {
-    {
-        let mut charts = s.tick_charts.locked();
-        match symbol {
-            Some(s) => charts.insert(owner.to_string(), s.to_string()),
-            None => charts.remove(owner),
-        };
-    }
+    s.subs.locked().apply(SubscribeMsg::SetTicks { owner: owner.to_string(), symbol: symbol.map(str::to_string) });
     push_tick_subscriptions(s, hub);
     symbol.is_some_and(|sym| route(s, sym).is_some())
 }
 
 /// Tell each plugin the whole set of its tickers whose ticks a chart shows, when it changed (`data.watchTicks`).
 pub(super) fn push_tick_subscriptions(s: &PluginData, hub: &Hub) {
-    let wanted: Vec<String> = s.tick_charts.locked().values().cloned().collect();
+    let wanted = s.subs.locked().tick_symbols();
     let mut per_plugin: HashMap<String, BTreeSet<String>> = HashMap::new();
     for p in s.exchanges.locked().values() {
         per_plugin.entry(p.clone()).or_default();

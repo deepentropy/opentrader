@@ -45,7 +45,8 @@ use crate::data::types::Candle;
 use bars::{PageKey, Recent, RecentKey};
 use info::Info;
 use lists::{PluginScript, PluginWatchlist};
-use live::{Subscriptions, Traded};
+use live::Traded;
+use opentrader_core::data::market_stream::SubscriptionState;
 use opentrader_core::error::{Error, Result};
 use opentrader_core::plugins::hub::{Hub, HubEvent};
 use opentrader_core::sync::LockExt;
@@ -71,7 +72,9 @@ pub struct PluginData {
     /// The symbols a plugin said it doesn't know (`UNKNOWN_SYMBOL`): not asked again, nor streamed, until it connects
     /// again. A watchlist of expired contracts would otherwise ask for each of them at every look.
     unknown: Mutex<HashSet<String>>,
-    subs: Mutex<Subscriptions>,
+    /// What each window and pane shows of the plugins' symbols: the market stream's bookkeeping, with the symbols no
+    /// plugin serves yet kept too (#409).
+    subs: Mutex<SubscriptionState>,
     /// The tickers each plugin was last asked to stream.
     streaming: Mutex<HashMap<String, BTreeSet<String>>>,
     recent: Mutex<HashMap<RecentKey, Recent>>,
@@ -84,8 +87,6 @@ pub struct PluginData {
     traded: Mutex<HashMap<String, Traded>>,
     /// The quotes' events waiting for the next flush (#249).
     outbox: Arc<Mutex<Outbox>>,
-    /// Chart pane → the plugin symbol it shows on a tick interval (#376).
-    tick_charts: Mutex<HashMap<String, String>>,
     /// The tickers each plugin was last asked to stream ticks of.
     tick_streaming: Mutex<HashMap<String, BTreeSet<String>>>,
     /// Each data plugin's watchlists, as it last sent them (kept while it reconnects).

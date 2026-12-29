@@ -1,15 +1,11 @@
 //! A data plugin's quotes become events for the windows: they wait here for the next flush, the newest per symbol, as
-//! the market stream's do (#261). A fast plugin (a hundred quotes a second) sent the windows one event per quote, each
-//! a message every window parses and every chart handles (#249: about 1.5 cores at 100 quotes a second).
+//! the market stream's do (`coalesce`, #261). A fast plugin (a hundred quotes a second) sent the windows one event per
+//! quote, each a message every window parses and every chart handles (#249: about 1.5 cores at 100 quotes a second).
 use super::data::PluginTrade;
 use crate::data::types::{ChartAggregate, ChartQuote, TradeTick};
+use opentrader_core::data::coalesce::{Bars, Paced, LAST_PRICES};
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
-
-/// How often the charts' events go out: about one display frame.
-pub const FLUSH: Duration = Duration::from_millis(16);
-/// How often the last prices do: the watchlist and the alerts read them.
-const TICK_FLUSH: Duration = Duration::from_millis(100);
+use std::time::Instant;
 
 /// An event of the outbox, to emit.
 pub enum Out {
@@ -19,16 +15,22 @@ pub enum Out {
     Tick(TradeTick),
 }
 
-#[derive(Default)]
 pub struct Outbox {
-    bars: HashMap<String, ChartAggregate>,
+    bars: Bars<ChartAggregate>,
     quotes: HashMap<String, ChartQuote>,
     /// In order; the quotes of one symbol within one second make one trade.
     trades: Vec<PluginTrade>,
     ticks: HashMap<String, TradeTick>,
-    ticks_sent: Option<Instant>,
+    /// The first last prices go out at once; the interval starts again each time some go out.
+    ticks_sent: Paced,
     /// A flush is on its way (`super::data` schedules one when the outbox stops being empty).
     pub scheduled: bool,
+}
+
+impl Default for Outbox {
+    fn default() -> Self {
+        Self { bars: Bars::default(), quotes: HashMap::new(), trades: Vec::new(), ticks: HashMap::new(), ticks_sent: Paced::new(LAST_PRICES), scheduled: false }
+    }
 }
 
 impl Outbox {
@@ -39,8 +41,7 @@ impl Outbox {
     /// The symbol's newest bar; the bar it replaces goes out at once when it is another bar (a closed bar keeps its
     /// last values).
     pub fn bar(&mut self, bar: ChartAggregate) -> Option<Out> {
-        let time = bar.time;
-        self.bars.insert(bar.symbol.clone(), bar).filter(|prev| prev.time != time).map(Out::Bar)
+        self.bars.put(bar).map(Out::Bar)
     }
 
     pub fn quote(&mut self, quote: ChartQuote) {
@@ -69,12 +70,12 @@ impl Outbox {
 
     /// What goes out now: the bars, quotes and trades, and the last prices once their interval is over.
     pub fn take(&mut self, now: Instant) -> Vec<Out> {
-        let mut out: Vec<Out> = self.bars.drain().map(|(_, b)| Out::Bar(b)).collect();
+        let mut out: Vec<Out> = self.bars.drain().map(Out::Bar).collect();
         out.extend(self.quotes.drain().map(|(_, q)| Out::Quote(q)));
         out.extend(self.trades.drain(..).map(Out::Trade));
-        if self.ticks_sent.is_none_or(|sent| now.duration_since(sent) >= TICK_FLUSH) {
+        if self.ticks_sent.due(now) {
             if !self.ticks.is_empty() {
-                self.ticks_sent = Some(now);
+                self.ticks_sent.restart(now);
             }
             out.extend(self.ticks.drain().map(|(_, t)| Out::Tick(t)));
         }
@@ -85,6 +86,8 @@ impl Outbox {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use opentrader_core::data::coalesce::FRAME;
+    use std::time::Duration;
 
     fn bar(symbol: &str, time: f64, close: f64) -> ChartAggregate {
         ChartAggregate { symbol: symbol.into(), time, open: 1.0, high: 2.0, low: 0.5, close, volume: 10.0, day: None }
@@ -149,7 +152,7 @@ mod tests {
         o.tick(tick("P:A", 3.0));
         assert!(o.take(t0 + Duration::from_millis(50)).is_empty());
         assert!(!o.is_empty());
-        assert!(matches!(&o.take(t0 + TICK_FLUSH)[..], [Out::Tick(t)] if t.price == 3.0));
+        assert!(matches!(&o.take(t0 + LAST_PRICES)[..], [Out::Tick(t)] if t.price == 3.0));
         assert!(o.is_empty());
     }
 
@@ -162,8 +165,8 @@ mod tests {
         o.tick(tick("P:A", 1.0));
         assert_eq!(o.take(t0).len(), 1);
         o.bar(bar("P:A", 60.0, 1.0));
-        assert!(matches!(&o.take(t0 + TICK_FLUSH)[..], [Out::Bar(_)]));
+        assert!(matches!(&o.take(t0 + LAST_PRICES)[..], [Out::Bar(_)]));
         o.tick(tick("P:A", 2.0));
-        assert!(matches!(&o.take(t0 + TICK_FLUSH + FLUSH)[..], [Out::Tick(t)] if t.price == 2.0));
+        assert!(matches!(&o.take(t0 + LAST_PRICES + FRAME)[..], [Out::Tick(t)] if t.price == 2.0));
     }
 }

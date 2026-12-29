@@ -1,4 +1,5 @@
 pub mod calendar;
+pub mod coalesce;
 pub mod daily_archive;
 pub mod gateway;
 pub mod install_token;

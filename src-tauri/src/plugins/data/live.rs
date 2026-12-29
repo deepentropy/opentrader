@@ -3,74 +3,51 @@
 use super::route::{route, symbol_of};
 use super::ticks::push_tick_subscriptions;
 use super::{now, state, PluginData};
-use crate::data::types::{Candle, ChartAggregate, ChartQuote, TradeTick};
-use crate::plugins::outbox::{self, Out, Outbox};
+use crate::data::types::{Candle, ChartAggregate, ChartQuote, SubscribeMsg, TradeTick};
+use crate::plugins::outbox::{Out, Outbox};
+use opentrader_core::data::coalesce;
 use opentrader_core::host::HostRef;
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-#[derive(Default)]
-pub(super) struct Subscriptions {
-    charts: HashMap<String, String>,
-    watchlists: HashMap<String, Vec<String>>,
-    /// "<window>:<key>" → the symbols a view shows level 1 of (a Scalping Desk's windows).
-    level1: HashMap<String, Vec<String>>,
-}
-
 /// A chart pane shows `symbol` now (None: another symbol, or none). Returns whether a plugin serves it. The symbol is
 /// kept either way: a plugin that serves it later streams it then (#409).
 pub fn set_chart(s: &PluginData, hub: &Hub, owner: &str, symbol: Option<&str>) -> bool {
-    {
-        let mut subs = s.subs.locked();
-        match symbol {
-            Some(sym) => subs.charts.insert(owner.to_string(), sym.to_string()),
-            None => subs.charts.remove(owner),
-        };
-    }
+    s.subs.locked().apply(SubscribeMsg::SetChart { owner: owner.to_string(), symbol: symbol.map(str::to_string) });
     push_subscriptions(s, hub);
     symbol.is_some_and(|sym| route(s, sym).is_some())
 }
 
 /// A window's watchlist symbols (all kept, as a chart's); returns the ones no plugin serves.
 pub fn set_watchlist(s: &PluginData, hub: &Hub, owner: &str, symbols: Vec<String>) -> Vec<String> {
-    s.subs.locked().watchlists.insert(owner.to_string(), symbols.clone());
+    s.subs.locked().apply(SubscribeMsg::SetWatchlist { owner: owner.to_string(), symbols: symbols.clone() });
     push_subscriptions(s, hub);
     symbols.into_iter().filter(|sym| route(s, sym).is_none()).collect()
 }
 
 /// A view's level 1 symbols (all kept, as a chart's; none: the view closed); returns the ones no plugin serves.
 pub fn set_level1(s: &PluginData, hub: &Hub, owner: &str, symbols: Vec<String>) -> Vec<String> {
-    {
-        let mut subs = s.subs.locked();
-        if symbols.is_empty() {
-            subs.level1.remove(owner);
-        } else {
-            subs.level1.insert(owner.to_string(), symbols.clone());
-        }
-    }
+    s.subs.locked().apply(SubscribeMsg::SetLevel1 { owner: owner.to_string(), symbols: symbols.clone() });
     push_subscriptions(s, hub);
     symbols.into_iter().filter(|sym| route(s, sym).is_none()).collect()
 }
 
-/// A closed window's subscriptions.
+/// A closed window's subscriptions: its watchlist and its panes' slots, and here a slot named as the window itself
+/// too (the market stream's `DropOwner` keeps that one).
 pub fn drop_owner(s: &PluginData, hub: &Hub, owner: &str) {
     {
         let mut subs = s.subs.locked();
-        let prefix = format!("{owner}:");
-        subs.charts.retain(|k, _| k != owner && !k.starts_with(&prefix));
-        subs.level1.retain(|k, _| k != owner && !k.starts_with(&prefix));
-        subs.watchlists.remove(owner);
-    }
-    {
-        let prefix = format!("{owner}:");
-        s.tick_charts.locked().retain(|k, _| k != owner && !k.starts_with(&prefix));
+        subs.apply(SubscribeMsg::DropOwner { owner: owner.to_string() });
+        subs.apply(SubscribeMsg::SetChart { owner: owner.to_string(), symbol: None });
+        subs.apply(SubscribeMsg::SetLevel1 { owner: owner.to_string(), symbols: Vec::new() });
+        subs.apply(SubscribeMsg::SetTicks { owner: owner.to_string(), symbol: None });
     }
     push_subscriptions(s, hub);
     push_tick_subscriptions(s, hub);
@@ -78,10 +55,7 @@ pub fn drop_owner(s: &PluginData, hub: &Hub, owner: &str) {
 
 /// Tell each plugin the whole set of its tickers to stream, when it changed (`data.subscribe`).
 pub(super) fn push_subscriptions(s: &PluginData, hub: &Hub) {
-    let wanted: Vec<String> = {
-        let subs = s.subs.locked();
-        subs.charts.values().cloned().chain(subs.watchlists.values().flatten().cloned()).chain(subs.level1.values().flatten().cloned()).collect()
-    };
+    let wanted: HashSet<String> = s.subs.locked().all_symbols();
     let mut per_plugin: HashMap<String, BTreeSet<String>> = HashMap::new();
     for p in s.exchanges.locked().values() {
         per_plugin.entry(p.clone()).or_default();
@@ -220,7 +194,7 @@ fn emit(app: &AppHandle, out: Out) {
 fn schedule_flush(app: AppHandle, outbox: Arc<Mutex<Outbox>>) {
     tauri::async_runtime::spawn(async move {
         loop {
-            tokio::time::sleep(outbox::FLUSH).await;
+            tokio::time::sleep(coalesce::FRAME).await;
             let (out, done) = {
                 let mut o = outbox.locked();
                 let out = o.take(Instant::now());
@@ -284,12 +258,12 @@ fn traded_since(last: Option<&Traded>, time: f64, bar: Option<(f64, f64)>) -> f6
 
 /// Whether a chart, a compared symbol or a script's other symbol shows `symbol` (`set_chart`).
 fn charted(s: &PluginData, symbol: &str) -> bool {
-    s.subs.locked().charts.values().any(|s| s.eq_ignore_ascii_case(symbol))
+    s.subs.locked().chart_slots().any(|s| s.eq_ignore_ascii_case(symbol))
 }
 
 /// Whether a view shows level 1 of `symbol` (`set_level1`).
 fn level1(s: &PluginData, symbol: &str) -> bool {
-    s.subs.locked().level1.values().flatten().any(|s| s.eq_ignore_ascii_case(symbol))
+    s.subs.locked().level1_slots().any(|s| s.eq_ignore_ascii_case(symbol))
 }
 
 #[cfg(test)]

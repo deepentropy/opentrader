@@ -454,7 +454,7 @@ async fn run_session(
 
     // The data messages wait here for the next flush (#261).
     let mut pending = events::Pending::new(app);
-    let mut flush = tokio::time::interval(events::BAR_FLUSH);
+    let mut flush = tokio::time::interval(crate::data::coalesce::FRAME);
     flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     // The first ping goes at once: once the peer answered one, its silence means a lost connection (one that never
     // answers pings is not judged by them).
