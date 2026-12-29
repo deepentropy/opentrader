@@ -57,6 +57,7 @@ vi.mock("../closed-stack", () => ({ pushClosed: (e: unknown) => void shell.close
 
 const { chartsShowingScript, clearTabs, linkedTabCountInOtherWindows, loadTabs, makeTab, saveTabs } = await import("../tabs");
 const { adoptSavedWindowTabs, initWindowStorageCleanup, markClosingAfterMove, reopenClosedWindow } = await import("../window-bridge");
+const { eachWindowTabs, moveWindowTabs, readWindowTabs, removeClosedWindowKeys, removeWindowTabs, writeWindowTabs } = await import("../tab-storage");
 
 const tab = (over: Partial<TabChart> = {}): TabChart => ({ ...makeTab({ symbol: "NASDAQ:AAPL" }), ...over });
 const keys = () => [...stored.keys()].sort();
@@ -137,6 +138,42 @@ describe("a window's tabs", () => {
     expect(chartsShowingScript("s1")).toBe(2);
     expect(chartsShowingScript("s2")).toBe(1);
     expect(chartsShowingScript("s3")).toBe(0);
+  });
+});
+
+describe("the stored keys", () => {
+  it("are read as stored: no tabs is an empty list, something else than JSON throws", () => {
+    expect(readWindowTabs("main")).toEqual({ tabs: [], activeId: null });
+    const a = tab();
+    writeWindowTabs("main", [a], a.id);
+    expect(readWindowTabs("main")).toEqual({ tabs: JSON.parse(JSON.stringify([a])), activeId: a.id });
+    stored.set("ot:tabs:main", '{"not":"a list"}');
+    expect(readWindowTabs("main").tabs).toEqual([]);
+    stored.set("ot:tabs:main", "{broken");
+    expect(() => readWindowTabs("main")).toThrow();
+    removeWindowTabs("main");
+    expect(keys()).toEqual([]);
+  });
+
+  it("each window's tabs are visited by label; the window left out is not read", () => {
+    writeWindowTabs("main", [tab()], "a");
+    writeWindowTabs("chart-1", [tab(), tab()], "b");
+    stored.set("ot:tabs:chart-2", "3");
+    const seen: [string, number][] = [];
+    eachWindowTabs((label, tabs) => seen.push([label, tabs.length]));
+    expect(seen).toEqual([["main", 1], ["chart-1", 2]]);
+    stored.set("ot:tabs:chart-1", "{broken");
+    expect(() => eachWindowTabs(() => {})).toThrow();
+    expect(() => eachWindowTabs(() => {}, "chart-1")).not.toThrow();
+  });
+
+  it("move from one window to another, and leave with the windows that are gone", () => {
+    writeWindowTabs("chart-1", [tab()], "b");
+    stored.set("ot:detach:chart-1", "{}");
+    moveWindowTabs("chart-1", "chart-2");
+    expect(keys()).toEqual(["ot:active-tab:chart-2", "ot:detach:chart-1", "ot:tabs:chart-2"]);
+    removeClosedWindowKeys(new Set(["chart-2"]));
+    expect(keys()).toEqual(["ot:active-tab:chart-2", "ot:tabs:chart-2"]);
   });
 });
 

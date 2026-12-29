@@ -19,8 +19,7 @@ import type { TabChart } from "./tabs";
 import { clearTabs, tabTitle } from "./tabs";
 import { pushClosed, type ClosedWindow } from "./closed-stack";
 import { isTauri } from "../../data/runtime";
-
-const DETACH_PREFIX = "ot:detach:";
+import { DETACH_PREFIX, moveWindowTabs, readWindowTabs, removeClosedWindowKeys, writeWindowTabs } from "./tab-storage";
 
 // True inside the desktop app, where the window APIs are wired up (the check itself: data/runtime.ts).
 export { isTauri };
@@ -211,12 +210,7 @@ export async function initWindowStorageCleanup(label: string): Promise<() => voi
   // Main window: GC orphans from prior sessions. Safe on reload too — currently
   // open windows are excluded, so live detached windows keep their state.
   try {
-    const open = new Set((await getAllWebviewWindows()).map((w) => w.label));
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      const m = key?.match(/^ot:(?:tabs|active-tab|detach):(chart-.+)$/);
-      if (m && !open.has(m[1])) localStorage.removeItem(key!);
-    }
+    removeClosedWindowKeys(new Set((await getAllWebviewWindows()).map((w) => w.label)));
   } catch {
     /* best-effort */
   }
@@ -232,9 +226,9 @@ export function markClosingAfterMove(): void {
 /** Push this closing window (tabs + normal bounds) on the closed stack. */
 async function recordClosedWindow(label: string): Promise<void> {
   try {
-    const tabs = JSON.parse(localStorage.getItem(`ot:tabs:${label}`) ?? "[]") as TabChart[];
-    if (!Array.isArray(tabs) || tabs.length === 0) return;
-    const activeId = localStorage.getItem(`ot:active-tab:${label}`) ?? tabs[0].id;
+    const { tabs, activeId: stored } = readWindowTabs(label);
+    if (tabs.length === 0) return;
+    const activeId = stored ?? tabs[0].id;
     const { commands } = await import("../../bindings");
     const bounds = (await commands.takeClosedWindowBounds(label)) ?? undefined;
     pushClosed({ kind: "window", win: label, tabs, activeId, bounds });
@@ -252,8 +246,7 @@ export async function reopenClosedWindow(entry: ClosedWindow): Promise<void> {
   if (!isTauri()) return;
   const open = new Set((await getAllWebviewWindows()).map((w) => w.label));
   const label = open.has(entry.win) ? `chart-${Date.now().toString(36)}-${detachSeq++}` : entry.win;
-  localStorage.setItem(`ot:tabs:${label}`, JSON.stringify(entry.tabs));
-  localStorage.setItem(`ot:active-tab:${label}`, entry.activeId);
+  writeWindowTabs(label, entry.tabs, entry.activeId);
   if (entry.bounds) {
     const { commands } = await import("../../bindings");
     const res = await commands.openWindow({ ...entry.bounds, label });
@@ -284,11 +277,7 @@ export async function adoptSavedWindowTabs(): Promise<void> {
     const { commands } = await import("../../bindings");
     const from = await commands.takeAdoptedWindow();
     if (!from) return;
-    for (const key of ["ot:tabs:", "ot:active-tab:"]) {
-      const v = localStorage.getItem(key + from);
-      if (v !== null) localStorage.setItem(key + "main", v);
-      localStorage.removeItem(key + from);
-    }
+    moveWindowTabs(from, "main");
   } catch {
     /* best-effort: main keeps its own tabs */
   }

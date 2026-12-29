@@ -29,6 +29,7 @@ import { COMPARE_COLORS, reviveCompareStyle, type CompareStyleState } from "../c
 import { reviveScreen, type ScreenTab } from "../screens/screen-tab";
 import { reviveLayoutStep, type LayoutStep } from "./layout-step";
 import { exchangeOf } from "../../data/symbol-name";
+import { eachWindowTabs, readWindowTabs, removeWindowTabs, writeWindowTabs } from "./tab-storage";
 
 /** A study's persisted overrides — the inputs + plot styles the user set in the
  *  indicator Settings dialog. Keyed by indicator registry id on the pane. */
@@ -602,9 +603,7 @@ export function tickerInitial(ticker: string): string {
 }
 
 // Per-window storage (Tauri WebView2 windows share one localStorage origin, so
-// each window scopes its tab state by its window label — see window-bridge.ts).
-const tabsKey = (label: string) => `ot:tabs:${label}`;
-const activeKey = (label: string) => `ot:active-tab:${label}`;
+// each window scopes its tab state by its window label: see tab-storage.ts).
 
 type Persisted = { tabs: TabChart[]; activeId: string };
 
@@ -627,18 +626,15 @@ export function loadTabs(label: string, seed?: TabChart | null): Persisted {
     return { tabs: [tab], activeId: tab.id };
   }
   try {
-    const raw = localStorage.getItem(tabsKey(label));
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const tabs = parsed.map(migrateTab);
-        for (const t of tabs) bumpSeqPast(t.id);
-        const activeId = localStorage.getItem(activeKey(label));
-        return {
-          tabs,
-          activeId: activeId && tabs.some((t) => t.id === activeId) ? activeId : tabs[0].id,
-        };
-      }
+    const stored = readWindowTabs(label);
+    if (stored.tabs.length > 0) {
+      const tabs = stored.tabs.map(migrateTab);
+      for (const t of tabs) bumpSeqPast(t.id);
+      const activeId = stored.activeId;
+      return {
+        tabs,
+        activeId: activeId && tabs.some((t) => t.id === activeId) ? activeId : tabs[0].id,
+      };
     }
   } catch {
     /* malformed / unavailable — fall through to defaults */
@@ -649,8 +645,7 @@ export function loadTabs(label: string, seed?: TabChart | null): Persisted {
 
 export function saveTabs(label: string, tabs: TabChart[], activeId: string): void {
   try {
-    localStorage.setItem(tabsKey(label), JSON.stringify(tabs));
-    localStorage.setItem(activeKey(label), activeId);
+    writeWindowTabs(label, tabs, activeId);
   } catch {
     /* best-effort */
   }
@@ -659,8 +654,7 @@ export function saveTabs(label: string, tabs: TabChart[], activeId: string): voi
 /** Drop a window's persisted tab state — used to GC closed detached/new windows. */
 export function clearTabs(label: string): void {
   try {
-    localStorage.removeItem(tabsKey(label));
-    localStorage.removeItem(activeKey(label));
+    removeWindowTabs(label);
   } catch {
     /* best-effort */
   }
@@ -672,13 +666,9 @@ export function clearTabs(label: string): void {
 export function linkedTabCountInOtherWindows(color: LinkColor, exceptLabel: string): number {
   let n = 0;
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key?.startsWith("ot:tabs:") || key === tabsKey(exceptLabel)) continue;
-      const parsed = JSON.parse(localStorage.getItem(key) ?? "[]");
-      if (!Array.isArray(parsed)) continue;
-      for (const t of parsed) if (t?.link?.color === color) n++;
-    }
+    eachWindowTabs((_label, tabs) => {
+      for (const t of tabs) if (t?.link?.color === color) n++;
+    }, exceptLabel);
   } catch {
     /* unreadable entry: count what was read */
   }
@@ -689,14 +679,9 @@ export function linkedTabCountInOtherWindows(color: LinkColor, exceptLabel: stri
 export function chartsShowingScript(scriptId: string): number {
   let n = 0;
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key?.startsWith("ot:tabs:")) continue;
-      const parsed = JSON.parse(localStorage.getItem(key) ?? "[]");
-      if (!Array.isArray(parsed)) continue;
-      for (const t of parsed as Partial<TabChart>[])
-        for (const p of t?.panes ?? []) if (p.indicators?.some((id) => scriptIdOfStudy(id) === scriptId)) n++;
-    }
+    eachWindowTabs((_label, tabs) => {
+      for (const t of tabs) for (const p of t?.panes ?? []) if (p.indicators?.some((id) => scriptIdOfStudy(id) === scriptId)) n++;
+    });
   } catch {
     /* unreadable entry: count what was read */
   }
