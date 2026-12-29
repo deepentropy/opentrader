@@ -12,6 +12,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { DrawingStyle, LineStyle } from "lightweight-charts-drawing/core/types";
 import { iconNode } from "../chart/inline-icon";
 import { ColorPanel } from "../../components/ColorPanel";
+import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { deleteTemplate, loadTemplates, saveTemplate, type DrawingTemplate } from "./templates";
 import { showConfirm, showRename } from "../../components/Dialogs";
 
@@ -28,26 +29,19 @@ const WIDTHS = [1, 2, 3, 4] as const;
 export const HIGHLIGHTER_WIDTHS = [8, 12, 20, 32, 48, 64, 80, 96] as const;
 export function WidthPopover(props: { value: number; onPick: (w: number) => void; options?: readonly number[] }) {
   return (
-    <div class="dt-popover dt-width-popover" role="menu" aria-label="Line tool width" data-name="line-tool-width-menu">
+    <Menu look="rounded" class="dt-popover dt-width-popover" role="menu" aria-label="Line tool width" data-name="line-tool-width-menu">
       <For each={props.options ?? WIDTHS}>
         {(w) => (
-          <button
-            type="button"
+          <MenuItem
             role="menuitemradio"
             aria-checked={props.value === w}
-            class={`dt-menu-row${props.value === w ? " selected" : ""}`}
+            icon={props.options ? undefined : <svg viewBox={`0 0 18 ${w}`} width={18} height={w}><rect width={18} height={w} rx={w / 2} fill="currentColor" /></svg>}
+            selected={props.value === w}
             onClick={() => props.onPick(w)}
-          >
-            <Show when={!props.options}>
-              <span class="dt-menu-preview">
-                <svg viewBox={`0 0 18 ${w}`} width={18} height={w}><rect width={18} height={w} rx={w / 2} fill="currentColor" /></svg>
-              </span>
-            </Show>
-            <span class="dt-menu-label">{w}px</span>
-          </button>
+          >{w}px</MenuItem>
         )}
       </For>
-    </div>
+    </Menu>
   );
 }
 
@@ -55,21 +49,15 @@ export function WidthPopover(props: { value: number; onPick: (w: number) => void
 export const FONT_SIZES = [8, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 40] as const;
 export function FontSizePopover(props: { value: number; onPick: (s: number) => void }) {
   return (
-    <div class="dt-popover dt-font-size-popover" role="menu" aria-label="Font size" data-name="font-size-menu">
+    <Menu look="rounded" class="dt-popover dt-font-size-popover" role="menu" aria-label="Font size" data-name="font-size-menu">
       <For each={FONT_SIZES}>
         {(s) => (
-          <button
-            type="button"
-            role="menuitemradio"
-            aria-checked={props.value === s}
-            class={`dt-menu-row${props.value === s ? " selected" : ""}`}
-            onClick={() => props.onPick(s)}
-          >
-            <span class="dt-menu-label">{s}</span>
-          </button>
+          <MenuItem role="menuitemradio" aria-checked={props.value === s} selected={props.value === s} onClick={() => props.onPick(s)}>
+            {s}
+          </MenuItem>
         )}
       </For>
-    </div>
+    </Menu>
   );
 }
 
@@ -78,29 +66,28 @@ const STYLES: ReadonlyArray<readonly [LineStyle, string]> = [
 ];
 export function StylePopover(props: { value: LineStyle; onPick: (s: LineStyle) => void }) {
   return (
-    <div class="dt-popover dt-style-popover" role="menu" aria-label="Line tool style" data-name="line-tool-style-menu">
+    <Menu look="rounded" class="dt-popover dt-style-popover" role="menu" aria-label="Line tool style" data-name="line-tool-style-menu">
       <For each={STYLES}>
         {([id, label]) => {
           const dash = id === "dashed" ? "6 4" : id === "dotted" ? "2 3" : undefined;
           return (
-            <button
-              type="button"
+            <MenuItem
               role="menuitemradio"
               aria-checked={props.value === id}
-              class={`dt-menu-row${props.value === id ? " selected" : ""}`}
-              onClick={() => props.onPick(id)}
-            >
-              <span class="dt-menu-preview">
+              icon={
                 <svg width={28} height={12} fill="none">
                   <path d="M2 6h24" stroke="currentColor" stroke-width={2} stroke-linecap="round" stroke-dasharray={dash} />
                 </svg>
-              </span>
-              <span class="dt-menu-label">{label}</span>
-            </button>
+              }
+              selected={props.value === id}
+              onClick={() => props.onPick(id)}
+            >
+              {label}
+            </MenuItem>
           );
         }}
       </For>
-    </div>
+    </Menu>
   );
 }
 
@@ -160,46 +147,47 @@ export function TemplatesMenu(props: {
     }
   };
   return (
-    <div class="dt-popover dt-templates-popover" role="menu" aria-label="Templates" data-name="templates-menu">
+    <Menu look="rounded" class="dt-popover dt-templates-popover" role="menu" aria-label="Templates" data-name="templates-menu">
       <Show when={props.getTemplate}>
-        <button type="button" role="menuitem" class="dt-menu-row dt-templates-action" onClick={saveAs}>
+        <MenuItem role="menuitem" onClick={saveAs}>
           {toolbar() ? "Save Drawing Template As…" : "Save as…"}
-        </button>
+        </MenuItem>
       </Show>
-      <button type="button" role="menuitem" class="dt-menu-row dt-templates-action" onClick={() => { props.onApplyDefault(); props.onClose(); }}>
+      <MenuItem role="menuitem" onClick={() => { props.onApplyDefault(); props.onClose(); }}>
         {toolbar() ? "Apply Default Drawing Template" : "Apply defaults"}
-      </button>
+      </MenuItem>
       <Show when={list().length > 0}>
-        <div class="dt-menu-sep" role="separator" />
+        <MenuSeparator role="separator" />
       </Show>
       <For each={list()}>
         {(t) => (
-          <button
-            type="button"
+          <MenuItem
             role="menuitem"
-            class="dt-menu-row dt-templates-item"
+            class="dt-templates-item"
+            trailing={
+              <span
+                class="dt-templates-del"
+                role="button"
+                aria-label="Remove"
+                title="Remove"
+                onClick={(e) => { e.stopPropagation(); remove(t.name); }}
+              >
+                <Show
+                  when={toolbar()}
+                  fallback={
+                    iconNode("glyph-trash-18", { "aria-hidden": "true" })
+                  }
+                >
+                  {iconNode("glyph-x-18", { "aria-hidden": "true" })}
+                </Show>
+              </span>
+            }
             onClick={() => { props.onApply(t); props.onClose(); }}
           >
-            <span class="dt-menu-label">{t.name}</span>
-            <span
-              class="dt-templates-del"
-              role="button"
-              aria-label="Remove"
-              title="Remove"
-              onClick={(e) => { e.stopPropagation(); remove(t.name); }}
-            >
-              <Show
-                when={toolbar()}
-                fallback={
-                  iconNode("glyph-trash-18", { "aria-hidden": "true" })
-                }
-              >
-                {iconNode("glyph-x-18", { "aria-hidden": "true" })}
-              </Show>
-            </span>
-          </button>
+            {t.name}
+          </MenuItem>
         )}
       </For>
-    </div>
+    </Menu>
   );
 }

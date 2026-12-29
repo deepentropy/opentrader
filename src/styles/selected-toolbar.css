@@ -168,12 +168,17 @@
   top: calc(100% + 4px);
   left: 0;
   z-index: 10;
+  cursor: default;
+}
+/* The colour panels (here and under the dialogs' colour buttons) draw their shell here; the menus are the app's Menu
+ * (components/Menu.tsx) and take only their place from the class. As light as the rule above, so the panels'
+ * own rules still win. */
+.dt-popover:where(:not(.ot-menu)) {
   background-color: var(--ot-surface-raised);
   border: 1px solid var(--ot-line-rule);
   border-radius: 6px;
   box-shadow: 0 4px 8px var(--ot-shadow-50);
   padding: 8px;
-  cursor: default;
 }
 
 /* Color palette popover — the shared ColorPanel (color-panel.css) renders the
@@ -181,38 +186,12 @@
 .dt-color-popover { width: 248px; box-sizing: border-box; }
 
 /* Width / style menus — a stack of preview + label rows. */
-.dt-width-popover { width: 78px; }
+/* At least as wide as they were; wider when the labels need it (a longer translation, the 14 px text). */
+.dt-width-popover { min-width: 78px; width: max-content; }
 .dt-font-size-popover { width: 64px; max-height: 320px; overflow-y: auto; }
-.dt-style-popover { width: 134px; }
-.dt-menu-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  background: transparent;
-  border: 0;
-  border-radius: 4px;
-  color: var(--ot-text);
-  cursor: pointer;
-  box-sizing: border-box;
-}
-.dt-menu-row:hover { background-color: var(--ot-surface-hover); }
-.dt-menu-row.selected { color: var(--ot-accent); }
-.dt-menu-preview {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  flex-shrink: 0;
-}
-.dt-menu-label { font-size: 13px; white-space: nowrap; }
-
+.dt-style-popover { min-width: 134px; width: max-content; }
 /* Templates menu — Save As… / Apply Default / saved list. */
 .dt-templates-popover { width: 232px; }
-.dt-templates-action { font-size: 13px; }
-.dt-templates-item { justify-content: space-between; }
 /* Remove button: 22 px, r4, icon grey, hover #4A4A4A fill + #DBDBDB icon;
    hidden until the row is hovered. */
 .dt-templates-del {
@@ -227,7 +206,6 @@
 }
 .dt-templates-item:hover .dt-templates-del { visibility: visible; }
 .dt-templates-del:hover { color: var(--ot-text); background-color: var(--ot-surface-mark); }
-.dt-menu-sep { height: 1px; background: var(--ot-surface-hover); margin: 4px 0; }
 
 /* The "More" menu's Visual-order submenu. */
 .dt-order-submenu {
