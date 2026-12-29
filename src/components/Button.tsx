@@ -20,7 +20,7 @@
  * flex), `ref`, `disabled`, `type` (a button by default), handlers, ARIA and data attributes. A button that is only
  * an icon is an IconButton.
  */
-import { splitProps, type JSX } from "solid-js";
+import { children, splitProps, type JSX } from "solid-js";
 
 export type ButtonSize = 24 | 28 | 30 | 32 | 34;
 export type ButtonTextSize = 12 | 13 | 14 | 16;
@@ -59,16 +59,18 @@ export function buttonClasses(
 
 export function Button(props: Props) {
   const [local, rest] = splitProps(props, ["size", "textSize", "tone", "active", "icon", "class", "classList", "children", "type"]);
+  // Made once: read to know it is there, then to show it.
+  const icon = children(() => local.icon);
   return (
     <button
       type={local.type ?? "button"}
       classList={buttonClasses(
-        { size: local.size, textSize: local.textSize, tone: local.tone, active: local.active, hasIcon: !!local.icon },
+        { size: local.size, textSize: local.textSize, tone: local.tone, active: local.active, hasIcon: !!icon() },
         { class: local.class, classList: local.classList },
       )}
       {...rest}
     >
-      {local.icon}
+      {icon()}
       {local.children}
     </button>
   );

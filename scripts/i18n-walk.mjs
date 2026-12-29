@@ -501,7 +501,7 @@ state("header › replay", {
     // A saved replay asks first: that question is a state too, then a new start.
     if (await exists(".ot-dlg")) {
       const confirm = await collectState([".ot-dlg"]);
-      if (await exists(".ot-dlg .ot-dlg-btn.is-secondary")) await click(".ot-dlg .ot-dlg-btn.is-secondary");
+      if (await exists(".ot-dlg .ot-btn--secondary")) await click(".ot-dlg .ot-btn--secondary");
       extraStates.push({ name: "header › replay › resume question", ...confirm });
     }
     await waitFor('[data-name="replay-bottom-toolbar"]', 6000);

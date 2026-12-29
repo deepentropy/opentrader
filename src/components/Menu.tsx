@@ -39,7 +39,7 @@
  * through its `ref`. Button rows take Enter and Space from the browser; a `div` row takes only what its handler
  * gives it.
  */
-import { Show, splitProps, type JSX } from "solid-js";
+import { children, Show, splitProps, type JSX } from "solid-js";
 import { Dynamic, Portal } from "solid-js/web";
 import { IconSvg } from "./Icon";
 import { createPopover, type PopoverOptions, type PopoverPoint } from "./popover";
@@ -157,8 +157,12 @@ export function MenuItem(props: MenuItemProps) {
     "as", "icon", "iconSpace", "checked", "shortcut", "trailing", "submenu", "description", "selected", "inactive",
     "danger", "class", "classList", "children", "type",
   ]);
+  // Made once: a slot read twice (to know it is there, then to show it) would build its elements twice.
+  const icon = children(() => local.icon);
+  const trailing = children(() => local.trailing);
+  const description = children(() => local.description);
   const button = () => local.as !== "div";
-  const iconCell = () => !!local.icon || !!local.iconSpace || local.checked !== undefined;
+  const iconCell = () => !!icon() || !!local.iconSpace || local.checked !== undefined;
   // `disabled` and `aria-disabled` stay with the element: read here only for the look.
   const inactive = () => !!local.inactive || !!props.disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true";
   return (
@@ -167,29 +171,29 @@ export function MenuItem(props: MenuItemProps) {
       component={(local.as ?? "button") as "button"}
       type={button() ? local.type ?? "button" : undefined}
       classList={menuItemClasses(
-        { iconCell: iconCell(), description: !!local.description, selected: local.selected, inactive: inactive(), danger: local.danger },
+        { iconCell: iconCell(), description: !!description(), selected: local.selected, inactive: inactive(), danger: local.danger },
         { class: local.class, classList: local.classList },
       )}
       {...rest}
     >
       <Show when={iconCell()}>
         <span class="ot-menu-item__icon" aria-hidden="true">
-          <Show when={local.checked !== undefined} fallback={local.icon}>
+          <Show when={local.checked !== undefined} fallback={icon()}>
             <Show when={local.checked}><IconSvg name="glyph-menu-check-18" /></Show>
           </Show>
         </span>
       </Show>
-      <Show when={local.description} fallback={<span class="ot-menu-item__label">{local.children}</span>}>
+      <Show when={description()} fallback={<span class="ot-menu-item__label">{local.children}</span>}>
         <span class="ot-menu-item__text">
           <span class="ot-menu-item__label">{local.children}</span>
-          <span class="ot-menu-item__desc">{local.description}</span>
+          <span class="ot-menu-item__desc">{description()}</span>
         </span>
       </Show>
       <Show when={local.shortcut}>
         <span class="ot-menu-item__hotkey" data-no-translate>{local.shortcut}</span>
       </Show>
-      <Show when={local.trailing}>
-        <span class="ot-menu-item__end">{local.trailing}</span>
+      <Show when={trailing()}>
+        <span class="ot-menu-item__end">{trailing()}</span>
       </Show>
       <Show when={local.submenu}>
         <span class="ot-menu-item__chevron" aria-hidden="true"><IconSvg name="glyph-caret-right-6x10" class="ot-flip-rtl" /></span>
