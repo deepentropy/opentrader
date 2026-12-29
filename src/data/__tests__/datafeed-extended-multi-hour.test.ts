@@ -80,7 +80,7 @@ describe("two-hour and four-hour extended-hours bars", () => {
       mocks.getMinuteHistory.mockClear();
       mocks.getMinuteHistory.mockResolvedValueOnce({ status: "ok", data: { bars: hours, partial: false } });
       const bars = (await getBars(SYM, res, "ETH")).bars;
-      expect(mocks.getMinuteHistory.mock.calls[0][2], `${res}: bar size asked`).toBe(60);
+      expect((mocks.getMinuteHistory.mock.calls[0] as unknown[])[2], `${res}: bar size asked`).toBe(60);
       expect(bars.map((b) => ((b.time as number) - open) / 3600), `${res}: bar starts, hours after the open`).toEqual(starts);
     }
     // The 4-hour bar of the open holds the four hours 04:00 to 08:00.
