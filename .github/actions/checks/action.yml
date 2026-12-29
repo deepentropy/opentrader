@@ -1,0 +1,27 @@
+name: Checks
+description: >
+  The checks of every push and of a release: Rust unit tests, the frontend's
+  type check, its unit tests. After `./opentrader/.github/actions/setup` with
+  Rust.
+
+# pwsh: the shell these steps had as workflow steps on the Windows runners
+# (their default); every hosted runner has it.
+runs:
+  using: composite
+  steps:
+    # Builds the crates (desktop app, core, web server) and runs their unit
+    # tests; export_bindings writes src/bindings.ts for the type check below.
+    - name: Rust tests
+      shell: pwsh
+      working-directory: opentrader/src-tauri
+      run: cargo test --workspace --lib
+
+    - name: Type check
+      shell: pwsh
+      working-directory: opentrader
+      run: npx tsc --noEmit -p .
+
+    - name: Unit tests
+      shell: pwsh
+      working-directory: opentrader
+      run: npm test

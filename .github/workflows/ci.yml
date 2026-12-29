@@ -4,8 +4,12 @@ name: CI
 #   - Rust: build + unit tests (also generates src/bindings.ts, which the
 #     frontend imports and git ignores);
 #   - TypeScript: type check of the whole frontend;
-#   - unit tests (vitest): logic layer + backtester golden runs.
-# Windows runner, like the development machines (no extra system libraries).
+#   - unit tests (vitest): logic layer + backtester golden runs;
+#   - the Workers under deploy/ (the community server, the web version's
+#     deployment): type check, and the community server's tests.
+# Windows runner for the app, like the development machines (no extra system
+# libraries). The setup and the three checks are the actions under
+# .github/actions, shared with the release.
 on:
   push:
     branches: [main]
@@ -28,50 +32,36 @@ jobs:
         with:
           path: opentrader
 
-      # Same drawing core release as the release build: package.json
-      # config.drawingRef.
-      - name: Read drawing core ref
-        id: refs
-        shell: bash
-        working-directory: opentrader
-        run: echo "drawing=$(node -p "require('./package.json').config.drawingRef")" >> "$GITHUB_OUTPUT"
+      - name: Drawing core, Rust, Node and npm packages
+        uses: ./opentrader/.github/actions/setup
+        with:
+          rust: 'true'
 
-      - name: Checkout drawing core
+      - name: Rust tests, type check, unit tests
+        uses: ./opentrader/.github/actions/checks
+
+  # The Workers under deploy/ have their own packages and compile
+  # src/community-shared with the app and the website: a change there is
+  # checked here, not at the next deploy.
+  workers:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout OpenTrader
         uses: actions/checkout@v7
-        with:
-          repository: deepentropy/lightweight-charts-drawing
-          ref: ${{ steps.refs.outputs.drawing }}
-          path: lightweight-charts-drawing
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: 'opentrader/src-tauri -> target'
 
       - name: Install Node
         uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: 'npm'
-          cache-dependency-path: opentrader/package-lock.json
+          cache-dependency-path: |
+            deploy/community/package-lock.json
+            deploy/cloudflare/package-lock.json
 
-      - name: Install npm dependencies
-        working-directory: opentrader
-        run: npm ci
+      - name: Community server, type check and tests
+        working-directory: deploy/community
+        run: npm ci && npm run check && npm test
 
-      # Builds the crates (desktop app, core, web server) and runs their unit
-      # tests; export_bindings writes src/bindings.ts for the type check below.
-      - name: Rust tests
-        working-directory: opentrader/src-tauri
-        run: cargo test --workspace --lib
-
-      - name: Type check
-        working-directory: opentrader
-        run: npx tsc --noEmit -p .
-
-      - name: Unit tests
-        working-directory: opentrader
-        run: npm test
+      - name: Web version's deployment, type check
+        working-directory: deploy/cloudflare
+        run: npm ci && npm run check

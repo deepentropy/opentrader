@@ -1,0 +1,84 @@
+name: Set up the build
+description: >
+  The drawing core next to the OpenTrader checkout, Rust, Node and the npm
+  packages: what the checks and the builds start from.
+
+# The workflow checks OpenTrader out first, into `opentrader/` (this action is
+# read from that checkout, so it cannot do it), then calls
+# `./opentrader/.github/actions/setup`. The result is the layout
+# vite.config.ts expects:
+#   opentrader/                  this repo
+#   lightweight-charts-drawing/  the drawing core
+#
+# Each part can be left out, for a workflow that does it itself or at another
+# moment (Prepare release reads the drawing core's ref after its bump).
+inputs:
+  drawing-core:
+    description: Check out the drawing core release of package.json config.drawingRef
+    default: 'true'
+  rust:
+    description: Install Rust and restore its build cache
+    default: 'false'
+  targets:
+    description: Rust targets to add (comma-separated), besides the runner's own
+    default: ''
+  node:
+    description: Install Node
+    default: 'true'
+  cache-dependency-path:
+    description: The lock files the npm download cache is keyed on
+    default: opentrader/package-lock.json
+  install:
+    description: Install the npm packages of OpenTrader (npm ci)
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    # Same drawing core release as the release build: package.json
+    # config.drawingRef (bumped by scripts/release-bump.mjs).
+    - name: Read drawing core ref
+      if: inputs.drawing-core == 'true'
+      id: refs
+      shell: bash
+      working-directory: opentrader
+      run: echo "drawing=$(node -p "require('./package.json').config.drawingRef")" >> "$GITHUB_OUTPUT"
+
+    - name: Checkout drawing core
+      if: inputs.drawing-core == 'true'
+      uses: actions/checkout@v7
+      with:
+        repository: deepentropy/lightweight-charts-drawing
+        ref: ${{ steps.refs.outputs.drawing }}
+        path: lightweight-charts-drawing
+
+    # The toolchain is named: inside an action, nothing is left to depend on
+    # the ref this one is called with.
+    - name: Install Rust
+      if: inputs.rust == 'true'
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: stable
+        targets: ${{ inputs.targets }}
+
+    - name: Cache Rust build
+      if: inputs.rust == 'true'
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: 'opentrader/src-tauri -> target'
+
+    - name: Install Node
+      if: inputs.node == 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: 'npm'
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}
+
+    # pwsh: the shell this step had as a workflow step on the Windows runners
+    # (their default); every hosted runner has it.
+    - name: Install npm dependencies
+      if: inputs.install == 'true'
+      shell: pwsh
+      working-directory: opentrader
+      run: npm ci

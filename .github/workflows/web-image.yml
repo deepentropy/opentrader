@@ -40,37 +40,10 @@ jobs:
           path: opentrader
           ref: ${{ inputs.ref }}
 
-      - name: Read drawing core ref
-        id: refs
-        shell: bash
-        working-directory: opentrader
-        run: echo "drawing=$(node -p "require('./package.json').config.drawingRef")" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout drawing core
-        uses: actions/checkout@v7
+      - name: Drawing core, Rust, Node and npm packages
+        uses: ./opentrader/.github/actions/setup
         with:
-          repository: deepentropy/lightweight-charts-drawing
-          ref: ${{ steps.refs.outputs.drawing }}
-          path: lightweight-charts-drawing
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: 'opentrader/src-tauri -> target'
-
-      - name: Install Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: 'npm'
-          cache-dependency-path: opentrader/package-lock.json
-
-      - name: Install npm dependencies
-        working-directory: opentrader
-        run: npm ci
+          rust: 'true'
 
       - name: Generate bindings
         working-directory: opentrader/src-tauri

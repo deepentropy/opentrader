@@ -46,25 +46,11 @@ jobs:
         with:
           path: opentrader
 
-      # Same drawing core release as the release build: package.json
-      # config.drawingRef.
-      - name: Read drawing core ref
-        id: refs
-        working-directory: opentrader
-        run: echo "drawing=$(node -p "require('./package.json').config.drawingRef")" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout drawing core
-        uses: actions/checkout@v7
+      # The website's packages are installed with its build, below.
+      - name: Drawing core and Node
+        uses: ./opentrader/.github/actions/setup
         with:
-          repository: deepentropy/lightweight-charts-drawing
-          ref: ${{ steps.refs.outputs.drawing }}
-          path: lightweight-charts-drawing
-
-      - name: Install Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: 'npm'
+          install: 'false'
           cache-dependency-path: |
             opentrader/package-lock.json
             opentrader/deploy/community/package-lock.json

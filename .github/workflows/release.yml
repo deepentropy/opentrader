@@ -93,6 +93,9 @@ jobs:
       # Two checkouts side by side, the layout vite.config.ts expects:
       #   opentrader/                  this repo
       #   lightweight-charts-drawing/  the drawing core
+      # The setup steps are written out here, not taken from
+      # .github/actions/setup as in the other workflows: the secrets check and
+      # the Linux libraries come between them, and this build signs the release.
       - name: Checkout OpenTrader
         uses: actions/checkout@v7
         with:

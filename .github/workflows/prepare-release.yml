@@ -76,16 +76,11 @@ jobs:
           fetch-depth: 0         # tags, for the commits since the last one
           fetch-tags: true
 
-      - name: Install Node
-        uses: actions/setup-node@v7
+      # The bump below chooses the drawing core's release: it is checked out after it.
+      - name: Node and npm packages
+        uses: ./opentrader/.github/actions/setup
         with:
-          node-version: 24
-          cache: 'npm'
-          cache-dependency-path: opentrader/package-lock.json
-
-      - name: Install npm dependencies
-        working-directory: opentrader
-        run: npm ci
+          drawing-core: 'false'
 
       - name: Bump libraries and version
         id: bump
@@ -94,45 +89,17 @@ jobs:
         run: node scripts/release-bump.mjs ${{ inputs.part || 'patch' }}
 
       # The CI checks (ci.yml) on the bumped tree.
-      - name: Read drawing core ref
+      - name: Drawing core and Rust
         if: steps.bump.outputs.release == 'true'
-        id: refs
-        shell: bash
-        working-directory: opentrader
-        run: echo "drawing=$(node -p "require('./package.json').config.drawingRef")" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout drawing core
-        if: steps.bump.outputs.release == 'true'
-        uses: actions/checkout@v7
+        uses: ./opentrader/.github/actions/setup
         with:
-          repository: deepentropy/lightweight-charts-drawing
-          ref: ${{ steps.refs.outputs.drawing }}
-          path: lightweight-charts-drawing
+          rust: 'true'
+          node: 'false'
+          install: 'false'
 
-      - name: Install Rust
+      - name: Rust tests, type check, unit tests
         if: steps.bump.outputs.release == 'true'
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust build
-        if: steps.bump.outputs.release == 'true'
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: 'opentrader/src-tauri -> target'
-
-      - name: Rust tests
-        if: steps.bump.outputs.release == 'true'
-        working-directory: opentrader/src-tauri
-        run: cargo test --workspace --lib
-
-      - name: Type check
-        if: steps.bump.outputs.release == 'true'
-        working-directory: opentrader
-        run: npx tsc --noEmit -p .
-
-      - name: Unit tests
-        if: steps.bump.outputs.release == 'true'
-        working-directory: opentrader
-        run: npm test
+        uses: ./opentrader/.github/actions/checks
 
       # Pushed with the workflow token: this triggers neither CI nor the tag
       # build, the release job below builds the tag.
