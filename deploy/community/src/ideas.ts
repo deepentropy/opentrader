@@ -14,8 +14,6 @@ import { HttpError, now } from "./util";
 export { openingState, rewardRisk, rMultiple, round2 } from "../../../src/community-shared/idea-rules";
 export type { DayBar, IdeaLevels, IdeaState };
 
-export const SETTLED: IdeaStatus[] = ["target", "stopped", "expired"];
-
 const NY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
 
 /** New York date (YYYY-MM-DD) and hour of a UNIX time. */
