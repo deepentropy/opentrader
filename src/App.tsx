@@ -65,7 +65,7 @@ import { SCREENER_PLACE_EVENT } from "./window/screener/ScreenerPanel";
 import { SCREENER_PICK_EVENT } from "./window/screener/ScreenerWindow";
 import { listen } from "@tauri-apps/api/event";
 import { CHART_TYPE_IDS, chartTypeAllowed, rememberSingleValueType, type ChartTypeId } from "./window/chart/chart-types";
-import { forgetTickerInfo, isAdjusted, setAdjusted, isEconomicSymbol, tickCount, isChartableResolution, isFullSymbol, isIntradayInterval, isIntradayResolution, symbolServesResolution, tickerOf, shownTicker, closedListingOf, toFullSymbol, type SessionId } from "./data/datafeed";
+import { isAdjusted, setAdjusted, isEconomicSymbol, tickCount, isChartableResolution, isFullSymbol, isIntradayInterval, isIntradayResolution, symbolServesResolution, tickerOf, shownTicker, closedListingOf, toFullSymbol, type SessionId } from "./data/datafeed";
 import { displayTimeZone } from "./data/session";
 import { tradeJournal } from "./data/trade-journal";
 import { chartFrame } from "./data/trade-journal-calc";
@@ -114,12 +114,7 @@ import { SavedFileToast } from "./window/shell/SavedFileToast";
 import { tradingUi } from "./data/trading/trading-ui";
 import { replayBroker } from "./data/trading/replay-broker";
 import { pluginBroker } from "./data/trading/plugin-broker";
-import { events } from "./bindings";
-import { recoverPluginSymbols, refreshPluginSessions } from "./data/session/symbol-sessions";
-import { servedExchanges } from "./data/plugin-exchanges";
-import { forgetUnknownSymbols } from "./data/unknown-symbols";
-import { affects as pluginChangeAffects } from "./data/plugin-events";
-import { wakeRetries } from "./data/connection";
+import { startPluginRefresh } from "./data/plugin-refresh";
 import { createDrawingStore } from "./window/drawings/drawing-store";
 import { createChartBridge } from "./window/right-rail/community/chart-bridge";
 import { setChartBridge } from "./data/community/chart-share";
@@ -488,37 +483,9 @@ function App() {
   const AppOnboarding = lazy(() => import("./window/shell/AppOnboarding").then((m) => ({ default: m.AppOnboarding })));
   onMount(() => { if (isTauri() && windowLabel === "main") openFirstStartOnboarding(); });
 
-  // A data plugin that connects again may describe its symbols otherwise (an update: #340's bar grid): each window
-  // reads their sessions again and reloads its charts when one changed. The requests waiting for a plugin that was
-  // not connected yet (restored charts and watchlists at start, #371) are asked again at once, and the symbols asked
-  // for before their plugin served them are read from it (#409).
-  const reloadCharts = () => emitAppEvent("chart-reload-data");
+  // The data plugins changed: each window reads again what depends on them (see data/plugin-refresh.ts).
   onMount(() => {
-    if (!isTauri()) return;
-    const stop = events.pluginsChanged.listen(() => {
-      forgetUnknownSymbols();
-      forgetTickerInfo();
-      wakeRetries();
-      void refreshPluginSessions().then((changed) => changed && reloadCharts());
-      void recoverPluginSymbols(servedExchanges, reloadCharts);
-    });
-    onCleanup(() => void stop.then((f) => f()));
-  });
-
-  // A data plugin reloaded its reference data (#400): the windows forget what they kept of those symbols alone.
-  onMount(() => {
-    if (!isTauri()) return;
-    const stop = events.pluginSymbolInfoChanged.listen(({ payload }) => {
-      const which = pluginChangeAffects(payload);
-      const wereUnknown = forgetUnknownSymbols(which);
-      forgetTickerInfo(which);
-      // A chart of a symbol the plugin answered unknown (it was waiting for its login, #423) failed to load: it loads
-      // again now that the plugin knows it.
-      if (wereUnknown) reloadCharts();
-      void refreshPluginSessions(which).then((changed) => changed && reloadCharts());
-      void recoverPluginSymbols(servedExchanges, reloadCharts, which);
-    });
-    onCleanup(() => void stop.then((f) => f()));
+    if (isTauri()) onCleanup(startPluginRefresh());
   });
 
   // Plugins' questions to the user (a broker login's code): asked in the main window.
