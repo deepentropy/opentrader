@@ -16,7 +16,7 @@
  * changes only when the archive is extended (about once a month), so it is
  * revalidated with its ETag at most once per day.
  */
-use crate::data::gateway::{self, ApiError, BASE, NO_TOKEN};
+use crate::data::gateway::{self, ApiError, NO_TOKEN};
 use crate::data::market_rest::{self, http, Candle, DayMemo, Split};
 use crate::data::trading_calendar;
 use anyhow::{anyhow, Context, Result};
@@ -117,7 +117,7 @@ async fn load(ticker: &str) -> Result<Arc<Option<Archive>>> {
     let disk = read_disk(ticker).await;
 
     let mut req = http()
-        .get(format!("{BASE}/history/v1/daily/{ticker}"))
+        .get(format!("{}/history/v1/daily/{ticker}", gateway::origin()))
         .header(AUTHORIZATION, format!("Bearer {token}"));
     if let Some(etag) = disk.as_ref().and_then(|f| f.etag.as_deref()) {
         req = req.header(IF_NONE_MATCH, etag);
@@ -332,5 +332,66 @@ mod tests {
         assert_eq!(name("BACpB"), "BAC_PB.json");
         assert_eq!(name("BRK.A"), "BRK.A.json");
         assert_ne!(name("BACpB"), name("BACPB"));
+    }
+
+    /// What a load does with each answer of the gateway (a local listener stands for it).
+    #[tokio::test]
+    async fn load_through_each_answer_of_the_gateway() {
+        use crate::data::test_gateway::{Answer, FakeGateway};
+        let bars = |close: f64| format!(r#"{{"version":1,"ticker":"T","t":[1063166400000],"o":[1.0],"h":[2.0],"l":[0.5],"c":[{close:?}],"v":[10.0],"n":[3]}}"#);
+        let gw = FakeGateway::start(vec![
+            Answer::status(404),
+            Answer::status(500),
+            Answer::status(304),
+            Answer::ok(r#"{"t":[1,2],"o":[1.0],"h":[1.0],"l":[1.0],"c":[1.0],"v":[1.0]}"#),
+            Answer::ok("not an archive"),
+            Answer::ok(bars(1.5)).etag("\"a1\""),
+            Answer::status(304),
+            Answer::status(500),
+            Answer::ok(bars(2.5)),
+        ])
+        .await;
+        let close = |a: Arc<Option<Archive>>| a.as_ref().as_ref().map(|a| a.c[0]);
+        async fn failure(ticker: &str) -> String {
+            load(ticker).await.err().map(|e| e.to_string()).unwrap_or_default()
+        }
+        gw.run(async {
+            // No archive for the ticker: remembered for the day.
+            assert!(load("OTNONE").await.unwrap().is_none());
+            assert!(load("OTNONE").await.unwrap().is_none());
+            assert_eq!(gw.asked().len(), 1);
+            // Failures without a copy on disk: the error, and nothing is remembered.
+            assert_eq!(failure("OTFAIL").await, "daily archive: internal server error (HTTP 500)");
+            assert_eq!(failure("OTFAIL").await, "daily archive: 304 without a cached file");
+            assert_eq!(failure("OTFAIL").await, "daily archive: columns of different lengths");
+            assert_eq!(failure("OTFAIL").await, "daily archive: parse response json");
+            assert!(!cache_path("OTFAIL").exists());
+            // A file: remembered, and kept on disk with its ETag.
+            assert_eq!(close(load("OTBARS").await.unwrap()), Some(1.5));
+            assert_eq!(close(load("OTBARS").await.unwrap()), Some(1.5));
+            assert_eq!(gw.asked().len(), 6);
+            let on_disk: serde_json::Value = serde_json::from_slice(&std::fs::read(cache_path("OTBARS")).unwrap()).unwrap();
+            assert_eq!(on_disk, serde_json::json!({"etag": "\"a1\"", "bars": {"t": [1063166400000i64], "o": [1.0], "h": [2.0], "l": [0.5], "c": [1.5], "v": [10.0]}}));
+            // The next day (the memory dropped): not modified, the disk copy.
+            clear_memo();
+            assert_eq!(close(load("OTBARS").await.unwrap()), Some(1.5));
+            // A failing gateway: the disk copy, and asked again at the next load.
+            clear_memo();
+            assert_eq!(close(load("OTBARS").await.unwrap()), Some(1.5));
+            assert_eq!(close(load("OTBARS").await.unwrap()), Some(2.5));
+            assert_eq!(gw.asked().len(), 9);
+            let on_disk: serde_json::Value = serde_json::from_slice(&std::fs::read(cache_path("OTBARS")).unwrap()).unwrap();
+            assert_eq!((on_disk["etag"].clone(), on_disk["bars"]["c"][0].as_f64()), (serde_json::Value::Null, Some(2.5)));
+        })
+        .await;
+        clear_memo();
+        let asked = gw.asked();
+        assert!(asked.iter().all(|a| a.header("authorization") == Some("Bearer test-token")));
+        let paths: Vec<&str> = asked.iter().map(|a| a.path.as_str()).collect();
+        assert_eq!(paths[0], "/history/v1/daily/OTNONE");
+        assert!(paths[1..5].iter().all(|p| *p == "/history/v1/daily/OTFAIL") && paths[5..].iter().all(|p| *p == "/history/v1/daily/OTBARS"));
+        // The ETag of the disk copy goes with the request.
+        let etags: Vec<Option<&str>> = asked.iter().map(|a| a.header("if-none-match")).collect();
+        assert_eq!(etags, [None, None, None, None, None, None, Some("\"a1\""), Some("\"a1\""), Some("\"a1\"")]);
     }
 }

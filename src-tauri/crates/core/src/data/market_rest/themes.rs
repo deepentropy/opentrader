@@ -8,7 +8,7 @@
 //! so an unchanged index costs an empty answer. A company file is small and
 //! kept an hour like the other per-company answers.
 use super::{get_json, http};
-use crate::data::gateway::{self, ApiError, MARKET, NO_TOKEN};
+use crate::data::gateway::{self, ApiError, NO_TOKEN};
 use crate::memo::Memo;
 use crate::sync::LockExt;
 use serde::{Deserialize, Serialize};
@@ -351,7 +351,7 @@ const WHAT: &str = "themes";
 /// The index and its ETag, or nothing when `etag` is still the served one.
 async fn ask_index(etag: Option<&str>) -> Result<Option<(ThemesIndex, Option<String>)>, ApiError> {
     let token = gateway::data_token().await.ok_or_else(|| ApiError::transport(WHAT, NO_TOKEN))?;
-    let mut req = http().get(format!("{MARKET}/themes")).bearer_auth(token);
+    let mut req = http().get(format!("{}/themes", gateway::market())).bearer_auth(token);
     if let Some(etag) = etag {
         req = req.header(reqwest::header::IF_NONE_MATCH, etag);
     }
@@ -457,5 +457,99 @@ mod tests {
         }))
         .unwrap();
         assert!(none.price_theme.is_none());
+    }
+
+    fn index_json(asof: &str) -> String {
+        serde_json::json!({"version": 1, "asof": asof, "priceThemesAsof": "2026-11-27", "categories": [], "tags": [], "micros": [],
+            "markets": [], "priceThemes": [], "companies": []})
+        .to_string()
+    }
+
+    /// What one request for the index gives for each answer of the gateway (a local listener stands for it).
+    #[tokio::test]
+    async fn ask_index_reads_each_answer() {
+        use crate::data::test_gateway::{Answer, FakeGateway};
+        let gw = FakeGateway::start(vec![
+            Answer::ok(index_json("2026-12-01")).etag("\"t1\""),
+            Answer::ok(index_json("2026-12-02")),
+            Answer::status(304),
+            Answer::status(404),
+            Answer::error(404, r#"{"code":"NOT_FOUND","error":"no themes yet","ref":"r1"}"#),
+            Answer::status(500),
+            Answer::ok("not an index"),
+        ])
+        .await;
+        gw.run(async {
+            let (index, etag) = ask_index(None).await.unwrap().unwrap();
+            assert_eq!((index.asof.as_str(), etag.as_deref()), ("2026-12-01", Some("\"t1\"")));
+            let (index, etag) = ask_index(Some("\"t1\"")).await.unwrap().unwrap();
+            assert_eq!((index.asof.as_str(), etag), ("2026-12-02", None));
+            assert!(ask_index(Some("\"t1\"")).await.unwrap().is_none());
+            assert_eq!(ask_index(None).await.unwrap_err().to_string(), "themes: not found (HTTP 404)");
+            assert_eq!(ask_index(None).await.unwrap_err().to_string(), "themes: no themes yet (NOT_FOUND, ref r1)");
+            assert_eq!(ask_index(None).await.unwrap_err().to_string(), "themes: internal server error (HTTP 500)");
+            let unreadable = ask_index(None).await.unwrap_err().to_string();
+            assert!(unreadable.starts_with("themes: unreadable answer: "), "{unreadable}");
+        })
+        .await;
+        let asked = gw.asked();
+        assert!(asked.iter().all(|a| a.path == "/market/v1/themes" && a.header("authorization") == Some("Bearer test-token")));
+        let etags: Vec<Option<&str>> = asked.iter().map(|a| a.header("if-none-match")).collect();
+        assert_eq!(etags, [None, Some("\"t1\""), Some("\"t1\""), None, None, None, None]);
+    }
+
+    /// The index held in memory through the answers of the gateway: asked again past an hour with its ETag, and
+    /// the copy answers when the gateway does not.
+    #[tokio::test]
+    async fn index_is_kept_an_hour_and_outlives_a_failing_gateway() {
+        use crate::data::test_gateway::{Answer, FakeGateway};
+        // The copy held as if it was checked more than an hour ago. False when the clock cannot go back that far
+        // (it starts with the machine on some systems).
+        let age = || match Instant::now().checked_sub(TTL + Duration::from_secs(1)) {
+            Some(past) => {
+                KEPT.locked().as_mut().unwrap().checked = past;
+                true
+            }
+            None => false,
+        };
+        let gw = FakeGateway::start(vec![
+            Answer::status(500),
+            Answer::ok(index_json("2026-12-01")).etag("\"t1\""),
+            Answer::status(304),
+            Answer::status(500),
+            Answer::status(404),
+            Answer::ok(index_json("2026-12-02")).etag("\"t2\""),
+        ])
+        .await;
+        gw.run(async {
+            // Nothing kept: the failure is the answer.
+            assert_eq!(fetch_themes_index().await.unwrap_err().to_string(), "themes: internal server error (HTTP 500)");
+            let first = fetch_themes_index().await.unwrap();
+            assert_eq!(first.asof, "2026-12-01");
+            // Within the hour: not asked.
+            assert!(Arc::ptr_eq(&fetch_themes_index().await.unwrap(), &first));
+            assert_eq!(gw.asked().len(), 2);
+            if !age() {
+                eprintln!("the clock started less than an hour ago: the rest is skipped");
+                return;
+            }
+            // Not modified: the copy, for another hour.
+            assert!(Arc::ptr_eq(&fetch_themes_index().await.unwrap(), &first));
+            assert!(Arc::ptr_eq(&fetch_themes_index().await.unwrap(), &first));
+            assert_eq!(gw.asked().len(), 3);
+            // A failing gateway, then one without the file: the copy, and asked again at the next call.
+            age();
+            assert!(Arc::ptr_eq(&fetch_themes_index().await.unwrap(), &first));
+            assert!(Arc::ptr_eq(&fetch_themes_index().await.unwrap(), &first));
+            assert_eq!(gw.asked().len(), 5);
+            // A new file replaces the copy.
+            assert_eq!(fetch_themes_index().await.unwrap().asof, "2026-12-02");
+            assert_eq!(gw.asked().len(), 6);
+            let etags: Vec<Option<String>> = gw.asked().iter().map(|a| a.header("if-none-match").map(str::to_string)).collect();
+            let t1 = Some("\"t1\"".to_string());
+            assert_eq!(etags, [None, None, t1.clone(), t1.clone(), t1.clone(), t1]);
+        })
+        .await;
+        *KEPT.locked() = None;
     }
 }

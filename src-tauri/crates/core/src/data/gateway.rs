@@ -27,6 +27,21 @@ pub const BASE: &str = "https://api.opentrader.markets";
 /// REST base of the market API: `<MARKET>/<path>?<query>`.
 pub const MARKET: &str = "https://api.opentrader.markets/market/v1";
 
+/// The gateway's origin for a call made now: `BASE`. A test answers it from a
+/// local listener (`data::test_gateway`).
+pub(crate) fn origin() -> String {
+    #[cfg(test)]
+    if let Some(origin) = crate::data::test_gateway::origin() {
+        return origin;
+    }
+    BASE.to_string()
+}
+
+/// `MARKET` at `origin()`.
+pub(crate) fn market() -> String {
+    format!("{}/market/v1", origin())
+}
+
 /// The market stream of the free tier (delayed). The gateway holds the one
 /// upstream connection and shares it between the apps.
 pub const STREAM_URL: &str = "wss://api.opentrader.markets/market/v1/stream";
@@ -51,6 +66,10 @@ pub const NO_TOKEN: &str =
 /// else the shared one. `None` when there is neither. Data calls take
 /// `data_token`, which waits for a first registration in flight.
 pub fn token() -> Option<&'static str> {
+    #[cfg(test)]
+    if crate::data::test_gateway::origin().is_some() {
+        return Some(crate::data::test_gateway::TOKEN);
+    }
     crate::data::install_token::current().or_else(shared_token)
 }
 
@@ -364,6 +383,12 @@ mod tests {
         let t = std::time::Instant::now();
         let _ = data_token().await;
         assert!(t.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn calls_go_to_the_gateway_outside_a_test_listener() {
+        assert_eq!(origin(), BASE);
+        assert_eq!(market(), MARKET);
     }
 
     #[test]

@@ -19,7 +19,7 @@
  * `symbol::closed_ticker`). The file changes once a month: it is kept on disk
  * with its ETag and revalidated at most once a day.
  */
-use crate::data::gateway::{self, ApiError, BASE, NO_TOKEN};
+use crate::data::gateway::{self, ApiError, NO_TOKEN};
 use crate::data::market_rest::{http, rest_cache_root};
 use crate::data::{ticker_case, trading_calendar};
 use crate::sync::RwLockExt;
@@ -207,7 +207,7 @@ async fn fetch() -> Result<Option<Index>> {
     let token = gateway::data_token().await.context(NO_TOKEN)?;
     let (file, etag_file) = (dir().join(FILE), dir().join("etag"));
     let disk = tokio::fs::read(&file).await.ok();
-    let mut req = http().get(format!("{BASE}/history/v1/listings")).header(AUTHORIZATION, format!("Bearer {token}"));
+    let mut req = http().get(format!("{}/history/v1/listings", gateway::origin())).header(AUTHORIZATION, format!("Bearer {token}"));
     if disk.is_some() {
         if let Ok(etag) = tokio::fs::read_to_string(&etag_file).await {
             req = req.header(IF_NONE_MATCH, etag.trim());
@@ -294,5 +294,64 @@ mod tests {
         assert_eq!(t(i.search("BAC/P", "bac/p", None, 10)), ["BAC/PB@2012-05-01"]);
         // A one-letter query matches tickers only.
         assert!(i.search("Q", "q", None, 10).is_empty());
+    }
+
+    /// What one request for the index gives for each answer of the gateway (a local listener stands for it), and
+    /// what `index` holds after it.
+    #[tokio::test]
+    async fn index_through_each_answer_of_the_gateway() {
+        use crate::data::test_gateway::{Answer, FakeGateway};
+        let other = FILE.replace("DRAM", "DRAN");
+        let gw = FakeGateway::start(vec![
+            Answer::status(404),
+            Answer::status(500),
+            Answer::status(304),
+            Answer::ok("not an index"),
+            Answer::ok(FILE).etag("\"l1\""),
+            Answer::status(304),
+            Answer::ok(other.clone()).etag("\"l2\""),
+            Answer::status(500),
+            Answer::status(404),
+        ])
+        .await;
+        let disk = gw.cache().join(CACHE_DIR);
+        gw.run(async {
+            // None published yet.
+            assert!(fetch().await.unwrap().is_none());
+            assert_eq!(fetch().await.unwrap_err().to_string(), "listings: internal server error (HTTP 500)");
+            // "Not modified" without a copy to keep, and a file that cannot be read.
+            assert_eq!(fetch().await.unwrap_err().to_string(), "listings: 304 without a cached file");
+            assert_eq!(fetch().await.unwrap_err().to_string(), "listings: unreadable file");
+            assert!(!disk.join(super::FILE).exists());
+            // A file: kept on disk as served with its ETag.
+            assert!(fetch().await.unwrap().unwrap().current_start("DRAM").is_some());
+            assert_eq!(std::fs::read_to_string(disk.join(super::FILE)).unwrap(), FILE);
+            assert_eq!(std::fs::read_to_string(disk.join("etag")).unwrap(), "\"l1\"");
+            // Not modified: the disk copy.
+            assert!(fetch().await.unwrap().unwrap().current_start("DRAM").is_some());
+            // A new file replaces it.
+            let new = fetch().await.unwrap().unwrap();
+            assert!(new.current_start("DRAM").is_none() && new.current_start("DRAN").is_some());
+            assert_eq!(std::fs::read_to_string(disk.join(super::FILE)).unwrap(), other);
+            assert_eq!(std::fs::read_to_string(disk.join("etag")).unwrap(), "\"l2\"");
+
+            // A failing gateway: the disk copy, and no other request for a while.
+            clear_memo();
+            assert!(index().await.unwrap().current_start("DRAN").is_some());
+            assert!(index().await.unwrap().current_start("DRAN").is_some());
+            assert_eq!(gw.asked().len(), 8);
+            // None published: no index, for the day.
+            clear_memo();
+            assert!(index().await.is_none());
+            assert!(index().await.is_none());
+            assert_eq!(gw.asked().len(), 9);
+        })
+        .await;
+        clear_memo();
+        let asked = gw.asked();
+        assert!(asked.iter().all(|a| a.path == "/history/v1/listings" && a.header("authorization") == Some("Bearer test-token")));
+        // The ETag goes with a request once a copy is on disk.
+        let etags: Vec<Option<&str>> = asked.iter().map(|a| a.header("if-none-match")).collect();
+        assert_eq!(etags, [None, None, None, None, None, Some("\"l1\""), Some("\"l1\""), Some("\"l2\""), Some("\"l2\"")]);
     }
 }

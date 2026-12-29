@@ -7,7 +7,7 @@
 //! earlier New York day (an unchanged copy answers 304).
 use super::{http, rest_cache_root, SymbolSearchResult};
 use crate::sync::RwLockExt;
-use crate::data::gateway::{self, MARKET};
+use crate::data::gateway;
 use crate::data::{ticker_case, trading_calendar};
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -228,7 +228,7 @@ async fn refresh() -> Result<(), String> {
         Some(_) => tokio::fs::read_to_string(dir().join(ETAG_FILE)).await.ok(),
         None => None,
     };
-    let mut req = http().get(format!("{MARKET}/catalog")).bearer_auth(token);
+    let mut req = http().get(format!("{}/catalog", gateway::market())).bearer_auth(token);
     if let Some(etag) = etag.as_deref().map(str::trim).filter(|e| !e.is_empty()) {
         req = req.header(reqwest::header::IF_NONE_MATCH, etag);
     }
@@ -312,5 +312,70 @@ mod tests {
     #[test]
     fn rejects_ragged_columns() {
         assert!(Catalog::parse(br#"{"date":"d","ticker":["A"],"name":[],"type":[],"exchange":[],"market":[]}"#).is_none());
+    }
+
+    /// What `refresh` does with each answer of the gateway (a local listener stands for it).
+    #[tokio::test]
+    async fn refresh_takes_a_new_file_and_keeps_the_copy_otherwise() {
+        use crate::data::test_gateway::{Answer, FakeGateway};
+        let file = |date: &str, ticker: &str| {
+            serde_json::json!({"date": date, "ticker": [ticker], "name": ["A company"], "type": ["stock"], "exchange": ["XNAS"], "market": ["stocks"]})
+                .to_string()
+        };
+        let today = trading_calendar::ny_today().format("%Y-%m-%d").to_string();
+        let gw = FakeGateway::start(vec![
+            Answer::status(404),
+            Answer::status(500),
+            Answer::ok("not a catalog"),
+            Answer::ok(file("2001-01-02", "AAA")).etag("\"v1\""),
+            Answer::status(304),
+            Answer::ok(file("2001-01-03", "BBB")),
+            Answer::status(500),
+            Answer::ok(file(&today, "CCC")).etag("\"v3\""),
+        ])
+        .await;
+        let disk = gw.cache().join(CACHE_DIR);
+        let held = || current().map(|c| (c.date.clone(), c.rows[0].ticker.clone()));
+        gw.run(async {
+            // Nothing held: no such file, a failing gateway and an unreadable file are errors and leave nothing.
+            for _ in 0..3 {
+                assert!(refresh().await.is_err());
+                assert!(held().is_none());
+                assert!(!disk.join(FILE).exists());
+            }
+            // A file: held, and kept on disk as served with its ETag.
+            refresh().await.unwrap();
+            assert_eq!(held(), Some(("2001-01-02".into(), "AAA".into())));
+            assert_eq!(std::fs::read_to_string(disk.join(FILE)).unwrap(), file("2001-01-02", "AAA"));
+            assert_eq!(std::fs::read_to_string(disk.join(ETAG_FILE)).unwrap(), "\"v1\"");
+            // Not modified: the copy stays.
+            refresh().await.unwrap();
+            assert_eq!(held(), Some(("2001-01-02".into(), "AAA".into())));
+            // A file without an ETag: the ETag of the one it replaces is dropped.
+            refresh().await.unwrap();
+            assert_eq!(held(), Some(("2001-01-03".into(), "BBB".into())));
+            assert_eq!(std::fs::read_to_string(disk.join(FILE)).unwrap(), file("2001-01-03", "BBB"));
+            assert!(!disk.join(ETAG_FILE).exists());
+            // A failure: an error, and the copy stays.
+            assert!(refresh().await.is_err());
+            assert_eq!(held(), Some(("2001-01-03".into(), "BBB".into())));
+            // Today's file is not asked again.
+            refresh().await.unwrap();
+            assert_eq!(held(), Some((today.clone(), "CCC".into())));
+            refresh().await.unwrap();
+        })
+        .await;
+        forget();
+        let asked = gw.asked();
+        assert_eq!(asked.len(), 8);
+        assert!(asked.iter().all(|a| a.path == "/market/v1/catalog" && a.header("authorization") == Some("Bearer test-token")));
+        // The ETag goes with a request only while a copy is held and has one.
+        let etags: Vec<Option<&str>> = asked.iter().map(|a| a.header("if-none-match")).collect();
+        assert_eq!(etags, [None, None, None, None, Some("\"v1\""), Some("\"v1\""), None, None]);
+    }
+
+    /// Leave no catalog held for the other tests.
+    fn forget() {
+        *slot().write_locked() = None;
     }
 }
