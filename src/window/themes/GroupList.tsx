@@ -6,6 +6,7 @@
  */
 import { createEffect, createMemo, For, on, onMount, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { Tooltip } from "../../components/Tooltip";
 import type { ThemeGroup, Themes } from "../../data/themes";
 import { numberText } from "../../i18n/format";
 import { moveClass, signedPercentText } from "../../i18n/format";
@@ -64,18 +65,19 @@ export function GroupList(props: Props) {
         <Show when={row.group.kind === "price" && row.group.ret63 != null}>
           <span class={`themes-group-move ot-value ${moveClass(row.group.ret63)}`}>{signedPercentText(row.group.ret63, 1)}</span>
         </Show>
-        <span
-          role="button"
-          class="themes-group-basket"
-          title="Open the basket on the chart"
-          aria-label="Open the basket on the chart"
-          onClick={(e) => {
-            e.stopPropagation();
-            props.onOpenBasket(row.group);
-          }}
-        >
-          <Icon name="desk-open-chart" size={16} />
-        </span>
+        <Tooltip text="Open the basket on the chart" side="top">
+          <span
+            role="button"
+            class="themes-group-basket"
+            aria-label="Open the basket on the chart"
+            onClick={(e) => {
+              e.stopPropagation();
+              props.onOpenBasket(row.group);
+            }}
+          >
+            <Icon name="desk-open-chart" size={16} />
+          </span>
+        </Tooltip>
         <span class="themes-group-count ot-value">{numberText(count(row.group.id))}</span>
       </button>
     );
@@ -110,17 +112,19 @@ export function GroupList(props: Props) {
               return (
                 <>
                   <div class="themes-category" classList={{ "is-selected": props.selected?.id === c.category.id }}>
-                    <button
-                      type="button"
-                      class="themes-category-fold"
-                      classList={{ "is-folded": !open() }}
-                      aria-expanded={open()}
-                      title={open() ? "Collapse" : "Expand"}
-                      disabled={!!props.shown}
-                      onClick={() => props.onFold(c.category.id)}
-                    >
-                      <Icon name="scr-caret-small" size={16} />
-                    </button>
+                    <Tooltip text={open() ? "Collapse" : "Expand"} side="top">
+                      <button
+                        type="button"
+                        class="themes-category-fold"
+                        classList={{ "is-folded": !open() }}
+                        aria-expanded={open()}
+                        aria-label={open() ? "Collapse" : "Expand"}
+                        disabled={!!props.shown}
+                        onClick={() => props.onFold(c.category.id)}
+                      >
+                        <Icon name="scr-caret-small" size={16} />
+                      </button>
+                    </Tooltip>
                     <Row group={c.category} class="themes-group themes-group--category" active={props.selected?.id === c.category.id} />
                   </div>
                   <Show when={open()}>

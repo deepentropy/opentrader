@@ -4,6 +4,7 @@
  */
 import { For, Match, Show, Switch } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { Tooltip } from "../../components/Tooltip";
 import { listedMicros, type ThemeGroup, type Themes } from "../../data/themes";
 import { numberText } from "../../i18n/format";
 import { moveClass, signedPercentText } from "../../i18n/format";
@@ -83,18 +84,19 @@ export function MicroList(props: Props) {
                       <span class="themes-group-name" data-no-translate title={m.definition || m.name}>
                         {m.name}
                       </span>
-                      <span
-                        role="button"
-                        class="themes-group-basket"
-                        title="Open the basket on the chart"
-                        aria-label="Open the basket on the chart"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          props.onOpenBasket(m);
-                        }}
-                      >
-                        <Icon name="desk-open-chart" size={16} />
-                      </span>
+                      <Tooltip text="Open the basket on the chart" side="top">
+                        <span
+                          role="button"
+                          class="themes-group-basket"
+                          aria-label="Open the basket on the chart"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            props.onOpenBasket(m);
+                          }}
+                        >
+                          <Icon name="desk-open-chart" size={16} />
+                        </span>
+                      </Tooltip>
                       <span class="themes-group-count ot-value">{numberText(count(m.id))}</span>
                     </button>
                   )}
