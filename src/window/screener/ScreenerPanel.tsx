@@ -84,6 +84,7 @@ import { csvFileName } from "./screener-csv";
 import { saveFile } from "../../data/save-file";
 import { showConfirm, showNotice, showRename } from "../../components/Dialogs";
 import { createResizeDrag } from "../../components/resize-drag";
+import { Tooltip } from "../../components/Tooltip";
 import { translateWith } from "../../i18n/translator";
 
 /** The view type menu (the reference app order). */
@@ -466,19 +467,20 @@ export function ScreenerPanel(props: Props) {
       <Show when={countdown()} keyed>
         {(s) => <span class="scr-counter" role="img" aria-label="Time to refresh">{s}</span>}
       </Show>
-      <button
-        type="button"
-        class="scr-light-btn scr-light-btn--secondary is-icon-only"
-        classList={{ "is-rotating": manualRefresh() && ctl.loading() }}
-        title="Refresh"
-        aria-label="Refresh"
-        onClick={() => {
-          setManualRefresh(true);
-          refreshNow();
-        }}
-      >
-        <Icon name="scr-refresh" size={28} />
-      </button>
+      <Tooltip text="Refresh" side="bottom">
+        <button
+          type="button"
+          class="scr-light-btn scr-light-btn--secondary is-icon-only"
+          classList={{ "is-rotating": manualRefresh() && ctl.loading() }}
+          aria-label="Refresh"
+          onClick={() => {
+            setManualRefresh(true);
+            refreshNow();
+          }}
+        >
+          <Icon name="scr-refresh" size={28} />
+        </button>
+      </Tooltip>
     </div>
   );
 
@@ -550,26 +552,28 @@ export function ScreenerPanel(props: Props) {
           </div>
           <div class="scr-panel-buttons">
             <Show when={dock() === "right" || dock() === "bottom"}>
+              <Tooltip text="Collapse panel" side="bottom">
+                <button
+                  type="button"
+                  class="scr-light-btn scr-light-btn--ghost is-icon-only"
+                  aria-label="Collapse panel"
+                  onClick={() => screenerPanel.collapse()}
+                >
+                  <Icon name="st-footer-collapse-panel" size={28} />
+                </button>
+              </Tooltip>
+            </Show>
+            <Show when={dock() === "right" && !overlay()}>
+            <Tooltip text={screenerPanel.fullscreen() ? "Restore panel" : "Fullscreen mode"} side="bottom">
               <button
                 type="button"
                 class="scr-light-btn scr-light-btn--ghost is-icon-only"
-                title="Collapse panel"
-                aria-label="Collapse panel"
-                onClick={() => screenerPanel.collapse()}
+                aria-label={screenerPanel.fullscreen() ? "Restore panel" : "Fullscreen mode"}
+                onClick={() => screenerPanel.setFullscreen(!screenerPanel.fullscreen())}
               >
-                <Icon name="st-footer-collapse-panel" size={28} />
+                <Icon name={screenerPanel.fullscreen() ? "scr-panel-restore" : "scr-panel-fullscreen"} size={28} />
               </button>
-            </Show>
-            <Show when={dock() === "right" && !overlay()}>
-            <button
-              type="button"
-              class="scr-light-btn scr-light-btn--ghost is-icon-only"
-              title={screenerPanel.fullscreen() ? "Restore panel" : "Fullscreen mode"}
-              aria-label={screenerPanel.fullscreen() ? "Restore panel" : "Fullscreen mode"}
-              onClick={() => screenerPanel.setFullscreen(!screenerPanel.fullscreen())}
-            >
-              <Icon name={screenerPanel.fullscreen() ? "scr-panel-restore" : "scr-panel-fullscreen"} size={28} />
-            </button>
+            </Tooltip>
             </Show>
             <Show when={dock() !== "tab"}>
             <button
@@ -623,16 +627,17 @@ export function ScreenerPanel(props: Props) {
             <div class="scr-head-row" classList={{ "is-row": narrow() && roomy(), "is-stacked": narrow() && !roomy() }}>
             <Show when={narrow()}>
               <div class="scr-filters-btn-wrap">
-                <Button
-                  tone="secondary"
-                  icon={<Icon name="scr-filters" size={28} />}
-                  class="scr-filters-btn"
-                  active={filtersOpen()}
-                  title="Filters"
-                  onClick={() => setFiltersOpen(true)}
-                >
-                  Filters
-                </Button>
+                <Tooltip text="Filters" side="bottom">
+                  <Button
+                    tone="secondary"
+                    icon={<Icon name="scr-filters" size={28} />}
+                    class="scr-filters-btn"
+                    active={filtersOpen()}
+                    onClick={() => setFiltersOpen(true)}
+                  >
+                    Filters
+                  </Button>
+                </Tooltip>
                 <span class="scr-counter scr-counter--bold scr-filters-counter">{filterCount()}</span>
               </div>
               <Show when={roomy()}>
@@ -659,16 +664,17 @@ export function ScreenerPanel(props: Props) {
                   <span class="scr-total">{translateWith("{0} total", numberText((view() === "heatmap" ? heatTotal() : ctl.total())!))}</span>
                 </Show>
                 <Show when={roomy()}>{refreshButton()}</Show>
-                <button
-                  type="button"
-                  class="scr-light-btn scr-light-btn--secondary is-icon-only"
-                  title="Maximize"
-                  aria-label="Maximize"
-                  data-qa-id="screener-enter-fullscreen"
-                  onClick={() => setMaximized(true)}
-                >
-                  <Icon name="scr-maximize" size={28} />
-                </button>
+                <Tooltip text="Maximize" side="bottom">
+                  <button
+                    type="button"
+                    class="scr-light-btn scr-light-btn--secondary is-icon-only"
+                    aria-label="Maximize"
+                    data-qa-id="screener-enter-fullscreen"
+                    onClick={() => setMaximized(true)}
+                  >
+                    <Icon name="scr-maximize" size={28} />
+                  </button>
+                </Tooltip>
               </div>
             </div>
             </div>
@@ -785,15 +791,16 @@ export function ScreenerPanel(props: Props) {
                     selected={x.id === scriptScreenStore.savedId()}
                     onClick={() => { setTitleOpen(false); scriptScreenStore.open(x.id); }}
                     right={
-                      <button
-                        type="button"
-                        class="scr-text-btn scr-icon-only"
-                        aria-label={`Delete ${x.name}`}
-                        title="Delete"
-                        onClick={(e) => { e.stopPropagation(); setTitleOpen(false); removeScreen(x.id, x.name); }}
-                      >
-                        <Icon name="scr-trash" size={18} />
-                      </button>
+                      <Tooltip text="Delete" side="top">
+                        <button
+                          type="button"
+                          class="scr-text-btn scr-icon-only"
+                          aria-label={`Delete ${x.name}`}
+                          onClick={(e) => { e.stopPropagation(); setTitleOpen(false); removeScreen(x.id, x.name); }}
+                        >
+                          <Icon name="scr-trash" size={18} />
+                        </button>
+                      </Tooltip>
                     }
                   />
                 )}

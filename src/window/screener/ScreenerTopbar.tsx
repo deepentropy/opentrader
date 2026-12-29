@@ -23,6 +23,7 @@ import { LayoutNameDialog } from "../header/LayoutNameDialog";
 import { screenerStore } from "../../data/screener-store";
 import type { Screen } from "../../data/screener-catalog";
 import { PopDivider, PopItem, PopSectionTitle, Popover } from "../../components/PopoverMenu";
+import { Tooltip } from "../../components/Tooltip";
 import { ScreenBrowserDialog } from "./ScreenBrowserDialog";
 import { openScreenAlertDialog } from "../alerts/screen-alert-dialog";
 import { leaveScreen } from "./leave-screen";
@@ -83,9 +84,11 @@ export function ScreenerTopbar(props: Props) {
           <span class="scr-screen-caret" classList={{ "is-open": menuOpen() }}><Icon name="scr-caret" size={18} /></span>
         </div>
         <Show when={screenerStore.unsaved()}>
-          <Button tone="ghost" icon={<Icon name="scr-save" size={28} />} class="scr-save-btn" title="Save screen" onClick={save}>
-            Save
-          </Button>
+          <Tooltip text="Save screen" side="bottom">
+            <Button tone="ghost" icon={<Icon name="scr-save" size={28} />} class="scr-save-btn" onClick={save}>
+              Save
+            </Button>
+          </Tooltip>
         </Show>
       </div>
       <div class="scr-topbar-controls" classList={{ "is-maximized": !!props.maximized }}>
@@ -112,28 +115,30 @@ export function ScreenerTopbar(props: Props) {
           <Icon name="scr-redo" size={18} />
         </button>
         </Show>
-        <button
-          type="button"
-          class="scr-light-btn scr-light-btn--secondary is-icon-only"
-          title="Settings"
-          aria-label="Settings"
-          data-qa-id="screener-topbar-settings"
-          onClick={() => setSettingsOpen(true)}
-        >
-          <Icon name="scr-settings" size={28} />
-        </button>
+        <Tooltip text="Settings" side="bottom">
+          <button
+            type="button"
+            class="scr-light-btn scr-light-btn--secondary is-icon-only"
+            aria-label="Settings"
+            data-qa-id="screener-topbar-settings"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Icon name="scr-settings" size={28} />
+          </button>
+        </Tooltip>
         <Show when={props.maximized}>
           <div class="scr-refresh-wrap">
-            <button
-              type="button"
-              class="scr-light-btn scr-light-btn--secondary is-icon-only"
-              title="Minimize"
-              aria-label="Minimize"
-              data-qa-id="screener-exit-fullscreen"
-              onClick={() => props.onMinimize?.()}
-            >
-              <Icon name="scr-minimize" size={28} />
-            </button>
+            <Tooltip text="Minimize" side="bottom">
+              <button
+                type="button"
+                class="scr-light-btn scr-light-btn--secondary is-icon-only"
+                aria-label="Minimize"
+                data-qa-id="screener-exit-fullscreen"
+                onClick={() => props.onMinimize?.()}
+              >
+                <Icon name="scr-minimize" size={28} />
+              </button>
+            </Tooltip>
             <Show when={(props.filterCount ?? 0) > 0}>
               <span class="scr-counter scr-counter--bold">{props.filterCount}</span>
             </Show>

@@ -12,6 +12,7 @@ import { Icon } from "../../components/Icon";
 import { popularScreens, type Screen } from "../../data/screener-catalog";
 import { screenerStore } from "../../data/screener-store";
 import { Dialog } from "../../components/Dialog";
+import { Tooltip } from "../../components/Tooltip";
 
 export function ScreenBrowserDialog(props: { onClose: () => void; onCopy: (screen: Screen) => void }) {
   const [query, setQuery] = createSignal("");
@@ -31,19 +32,20 @@ export function ScreenBrowserDialog(props: { onClose: () => void; onCopy: (scree
   onMount(() => input.focus());
 
   const copyButton = (screen: () => Screen) => (
-    <button
-      type="button"
-      class="scr-open-action"
-      title="Make a copy"
-      aria-label="Make a copy"
-      onClick={(e) => {
-        e.stopPropagation();
-        props.onClose();
-        props.onCopy(screen());
-      }}
-    >
-      <Icon name="scr-row-copy" size={18} />
-    </button>
+    <Tooltip text="Make a copy" side="top">
+      <button
+        type="button"
+        class="scr-open-action"
+        aria-label="Make a copy"
+        onClick={(e) => {
+          e.stopPropagation();
+          props.onClose();
+          props.onCopy(screen());
+        }}
+      >
+        <Icon name="scr-row-copy" size={18} />
+      </button>
+    </Tooltip>
   );
 
   return (
@@ -89,18 +91,19 @@ export function ScreenBrowserDialog(props: { onClose: () => void; onCopy: (scree
                 <span class="scr-open-row-title" title={s.screen.title}>{s.screen.title}</span>
                 <span class="scr-open-actions">
                   {copyButton(() => s.screen)}
-                  <button
-                    type="button"
-                    class="scr-open-action"
-                    title="Delete"
-                    aria-label="Delete"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      screenerStore.remove(s.id);
-                    }}
-                  >
-                    <Icon name="scr-row-delete" size={18} />
-                  </button>
+                  <Tooltip text="Delete" side="top">
+                    <button
+                      type="button"
+                      class="scr-open-action"
+                      aria-label="Delete"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        screenerStore.remove(s.id);
+                      }}
+                    >
+                      <Icon name="scr-row-delete" size={18} />
+                    </button>
+                  </Tooltip>
                 </span>
               </div>
             )}
