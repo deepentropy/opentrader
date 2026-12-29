@@ -618,9 +618,7 @@ function App() {
     const entry = getIndicatorEntry(typeId);
     if (!entry) return;
     const config = (entry.inputConfig ?? []) as { id: string; title?: string }[];
-    const before = new Set(activePaneState().indicators);
-    addIndicator(typeId, undefined, { confirm: false });
-    const added = activePaneState().indicators.find((id) => !before.has(id));
+    const added = addIndicator(typeId, undefined, { confirm: false });
     const values = Object.fromEntries(
       Object.entries(inputs).flatMap(([k, v]) => {
         const c = config.find((x) => x.id === k) ?? config.find((x) => x.title === k);

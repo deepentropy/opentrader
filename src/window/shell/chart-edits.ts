@@ -265,19 +265,22 @@ export function createChartEdits(
   /** Add a study of type `typeId` (registry id) to the focused pane. Every
    *  call adds a new instance with its own settings, like the reference app
    *  (the same indicator can be on a chart several times). */
-  function addIndicator(typeId: string, parent?: ChildStudyParent, opts?: AddStudyOptions) {
+  /** Add a study to the focused chart; its instance id, as {@link addStudyTo} gives it. */
+  function addIndicator(typeId: string, parent?: ChildStudyParent, opts?: AddStudyOptions): string | undefined {
     // The fixed range volume profile row picks its drawing tool, as in the reference app
     // (counted as a drawing tool, not as an indicator).
     if (typeId === FIXED_RANGE_VP_TOOL_ROW) {
       emitAppEvent("select-drawing-tool", { toolId: "fixed-range-volume-profile" });
-      return;
+      return undefined;
     }
-    addStudyTo(activeTab().id, typeId, parent, opts);
+    return addStudyTo(activeTab().id, typeId, parent, opts);
   }
-  /** Add a study to the focused pane of tab `tabId`, shown or not (an editor tab's chart, #325). */
-  function addStudyTo(tabId: string, typeId: string, parent?: ChildStudyParent, opts?: AddStudyOptions) {
+  /** Add a study to the focused pane of tab `tabId`, shown or not (an editor tab's chart, #325). Gives the id of the
+   *  instance it added; none when it added nothing now (no such tab, a study that cannot be added, or one whose
+   *  inputs are asked first: it is added once they are given). */
+  function addStudyTo(tabId: string, typeId: string, parent?: ChildStudyParent, opts?: AddStudyOptions): string | undefined {
     const tab = tabOf(tabId);
-    if (!tab) return;
+    if (!tab) return undefined;
     // A script with `confirm` inputs asks for them first (points on the chart, then the Confirm Inputs dialog); it is
     // added once they are given, not when they are cancelled.
     const asking = getIndicatorEntry(typeId);
@@ -287,7 +290,7 @@ export function createChartEdits(
       void confirmStudyInputs({ tabId: tab.id, paneIndex: tab.activePane }, asking, { ...base }, zone).then((inputs) => {
         if (inputs) addStudyTo(tabId, typeId, parent, { confirm: false, inputs });
       });
-      return;
+      return undefined;
     }
     // A user's own script is counted, not named.
     track("indicator_added", { indicator: typeId.startsWith("user:") ? "user-script" : typeId });
@@ -303,7 +306,7 @@ export function createChartEdits(
     // settings of an earlier, removed instance).
     const entry = getIndicatorEntry(typeId);
     // A strategy that cannot be read is not put on the chart (it would be a study without a name or a report).
-    if (!entry && isStrategyId(typeId)) return;
+    if (!entry && isStrategyId(typeId)) return undefined;
     let seed = loadIndicatorDefault(typeId) ?? (entry ? { inputs: { ...entry.defaultInputs }, styles: {}, options: defaultIndicatorOptions() } : undefined);
     // On a source ("Add indicator/strategy on …", reference rules): the first source input reads the source's
     // first output; a study drawn over the chart goes into the source's pane, on its scale; a study with no
@@ -318,7 +321,7 @@ export function createChartEdits(
           cancelText: null,
           onConfirm: () => {},
         });
-        return;
+        return undefined;
       }
       const options = { ...seed.options ?? defaultIndicatorOptions() };
       if (entry.overlay) {
@@ -352,6 +355,7 @@ export function createChartEdits(
       label: translateWith("insert {0}", translate(entry?.name ?? typeId)),
       at: Date.now(),
     });
+    return id;
   }
   /** OakScript panel: add the script to the chart, or take every instance of
    *  it off the chart. */
