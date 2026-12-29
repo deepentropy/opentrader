@@ -11,7 +11,7 @@
  * is one whole bar.
  */
 import type { OHLC } from "./chart-types";
-import { lastAtOrBefore } from "./time-search";
+import { lastAtOrBefore } from "../../data/bars/time-search";
 import { prependAll } from "./bulk-arrays";
 import { intervalSeconds } from "../../data/interval";
 

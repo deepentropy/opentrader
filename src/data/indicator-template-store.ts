@@ -9,7 +9,7 @@
  */
 import { createSignal } from "solid-js";
 import * as kv from "./kv";
-import { currentStudies } from "../window/chart/indicators/retired-ids";
+import { currentStudies } from "./studies/retired-ids";
 import type { HeaderMenuDef } from "../window/header/header-menus/registry";
 
 const STORAGE_KEY = "ot:indicator-templates";

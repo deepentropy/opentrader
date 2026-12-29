@@ -52,7 +52,7 @@ import {
   type ChartType,
 } from "../../data/screener-settings";
 import { formatAxisTime, formatTick } from "../chart/view/helpers";
-import { PopDivider, PopItem, PopSectionTitle, Popover } from "./Popover";
+import { PopDivider, PopItem, PopSectionTitle, Popover } from "../../components/PopoverMenu";
 import type { ScanController } from "./scan-controller";
 
 const UP = "#22AB94";

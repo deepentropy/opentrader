@@ -5,7 +5,7 @@
  * delivery of the fires.
  */
 import { cachedSymbolSessions, localToUtc } from "./session";
-import { periodStart } from "../window/chart/chart-aggregate";
+import { periodStart } from "./bars/chart-aggregate";
 import { alertStore, isScreenRule, type AlertRule } from "./alert-store";
 import { ruleQuoteSymbol } from "./alert-condition";
 import type { SessionId } from "./session/symbol-sessions";

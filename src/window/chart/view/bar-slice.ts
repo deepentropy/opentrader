@@ -10,7 +10,7 @@
  */
 import { onCleanup } from "solid-js";
 import { isTransformType, type OHLC } from "../chart-types";
-import { lowerBound } from "../time-search";
+import { lowerBound } from "../../../data/bars/time-search";
 import { pendingRange } from "../pending-range";
 import { type ChartCx } from "./context";
 

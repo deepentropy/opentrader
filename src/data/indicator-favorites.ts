@@ -7,7 +7,7 @@
  */
 import { persistedJson } from "./persisted";
 import { indicatorName, isKnownIndicatorId } from "../window/chart/indicators/registry";
-import { currentTypeId } from "../window/chart/indicators/retired-ids";
+import { currentTypeId } from "./studies/retired-ids";
 import type { HeaderMenuDef } from "../window/header/header-menus/registry";
 
 const STORAGE_KEY = "ot:favorite-indicators";

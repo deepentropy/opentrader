@@ -4,12 +4,12 @@
  * reloads, script / strategy updates and study requests from the panels.
  */
 import { onCleanup, onMount } from "solid-js";
-import { typeIdOf } from "../indicators/study-id";
+import { typeIdOf } from "../../../data/studies/study-id";
 import { PriceScaleMode, type UTCTimestamp } from "lightweight-charts";
 import { ZOOM_FACTOR } from "../control-bar";
 import { isSecondOrMinute } from "../../../data/interval";
 import { layoutSync } from "../layout-sync";
-import { barTimeToDate, dateToBarTime, utcToWall, wallTimeToUtc, type WallDate, type WallTime } from "../day-key";
+import { barTimeToDate, dateToBarTime, utcToWall, wallTimeToUtc, type WallDate, type WallTime } from "../../../data/bars/day-key";
 import type { GotoQuery } from "../goto-query";
 import { OAKSCRIPT_UPDATED_EVENT, scriptIdOfStudy, userIndicatorId, type OakScriptUpdatedDetail } from "../indicators/user-scripts";
 import { onPluginScriptsChanged } from "../../../data/plugin-scripts";
@@ -17,7 +17,7 @@ import { STRATEGY_UPDATED_EVENT, type StrategyUpdatedDetail } from "../indicator
 import { emitAppEvent, onAppEvent, type AppEventName, type AppEvents } from "../../../data/app-events";
 import { startReplayAt } from "../../../data/replay";
 import { type ChartCx } from "./context";
-import { lastAtOrBefore } from "../time-search";
+import { lastAtOrBefore } from "../../../data/bars/time-search";
 
 /** What createWindowEvents adds to the chart context. */
 export interface WindowEventsApi {

@@ -27,7 +27,7 @@ import { isLocalSymbol, localDailyBars } from "./local-series";
 import { symbolSessions } from "./session";
 import { screenerScan } from "./screener-api";
 import * as scripts from "./oakscript-store";
-import { aggregateCandles, periodStart, type AggregatePeriod } from "../window/chart/chart-aggregate";
+import { aggregateCandles, periodStart, type AggregatePeriod } from "./bars/chart-aggregate";
 import { scriptChartContext } from "../window/chart/indicators/script-chart";
 import { OtherSymbolBars } from "../window/chart/indicators/other-symbols";
 import { USER_INDICATOR_PREFIX, isUserIndicatorId } from "../window/chart/indicators/user-scripts";

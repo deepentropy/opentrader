@@ -5,7 +5,7 @@
  */
 import { Show, type JSX } from "solid-js";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
-import { applyOpacity, parseColor } from "../ColorPanel";
+import { applyOpacity, parseColor } from "../../../components/ColorPanel";
 import { DialogRow, FontStyleToggles } from "./controls";
 import { CheckField, ColorButton, OptionSelect } from "../../../components/form";
 import {

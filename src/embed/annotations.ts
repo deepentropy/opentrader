@@ -9,8 +9,8 @@
  */
 import { createSignal } from "solid-js";
 import type { EmbedConfig, EmbedHighlight, EmbedMarker, EmbedTime } from "./config";
-import { utcToWall, wallTimeToUtc } from "../window/chart/day-key";
-import { lastAtOrBefore } from "../window/chart/time-search";
+import { utcToWall, wallTimeToUtc } from "../data/bars/day-key";
+import { lastAtOrBefore } from "../data/bars/time-search";
 import { isIntradayResolution, isSecondResolution } from "../data/datafeed";
 import { cachedSymbolSessions } from "../data/session";
 import { intervalSeconds } from "../data/interval";

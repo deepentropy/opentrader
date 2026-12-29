@@ -8,7 +8,7 @@
  */
 import { Show, createSignal, type JSX } from "solid-js";
 import type { LineStyle } from "lightweight-charts-drawing/core/types";
-import { ColorPanel } from "../../window/drawings/ColorPanel";
+import { ColorPanel } from "../ColorPanel";
 import { createPopover } from "../popover";
 import { startAlignedClamped } from "../reading-direction";
 

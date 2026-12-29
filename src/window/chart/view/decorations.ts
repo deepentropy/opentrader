@@ -20,7 +20,7 @@ import { lastPriceShown } from "./helpers";
 import { type ChartCx } from "./context";
 import type { MarketSession } from "../../../data/session";
 import type { Setter } from "solid-js";
-import { lastAtOrBefore, lowerBound } from "../time-search";
+import { lastAtOrBefore, lowerBound } from "../../../data/bars/time-search";
 import { serverNow } from "../../../data/server-clock";
 import { paneSizeOf } from "../axis-width";
 

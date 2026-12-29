@@ -7,7 +7,7 @@ import { priceAxisWidth, paneSizeOf } from "../axis-width";
 import { onCleanup, onMount } from "solid-js";
 import { readFontFamily } from "../chart-tokens";
 import { type PriceSource } from "../../header/chart-settings";
-import { priceOf } from "../series-transforms";
+import { priceOf } from "../../../data/bars/series-transforms";
 import { registerChartExport, type ExportColumn } from "../chart-export";
 import {
   layoutSnapshot,

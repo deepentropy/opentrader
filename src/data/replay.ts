@@ -15,7 +15,7 @@ import { createSignal, untrack } from "solid-js";
 import * as kv from "./kv";
 import { oneOf, persisted } from "./persisted";
 import { intervalSeconds, isDailyInterval, parseInterval } from "./interval";
-import type { WallDate, WallTime } from "../window/chart/day-key";
+import type { WallDate, WallTime } from "./bars/day-key";
 import { serverNow } from "./server-clock";
 
 /** Which charts a replay covers (the header "Replay mode" menu). */

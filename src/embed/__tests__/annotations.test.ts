@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_MARKERS, parseEmbedConfig, timeOf } from "../config";
 import { frameSpan, highlightBars, markerBar, onChart, type TimeContext } from "../annotations";
 import { embedSeedTab } from "../seed";
-import { wallTimeToUtc } from "../../window/chart/day-key";
+import { wallTimeToUtc } from "../../data/bars/day-key";
 
 const NY = "America/New_York";
 const daily: TimeContext = { dwm: true, zone: NY, barSec: 86400 };

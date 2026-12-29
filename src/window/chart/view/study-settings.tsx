@@ -8,7 +8,7 @@ import type { Bar } from "oakscriptjs";
 import { IndicatorSettingsDialog } from "../IndicatorSettingsDialog";
 import { getIndicatorEntry } from "../indicators/registry";
 import { isStrategyId } from "../indicators/strategy-entries";
-import { typeIdOf } from "../indicators/study-id";
+import { typeIdOf } from "../../../data/studies/study-id";
 import { settingsUndoText } from "../indicators/settings-undo-text";
 import { outputValueRows, styleItems, type StyleEntry } from "../indicators/style-outputs";
 import type { IndicatorStyleOverrides } from "../indicators/indicator-layer";

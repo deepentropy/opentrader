@@ -36,7 +36,7 @@ import { removeChart } from "../chart/remove-chart";
 import type { BacktestReport } from "../../backtester/types";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
-import { Popover, PopItem, PopSectionTitle, PopDivider } from "../screener/Popover";
+import { Popover, PopItem, PopSectionTitle, PopDivider } from "../../components/PopoverMenu";
 import { strategyTester } from "../../data/strategy-tester-store";
 import { commands } from "../../bindings";
 import { EXCURSION_COLORS, ExcursionSeries, type ExcursionData } from "./excursion-series";

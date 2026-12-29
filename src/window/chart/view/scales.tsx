@@ -20,7 +20,7 @@ import { readChartTokens } from "../chart-tokens";
 import { isDarkColor } from "../canvas-util";
 import { iconNode } from "../inline-icon";
 import { getIndicatorEntry } from "../indicators/registry";
-import { typeIdOf } from "../indicators/study-id";
+import { typeIdOf } from "../../../data/studies/study-id";
 import { MAIN_SOURCE_ID } from "../object-tree-sources";
 import type { CompareEntry } from "../../shell/tabs";
 import { ScaleLayout, scaleLetter, type ScaleKey, type ScaleUse, type Side } from "../scales/scale-layout";

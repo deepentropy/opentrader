@@ -39,7 +39,7 @@ import {
 import type { ChartTypeId } from "../chart/chart-types";
 import { LineGlyphSelect } from "../drawings/LineEndSelect";
 import { broker } from "../../data/trading/broker";
-import { TransparencySlider } from "../drawings/ImageDialog";
+import { TransparencySlider } from "../../components/Sliders";
 import { marketSession } from "../../data/market-session";
 import { showConfirm, showRename } from "../../components/Dialogs";
 import { footprintTicksSupported, isEconomicSymbol, isLocalSymbol } from "../../data/datafeed";

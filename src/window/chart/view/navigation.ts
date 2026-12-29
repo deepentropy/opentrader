@@ -23,7 +23,7 @@ import {
 import { barsSpan, projectionBars } from "./helpers";
 import { pendingRange } from "../pending-range";
 import { isTransformType } from "../chart-types";
-import { lowerBound } from "../time-search";
+import { lowerBound } from "../../../data/bars/time-search";
 import { type ChartCx } from "./context";
 import type { Accessor } from "solid-js";
 

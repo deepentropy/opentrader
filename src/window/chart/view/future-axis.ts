@@ -9,7 +9,7 @@ import { LineSeries, type ISeriesApi, type UTCTimestamp } from "lightweight-char
 import { isTransformType } from "../chart-types";
 import { sessionFutureAxis, sessionFutureTimes } from "../indicators/future-slots";
 import type { FutureAxis } from "../../drawings/coords";
-import { upperBound } from "../time-search";
+import { upperBound } from "../../../data/bars/time-search";
 import { type ChartCx } from "./context";
 
 /** Spare future bars past the view (a chart with a wide right margin, a window made wider). */

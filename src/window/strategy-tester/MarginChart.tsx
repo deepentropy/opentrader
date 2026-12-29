@@ -44,7 +44,7 @@ import { formatTick } from "../chart/view/helpers";
 import type { BacktestReport, MarginPoint } from "../../backtester/types";
 import { Icon } from "../../components/Icon";
 import { persisted } from "../../data/persisted";
-import { Popover, PopItem, PopSectionTitle } from "../screener/Popover";
+import { Popover, PopItem, PopSectionTitle } from "../../components/PopoverMenu";
 import { Tooltip } from "../../components/Tooltip";
 import { money, percent, tradeDate } from "./format";
 import { liquidations, marginLine, type Liquidation, type MarginLinePoint } from "./metrics";

@@ -17,8 +17,8 @@ import { calendarTitle, calendarWeekdays, dateText } from "../../i18n/format";
  */
 import { createEffect, createMemo, createSignal, For, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
-import type { WallDate, WallTime } from "../chart/day-key";
-import { normalizeTime, TimeInput } from "./TimeInput";
+import type { WallDate, WallTime } from "../../data/bars/day-key";
+import { normalizeTime, TimeInput } from "../../components/TimeInput";
 import { createDialogKeys } from "../../components/Dialog";
 import { createPopover } from "../../components/popover";
 import * as kv from "../../data/kv";

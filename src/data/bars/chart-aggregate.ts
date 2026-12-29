@@ -26,8 +26,8 @@
  * at its first session; a group without one keeps its first calendar day.
  */
 import type { Candle } from "../../bindings";
-import { localDay } from "../../data/session";
-import type { SessionSpec } from "../../data/session";
+import { localDay } from "../session";
+import type { SessionSpec } from "../session";
 import { lowerBound } from "./time-search";
 
 export type AggregateUnit = "week" | "month";

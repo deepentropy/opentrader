@@ -22,7 +22,6 @@ import { CheckBox, ColorControl, NumberField, SelectControl, SwitchMark } from "
 import { Chevron } from "../../components/form/glyphs";
 import { createPopover } from "../../components/popover";
 import { Dialog } from "../../components/Dialog";
-import { RangeSlider } from "../drawings/SettingsDialog";
 import type { IntervalVisibility, UnitVisibility } from "lightweight-charts-drawing/core/types";
 import {
   cloneIndicatorOptions,
@@ -34,10 +33,10 @@ import type { StrategyProperties } from "../../backtester/types";
 import { DEFAULT_STRATEGY_STYLE, PROPERTIES_INPUT, STYLE_INPUT, type StrategyStyle } from "./indicators/strategy-entries";
 import { StrategyPropertiesTab } from "./StrategyPropertiesTab";
 import { DateTimeInput } from "./DateTimeInput";
-import { TimeInput } from "../bottom-bar/TimeInput";
+import { TimeInput } from "../../components/TimeInput";
 import { defaultVbpStyle, vbpStyleEdits, vbpStyleOf, type VbpLine, type VbpStyle } from "./profiles/vbp-style";
 import { defaultTpoStyle, tpoStyleEdits, tpoStyleOf, type TpoStyle } from "./profiles/tpo-style";
-import { TransparencySlider } from "../drawings/ImageDialog";
+import { RangeSlider, TransparencySlider } from "../../components/Sliders";
 import { Icon, iconMarkup } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import * as kv from "../../data/kv";

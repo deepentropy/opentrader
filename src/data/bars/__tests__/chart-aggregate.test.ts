@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../bindings", () => ({ commands: {} }));
 
 import type { Candle } from "../../../bindings";
-import { SessionSpec } from "../../../data/session/spec";
-import { localToUtc } from "../../../data/session/zone";
+import { SessionSpec } from "../../session/spec";
+import { localToUtc } from "../../session/zone";
 import { aggregateCandles, bucketStart, periodStart } from "../chart-aggregate";
 
 const NY = "America/New_York";

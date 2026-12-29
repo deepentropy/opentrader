@@ -32,7 +32,7 @@ import { COMMUNITY_ENABLED } from "../../data/community/api";
 import { TabsTab } from "./app-settings/TabsTab";
 
 // Read by other parts of the app (crosshair relay, onboarding).
-export { crosshairSyncSetting } from "./app-settings/store";
+export { crosshairSyncSetting } from "../../data/app-settings";
 export { ThemePicker } from "./app-settings/GeneralTab";
 
 export type AppSettingsTabId =

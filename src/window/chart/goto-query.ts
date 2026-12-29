@@ -10,7 +10,7 @@
  * (the reference app sessionStorage `GoToDateTabLastPickedDate`) and is the next opening's
  * start value; without it the dialog starts on today 00:00.
  */
-import type { WallTime } from "./day-key";
+import type { WallTime } from "../../data/bars/day-key";
 import { emitAppEvent } from "../../data/app-events";
 
 export type GotoQuery = {

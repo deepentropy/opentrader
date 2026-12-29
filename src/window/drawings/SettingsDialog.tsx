@@ -36,7 +36,6 @@ import { DialogClose, createDialogKeys } from "../../components/Dialog";
 // text, coordinates, visibility), the per-kind tables (kind-config), the
 // shared form controls (controls), the per-kind Style sections
 // (style-sections, volume-profile).
-export { RangeSlider } from "./settings/visibility-tab";
 
 export function SettingsDialog(props: SettingsDialogProps) {
   /** Page order Inputs / Style / Text / Coordinates / Visibility; a page is

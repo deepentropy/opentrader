@@ -24,7 +24,7 @@ import { isActive, pillTexts } from "../../data/screener-query";
 import { screenerStore } from "../../data/screener-store";
 import { CategoryMenu } from "./CategoryMenu";
 import { FilterEditor } from "./FilterEditor";
-import { PopItem, Popover } from "./Popover";
+import { PopItem, Popover } from "../../components/PopoverMenu";
 import { translatePlural } from "../../i18n/translator";
 import usFlag from "flag-icons/flags/1x1/us.svg?url";
 

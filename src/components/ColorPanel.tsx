@@ -14,9 +14,9 @@
  */
 import { createSignal, For, Show } from "solid-js";
 import type { LineStyle } from "lightweight-charts-drawing/core/types";
-import { COLOR_ROWS } from "./palette";
-import { persisted } from "../../data/persisted";
-import { fractionFromStart } from "../../components/reading-direction";
+import { COLOR_ROWS } from "./color-palette";
+import { persisted } from "../data/persisted";
+import { fractionFromStart } from "./reading-direction";
 import { applyOpacity, hexToRgb, parseColor } from "lightweight-charts-drawing/core/color";
 
 // Color helpers (hex or rgba() values) live in the drawing core.

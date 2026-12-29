@@ -33,7 +33,7 @@ import { readAccountBeforeFire } from "./cloud-sync/device";
 import { conditionRules, drawingValues, isBandOperator, isMovingOperator, LEVEL_OPERATORS, ruleQuoteSymbol, type TimeAxis } from "./alert-condition";
 import { cachedSymbolSessions, localDay, localToUtc, sessionsVersion, type SymbolSessions } from "./session";
 import type { SessionId } from "./session/symbol-sessions";
-import { periodStart } from "../window/chart/chart-aggregate";
+import { periodStart } from "./bars/chart-aggregate";
 import { loadDrawings } from "../window/drawings/persistence";
 import { AlertEvalEngine, type EvalFire, type Grid, type GridRule, type MinuteBar, type ReplayJob } from "./alert-eval";
 import * as kv from "./kv";

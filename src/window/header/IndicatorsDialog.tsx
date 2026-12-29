@@ -47,7 +47,7 @@ import { listScripts, loadScript } from "../../data/oakscript-store";
 import { isPluginStrategy, pluginScriptList, pluginScriptSets } from "../../data/plugin-scripts";
 import { userIndicatorId } from "../../window/chart/indicators/user-scripts";
 import { isStrategyId, strategyRows, userStrategyId } from "../../window/chart/indicators/strategy-entries";
-import { typeIdOf } from "../../window/chart/indicators/study-id";
+import { typeIdOf } from "../../data/studies/study-id";
 import { Tooltip } from "../../components/Tooltip";
 import { Icon, IconSvg } from "../../components/Icon";
 import { Dialog } from "../../components/Dialog";

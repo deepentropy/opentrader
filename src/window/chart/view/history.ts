@@ -23,7 +23,7 @@ import {
 import { type Candle } from "../../../bindings";
 import { isTransformType, type OHLC } from "../chart-types";
 import { layoutSync } from "../layout-sync";
-import { dayKeyer } from "../day-key";
+import { dayKeyer } from "../../../data/bars/day-key";
 import { intervalSeconds, isSecondOrMinute } from "../../../data/interval";
 import { activeLink, postLinkRange } from "../../../data/tab-link-bus";
 import {
@@ -42,7 +42,7 @@ import { type ChartCx } from "./context";
 import { emitAppEvent } from "../../../data/app-events";
 import { waitBeforeRetry } from "../../../data/connection";
 import type { SessionId } from "../../../data/session";
-import { lastAtOrBefore, lowerBound } from "../time-search";
+import { lastAtOrBefore, lowerBound } from "../../../data/bars/time-search";
 import { pendingRange } from "../pending-range";
 import { shownRangeStart, tradingDaysBetween, wantsPastWindow } from "../past-window";
 import { serverNow } from "../../../data/server-clock";

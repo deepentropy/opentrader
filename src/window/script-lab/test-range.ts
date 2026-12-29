@@ -5,7 +5,7 @@
  */
 import type { TestRange } from "../shell/tabs";
 import { intervalSeconds } from "../../data/interval";
-import { lowerBound, upperBound } from "../chart/time-search";
+import { lowerBound, upperBound } from "../../data/bars/time-search";
 
 /** The bars of `bars` (in time order) inside `range`; the same list when every bar is in it, or with no range. */
 export function barsInRange<T extends { time: unknown }>(bars: T[], range: TestRange | undefined): T[] {

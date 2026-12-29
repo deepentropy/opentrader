@@ -11,7 +11,7 @@ import { translateWith } from "../../i18n/translator";
 import { createSignal, For, Show } from "solid-js";
 import type { DrawingStyle, LineStyle } from "lightweight-charts-drawing/core/types";
 import { iconNode } from "../chart/inline-icon";
-import { ColorPanel } from "./ColorPanel";
+import { ColorPanel } from "../../components/ColorPanel";
 import { deleteTemplate, loadTemplates, saveTemplate, type DrawingTemplate } from "./templates";
 import { showConfirm, showRename } from "../../components/Dialogs";
 

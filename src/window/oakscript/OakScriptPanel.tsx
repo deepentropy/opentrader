@@ -53,7 +53,7 @@ import {
   userStrategyFullRunReason,
   userStrategyId,
 } from "../chart/indicators/strategy-entries";
-import { typeIdOf } from "../chart/indicators/study-id";
+import { typeIdOf } from "../../data/studies/study-id";
 import { onAppEvent } from "../../data/app-events";
 import { confirmDelete, showConfirm, showRename } from "../../components/Dialogs";
 import { builtinName, builtinScriptId, builtinTypeOf, loadBuiltinSource } from "./builtin-sources";

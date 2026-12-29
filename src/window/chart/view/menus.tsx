@@ -6,7 +6,7 @@
 import { pointInputsOf, resetStudyPoints } from "../confirm-inputs";
 import { promptNewWatchlist } from "../../right-rail/watchlist-prompts";
 import { priceAxisWidth } from "../axis-width";
-import { typeIdOf } from "../indicators/study-id";
+import { typeIdOf } from "../../../data/studies/study-id";
 import { PriceScaleMode } from "lightweight-charts";
 import { MAIN_SOURCE_ID } from "../object-tree-sources";
 import { statusLineInputs } from "../indicators/indicator-options";

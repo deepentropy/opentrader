@@ -22,7 +22,7 @@ import { cloneDraft, loadChartSettingsDefaults, reviveDraft, SETTINGS_FINGERPRIN
 import type { SessionId } from "../../data/datafeed";
 import type { IndicatorStyleOverrides } from "../chart/indicators/indicator-layer";
 import type { IndicatorOptions } from "../chart/indicators/indicator-options";
-import { currentStudies } from "../chart/indicators/retired-ids";
+import { currentStudies } from "../../data/studies/retired-ids";
 import { revivePaneSizes, type PaneSizes } from "../chart/pane-sizes";
 import { scriptIdOfStudy, withoutDeletedScripts } from "../chart/indicators/script-studies";
 import { COMPARE_COLORS, reviveCompareStyle, type CompareStyleState } from "../chart/compare/compare-style";

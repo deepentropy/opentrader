@@ -12,14 +12,14 @@
 import type { AutoscaleInfo, IChartApi, ISeriesApi, SeriesType } from "lightweight-charts";
 import { createSeriesForType, libLineStyle, setDataForType, type AnySeries, type OHLC } from "../chart-types";
 import type { ChartTokens } from "../chart-tokens";
-import { priceOf } from "../series-transforms";
+import { priceOf } from "../../../data/bars/series-transforms";
 import type { IndicatorLegendPlot } from "../indicators/indicator-layer";
 import type { CompareEntry } from "../../shell/tabs";
 import { chartTypeOf, compareColor, compareSeriesStyles, compareSource } from "./compare-style";
 import { SelectionMarkers, type BackgroundAt } from "../selection-markers";
 import { setSeriesScale } from "../scales/extra-axes";
 import { tickerOf } from "../../../data/symbol-name";
-import { lastAtOrBefore, lowerBound } from "../time-search";
+import { lastAtOrBefore, lowerBound } from "../../../data/bars/time-search";
 import { paneSizeOf } from "../axis-width";
 
 export class CompareLayer {

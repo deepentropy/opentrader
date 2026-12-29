@@ -21,7 +21,7 @@ import { Icon } from "../../components/Icon";
 import { LayoutNameDialog } from "../header/LayoutNameDialog";
 import { screenerStore } from "../../data/screener-store";
 import type { Screen } from "../../data/screener-catalog";
-import { PopDivider, PopItem, PopSectionTitle, Popover } from "./Popover";
+import { PopDivider, PopItem, PopSectionTitle, Popover } from "../../components/PopoverMenu";
 import { ScreenBrowserDialog } from "./ScreenBrowserDialog";
 import { openScreenAlertDialog } from "../alerts/screen-alert-dialog";
 import { leaveScreen } from "./leave-screen";

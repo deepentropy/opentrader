@@ -56,7 +56,7 @@ import { translatedPlotConfig, translatedStudyResult } from '../../../i18n/study
 import { isUserIndicatorId } from './user-scripts';
 import { calculateInWorker, studyWorkersAvailable } from './study-worker-host';
 import { ACCESSORS, applyDelta, callKey, jobChanges, shareStrings, type SentState, type StudyCall, type StudyJob } from './study-worker-types';
-import { indexOfTime, lastAtOrBefore, lowerBound } from '../time-search';
+import { indexOfTime, lastAtOrBefore, lowerBound } from '../../../data/bars/time-search';
 import { windowResult, type DrawWindow } from './draw-window';
 import { fromPost, packPlots, withField } from './packed-points';
 import { callAnswered, chartContextKey, seriesOf } from './symbol-requests';

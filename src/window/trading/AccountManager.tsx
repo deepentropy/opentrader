@@ -14,7 +14,7 @@ import { tradingUi } from "../../data/trading/trading-ui";
 import { emitAppEvent } from "../../data/app-events";
 import { persisted } from "../../data/persisted";
 import { translate } from "../../i18n/translator";
-import { Popover, PopItem, PopSectionTitle } from "../screener/Popover";
+import { Popover, PopItem, PopSectionTitle } from "../../components/PopoverMenu";
 import { fmtMoney, fmtPct, fmtPnl, fmtQty, fmtTime, pnlClass } from "./format";
 import { AccountTable, tableCsv, type Column, type RowMenuItem } from "./AccountTable";
 import { DownloadTradingDataDialog } from "./DownloadTradingDataDialog";

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { SessionSpec } from "../../../data/session/spec";
-import { localToUtc } from "../../../data/session/zone";
+import { SessionSpec } from "../../session/spec";
+import { localToUtc } from "../../session/zone";
 import { aggregateCandles, type AggregatePeriod } from "../chart-aggregate";
 import { barTimeToDate, dateToBarTime, dayKeyer, utcToWall, wallTimeToUtc } from "../day-key";
-import { ReplayFeed } from "../replay-feed";
-import type { OHLC } from "../chart-types";
+import { ReplayFeed } from "../../../window/chart/replay-feed";
+import type { OHLC } from "../../../window/chart/chart-types";
 import { lowerBound } from "../time-search";
 
 const NY = "America/New_York";

@@ -6,7 +6,7 @@
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { Icon } from "../../components/Icon";
-import { PopItem, Popover } from "./Popover";
+import { PopItem, Popover } from "../../components/PopoverMenu";
 
 export type SquareTab = { id: string; label: string };
 

@@ -8,7 +8,7 @@ import { readChartTokens } from "../chart-tokens";
 import { formatChartTime, formatTickMark } from "../time-format";
 import { englishNumber } from "../../../i18n/format";
 import { type PriceSource } from "../../header/chart-settings";
-import { priceOf } from "../series-transforms";
+import { priceOf } from "../../../data/bars/series-transforms";
 import { type Candle } from "../../../bindings";
 import { legendShowsSingleValue, type ChartTypeId, type OHLC } from "../chart-types";
 import { type LegendValues } from "../ChartLegend";

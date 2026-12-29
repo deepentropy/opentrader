@@ -6,7 +6,7 @@ import { makeCoords, type FutureAxis } from "lightweight-charts-drawing/runtime/
 import type { OHLC } from "lightweight-charts-drawing/core/coords";
 import { SessionSpec } from "../../../../data/session/spec";
 import { localToUtc } from "../../../../data/session/zone";
-import { aggregateCandles, type AggregatePeriod } from "../../chart-aggregate";
+import { aggregateCandles, type AggregatePeriod } from "../../../../data/bars/chart-aggregate";
 import { sessionFutureAxis, sessionFutureSlots, sessionFutureTimes } from "../future-slots";
 
 const NY = "America/New_York";

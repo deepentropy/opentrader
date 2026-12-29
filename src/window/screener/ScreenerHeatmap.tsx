@@ -40,7 +40,7 @@ import {
 import { screenerStore } from "../../data/screener-store";
 import type { Plan } from "../../data/screener-query";
 import { screenerSettings, setScreenerSettings } from "../../data/screener-settings";
-import { PopDivider, PopItem, PopSectionTitle, Popover } from "./Popover";
+import { PopDivider, PopItem, PopSectionTitle, Popover } from "../../components/PopoverMenu";
 
 /** The reference heatmap scan's row limit. */
 const MAX_TILES = 16_000;

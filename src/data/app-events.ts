@@ -7,7 +7,7 @@
  * sees them. A request answered synchronously ("chart-goto-query") works as
  * dispatch is synchronous: the receiver fills the payload in place.
  */
-import type { WallDate, WallTime } from "../window/chart/day-key";
+import type { WallDate, WallTime } from "./bars/day-key";
 import type { GotoQuery } from "../window/chart/goto-query";
 import type { ScaleMenuPatch } from "../window/header/chart-settings";
 import type { DialogTab } from "../window/chart/IndicatorSettingsDialog";

@@ -5,7 +5,7 @@
  */
 import { Show, createSignal } from "solid-js";
 import { priceAxisWidth, paneSizeOf } from "../axis-width";
-import { typeIdOf } from "../indicators/study-id";
+import { typeIdOf } from "../../../data/studies/study-id";
 import { PriceScaleMode } from "lightweight-charts";
 import { readChartTokens } from "../chart-tokens";
 import { iconBody, iconNode } from "../inline-icon";

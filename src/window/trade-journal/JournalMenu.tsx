@@ -6,7 +6,7 @@
  */
 import { For, Show } from "solid-js";
 import { showConfirm, showRename } from "../../components/Dialogs";
-import { Popover, PopItem, PopDivider } from "../screener/Popover";
+import { Popover, PopItem, PopDivider } from "../../components/PopoverMenu";
 import { tradeJournal } from "../../data/trade-journal";
 import { pickTradeFile } from "./ImportTradesDialog";
 import { translatePlural } from "../../i18n/translator";

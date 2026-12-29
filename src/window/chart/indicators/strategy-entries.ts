@@ -35,7 +35,7 @@ import type { BacktestError, BacktestOutput } from "../../../backtester/worker-t
 import * as scripts from "../../../data/oakscript-store";
 import { strategyTester } from "../../../data/strategy-tester-store";
 import { getOakEngine, OakEngineError, type OakEngine } from "../../oakscript/engine";
-import { typeIdOf } from "./study-id";
+import { typeIdOf } from "../../../data/studies/study-id";
 import { addRequests, chartContextKey, enterScope, noRequests, readRequests, seriesOf, type SymbolRequests } from "./symbol-requests";
 import { emitAppEvent, type AppEvents } from "../../../data/app-events";
 import type { OakCompiledMeta } from "../../oakscript/engine-types";

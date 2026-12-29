@@ -35,7 +35,7 @@ import { EXTRA_FIELDS } from "../../data/screener-query";
 import type { ScanController } from "./scan-controller";
 import { CategoryMenu } from "./CategoryMenu";
 import { EditorHeader } from "./FilterEditor";
-import { PopDivider, PopItem, Popover } from "./Popover";
+import { PopDivider, PopItem, Popover } from "../../components/PopoverMenu";
 import { isRtl } from "../../components/reading-direction";
 import { createRowWindow, rowIndices } from "../../components/row-window";
 

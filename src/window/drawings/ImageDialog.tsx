@@ -9,7 +9,7 @@ import { createSignal, onCleanup, Show } from "solid-js";
 import { IMAGE_MAX_SIDE, IMAGE_TYPES } from "lightweight-charts-drawing/core/kinds/images";
 import { saveDrawingImage } from "./image-store";
 import { DialogClose, createDialogKeys } from "../../components/Dialog";
-import { fractionFromStart } from "../../components/reading-direction";
+import { TransparencySlider } from "../../components/Sliders";
 
 export type ImageDialogResult = { name: string; width: number; height: number; transparency: number };
 
@@ -130,38 +130,6 @@ export function ImageDialog(props: {
           </div>
         </footer>
       </div>
-    </div>
-  );
-}
-
-/** Transparency control: the Opacity slider without its
- *  input, ot-blue-500, value = transparency (0 = opaque, thumb at the right). */
-export function TransparencySlider(props: { value: number; onChange: (t: number) => void; class?: string }) {
-  let track: HTMLDivElement | undefined;
-  const opacity = () => Math.max(0, Math.min(100, 100 - props.value));
-  const setFrom = (clientX: number) => {
-    if (!track) return;
-    const r = track.getBoundingClientRect();
-    const f = Math.max(0, Math.min(1, fractionFromStart(clientX, r)));
-    props.onChange(Math.round(100 - 100 * f));
-  };
-  return (
-    <div
-      ref={track}
-      class={"ot-transparency ot-flip-rtl" + (props.class ? ` ${props.class}` : "")}
-      role="slider"
-      aria-label="Transparency"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={props.value}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setFrom(e.clientX);
-      }}
-      onPointerMove={(e) => { if (e.buttons & 1) setFrom(e.clientX); }}
-    >
-      <div class="ot-transparency-gradient" />
-      <div class="ot-transparency-thumb" style={{ left: `calc((100% - 12px) * ${opacity() / 100})` }} />
     </div>
   );
 }

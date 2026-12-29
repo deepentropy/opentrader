@@ -13,7 +13,7 @@ import { SessionBackgroundsPrimitive, computeSessionRuns } from "../session-back
 import { EmbedHighlightsPrimitive, type HighlightBand } from "../embed-highlights";
 import { chartTimeContext, embedHighlights as pageHighlights, highlightBars, onChart } from "../../../embed/annotations";
 import { readFontFamily } from "../chart-tokens";
-import { dayKeyer } from "../day-key";
+import { dayKeyer } from "../../../data/bars/day-key";
 import { zonedTimeScale } from "./zoned-time-scale";
 import { barTimeZone, formatAxisTime, formatTick, type AxisFmt } from "./helpers";
 import { type ChartCx } from "./context";

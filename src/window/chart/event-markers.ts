@@ -37,7 +37,7 @@ import type { OHLC } from "./chart-types";
 import type { ChartEvent } from "../../data/datafeed";
 import { timeToXFallback, type FutureAxis } from "../drawings/coords";
 import { applyOpacity } from "lightweight-charts-drawing/core/color";
-import { lowerBound } from "./time-search";
+import { lowerBound } from "../../data/bars/time-search";
 
 export type EventKind = ChartEvent["kind"];
 export type EventMarker = ChartEvent;

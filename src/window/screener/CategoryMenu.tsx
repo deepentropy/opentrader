@@ -22,7 +22,7 @@ import {
   type ColumnDef,
   type ColumnRef,
 } from "../../data/screener-catalog";
-import { PopBack, PopDivider, PopItem, PopSearch, Popover, SelectButton } from "./Popover";
+import { PopBack, PopDivider, PopItem, PopSearch, Popover, SelectButton } from "../../components/PopoverMenu";
 import { screenerStore } from "../../data/screener-store";
 
 type Props = {

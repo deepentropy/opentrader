@@ -13,7 +13,7 @@ import { For, Show, createMemo, createSignal } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { createRowWindow } from "../../components/row-window";
-import { Popover, PopItem } from "../screener/Popover";
+import { Popover, PopItem } from "../../components/PopoverMenu";
 import type { BacktestReport, Trade } from "../../backtester/types";
 import { DASH, compact, count, money, percent, tone, tradeDate } from "./format";
 import { tradesCsv, tradesCsvFileName } from "./trades-csv";

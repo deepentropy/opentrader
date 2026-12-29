@@ -8,7 +8,7 @@ import { isTauri } from "../../shell/window-bridge";
 import { CheckField, SelectControl } from "../../../components/form";
 import type { ThemeSetting } from "../../shell/app-theme";
 import { Section } from "./parts";
-import { settings, setSettings, WHEEL_SPEEDS } from "./store";
+import { settings, setSettings, WHEEL_SPEEDS } from "../../../data/app-settings";
 
 /** A labelled speed select of the Mouse wheel section. */
 function WheelSpeed(props: { label: string; name: string; value: number; onPick: (v: number) => void }) {

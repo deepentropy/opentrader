@@ -59,7 +59,7 @@ import { CheckBox, CheckMarkBox, SelectControl } from "../../components/form";
 import { defaultIndicatorOptions } from "../chart/indicators/indicator-options";
 import { IndicatorsDialog } from "../header/IndicatorsDialog";
 import { IndicatorSettingsDialog } from "../chart/IndicatorSettingsDialog";
-import { PopDivider, PopItem, PopSearch, PopSectionTitle, Popover, SelectButton } from "./Popover";
+import { PopDivider, PopItem, PopSearch, PopSectionTitle, Popover, SelectButton } from "../../components/PopoverMenu";
 import { isRtl } from "../../components/reading-direction";
 import { createRowWindow } from "../../components/row-window";
 import { ValueInput } from "./FilterEditor";

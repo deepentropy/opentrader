@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 // Settings > General > Mouse wheel: the chart's wheel scroll and zoom take the speeds of the app settings.
 const speeds = vi.hoisted(() => ({ wheelScrollSpeed: 1, wheelZoomSpeed: 1 }));
-vi.mock("../../../header/app-settings/store", () => ({ settings: speeds }));
+vi.mock("../../../../data/app-settings", () => ({ settings: speeds }));
 vi.mock("../../axis-width", () => ({ priceAxisWidth: () => 0 }));
 import { createPointer } from "../pointer";
 import type { ChartCx } from "../context";

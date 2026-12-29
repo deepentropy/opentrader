@@ -16,7 +16,7 @@
  *   • `disabled` (DWM charts): no typing, no list.
  */
 import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
-import { IconSvg } from "../../components/Icon";
+import { IconSvg } from "./Icon";
 
 // ─── Mask + commit rules ────────────────────────────────────────────────────
 /** The reference app's input mask engine (`0` = digit, `9` = optional digit, anything else

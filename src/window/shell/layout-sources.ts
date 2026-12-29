@@ -22,7 +22,7 @@ import { clipboardSource, type ClipboardSource } from "../drawings/clipboard";
 import { getIndicatorEntry } from "../chart/indicators/registry";
 import { MAIN_PANE_GROUP, defaultIndicatorOptions, type IndicatorOptions } from "../chart/indicators/indicator-options";
 import { isStrategyId } from "../chart/indicators/strategy-entries";
-import { newStudyId, typeIdOf } from "../chart/indicators/study-id";
+import { newStudyId, typeIdOf } from "../../data/studies/study-id";
 import { LAYOUT_SPECS, type LayoutId } from "../chart/layouts";
 import { cellRects, initialSizing } from "../chart/layout-sizes";
 import { newCompareId, type CompareEntry, type PaneIndicatorSettings } from "./tabs";

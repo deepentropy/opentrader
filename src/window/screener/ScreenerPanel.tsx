@@ -62,7 +62,7 @@ export const SCREENER_PLACE_EVENT = "screener-placement";
 import type { FlagColor } from "../../data/watchlist";
 import { allFlags } from "../../data/symbol-flags";
 import { FilterPills, watchlistTickers } from "./FilterPills";
-import { PopDivider, PopItem, PopSectionTitle, Popover } from "./Popover";
+import { PopDivider, PopItem, PopSectionTitle, Popover } from "../../components/PopoverMenu";
 import { ScreenerTable } from "./ScreenerTable";
 import { ChartsToolbar, ScreenerCharts } from "./ScreenerCharts";
 import { HeatmapToolbar, ScreenerHeatmap } from "./ScreenerHeatmap";

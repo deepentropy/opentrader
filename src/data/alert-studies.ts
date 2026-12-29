@@ -17,7 +17,7 @@ import { scriptChartContext } from "../window/chart/indicators/script-chart";
 import { scriptBars } from "../backtester/oakscript";
 import { setSourceResolver, type Bar } from "oakscriptjs";
 import { alignToBars, sourceSpecsOf, SOURCES_KEY, visibleRangeOf, VISIBLE_RANGE_KEY, type SourceSpec } from "../window/chart/indicators/study-sources";
-import { priceOf } from "../window/chart/series-transforms";
+import { priceOf } from "./bars/series-transforms";
 import type { OHLC } from "../window/chart/chart-types";
 import type { ChartContext } from "oakscriptjs/script";
 import { OtherSymbolBars } from "../window/chart/indicators/other-symbols";

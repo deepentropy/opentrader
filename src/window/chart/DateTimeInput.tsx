@@ -23,7 +23,7 @@ import {
   parseYmd,
   ymd,
 } from "../bottom-bar/GoToDateDialog";
-import { TimeInput } from "../bottom-bar/TimeInput";
+import { TimeInput } from "../../components/TimeInput";
 import { timestamp } from "../../backtester/pine";
 import { serverNow } from "../../data/server-clock";
 

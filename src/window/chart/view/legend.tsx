@@ -34,7 +34,7 @@ import { editorScriptOfStudy, isOpenedInEditor } from "../../oakscript/editor-st
 import { publishDataWindow, type DataWindowState } from "../../../data/data-window-store";
 import { type ChartCx } from "./context";
 import { buildLegend } from "./helpers";
-import { indexOfTime } from "../time-search";
+import { indexOfTime } from "../../../data/bars/time-search";
 import { emitAppEvent } from "../../../data/app-events";
 import { labChanged, labHover } from "../../../data/script-lab";
 import { inSourceOrder } from "../tree-order";

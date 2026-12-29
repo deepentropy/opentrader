@@ -9,7 +9,7 @@ import { numberFormat } from "../../i18n/format";
 import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
-import { Popover, PopDivider, PopItem } from "../screener/Popover";
+import { Popover, PopDivider, PopItem } from "../../components/PopoverMenu";
 import { requestShare } from "../../data/community/share";
 import { shareListSeed, shareTradeSeed } from "../../data/trade-journal-share";
 import { tradeJournal, type JournalTrade, type SortCol } from "../../data/trade-journal";

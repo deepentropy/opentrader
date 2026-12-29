@@ -33,7 +33,7 @@ import {
 } from "../../data/screener-catalog";
 import { abbrev, parseValue } from "../../data/screener-format";
 import { isActive, presetFilter, presetTitle } from "../../data/screener-query";
-import { PopDivider, PopItem, PopSearch, Popover, SelectButton } from "./Popover";
+import { PopDivider, PopItem, PopSearch, Popover, SelectButton } from "../../components/PopoverMenu";
 import { translateWith } from "../../i18n/translator";
 
 type Props = {

@@ -11,7 +11,7 @@
 import { createSignal } from "solid-js";
 import { commands } from "../bindings";
 import { showConfirm } from "../components/Dialogs";
-import { settings, setSettings } from "../window/header/app-settings/store";
+import { settings, setSettings } from "./app-settings";
 import { isTauri } from "./runtime";
 
 /** The last "File downloaded" toast: the folder of the file. */

@@ -31,14 +31,14 @@ import { customSeriesDefaultOptions, type CustomSeriesOptions } from "lightweigh
 import type { ChartTokens } from "./chart-tokens";
 import { applyOpacity, parseColor } from "lightweight-charts-drawing/core/color";
 import type { OHLC } from "./chart-types";
-import type { KagiItem, PnfItem } from "./series-transforms";
+import type { KagiItem, PnfItem } from "../../data/bars/series-transforms";
 import type { SvpStyle } from "../header/chart-settings";
 import { localDay, zoneOffsetFinder, type SymbolSessions } from "../../data/session";
 import { volumeHalfWidth, volumeWidthFactor } from "./volume-widths";
 import { pocOf, valueArea } from "./profiles/vbp-engine";
 import { localNumber } from "../../i18n/format";
 import { dashFor, withMedia, type DrawTarget } from "./canvas-util";
-export type { KagiItem, PnfItem } from "./series-transforms";
+export type { KagiItem, PnfItem } from "../../data/bars/series-transforms";
 
 
 /** The bars the library placed this frame: [visibleRange.from, to). The

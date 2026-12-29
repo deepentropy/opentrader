@@ -22,7 +22,7 @@ import { replayBroker } from "../../data/trading/replay-broker";
 import { FIXED_RANGE_VP_TOOL_ROW, getIndicatorEntry } from "../chart/indicators/registry";
 import { defaultIndicatorOptions } from "../chart/indicators/indicator-options";
 import { isStrategyId } from "../chart/indicators/strategy-entries";
-import { newStudyId, typeIdOf } from "../chart/indicators/study-id";
+import { newStudyId, typeIdOf } from "../../data/studies/study-id";
 import { COMPARE_COLORS, newCompareStyle } from "../chart/compare/compare-style";
 import { MAIN_SOURCE_ID } from "../chart/object-tree-sources";
 import type { LayoutId } from "../chart/layouts";

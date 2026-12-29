@@ -13,7 +13,7 @@ async function load(blob: object | null) {
   vi.resetModules();
   storage.clear();
   if (blob) storage.set("ot:app-settings", JSON.stringify(blob));
-  return import("../store");
+  return import("../app-settings");
 }
 
 describe("app settings: mouse wheel speeds", () => {

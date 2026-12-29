@@ -10,7 +10,7 @@
  * copy of it is a stored script like any other.
  */
 import { indicatorName, libraryGroupOf, libraryIds } from "../chart/indicators/registry";
-import { typeIdOf } from "../chart/indicators/study-id";
+import { typeIdOf } from "../../data/studies/study-id";
 import { isStrategyId } from "../chart/indicators/strategy-entries";
 import { USER_INDICATOR_PREFIX } from "../chart/indicators/user-scripts";
 

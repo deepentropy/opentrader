@@ -20,8 +20,8 @@ import { isFullSymbol, toFullSymbol } from "./datafeed";
 import { migrateDrawingKey } from "../window/drawings/persistence";
 import * as kv from "./kv";
 import { thisDevice } from "./cloud-sync/device";
-import { typeIdOf } from "../window/chart/indicators/study-id";
-import { currentInputs, currentTypeId } from "../window/chart/indicators/retired-ids";
+import { typeIdOf } from "./studies/study-id";
+import { currentInputs, currentTypeId } from "./studies/retired-ids";
 import type { StudyFormat } from "./study-format";
 
 /** A side of the condition. Price = the symbol's last/close; value = a fixed

@@ -3,7 +3,7 @@
  * the messages from a date and time on, picked in the chart's time zone as the messages' times are shown).
  */
 import type { LogEntry, LogLevel } from "oakscriptjs/script";
-import { utcToWall, wallTimeToUtc, type WallDate, type WallTime } from "../../chart/day-key";
+import { utcToWall, wallTimeToUtc, type WallDate, type WallTime } from "../../../data/bars/day-key";
 
 export type LogFilters = {
   levels: Record<LogLevel, boolean>;

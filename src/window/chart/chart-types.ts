@@ -69,7 +69,7 @@ import {
   toRenko,
   type Brick,
   type Candle,
-} from "./series-transforms";
+} from "../../data/bars/series-transforms";
 
 // v5 moved markers off the series API into the createSeriesMarkers plugin. One
 // plugin per series (cached), reused across setDataForType calls. Used for the

@@ -5,7 +5,7 @@
  */
 import { scriptExists } from "../../../data/oakscript-store";
 import { isPluginScriptId } from "../../../data/plugin-scripts";
-import { typeIdOf } from "./study-id";
+import { typeIdOf } from "../../../data/studies/study-id";
 
 export const USER_INDICATOR_PREFIX = "user:";
 

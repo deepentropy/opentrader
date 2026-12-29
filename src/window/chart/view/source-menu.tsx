@@ -25,7 +25,7 @@ import { copySource, type ClipboardSource } from "../../drawings/clipboard";
 import { splitTitle } from "../IndicatorLegend";
 import { getIndicatorEntry } from "../indicators/registry";
 import { isStrategyId } from "../indicators/strategy-entries";
-import { typeIdOf } from "../indicators/study-id";
+import { typeIdOf } from "../../../data/studies/study-id";
 import type { StudyScale } from "../indicators/indicator-options";
 import { scaleLetter } from "../scales/scale-layout";
 import { iconNode } from "../inline-icon";

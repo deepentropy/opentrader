@@ -6,9 +6,10 @@
 import { createSignal, For, Show } from "solid-js";
 import type { Drawing, DrawingStyle, GannLine, GannRatioLine, LevelDef, LineStyle } from "lightweight-charts-drawing/core/types";
 import { GANN_ARC_DEFAULTS, GANN_BOX_LEVEL_DEFAULTS, GANN_FAN_DEFAULTS, GANN_LEVEL_DEFAULTS, SPEED_FAN_GRID_DEFAULT, SPEED_FAN_LEVEL_DEFAULTS } from "lightweight-charts-drawing/core/specs";
-import { applyOpacity, parseColor } from "../ColorPanel";
+import { applyOpacity, parseColor } from "../../../components/ColorPanel";
 import { LineGlyphSelect } from "../LineEndSelect";
-import { ImageDialog, TransparencySlider } from "../ImageDialog";
+import { ImageDialog } from "../ImageDialog";
+import { TransparencySlider } from "../../../components/Sliders";
 import { drawingImage, imageInitialSize } from "lightweight-charts-drawing/core/kinds/images";
 import { imagesVersion } from "../image-store";
 import { DialogRow } from "./controls";

@@ -17,7 +17,7 @@ import type {
 } from 'lightweight-charts';
 import type { CanvasRenderingTarget2D } from 'fancy-canvas';
 import { volumeHalfWidth, volumeWidthFactor } from '../volume-widths';
-import { lowerBound } from '../time-search';
+import { lowerBound } from '../../../data/bars/time-search';
 
 export type ColumnPoint = { time: number; value: number; color: string };
 type VolumeBar = { time: number; volume?: number };

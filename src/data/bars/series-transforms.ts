@@ -17,7 +17,7 @@
  */
 import type { Time, UTCTimestamp } from "lightweight-charts";
 import type { OHLC } from "lightweight-charts-drawing/core/coords";
-import type { BoxInputs, PriceSource } from "../header/chart-settings";
+import type { BoxInputs, PriceSource } from "../../window/header/chart-settings";
 
 // ── Common helpers ──────────────────────────────────────────────────────────
 

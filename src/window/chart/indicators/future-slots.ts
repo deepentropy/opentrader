@@ -12,7 +12,7 @@ import type { FutureSlots } from "lightweight-charts-indicators/render";
 import type { FutureAxis } from "lightweight-charts-drawing/runtime/coords";
 import { localDay, localToUtc, type SessionInterval, type SessionSpec } from "../../../data/session";
 import { intervalSeconds, parseInterval } from "../../../data/interval";
-import { periodStartDay } from "../chart-aggregate";
+import { periodStartDay } from "../../../data/bars/chart-aggregate";
 
 /** Days scanned at most after the last bar (a decade of pivots on a daily chart). */
 const MAX_DAYS = 3700;

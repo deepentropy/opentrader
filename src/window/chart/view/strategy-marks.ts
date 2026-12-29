@@ -28,7 +28,7 @@ import { strategyTester } from "../../../data/strategy-tester-store";
 import { tradeJournal, type JournalTrade } from "../../../data/trade-journal";
 import { intervalSec } from "../../../data/trade-journal-calc";
 import { type ChartCx } from "./context";
-import { lastAtOrBefore } from "../time-search";
+import { lastAtOrBefore } from "../../../data/bars/time-search";
 import { chartTimeContext, embedMarkers, markerBar, onChart } from "../../../embed/annotations";
 
 /** What createStrategyMarks adds to the chart context. */

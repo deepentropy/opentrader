@@ -42,9 +42,9 @@ import { BuySellPresetsButton, placePresetOrder } from "../../trading/OrderPrese
 import { QtyCalculator, QtyPill } from "../../trading/QtyCalculator";
 import { moveOrder } from "../../trading/order-actions";
 import { canAddOrderBrackets, canMove } from "../../../data/trading/capabilities";
-import { Popover, PopDivider, PopItem } from "../../screener/Popover";
+import { Popover, PopDivider, PopItem } from "../../../components/PopoverMenu";
 import { iconBody, iconNode } from "../inline-icon";
-import { lastAtOrBefore } from "../time-search";
+import { lastAtOrBefore } from "../../../data/bars/time-search";
 import {
   defaultBracket,
   defaultOrderBracket,

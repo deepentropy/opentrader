@@ -4,7 +4,7 @@
  */
 import { createEffect, createRoot } from "solid-js";
 import { createStore } from "solid-js/store";
-import * as kv from "../../../data/kv";
+import * as kv from "./kv";
 
 const SETTINGS_KEY = "ot:app-settings";
 

@@ -28,7 +28,7 @@ import {
   strategyRows,
   userStrategyId,
 } from "../window/chart/indicators/strategy-entries";
-import { typeIdOf } from "../window/chart/indicators/study-id";
+import { typeIdOf } from "../data/studies/study-id";
 import { notifyScriptCompiled, scriptIdOfStudy, userIndicatorId, userScriptErrors } from "../window/chart/indicators/user-scripts";
 import { OakEngineError, getOakEngine, type OakCompiledMeta } from "../window/oakscript/engine";
 import { OVERLAY_SPECS, defaultStyleFor } from "lightweight-charts-drawing/core/specs";

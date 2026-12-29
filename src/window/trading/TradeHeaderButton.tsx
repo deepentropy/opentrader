@@ -10,7 +10,7 @@
 import { Show, createSignal } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
-import { Popover, PopDivider, PopItem } from "../screener/Popover";
+import { Popover, PopDivider, PopItem } from "../../components/PopoverMenu";
 import { emitAppEvent } from "../../data/app-events";
 import { replayEnabled } from "../../data/replay";
 import { pluginBroker } from "../../data/trading/plugin-broker";

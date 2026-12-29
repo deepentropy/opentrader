@@ -15,7 +15,7 @@ import { HISTORY_END_ID } from "../history-end-marker";
 import { layoutSync } from "../layout-sync";
 import { activeLink, crossWindowCrosshairOn, postLinkTime } from "../../../data/tab-link-bus";
 import { WheelHelper } from "../wheel-helper";
-import { settings as appSettings } from "../../header/app-settings/store";
+import { settings as appSettings } from "../../../data/app-settings";
 import { cursorForMode } from "../../drawings/cursors";
 import { MEASURE_START_EVENT } from "../../drawings/overlay/region-tools";
 import { roundedPrice } from "./helpers";

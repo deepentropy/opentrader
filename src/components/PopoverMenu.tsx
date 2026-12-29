@@ -11,9 +11,9 @@
  */
 import { For, Show, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Icon } from "../../components/Icon";
-import { createPopover } from "../../components/popover";
-import { startAlignedLeft } from "../../components/reading-direction";
+import { Icon } from "./Icon";
+import { createPopover } from "./popover";
+import { startAlignedLeft } from "./reading-direction";
 
 type PopoverProps = {
   anchor: HTMLElement | undefined;

@@ -4,8 +4,8 @@
  * per-zone finder (data/session/zone.ts): one Intl call per 15-minute UTC
  * slot, then one Map lookup + arithmetic per bar.
  */
-import { localToUtc, zoneOffsetFinder as offsetFinder } from "../../data/session/zone";
-import { parseInterval } from "../../data/interval";
+import { localToUtc, zoneOffsetFinder as offsetFinder } from "../session/zone";
+import { parseInterval } from "../interval";
 
 /** Returns `dayKey(sec)`: the day number (days since 1970-01-01) of the local
  *  calendar date of UNIX-seconds `sec` in `timeZone`. Two times share a key iff

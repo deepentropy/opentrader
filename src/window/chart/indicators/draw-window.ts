@@ -7,7 +7,7 @@
  * edge. Up to DRAW_WINDOW_BARS bars there is no window: everything is drawn, as before.
  */
 
-import { lowerBound, upperBound } from "../time-search";
+import { lowerBound, upperBound } from "../../../data/bars/time-search";
 
 /** Most bars the studies draw. */
 export const DRAW_WINDOW_BARS = 6_000;

@@ -9,7 +9,7 @@
 import { For, Show, createSignal } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
-import { Popover, PopItem, PopSectionTitle } from "../screener/Popover";
+import { Popover, PopItem, PopSectionTitle } from "../../components/PopoverMenu";
 import { strategyTester } from "../../data/strategy-tester-store";
 import { DEFAULT_PROPERTIES, type BacktestReport, type StrategyProperties } from "../../backtester/types";
 import { detalizationTicks } from "../../backtester/magnifier";

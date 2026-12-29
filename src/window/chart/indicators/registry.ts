@@ -21,7 +21,7 @@ import { getStrategyEntry, isStrategyId } from './strategy-entries';
 import { VOLUME_ENTRY } from './volume';
 import { VBP_ENTRIES } from '../profiles/vbp-studies';
 import { TPO_ENTRIES } from '../profiles/tpo';
-import { typeIdOf } from './study-id';
+import { typeIdOf } from '../../../data/studies/study-id';
 import { getFundamentalEntry, isFundamentalId } from './fundamental-entry';
 
 const GROUPS = { s: 'standard', c: 'community', k: 'candlestick' } as const;

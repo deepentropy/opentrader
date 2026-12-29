@@ -42,7 +42,7 @@ import { dailyOnly, hasLiveData, isClosedSymbol, isEconomicSymbol, isFullSymbol,
 import { providerCapabilities, providerServes } from "./providers/capabilities";
 import { getFundamentals, hasFundamentals, isoDaySec } from "./fundamentals";
 import { localDay, localToUtc, symbolSessions, cachedSymbolSessions, type SessionId, type SessionInterval, type SessionSpec, type SymbolSessions } from "./session";
-import { aggregateCandles, periodStart, type AggregatePeriod } from "../window/chart/chart-aggregate";
+import { aggregateCandles, periodStart, type AggregatePeriod } from "./bars/chart-aggregate";
 import { isLocalSymbol, localBarsBefore, localDailyBars, localIntradayBars, localPeriodBars, localSeriesMeta, localServesResolution } from "./local-series";
 import { builtFromServed, finestServed, intervalKind, intervalSeconds, parseInterval, servedMinuteSizes } from "./interval";
 import { tickBarMs, tickBars, tickCount, ticksPerPage, type TickRow } from "./tick-bars";
@@ -55,8 +55,8 @@ import { promiseCache } from "./promise-cache";
 
 // Re-export so consumers have one import surface for the daily-aggregation
 // helpers as well as the feed itself.
-export { aggregateCandles } from "../window/chart/chart-aggregate";
-export type { AggregatePeriod } from "../window/chart/chart-aggregate";
+export { aggregateCandles } from "./bars/chart-aggregate";
+export type { AggregatePeriod } from "./bars/chart-aggregate";
 // The live-symbol subscription lifecycle is part of the feed contract; expose
 // it under the feed's vocabulary while delegating to the existing wrapper.
 export { setChartSubscription as setLiveSymbol } from "./datafeed-live";

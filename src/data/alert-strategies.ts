@@ -9,7 +9,7 @@ import { getIndicatorEntry } from "../window/chart/indicators/registry";
 import type { Bar } from "oakscriptjs";
 import { newStrategyFills, type StrategyFillEvent } from "./alert-strategy";
 import { strategyKeyOf } from "../window/chart/indicators/strategy-entries";
-import { typeIdOf } from "../window/chart/indicators/study-id";
+import { typeIdOf } from "./studies/study-id";
 import { strategyTester } from "./strategy-tester-store";
 import type { BacktestReport } from "../backtester/types";
 import { alertCallsOf, type StudyAlertCall } from "./alert-study-conditions";

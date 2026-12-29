@@ -9,7 +9,7 @@ import { For, Show, createMemo, createSignal, type JSX } from "solid-js";
 import { CheckMarkBox } from "../../components/form";
 import { Tooltip } from "../../components/Tooltip";
 import { translate } from "../../i18n/translator";
-import { Popover, PopDivider, PopItem } from "../screener/Popover";
+import { Popover, PopDivider, PopItem } from "../../components/PopoverMenu";
 import { isShown, ordered, saveState, sortOf, sortedRows, tableState, type Column, type Sort } from "./account-table-model";
 import { IconSvg } from "../../components/Icon";
 

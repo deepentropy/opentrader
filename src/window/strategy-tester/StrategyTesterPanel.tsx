@@ -16,7 +16,7 @@ import { Show, For, createEffect, createMemo, createSignal, on, onCleanup } from
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { createResizeDrag, within } from "../../components/resize-drag";
-import { Popover, PopItem, PopDivider } from "../screener/Popover";
+import { Popover, PopItem, PopDivider } from "../../components/PopoverMenu";
 import { strategyTester } from "../../data/strategy-tester-store";
 import {
   STRATEGY_UPDATED_EVENT,

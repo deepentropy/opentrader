@@ -9,7 +9,7 @@ import { isTransformType } from "../chart-types";
 import { serverNow } from "../../../data/server-clock";
 import { studyBars } from "./series";
 import { barsInRange, loadedRange } from "../../script-lab/test-range";
-import { indexOfTime } from "../time-search";
+import { indexOfTime } from "../../../data/bars/time-search";
 import { type ChartCx } from "./context";
 import { onAppEvent } from "../../../data/app-events";
 import { strategyTester } from "../../../data/strategy-tester-store";
