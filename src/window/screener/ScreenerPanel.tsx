@@ -39,6 +39,7 @@ import { numberText } from "../../i18n/format";
 import { track } from "../../data/analytics";
 import { trackScreener } from "../../data/screener-telemetry";
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import type { FieldInfo, ScreenerProgress } from "../../bindings";
 import { POLL_MS, onScreenerUpdate, screenerClose, screenerFields, screenerOpen, screenerProgress } from "../../data/screener-api";
@@ -445,18 +446,18 @@ export function ScreenerPanel(props: Props) {
         />
       </Show>
       <Show when={view() === "table" && !tabsView()}>
-        <button
+        <Button
           ref={setsBtn}
-          type="button"
-          class="scr-light-btn scr-light-btn--ghost scr-sets-btn scr-column-sets-btn"
-          classList={{ "is-open": setsOpen() }}
+          tone="ghost"
+          icon={<Icon name="scr-column-sets" size={28} />}
+          class="scr-sets-btn scr-column-sets-btn"
+          active={setsOpen()}
           title="Column sets"
           onClick={() => setSetsOpen(!setsOpen())}
         >
-          <Icon name="scr-column-sets" size={28} />
           <span class="scr-light-btn-text">{setTitle()}</span>
           <span class="scr-sets-caret" classList={{ "is-open": setsOpen() }}><Icon name="scr-caret-small" size={18} /></span>
-        </button>
+        </Button>
       </Show>
     </>
   );
@@ -622,16 +623,16 @@ export function ScreenerPanel(props: Props) {
             <div class="scr-head-row" classList={{ "is-row": narrow() && roomy(), "is-stacked": narrow() && !roomy() }}>
             <Show when={narrow()}>
               <div class="scr-filters-btn-wrap">
-                <button
-                  type="button"
-                  class="scr-light-btn scr-light-btn--secondary scr-filters-btn"
-                  classList={{ "is-open": filtersOpen() }}
+                <Button
+                  tone="secondary"
+                  icon={<Icon name="scr-filters" size={28} />}
+                  class="scr-filters-btn"
+                  active={filtersOpen()}
                   title="Filters"
                   onClick={() => setFiltersOpen(true)}
                 >
-                  <Icon name="scr-filters" size={28} />
-                  <span class="scr-light-btn-text">Filters</span>
-                </button>
+                  Filters
+                </Button>
                 <span class="scr-counter scr-counter--bold scr-filters-counter">{filterCount()}</span>
               </div>
               <Show when={roomy()}>
@@ -639,18 +640,18 @@ export function ScreenerPanel(props: Props) {
               </Show>
             </Show>
             <div class="scr-control-panel">
-              <button
+              <Button
                 ref={viewBtn}
-                type="button"
-                class="scr-light-btn scr-light-btn--ghost scr-sets-btn scr-view-type-btn"
-                classList={{ "is-open": viewOpen() }}
+                tone="ghost"
+                icon={<Icon name={VIEWS.find((v) => v.id === view())!.icon} size={28} />}
+                class="scr-sets-btn scr-view-type-btn"
+                active={viewOpen()}
                 title="View type"
                 onClick={() => setViewOpen(!viewOpen())}
               >
-                <Icon name={VIEWS.find((v) => v.id === view())!.icon} size={28} />
                 <span class="scr-light-btn-text">{VIEWS.find((v) => v.id === view())!.title}</span>
                 <span class="scr-sets-caret" classList={{ "is-open": viewOpen() }}><Icon name="scr-caret-small" size={18} /></span>
-              </button>
+              </Button>
               <span class="scr-control-divider" />
               {viewTools()}
               <div class="scr-header-controls">

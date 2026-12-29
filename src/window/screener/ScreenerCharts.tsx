@@ -31,6 +31,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { removeChart } from "../chart/remove-chart";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { CheckMarkBox } from "../../components/form";
 import { LoadingWheel } from "../../components/LoadingWheel";
@@ -386,20 +387,18 @@ export function ChartsToolbar(props: { tabs?: boolean }) {
     setScreenerSettings({ chartIndicators: cur.includes(id) ? cur.filter((x) => x !== id) : CHART_INDICATORS.map((x) => x.id).filter((x) => x === id || cur.includes(x)) });
   };
   const Btn = (p: { k: "grid" | "type" | "ind" | "range"; icon?: string; label: string; title: string }) => (
-    <button
+    <Button
       ref={(el) => (refs[p.k] = el)}
-      type="button"
-      class="scr-light-btn scr-light-btn--ghost scr-view-tool"
-      classList={{ "is-open": open() === p.k }}
+      tone="ghost"
+      icon={p.icon ? <Icon name={p.icon} size={28} /> : undefined}
+      class="scr-view-tool"
+      active={open() === p.k}
       title={p.title}
       onClick={() => toggle(p.k)}
     >
-      <Show when={p.icon}>
-        <Icon name={p.icon!} size={28} />
-      </Show>
       <span class="scr-light-btn-text">{p.label}</span>
       <span class="scr-sets-caret" classList={{ "is-open": open() === p.k }}><Icon name="scr-caret-small" size={18} /></span>
-    </button>
+    </Button>
   );
   return (
     <>

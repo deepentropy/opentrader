@@ -150,10 +150,6 @@
 .scr-light-btn.is-small-icon > span:first-child {
   margin: 0 6px;
 }
-.scr-light-btn-text {
-  padding: 4px 0;
-  margin-inline-start: 4px;
-}
 .scr-light-btn.is-rotating > span:first-child {
   animation: scr-rotate 0.8s linear infinite;
 }
@@ -253,6 +249,10 @@
 .scr-pills-controls {
   display: flex;
   gap: 8px;
+}
+/* Add filter loses its label once the screen has filters: a square around its icon. */
+.scr-add-filter-btn.is-icon-only {
+  padding: 0 2px;
 }
 .scr-pill {
   --scr-pill-bg: transparent;
@@ -398,12 +398,9 @@
   gap: 4px;
   padding: 12px 20px;
 }
+/* A button that ends with a caret (components/Button.tsx): the caret brings its own empty margin. */
 .scr-sets-btn {
-  padding: 0 7px;
-}
-.scr-sets-btn .scr-light-btn-text {
-  margin-inline-start: 4px;
-  margin-inline-end: 2px;
+  padding-inline-end: 7px;
 }
 .scr-header-controls {
   display: flex;
@@ -1100,18 +1097,6 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .scr-select.is-open .scr-select-caret {
   transform: rotate(180deg);
 }
-.scr-primary-btn {
-  height: 34px;
-  border: none;
-  border-radius: 8px;
-  background: var(--ot-accent);
-  color: var(--ot-white);
-  font: inherit;
-  font-size: 14px;
-}
-.scr-primary-btn:hover {
-  background: var(--ot-blue-600);
-}
 
 /* ── Open screen dialog (the reference app `screener-custom-screens-dialog`, 3.4.1) ──
  * 480 × 600; header 68 (20 px / 600 title), search 40 with a #4A4A4A
@@ -1356,20 +1341,6 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .sscr-block-btn:disabled {
   color: var(--ot-text-off);
 }
-/* Scan: the primary light button (#f2f2f2 / black text). */
-.sscr-scan-btn {
-  gap: 6px;
-  padding-block: 0;
-  padding-inline: 10px 12px;
-  background-color: var(--ot-surface-contrast); /* #f2f2f2 */
-  color: var(--ot-text-on-contrast); /* #000 */
-}
-.sscr-scan-btn:hover:not(:disabled) {
-  background-color: var(--ot-text) !important; /* #dbdbdb */
-}
-.sscr-scan-btn:disabled {
-  opacity: 0.4;
-}
 .sscr-progress {
   color: var(--ot-text-muted);
   font-size: 14px;
@@ -1434,17 +1405,6 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 }
 .sscr-toast > svg {
   color: var(--ot-teal-400);
-}
-.sscr-toast-btn {
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background-color: var(--ot-surface-contrast);
-  color: var(--ot-text-on-contrast);
-  font: inherit;
-  font-size: 14px;
-  cursor: default;
 }
 .sscr-toast-x {
   display: flex;
@@ -1572,11 +1532,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   background: var(--ot-line-rule);
 }
 .scr-view-tool {
-  padding: 0 7px;
-}
-.scr-view-tool .scr-light-btn-text {
-  margin-inline-start: 4px;
-  margin-inline-end: 2px;
+  padding-inline-end: 7px;
 }
 .scr-view-tool.is-icon-only {
   padding: 0 3px;
@@ -1818,6 +1774,7 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 /* Under 702 px: the view type and the Charts tools show their icon only. */
 .scr-panel.is-narrow .scr-view-type-btn,
 .scr-panel.is-narrow .scr-view-tool {
+  min-width: 34px;
   padding: 0 2px;
 }
 .scr-panel.is-narrow .scr-view-type-btn .scr-light-btn-text,
@@ -1857,9 +1814,6 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .scr-head-row.is-stacked .scr-filters-btn {
   flex: 1 1 auto;
   justify-content: center;
-}
-.scr-filters-btn .scr-light-btn-text {
-  margin-inline-start: 4px;
 }
 /* Its count: the active filters, the market, the watchlist. */
 .scr-filters-counter {
@@ -1936,11 +1890,6 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 }
 .scr-filters-ok {
   padding: 0 16px;
-  background-color: var(--ot-surface-contrast); /* #f2f2f2 */
-  color: var(--ot-text-on-contrast); /* #000 */
-}
-.scr-filters-ok:hover:not(:disabled) {
-  background-color: var(--ot-text) !important; /* #dbdbdb */
 }
 
 /* ── Square tabs (a wide screener's column sets and Charts date range, ./SquareTabs; the reference app's small

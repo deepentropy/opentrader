@@ -28,6 +28,7 @@ import { numberFormat } from "../../i18n/format";
 import { trackScreener } from "../../data/screener-telemetry";
 import { For, Show, batch, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
 import type { IndicatorRegistryEntry } from "lightweight-charts-indicators";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { showConfirm } from "../../components/Dialogs";
 import * as kv from "../../data/kv";
@@ -514,15 +515,14 @@ export function ScriptScreener(props: Props) {
         >
           <Icon name="scr-more" size={28} />
         </button>
-        <button
-          type="button"
-          class="scr-light-btn sscr-scan-btn"
+        <Button
+          tone="primary"
+          icon={<Icon name={scanning() ? "sscr-stop" : "sscr-scan"} size={18} />}
           disabled={!entry() || (!scanning() && (!symbols().length || overCap()))}
           onClick={() => (scanning() ? stop() : void scan())}
         >
-          <Icon name={scanning() ? "sscr-stop" : "sscr-scan"} size={18} />
-          <span class="scr-light-btn-text" data-i18n-sense="action">{scanning() ? "Stop" : "Scan"}</span>
-        </button>
+          <span data-i18n-sense="action">{scanning() ? "Stop" : "Scan"}</span>
+        </Button>
         <Show when={!scanning() && overCap()}>
           <span class="sscr-progress">{translateWith("Intraday intervals scan up to {0} symbols", INTRADAY_MAX_SYMBOLS)}</span>
         </Show>
@@ -690,9 +690,9 @@ export function ScriptScreener(props: Props) {
             }
           >
             <span>Rescan to update the results</span>
-            <button type="button" class="sscr-toast-btn" onClick={() => void scan()}>
+            <Button size={28} textSize={14} tone="primary" onClick={() => void scan()}>
               Rescan
-            </button>
+            </Button>
             <button type="button" class="sscr-toast-x" aria-label="Close" onClick={() => showToast(null)}>
               <Icon name="scr-pill-remove" size={18} />
             </button>

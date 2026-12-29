@@ -17,6 +17,7 @@
  */
 import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import { For, Show, createSignal, type JSX } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { LayoutNameDialog } from "../header/LayoutNameDialog";
 import { screenerStore } from "../../data/screener-store";
@@ -82,10 +83,9 @@ export function ScreenerTopbar(props: Props) {
           <span class="scr-screen-caret" classList={{ "is-open": menuOpen() }}><Icon name="scr-caret" size={18} /></span>
         </div>
         <Show when={screenerStore.unsaved()}>
-          <button type="button" class="scr-light-btn scr-save-btn" title="Save screen" onClick={save}>
-            <Icon name="scr-save" size={28} />
-            <span class="scr-light-btn-text">Save</span>
-          </button>
+          <Button tone="ghost" icon={<Icon name="scr-save" size={28} />} class="scr-save-btn" title="Save screen" onClick={save}>
+            Save
+          </Button>
         </Show>
       </div>
       <div class="scr-topbar-controls" classList={{ "is-maximized": !!props.maximized }}>

@@ -22,6 +22,7 @@ import {
   type ColumnDef,
   type ColumnRef,
 } from "../../data/screener-catalog";
+import { Button } from "../../components/Button";
 import { PopBack, PopDivider, PopItem, PopSearch, Popover, SelectButton } from "../../components/PopoverMenu";
 import { screenerStore } from "../../data/screener-store";
 
@@ -111,9 +112,9 @@ export function CategoryMenu(props: Props) {
                   />
                 )}
               </For>
-              <button type="button" class="scr-primary-btn" onClick={() => props.onPick(c.col)}>
+              <Button tone="accent" textSize={14} onClick={() => props.onPick(c.col)}>
                 Add column
-              </button>
+              </Button>
             </div>
           </div>
         )}

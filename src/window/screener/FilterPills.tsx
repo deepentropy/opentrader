@@ -16,6 +16,7 @@
  * `dialog`: the same pills in the Filters dialog (./ScreenerFiltersDialog).
  */
 import { For, Show, createMemo, createSignal } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { FLAG_HEX, FLAG_SORT_ORDER } from "../../data/watchlist";
 import { isColorListId, isDeletedList, watchlistStore, type WatchList } from "../../data/watchlist-store";
@@ -192,20 +193,19 @@ export function FilterPills(props: Props) {
   const primary = () => screen().primaryListing !== false;
   const controls = () => (
     <div class="scr-pills-controls">
-      <button
+      <Button
         ref={addBtn}
-        type="button"
-        class="scr-light-btn scr-light-btn--secondary"
-        classList={{ "is-icon-only": !props.dialog && screen().filters.length > 0, "is-open": openId() === "add" }}
+        tone="secondary"
+        icon={<Icon name="scr-add" size={28} />}
+        class="scr-add-filter-btn"
+        classList={{ "is-icon-only": !props.dialog && screen().filters.length > 0 }}
+        active={openId() === "add"}
         title="Add new filter"
         aria-label="Add new filter"
         onClick={() => toggle("add")}
       >
-        <Icon name="scr-add" size={28} />
-        <Show when={props.dialog || screen().filters.length === 0}>
-          <span class="scr-light-btn-text">Add filter</span>
-        </Show>
-      </button>
+        <Show when={props.dialog || screen().filters.length === 0}>Add filter</Show>
+      </Button>
       <Show when={activeCount() > 0 || inactiveCount() > 0}>
         <button
           ref={moreBtn}
@@ -280,9 +280,7 @@ export function FilterPills(props: Props) {
       <Show when={props.dialog}>
         <div class="scr-filters-footer">
           {controls()}
-          <button type="button" class="scr-light-btn scr-filters-ok" onClick={() => props.onOk?.()}>
-            <span class="scr-light-btn-text">Ok</span>
-          </button>
+          <Button tone="primary" class="scr-filters-ok" onClick={() => props.onOk?.()}>Ok</Button>
         </div>
       </Show>
 
