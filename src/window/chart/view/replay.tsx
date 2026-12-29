@@ -35,6 +35,7 @@ import {
   symbolServesResolution,
   tickCount,
 } from "../../../data/datafeed";
+import { intervalKind, intervalSeconds, isDwm } from "../../../data/interval";
 import { tickBarMs, tickBars, type TickRow } from "../../../data/tick-bars";
 import { TickReplayFeed } from "../tick-replay-feed";
 import { lastAtOrBefore } from "../time-search";
@@ -156,8 +157,8 @@ export function createReplay(cx: ChartCx): ReplayApi {
     // An interval the symbol has no bars on is never reached: seconds of a data plugin that serves none, ticks of a
     // symbol without them (#378).
     if (!symbolServesResolution(props.symbol, id)) return Infinity;
-    if (/^\d+[DWM]$/.test(id)) return isoDay(DAILY_ARCHIVE_START);
-    if (/S$/.test(id)) return isoDay(floor?.second);
+    if (isDwm(id)) return isoDay(DAILY_ARCHIVE_START);
+    if (intervalKind(id)?.kind === "second") return isoDay(floor?.second);
     return isoDay(floor?.minute);
   };
 
@@ -180,7 +181,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
 
   const firstAvailable = (): number | null => {
     const iv = interval();
-    if (/^\d+[DWM]$/.test(iv)) {
+    if (isDwm(iv)) {
       const d = cx.rawDaily[0]?.time as number | undefined;
       return d ?? firstDaily();
     }
@@ -198,11 +199,8 @@ export function createReplay(cx: ChartCx): ReplayApi {
   const isSub = (upd: string) => {
     // Ticks build the bars of a second / minute / hour chart (#378).
     if (isTickResolution(upd)) return !isTickResolution(interval());
-    const sec = (id: string) => {
-      const m = /^(\d+)([SDWM])$/.exec(id);
-      if (m) return Number(m[1]) * ({ S: 1, D: 86400, W: 7 * 86400, M: 30 * 86400 } as Record<string, number>)[m[2]];
-      return Number(id) * 60;
-    };
+    // A tick chart has no length to compare: nothing is shorter than it.
+    const sec = (id: string) => intervalSeconds(id) ?? NaN;
     return sec(upd) < sec(interval());
   };
 

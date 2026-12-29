@@ -1,6 +1,6 @@
 /*
- * What each reader of an interval id in the chart code gives, id by id: the same table before and after they were
- * moved onto the one reader of `data/interval.ts`.
+ * What each reader of an interval id in the chart code gives, id by id: the table was written against the readers
+ * each place had of its own, and holds now that they go through the one reader of `data/interval.ts`.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -8,13 +8,12 @@ vi.mock("../../../bindings", () => ({ commands: {} }));
 vi.mock("../../../data/kv", () => ({ getItem: () => null, setItem: () => {}, removeItem: () => {}, onExternalChange: () => () => {} }));
 
 import type { SymbolSession } from "../../../bindings";
-import { isIntradayInterval, isIntradayResolution, isSecondResolution } from "../../../data/datafeed";
+import { intervalKind as sharedKind, intervalSeconds, isDailyInterval, isDwm, isSecondOrMinute } from "../../../data/interval";
 import { SymbolSessions } from "../../../data/session/symbol-sessions";
 import { localToUtc } from "../../../data/session/zone";
 import { countdownText } from "../countdown";
 import { intervalKind, longIntervalLabel, shortIntervalLabel } from "../interval-favorites";
 import { intervalUnit } from "../interval-visibility-mode";
-import { chartSeconds } from "../profiles/vbp-studies";
 
 const NY = "America/New_York";
 const dayNo = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) / 86400000;
@@ -36,7 +35,8 @@ const NOW = localToUtc(NY, dayNo(2026, 1, 7), 10 * 60 + 2) + 30;
 
 /**
  * id, then: menu kind and multiplier (interval-favorites), short and long label, Visibility unit and value, bar
- * seconds of the profile studies, countdown at NOW (regular session, no last bar).
+ * seconds as the profile studies ask them (a day when the bars are not a length of time), countdown at NOW (regular
+ * session, no last bar).
  */
 type Row = [id: string, kind: string, n: number, short: string, long: string, unit: string | null, unitN: number, seconds: number, countdown: string | null];
 const ROWS: Row[] = [
@@ -70,9 +70,10 @@ const ROWS: Row[] = [
   ["1000T", "T", 1000, "1000T", "1000 ticks", "ticks", 1000, 86400, null],
   ["1R", "R", 1, "1R", "1 range", "ranges", 1, 86400, null],
   ["100R", "R", 100, "100R", "100 ranges", "ranges", 100, 86400, null],
-  // Not chart interval ids.
+  // Not chart interval ids. Hours with a letter are a script's spelling: the shared reader gives their length,
+  // where the profile studies' own reader gave a day.
   ["abc", "?", 0, "abc", "abc", null, 0, 86400, null],
-  ["4H", "?", 0, "4H", "4H", null, 0, 86400, null],
+  ["4H", "?", 0, "4H", "4H", null, 0, 14400, null],
 ];
 
 describe("readers of an interval id, id by id", () => {
@@ -81,7 +82,7 @@ describe("readers of an interval id, id by id", () => {
     expect(shortIntervalLabel(id)).toBe(short);
     expect(longIntervalLabel(id)).toBe(long);
     expect(intervalUnit(id)).toEqual(unit === null ? null : { unit, n: unitN });
-    expect(chartSeconds(id)).toBe(seconds);
+    expect(intervalSeconds(id) ?? 86400).toBe(seconds);
     expect(countdownText(id, NOW, undefined, "RTH", SESSIONS)).toBe(countdown);
   });
 });
@@ -93,26 +94,25 @@ describe("readers of an interval id, id by id", () => {
 const view = {
   /** Date sync, "Go to" and the load of a compared symbol (view/history.ts, view/window-events.ts,
    *  view/compare.ts): anything but second and minute bars, so ticks and ranges too. */
-  notClockBars: (iv: string) => !isIntradayResolution(iv) && !isSecondResolution(iv),
+  notClockBars: (iv: string) => !isSecondOrMinute(iv),
   /** The export's dates (view/snapshot.ts). */
-  exportDwm: (iv: string) => !isIntradayInterval(iv),
+  exportDwm: (iv: string) => isDwm(iv),
   /** The data window's time row (view/legend.tsx). */
-  legendIntraday: (iv: string) => !/^\d+[DWM]$/i.test(iv),
+  legendIntraday: (iv: string) => !isDwm(iv),
   /** Bar Replay's first available time and depth (view/replay.tsx). */
-  replayDwm: (iv: string) => /^\d+[DWM]$/.test(iv),
-  replaySeconds: (iv: string) => /S$/.test(iv),
+  replayDwm: (iv: string) => isDwm(iv),
+  replaySeconds: (iv: string) => sharedKind(iv)?.kind === "second",
   /** Bar Replay: seconds of an update interval against the chart's. */
-  replaySec: (id: string) => {
-    const m = /^(\d+)([SDWM])$/.exec(id);
-    if (m) return Number(m[1]) * ({ S: 1, D: 86400, W: 7 * 86400, M: 30 * 86400 } as Record<string, number>)[m[2]];
-    return Number(id) * 60;
-  },
+  replaySec: (id: string) => intervalSeconds(id) ?? NaN,
   /** "Go to" a date: seconds of the bar that may hold it (second and minute charts only). */
-  gotoStep: (iv: string) => parseInt(iv, 10) * (/S$/.test(iv) ? 1 : 60),
+  gotoStep: (iv: string) => (isSecondOrMinute(iv) ? intervalSeconds(iv) : null),
   /** Compared symbols: the slack before more bars are asked (second and minute charts only). */
-  compareStep: (iv: string) => Number(iv) * 60 || 60,
+  compareStep: (iv: string) => {
+    const kind = sharedKind(iv)!;
+    return kind.kind === "minute" ? kind.count * 60 : 60;
+  },
   /** User scripts: daily bars are put at the session open for the script (indicators/user-scripts.ts). */
-  restamp: (tf: string) => /^\d*[DWM]$/i.test(tf),
+  restamp: (tf: string) => isDailyInterval(tf),
 };
 
 type ViewRow = [id: string, family: "second" | "minute" | "dwm" | "tick" | "range", seconds: number];

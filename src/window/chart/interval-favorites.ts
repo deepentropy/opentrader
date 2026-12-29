@@ -9,6 +9,7 @@
  * same ids the chart-interval dropdown rows + ChartView's `interval` prop use.
  */
 import { createSignal } from "solid-js";
+import { intervalKind as readInterval, type IntervalKind } from "../../data/interval";
 import * as kv from "../../data/kv";
 
 const STORAGE_KEY = "ot:favorite-intervals";
@@ -20,14 +21,16 @@ export const DEFAULT_FAVORITE_INTERVALS = ["10S", "1", "5", "15", "60", "240", "
  *  months, ranges). */
 const KIND_RANK: Record<string, number> = { T: 0, S: 1, "": 2, H: 3, D: 4, W: 5, M: 6, R: 7 };
 
+/** The menu's letter of each kind the shared reader gives (minutes: none). */
+const KIND_LETTER: Record<IntervalKind, string> = { tick: "T", second: "S", minute: "", hour: "H", day: "D", week: "W", month: "M", range: "R" };
+
 /** Kind and multiplier of an interval id; minute ids that are whole hours
  *  are hours ("H", n in hours). */
 export function intervalKind(id: string): { kind: string; n: number } {
-  const m = /^(\d+)([TSDWMR]?)$/.exec(id);
-  if (!m) return { kind: "?", n: 0 };
-  const n = Number(m[1]);
-  if (m[2] === "" && n % 60 === 0) return { kind: "H", n: n / 60 };
-  return { kind: m[2], n };
+  const iv = readInterval(id);
+  if (!iv) return { kind: "?", n: 0 };
+  if (iv.kind === "minute" && iv.count % 60 === 0) return { kind: "H", n: iv.count / 60 };
+  return { kind: KIND_LETTER[iv.kind], n: iv.count };
 }
 
 /** Menu order: by kind (… minutes, hours, days, weeks, months, range), then
@@ -73,34 +76,33 @@ export function toggleFavoriteInterval(id: string): void {
   }
 }
 
-/** Short header-strip label for an interval id ("10S"→"10s", "60"→"1h", "1D"→"D"). */
+/** Short header-strip label for an interval id ("10S"→"10s", "60"→"1h", "1D"→"D"). The letter reads either case. */
 export function shortIntervalLabel(id: string): string {
-  if (/^\d+T$/.test(id)) return id; // tick counts
-  if (/^\d+S$/i.test(id)) return id.toLowerCase(); // seconds → "10s"
-  const dwm = /^(\d+)([DWM])$/i.exec(id);
-  if (dwm) {
-    const [, n, unit] = dwm;
-    return n === "1" ? unit.toUpperCase() : `${n}${unit.toUpperCase()}`; // "1D"→"D", "3D"→"3D"
+  const iv = readInterval(id.toUpperCase());
+  if (!iv) return id;
+  switch (iv.kind) {
+    case "second":
+      return `${iv.count}s`; // "10S" → "10s"
+    case "minute":
+      return iv.count % 60 === 0 ? `${iv.count / 60}h` : `${iv.count}m`; // 60→"1h", 15→"15m"
+    case "day":
+    case "week":
+    case "month":
+      return iv.count === 1 ? KIND_LETTER[iv.kind] : `${iv.count}${KIND_LETTER[iv.kind]}`; // "1D"→"D", "3D"→"3D"
+    default:
+      return id; // tick counts and ranges
   }
-  const n = Number(id);
-  if (!Number.isNaN(n)) {
-    if (n >= 60 && n % 60 === 0) return `${n / 60}h`; // 60→"1h", 240→"4h"
-    return `${n}m`; // 1→"1m", 15→"15m"
-  }
-  return id;
 }
+
+/** The words of each kind in a long label. */
+const KIND_WORD: Record<IntervalKind, string> = { tick: "tick", second: "second", minute: "minute", hour: "hour", day: "day", week: "week", month: "month", range: "range" };
 
 /** Long interval name — the header-strip tooltip ("10S"→"10 seconds",
  *  "60"→"1 hour", "1D"→"1 day"); same wording as the interval menu rows. */
 export function longIntervalLabel(id: string): string {
   const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-  const m = /^(\d+)([TSRDWM])$/i.exec(id);
-  if (m) {
-    const n = Number(m[1]);
-    const unit = { T: "tick", S: "second", R: "range", D: "day", W: "week", M: "month" }[m[2].toUpperCase()]!;
-    return plural(n, unit);
-  }
-  const n = Number(id);
-  if (!Number.isNaN(n)) return n >= 60 && n % 60 === 0 ? plural(n / 60, "hour") : plural(n, "minute");
-  return id;
+  const iv = readInterval(id.toUpperCase());
+  if (!iv) return id;
+  if (iv.kind === "minute" && iv.count % 60 === 0) return plural(iv.count / 60, "hour");
+  return plural(iv.count, KIND_WORD[iv.kind]);
 }

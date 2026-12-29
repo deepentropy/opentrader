@@ -12,10 +12,10 @@ import { createSeriesForType, isTransformType, setDataForType, transformBarsOf, 
 import { countdownText } from "../countdown";
 import { chartPriceFormat } from "../price-format";
 import { readChartTokens } from "../chart-tokens";
-import { chartSeconds } from "../profiles/vbp-studies";
 import { isScaleKey, type ScaleKey } from "../scales/scale-layout";
 import { makeCoords } from "../../drawings/coords";
 import { isEconomicSymbol, isIntradayInterval, isLocalSymbol, splitSymbol } from "../../../data/datafeed";
+import { intervalSeconds } from "../../../data/interval";
 import { cachedSymbolSessions } from "../../../data/session";
 import { barsSpan } from "./helpers";
 import { type ChartCx } from "./context";
@@ -341,8 +341,10 @@ export function createSeries(cx: ChartCx): SeriesApi {
       barEnd: (time) => {
         const iv = props.interval ?? "1D";
         const sessions = cachedSymbolSessions(props.symbol ?? "");
-        if (isIntradayInterval(iv) || !sessions) return time + Math.max(1, chartSeconds(iv));
-        if (chartSeconds(iv) > 86400) {
+        // A day for bars that are not a length of time (ticks).
+        const sec = intervalSeconds(iv) ?? 86400;
+        if (isIntradayInterval(iv) || !sessions) return time + Math.max(1, sec);
+        if (sec > 86400) {
           const raw = cx.raw;
           const i = raw.findIndex((b) => (b.time as number) === time);
           if (i >= 0 && i + 1 < raw.length) return raw[i + 1].time as number;

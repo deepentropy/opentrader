@@ -7,7 +7,7 @@ import { onCleanup, onMount } from "solid-js";
 import { typeIdOf } from "../indicators/study-id";
 import { PriceScaleMode, type UTCTimestamp } from "lightweight-charts";
 import { ZOOM_FACTOR } from "../control-bar";
-import { isIntradayResolution, isSecondResolution } from "../../../data/datafeed";
+import { isSecondOrMinute } from "../../../data/interval";
 import { cachedSymbolSessions } from "../../../data/session";
 import { layoutSync } from "../layout-sync";
 import { barTimeToDate, dateToBarTime, utcToWall, wallTimeToUtc, type WallDate, type WallTime } from "../day-key";
@@ -134,10 +134,8 @@ export function createWindowEvents(cx: ChartCx): WindowEventsApi {
     // "Go to" dialog (bottom-bar GoToDateDialog). The dialog sends wall-clock
     // dates; each pane reads them in its own time zone (the reference app converts in the
     // chart time zone). DWM targets are calendar dates, those of the exchange.
-    const isDwm = () => {
-      const iv = props.interval ?? "1D";
-      return !isIntradayResolution(iv) && !isSecondResolution(iv);
-    };
+    // A tick chart takes the date as daily bars do: a calendar date, no time of day.
+    const datesOnly = () => !isSecondOrMinute(props.interval ?? "1D");
     const exchangeZone = () => cachedSymbolSessions(props.symbol ?? "")?.timeZone ?? "UTC";
     const dateSec = (w: WallDate) => dateToBarTime(props.interval ?? "1D", exchangeZone(), w);
     const wallSec = (w: WallDate, h = 0, mi = 0) => wallTimeToUtc(props.timeZone ?? "UTC", w.y, w.m, w.d, h, mi);
@@ -145,7 +143,7 @@ export function createWindowEvents(cx: ChartCx): WindowEventsApi {
     // the date, and the target is centred even when already in view.
     const onGoToDate = (d: Partial<AppEvents["chart-goto-date"]> | undefined) => {
       if (!d?.date || !cx.chart || !props.active) return;
-      const sec = isDwm()
+      const sec = datesOnly()
         ? dateSec(d.date)
         : wallSec(d.date, Math.floor((d.minutes ?? 0) / 60), (d.minutes ?? 0) % 60);
       if (cx.raw.length === 0 || cx.history.loading || cx.swapping) return;
@@ -175,7 +173,7 @@ export function createWindowEvents(cx: ChartCx): WindowEventsApi {
       if (!cx.chart || !d?.from || !d?.to || !(props.active || layoutSync().interval)) return;
       if (cx.raw.length === 0 || cx.history.loading || cx.swapping) return;
       const at = (w: WallTime) =>
-        isDwm() ? dateSec(w) : wallSec(w, Math.floor(w.minutes / 60), w.minutes % 60);
+        datesOnly() ? dateSec(w) : wallSec(w, Math.floor(w.minutes / 60), w.minutes % 60);
       void cx.goToRange(at(d.from), at(d.to));
     };
     // The dialog asks the active chart, when it opens, for its first and last
@@ -183,14 +181,14 @@ export function createWindowEvents(cx: ChartCx): WindowEventsApi {
     // start values) and whether it is DWM (date only, time fields disabled).
     const onGoToQuery = (q: GotoQuery | undefined) => {
       if (!cx.chart || !props.active || !q) return;
-      q.dateOnly = isDwm();
+      q.dateOnly = datesOnly();
       const lr = cx.chart.timeScale().getVisibleLogicalRange();
       if (!lr || cx.raw.length === 0) return;
       const first = Math.max(0, Math.ceil(lr.from));
       const lastBar = Math.min(cx.raw.length - 1, Math.floor(lr.to));
       if (first > lastBar) return;
       const wall = (sec: number): WallTime =>
-        isDwm() ? barTimeToDate(exchangeZone(), sec) : utcToWall(props.timeZone ?? "UTC", sec);
+        datesOnly() ? barTimeToDate(exchangeZone(), sec) : utcToWall(props.timeZone ?? "UTC", sec);
       q.visible = { from: wall(cx.raw[first].time as number), to: wall(cx.raw[lastBar].time as number) };
     };
     listenWhenShown("chart-goto-query", onGoToQuery);

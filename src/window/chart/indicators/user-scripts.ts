@@ -34,6 +34,7 @@ import type { OakBar, OakCompiledMeta, OakSourceData, OakSymbolData } from "../.
 import { BUILTIN_SOURCES, externalSource } from "oakscriptjs";
 import type { StudyCalcContext } from "./indicator-layer";
 import { addRequests, chartContextKey, enterScope, noRequests, readRequests, seriesOf, type SymbolRequests } from "./symbol-requests";
+import { isDailyInterval } from "../../../data/interval";
 import { emitAppEvent, type AppEvents } from "../../../data/app-events";
 import { onPluginScriptsChanged } from "../../../data/plugin-scripts";
 import { USER_INDICATOR_PREFIX } from "./script-studies";
@@ -158,7 +159,7 @@ async function runInWorker(rt: Runtime, run: Run, runKey: string, scriptId: stri
     }
     // Daily and longer bars: put at the session open in the worker, as scripts read them; the result comes back on the
     // chart's times (the chart gives its own bars to user scripts).
-    const restamp = /^\d*[DWM]$/i.test(chart?.timeframe ?? "");
+    const restamp = isDailyInterval(chart?.timeframe ?? "");
     startedAt = performance.now();
     const out = await engine.update(runKey, scriptId, bars, inputs, chart, symbols, sources, restamp);
     run.result = out.result;

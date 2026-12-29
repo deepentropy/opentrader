@@ -16,7 +16,6 @@ import {
   getBars,
   getBarsBefore,
   historyPageDays,
-  isIntradayResolution,
   isSecondResolution,
   splitSymbol,
 } from "../../../data/datafeed";
@@ -24,6 +23,7 @@ import { type Candle } from "../../../bindings";
 import { isTransformType, setDataForType, type OHLC } from "../chart-types";
 import { layoutSync } from "../layout-sync";
 import { dayKeyer } from "../day-key";
+import { intervalSeconds, isSecondOrMinute } from "../../../data/interval";
 import { cachedSymbolSessions } from "../../../data/session";
 import { activeLink, postLinkRange } from "../../../data/tab-link-bus";
 import {
@@ -854,7 +854,8 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  bar at/after it on intraday frames. */
   function syncIndex(sec: number): number {
     const iv = props.interval ?? "1D";
-    const dwm = !isIntradayResolution(iv) && !isSecondResolution(iv);
+    // Tick bars snap as daily ones do here.
+    const dwm = !isSecondOrMinute(iv);
     return dwm ? indexAtOrBefore(sec) : indexAtOrAfter(sec);
   }
 
@@ -1073,8 +1074,9 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  bar after it; the first bar at/after the date on DWM. */
   function gotoDateIndex(sec: number): number {
     const iv = props.interval ?? "1D";
-    if (!isIntradayResolution(iv) && !isSecondResolution(iv)) return indexAtOrAfter(sec);
-    const step = parseInt(iv, 10) * (/S$/.test(iv) ? 1 : 60);
+    // Tick bars are found as daily ones are.
+    const step = isSecondOrMinute(iv) ? intervalSeconds(iv) : null;
+    if (step === null) return indexAtOrAfter(sec);
     const i = indexAtOrBefore(sec);
     const t = cx.raw[i].time as number;
     return t <= sec && sec < t + step ? i : indexAtOrAfter(sec);

@@ -25,6 +25,7 @@ import type {
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { firstAxisWidth } from "./scales/extra-axes";
 import { lightUpdate } from "./light-update";
+import { intervalSeconds, isSecondOrMinute } from "../../data/interval";
 import { localDay, weekdayOf, type SessionId, type SymbolSessions } from "../../data/session";
 
 export type CountdownState = {
@@ -215,12 +216,12 @@ export function countdownText(
 ): string | null {
   if (!sessions) return null;
   const id = interval.toUpperCase();
-  const intraday = /^\d+S$/.test(id) || /^\d+$/.test(id);
+  const intraday = isSecondOrMinute(id);
   const iv = sessions.spec(intraday ? session : "RTH").at(nowSec);
   if (!iv) return null;
   if (intraday) {
-    const step = /S$/.test(id) ? parseInt(id, 10) : parseInt(id, 10) * 60;
-    if (!Number.isFinite(step) || step <= 0) return null;
+    const step = intervalSeconds(id);
+    if (step === null) return null;
     const base = lastBarSec ?? (sessions.barOrigin !== null ? sessions.barGridStart(nowSec, step) : Math.floor(nowSec / step) * step);
     const into = ((nowSec - base) % step + step) % step;
     // The bar closes with its session interval at the latest.

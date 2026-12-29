@@ -8,10 +8,11 @@
  */
 import type { IndicatorRegistryEntry } from "lightweight-charts-indicators";
 import type { Bar } from "oakscriptjs";
+import { intervalSeconds } from "../../../data/interval";
 import { cachedSymbolSessions } from "../../../data/session";
 import { lowerBound } from "./vbp-engine";
 import { autoTicksPerRow, buildTpo, type TpoDraw, type TpoProfile } from "./tpo-engine";
-import { chartSeconds, periodKeyerFor, SESSION_OPTIONS, sessionKeyerFor, TIME_ZONES, type ProfileCalcContext } from "./vbp-studies";
+import { periodKeyerFor, SESSION_OPTIONS, sessionKeyerFor, TIME_ZONES, type ProfileCalcContext } from "./vbp-studies";
 import { tpoStyleOf } from "./tpo-style";
 
 // ── Studies ────────────────────────────────────────────────────────────────
@@ -25,7 +26,8 @@ function calcTpo(bars: Bar[], inputs: Record<string, unknown>, ctx: ProfileCalcC
   const sessions = ctx?.tickerid ? cachedSymbolSessions(ctx.tickerid) : null;
   if (!sessions || !ctx?.lowerBars || !bars.length) return { plots: {}, pending: true };
   const tick = ctx.mintick ?? sessions.mintick ?? 0.01;
-  const sec = chartSeconds(ctx.timeframe ?? "1D");
+  // A day for bars that are not a length of time (ticks).
+  const sec = intervalSeconds(ctx.timeframe ?? "1D") ?? 86400;
   const res = BLOCK_RES[String(inputs.blockSize ?? "30m")] ?? "30";
   const tpr = inputs.rowSize === "Manual" ? Math.max(1, Math.round(Number(inputs.ticksPerRow ?? 100))) : autoTicksPerRow(bars, tick);
   const keyOf = sessionsMode ? sessionKeyerFor(inputs, sessions) : periodKeyerFor({ ...inputs, period: inputs.period ?? "Day" }, sessions, bars, sec);

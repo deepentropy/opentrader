@@ -20,7 +20,8 @@ import {
 } from "../layout-snapshot";
 import { saveFile } from "../../../data/save-file";
 import { compareSource } from "../compare/compare-style";
-import { isIntradayInterval, splitSymbol } from "../../../data/datafeed";
+import { splitSymbol } from "../../../data/datafeed";
+import { isDwm } from "../../../data/interval";
 import { commands } from "../../../bindings";
 import { legendShowsSingleValue, type ChartTypeId, type OHLC } from "../chart-types";
 import { tradingPrefs } from "../../../data/trading/trading-prefs";
@@ -73,7 +74,7 @@ export function createSnapshot(cx: ChartCx): SnapshotApi {
       active: () => !!props.active,
       host: () => cx.host,
       timeZone: () => props.timeZone ?? "UTC",
-      dwm: () => !isIntradayInterval(props.interval ?? "1D"),
+      dwm: () => isDwm(props.interval ?? "1D"),
       data: exportData,
     }),
   );

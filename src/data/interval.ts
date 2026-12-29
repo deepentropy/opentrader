@@ -6,6 +6,10 @@
  * "15", "240"), "S" seconds ("10S"), "H" hours, "D" days, "W" weeks, "M"
  * months. No count means one ("D" = "1D", as scripts write it). Letters read
  * either case except "M" (month) and "m" (minute), which differ.
+ *
+ * A chart is also on bars that are not a length of time: ticks ("100T") and
+ * price ranges ("100R"). `intervalKind` reads those with the others, in the
+ * one spelling the app writes a chart interval in.
  */
 
 export type IntervalUnit = "second" | "minute" | "hour" | "day" | "week" | "month";
@@ -51,6 +55,40 @@ export function parseInterval(id: string): Interval | null {
 export function isDailyInterval(id: string | Interval): boolean {
   const iv = typeof id === "string" ? parseInterval(id) : id;
   return !!iv && (iv.unit === "day" || iv.unit === "week" || iv.unit === "month");
+}
+
+/** What a chart's bars count: a unit of time, ticks or price ranges. */
+export type IntervalKind = IntervalUnit | "tick" | "range";
+
+/** Kind and count of a chart interval id as the app writes one: a count, then
+ *  "T" ticks, "S" seconds, nothing for minutes (hours are minutes: "240"),
+ *  "D", "W", "M" or "R" ranges. Null for any other spelling ("D", "1d",
+ *  "4H", a zero count): those are timeframes as scripts and people write
+ *  them, which {@link parseInterval} reads. */
+export function intervalKind(id: string): { count: number; kind: IntervalKind } | null {
+  const m = /^(\d+)([TSDWMR]?)$/.exec(id);
+  if (!m) return null;
+  if (m[2] === "T" || m[2] === "R") {
+    const count = Number(m[1]);
+    return count > 0 ? { count, kind: m[2] === "T" ? "tick" : "range" } : null;
+  }
+  const iv = parseInterval(id);
+  return iv && { count: iv.count, kind: iv.unit };
+}
+
+/** Day, week and month bars of a chart interval id. Ticks and ranges are not:
+ *  a place that treats them as daily says so itself. */
+export function isDwm(id: string): boolean {
+  const kind = intervalKind(id)?.kind;
+  return kind === "day" || kind === "week" || kind === "month";
+}
+
+/** Second and minute bars of a chart interval id (hours are minutes): the
+ *  bars that last a fixed time. Day, week and month bars, ticks and ranges
+ *  are not. */
+export function isSecondOrMinute(id: string): boolean {
+  const kind = intervalKind(id)?.kind;
+  return kind === "second" || kind === "minute";
 }
 
 /** Bar length of an interval in seconds (a month: 30 days); null when `id` is

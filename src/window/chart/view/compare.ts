@@ -9,9 +9,10 @@ import type { CompareEntry } from "../../shell/tabs";
 import { CompareLayer } from "../compare/compare-layer";
 import { compareColor, type CompareStyleState } from "../compare/compare-style";
 import { isVisibleOnInterval } from "lightweight-charts-drawing/core/types";
-import { getBars, getBarsBefore, getTickerInfo, isIntradayResolution, isSecondResolution, setLiveSymbol, splitSymbol, subscribeBars } from "../../../data/datafeed";
+import { getBars, getBarsBefore, getTickerInfo, setLiveSymbol, splitSymbol, subscribeBars } from "../../../data/datafeed";
 import { type OHLC } from "../chart-types";
 import { chartPriceFormat } from "../price-format";
+import { intervalKind } from "../../../data/interval";
 import { cachedSymbolSessions } from "../../../data/session";
 import { type IndicatorLegendRow } from "../indicators/indicator-controller";
 import { toOHLC } from "./helpers";
@@ -172,13 +173,16 @@ export function createCompare(cx: ChartCx): CompareApi {
     const iv = props.interval ?? "1D";
     const bars = compareBarsOf.get(sym);
     if (!bars || covering.has(sym) || cx.raw.length === 0) return;
-    if (!isIntradayResolution(iv) && !isSecondResolution(iv)) return;
+    // Tick bars are loaded whole as well.
+    const kind = intervalKind(iv);
+    if (kind?.kind !== "second" && kind?.kind !== "minute") return;
     const first = cx.raw[0].time as number;
     const last = cx.raw[cx.raw.length - 1].time as number;
     const have0 = bars.length ? (bars[0].time as number) : Infinity;
     const have1 = bars.length ? (bars[bars.length - 1].time as number) : -Infinity;
     const now = serverNow() / 1000;
-    const step = Number(iv) * 60 || 60;
+    // A second chart keeps a minute of slack.
+    const step = kind.kind === "minute" ? kind.count * 60 : 60;
     const needOld = first < have0 - step;
     const needNew = last > have1 + step && have1 < now - 2 * step;
     if (!needOld && !needNew) return;

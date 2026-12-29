@@ -23,6 +23,7 @@ import { FlagColorPopup } from "../FlagColorPopup";
 import { ChartSyncMenu, SYNC_GROUPS } from "../ChartSyncMenu";
 import { FLAG_HEX } from "../../../data/watchlist";
 import { type PriceSource } from "../../header/chart-settings";
+import { isDwm } from "../../../data/interval";
 import { economicCountry, intervalLabel, isClosedSymbol, isEconomicSymbol, isLocalSymbol, shownTicker, splitSymbol } from "../../../data/datafeed";
 import { flagUrl } from "../../../data/country-flags";
 import { CHART_TYPE_ICON, isTransformType, transformBarsOf, type OHLC } from "../chart-types";
@@ -181,7 +182,7 @@ export function createLegend(cx: ChartCx): LegendApi {
       chartTypeIcon: CHART_TYPE_ICON[cx.activeType],
       time: bar.time as number,
       // Seconds/minutes/hours show a time-of-day row; D/W/M don't.
-      intraday: !/^\d+[DWM]$/i.test(iv),
+      intraday: !isDwm(iv),
       timeZone: props.timeZone,
       open: bar.open,
       high: bar.high,

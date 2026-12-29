@@ -20,6 +20,7 @@ import type { IndicatorRegistryEntry } from "lightweight-charts-indicators";
 import type { Bar } from "oakscriptjs";
 import { cachedSymbolSessions, localDay, localToUtc, zoneOffsetFinder, type SymbolSessions } from "../../../data/session";
 import type { ChartEvent } from "../../../data/datafeed";
+import { intervalSeconds } from "../../../data/interval";
 import type { StudyCalcContext } from "../indicators/indicator-layer";
 import {
   barDirections,
@@ -99,15 +100,6 @@ export const TIME_ZONES = [
   "Europe/Vilnius", "Europe/Warsaw", "Europe/Zurich", "Europe/Zagreb", "Pacific/Auckland", "Pacific/Chatham", "Pacific/Fakaofo",
   "Pacific/Honolulu", "Pacific/Norfolk", "US/Mountain",
 ];
-
-/** Seconds of a chart interval id ("5", "60", "1D", "1W", "1M", "10S"). */
-export function chartSeconds(interval: string): number {
-  const m = /^(\d*)([SDWM]?)$/i.exec(interval.trim());
-  if (!m) return 86400;
-  const n = m[1] ? Number(m[1]) : 1;
-  const u = m[2].toUpperCase();
-  return u === "S" ? n : u === "D" ? n * 86400 : u === "W" ? n * 7 * 86400 : u === "M" ? n * 30 * 86400 : n * 60;
-}
 
 const isDaily = (sec: number) => sec >= 86400;
 
@@ -316,7 +308,8 @@ function makeProfiles(bars: Bar[], ltf: Bar[], groups: Group[], tick: number, gr
 function commonSetup(bars: Bar[], ctx: ProfileCalcContext | undefined) {
   const sessions = ctx?.tickerid ? cachedSymbolSessions(ctx.tickerid) : null;
   const tick = ctx?.mintick ?? sessions?.mintick ?? 0.01;
-  const sec = chartSeconds(ctx?.timeframe ?? "1D");
+  // A day for bars that are not a length of time (ticks).
+  const sec = intervalSeconds(ctx?.timeframe ?? "1D") ?? 86400;
   const seconds = /S$/i.test(ctx?.timeframe ?? "");
   const textColor = (ctx as { foregroundColor?: string } | undefined)?.foregroundColor ?? "#DBDBDB";
   return { sessions, tick, sec, seconds, textColor, ready: !!sessions && !!ctx?.lowerBars && bars.length > 0 };

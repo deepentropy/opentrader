@@ -16,6 +16,7 @@
  * hours. "And above" on ticks and "and below" on ranges are all intervals.
  */
 import { DEFAULT_VISIBILITY, type IntervalVisibility, type UnitVisibility } from "lightweight-charts-drawing/core/types";
+import { intervalKind } from "../../data/interval";
 
 export type IntervalsVisibilityMode = "all" | "current" | "currentAndAbove" | "currentAndBelow";
 
@@ -40,17 +41,17 @@ const UNITS: UnitKey[] = ["ticks", "seconds", "minutes", "hours", "days", "weeks
  *  read as hours (rounded like the visibility check), seconds of a minute or
  *  more as minutes. */
 export function intervalUnit(interval: string): { unit: UnitKey; n: number } | null {
-  const m = /^(\d+)([A-Z]+)?$/.exec(interval.trim().toUpperCase());
-  if (!m) return null;
-  const n = Math.max(1, parseInt(m[1], 10));
-  switch (m[2]) {
-    case "T": return { unit: "ticks", n };
-    case "R": return { unit: "ranges", n };
-    case "S": return n < 60 ? { unit: "seconds", n } : minutes(Math.floor(n / 60));
-    case "D": return { unit: "days", n };
-    case "W": return { unit: "weeks", n };
-    case "M": return { unit: "months", n };
-    case undefined: return minutes(n);
+  const iv = intervalKind(interval.trim().toUpperCase());
+  if (!iv) return null;
+  const n = iv.count;
+  switch (iv.kind) {
+    case "tick": return { unit: "ticks", n };
+    case "range": return { unit: "ranges", n };
+    case "second": return n < 60 ? { unit: "seconds", n } : minutes(Math.floor(n / 60));
+    case "day": return { unit: "days", n };
+    case "week": return { unit: "weeks", n };
+    case "month": return { unit: "months", n };
+    case "minute": return minutes(n);
     default: return null;
   }
 }
