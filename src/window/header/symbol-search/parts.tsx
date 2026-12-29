@@ -2,6 +2,7 @@
  * Pieces of the symbol search: highlighted text, row flags, filter chips and the empty-list art.
  */
 import { createSignal, For, Show, type JSX } from "solid-js";
+import { Menu, MenuItem } from "../../../components/Menu";
 import { createPopover } from "../../../components/popover";
 import { countryOfExchange, flagUrl } from "../../../data/country-flags";
 import { IconSvg } from "../../../components/Icon";
@@ -78,18 +79,18 @@ export function FilterChip(props: {
         </div>
       </Show>
       <Show when={open()}>
-        <div class="symbol-search-type-menu symbol-search-filter-menu" role="listbox" data-i18n-sense={props.sense}>
-          <button type="button" role="option" aria-selected={!props.value} class={"symbol-search-type-option" + (!props.value ? " selected" : "")} onClick={() => pick(null)}>
+        <Menu look="rounded" class="symbol-search-type-menu symbol-search-filter-menu" role="listbox" data-i18n-sense={props.sense}>
+          <MenuItem role="option" aria-selected={!props.value} selected={!props.value} onClick={() => pick(null)}>
             {props.placeholder}
-          </button>
+          </MenuItem>
           <For each={props.options}>
             {(o) => (
-              <button type="button" role="option" aria-selected={o === props.value} class={"symbol-search-type-option" + (o === props.value ? " selected" : "")} data-no-translate={props.dataOptions || undefined} onClick={() => pick(o)}>
+              <MenuItem role="option" aria-selected={o === props.value} selected={o === props.value} data-no-translate={props.dataOptions || undefined} onClick={() => pick(o)}>
                 {o}
-              </button>
+              </MenuItem>
             )}
           </For>
-        </div>
+        </Menu>
       </Show>
     </div>
   );

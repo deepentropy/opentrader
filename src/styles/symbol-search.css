@@ -296,34 +296,6 @@
   min-width: 180px;
   max-height: 320px;
   overflow-y: auto;
-  padding: 4px;
-  background-color: var(--ot-surface-hover);
-  border: 1px solid var(--ot-line-rule);
-  border-radius: 6px;
-  box-shadow: 0 8px 24px var(--ot-shadow-50);
-}
-
-.symbol-search-type-option {
-  display: block;
-  width: 100%;
-  text-align: start;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ot-text);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.symbol-search-type-option:hover {
-  background-color: var(--ot-surface-mark);
-}
-
-.symbol-search-type-option.selected {
-  color: var(--ot-accent);
 }
 
 /* Dropdown caret on the Type chip. */
@@ -389,24 +361,9 @@
   height: 100%;
 }
 
-/* Economy filter drop-downs: 32 px rows, the chosen one a light pill. */
+/* Economy filter drop-downs: a longer list than the Type one. */
 .symbol-search-filter-menu {
-  padding: 6px;
   max-height: 400px;
-  background-color: var(--ot-surface-raised);
-  border: 0;
-  border-radius: 10px;
-  box-shadow: 0 2px 4px var(--ot-shadow-40);
-}
-.symbol-search-filter-menu .symbol-search-type-option {
-  height: 32px;
-  padding: 0 8px;
-  border-radius: 6px;
-  font-size: 14px;
-}
-.symbol-search-filter-menu .symbol-search-type-option.selected {
-  background-color: var(--ot-gray-100);
-  color: var(--ot-gray-900);
 }
 
 /* Economy countries panel: covers the dialog, regions in two columns. */

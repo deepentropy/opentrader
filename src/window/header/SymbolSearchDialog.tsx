@@ -23,6 +23,7 @@ import { Tooltip } from "../../components/Tooltip";
 import { isRtl } from "../../components/reading-direction";
 import { CheckBox, CheckField } from "../../components/form";
 import type { ComparePlacement } from "../shell/tabs";
+import { Menu, MenuItem } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { CountryPanel } from "./symbol-search/CountryPanel";
 import { FilterChip, NoSymbolsArt, rowFlag } from "./symbol-search/parts";
@@ -441,14 +442,13 @@ export function SymbolSearchDialog(props: Props) {
                 <IconSvg name="ui-caret-down-fill-12" class="symbol-search-filter-caret" />
               </button>
               <Show when={typeMenuOpen()}>
-                <div class="symbol-search-type-menu" role="listbox">
+                <Menu look="rounded" class="symbol-search-type-menu" role="listbox">
                   <For each={TYPE_FILTERS()}>
                     {(t) => (
-                      <button
-                        type="button"
+                      <MenuItem
                         role="option"
                         aria-selected={t.code === typeCode()}
-                        class={"symbol-search-type-option" + (t.code === typeCode() ? " selected" : "")}
+                        selected={t.code === typeCode()}
                         onClick={() => {
                           setTypeCode(t.code);
                           persistTypeCode(t.code);
@@ -456,10 +456,10 @@ export function SymbolSearchDialog(props: Props) {
                         }}
                       >
                         {t.label}
-                      </button>
+                      </MenuItem>
                     )}
                   </For>
-                </div>
+                </Menu>
               </Show>
             </div>
           </div>
