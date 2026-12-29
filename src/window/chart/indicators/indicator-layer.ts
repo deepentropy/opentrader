@@ -63,6 +63,7 @@ import { callAnswered, chartContextKey, seriesOf } from './symbol-requests';
 import { serverNow } from '../../../data/server-clock';
 import { barsSignature, resultChanged, resultVersion, valuesSignature } from './study-signatures';
 import { livePause } from './live-pace';
+import { opaqueColor } from '../canvas-util';
 
 type PlotPoint = { time: number; value: number; color?: string };
 type PlotStyle = NonNullable<PlotConfig['style']>;
@@ -307,24 +308,10 @@ export function candleLegendValues(
     const i = time == null ? list.length - 1 : indexOfTime(list, time);
     const c = i >= 0 ? list[i] : undefined;
     if (!c) continue;
-    const color = resetTransparency(c.color ?? decl.color ?? '#787b86');
+    const color = opaqueColor(c.color ?? decl.color ?? '#787b86');
     [c.open, c.high, c.low, c.close].forEach((value, j) => out.push({ color, value, index: first + k * 4 + j }));
   }
   return out;
-}
-
-/** Drop a colour's alpha (#rrggbbaa / #rgba / rgba()), keeping its RGB. */
-function resetTransparency(color: string): string {
-  const c = color.trim();
-  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c);
-  if (hex) {
-    const h = hex[1];
-    if (h.length === 8) return `#${h.slice(0, 6)}`;
-    if (h.length === 4) return `#${h.slice(0, 3)}`;
-    return c;
-  }
-  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(c);
-  return m ? `rgb(${m[1]}, ${m[2]}, ${m[3]})` : c;
 }
 
 /** A user override for one plot (Settings → Style). Any field left undefined
@@ -1428,7 +1415,7 @@ export class IndicatorLayer {
       // a palette colour changed in the Style tab
       const mapped = own ? plotPaletteOverride(p as PlotConfig & PlotPalette, ov)?.[own] : undefined;
       const color = mapped ?? own ?? ov?.color ?? p.color ?? '#787b86';
-      out.push({ color: resetTransparency(color), value: pt.value, index, title });
+      out.push({ color: opaqueColor(color), value: pt.value, index, title });
     }
     out.push(...candles);
     return out;

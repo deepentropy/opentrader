@@ -25,6 +25,7 @@ import {
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import type { Side } from "./scale-layout";
 import { localNumber } from "../../../i18n/format";
+import { textOnGrey } from "../canvas-util";
 
 const EXTRA_RE = /^(left|right)#(\d+)$/;
 
@@ -92,20 +93,6 @@ function niceStep(raw: number): number {
   const p = 10 ** Math.floor(Math.log10(raw));
   for (const n of NICE) if (n * p >= raw) return n * p;
   return 10 * p;
-}
-
-function contrast(color: string): string {
-  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(color.trim());
-  const h = /^#([0-9a-f]{6})/i.exec(color.trim());
-  const h3 = /^#([0-9a-f]{3})$/i.exec(color.trim());
-  const [r, g, b] = m
-    ? [Number(m[1]), Number(m[2]), Number(m[3])]
-    : h
-      ? [parseInt(h[1].slice(0, 2), 16), parseInt(h[1].slice(2, 4), 16), parseInt(h[1].slice(4, 6), 16)]
-      : h3
-        ? [parseInt(h3[1][0] + h3[1][0], 16), parseInt(h3[1][1] + h3[1][1], 16), parseInt(h3[1][2] + h3[1][2], 16)]
-        : [0, 0, 0];
-  return 0.199 * r + 0.687 * g + 0.114 * b < 150 ? "#ffffff" : "#000000";
 }
 
 /** Value and colour of a series' last point. */
@@ -215,7 +202,7 @@ export class ExtraScaleModel {
       const y = s.priceToCoordinate(last.value);
       if (y == null) continue;
       const text = fmt(last.value);
-      out.labels.push({ y: y as number, text, bg: last.color, fg: contrast(last.color) });
+      out.labels.push({ y: y as number, text, bg: last.color, fg: textOnGrey(last.color) });
       out.texts.push(text);
     }
     return out;
@@ -319,7 +306,7 @@ export class ExtraAxesPrimitive implements ISeriesPrimitive<Time> {
           for (const l of p.labels) this.label(ctx, l, inner, dir, st, pad);
         } else if (this.crosshairY !== null && st.crosshairVisible) {
           const text = m.textAt(this.crosshairY);
-          if (text) this.label(ctx, { y: this.crosshairY, text, bg: st.crosshairBg, fg: contrast(st.crosshairBg) }, inner, dir, st, pad);
+          if (text) this.label(ctx, { y: this.crosshairY, text, bg: st.crosshairBg, fg: textOnGrey(st.crosshairBg) }, inner, dir, st, pad);
         }
         ctx.restore();
       }

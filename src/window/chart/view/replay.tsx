@@ -52,6 +52,7 @@ import type { Bar } from "../../../backtester/types";
 import { type ChartCx } from "./context";
 import { translate, translateWith } from "../../../i18n/translator";
 import { serverNow } from "../../../data/server-clock";
+import { scaleAlpha } from "../canvas-util";
 
 /** Chart styles Bar Replay does not run on (the reference app: price-based styles and
  *  the profile styles). */
@@ -743,7 +744,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
     });
     const dim = () => {
       const bg = cx.studySelectionBg()(0.5);
-      return withAlpha(bg, 0.7);
+      return scaleAlpha(bg, 0.7);
     };
     return (
       <>
@@ -818,22 +819,6 @@ export function createReplay(cx: ChartCx): ReplayApi {
     replayWatermark,
     ReplaySelectLayer,
   };
-}
-
-/** A colour with its alpha multiplied by `a` ("#rrggbb" / "rgb()" / "rgba()"). */
-function withAlpha(color: string, a: number): string {
-  const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color.trim());
-  if (hex) {
-    const n = parseInt(hex[1], 16);
-    const base = hex[2] ? parseInt(hex[2], 16) / 255 : 1;
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${base * a})`;
-  }
-  const m = /^rgba?\(([^)]+)\)$/i.exec(color.trim());
-  if (m) {
-    const [r, g, b, al] = m[1].split(",").map((s) => Number(s.trim()));
-    return `rgba(${r}, ${g}, ${b}, ${(Number.isFinite(al) ? al : 1) * a})`;
-  }
-  return color;
 }
 
 /** Pass a wheel over the selection layer on to the chart canvas under it

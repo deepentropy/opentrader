@@ -138,19 +138,3 @@ class HistoryEndRenderer implements IPrimitivePaneRenderer {
     });
   }
 }
-
-/** True when a CSS colour (#rgb, #rrggbb[aa], rgb[a]()) is dark: relative
- *  luminance under 0.5. Unparsed colours count as dark. */
-export function isDarkColor(c: string): boolean {
-  let rgb: number[] | null = null;
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c.trim());
-  if (hex) {
-    const h = hex[1].length === 3 ? [...hex[1]].map((d) => d + d).join("") : hex[1];
-    rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-  } else {
-    const m = /^rgba?\(([^)]+)\)$/i.exec(c.trim());
-    if (m) rgb = m[1].split(/[\s,/]+/).slice(0, 3).map(Number);
-  }
-  if (!rgb || rgb.some((v) => !Number.isFinite(v))) return true;
-  return (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 < 0.5;
-}

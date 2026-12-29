@@ -38,6 +38,7 @@ import {
 import { volumeFormat } from "../../data/volume-format";
 import { localNumber } from "../../i18n/format";
 import { translate } from "../../i18n/translator";
+import { isDarkBySum, textOnYiq } from "./canvas-util";
 
 type DrawTarget = Parameters<ICustomSeriesPaneRenderer["draw"]>[0];
 type MediaScope = { context: CanvasRenderingContext2D; mediaSize: { width: number; height: number } };
@@ -77,17 +78,6 @@ function themeColors(dark: boolean) {
   return dark
     ? { labels: "#DBDBDB", back: "#0F0F0F", shadow: "#3D3D3D", label: "#FFFFFF", positive: "#089981", negative: "#F23645", neutral: "#DBDBDB" }
     : { labels: "#0F0F0F", back: "#FFFFFF", shadow: "#EBEBEB", label: "#000000", positive: "#089981", negative: "#F23645", neutral: "#0F0F0F" };
-}
-
-/** Black or white, whichever reads on `bg`. */
-function textOn(bg: string): string {
-  const { r, g, b } = rgbOf(bg);
-  return (r * 299 + g * 587 + b * 114) / 1000 >= 128 ? "#000000" : "#FFFFFF";
-}
-
-function rgbOf(color: string): { r: number; g: number; b: number } {
-  const hex = parseColor(color).hex.replace("#", "");
-  return { r: parseInt(hex.slice(0, 2), 16) || 0, g: parseInt(hex.slice(2, 4), 16) || 0, b: parseInt(hex.slice(4, 6), 16) || 0 };
 }
 
 /** A colour of `colors` by where `v` sits in [min, max] (four quarters with the gradient). */
@@ -267,7 +257,7 @@ export class FootprintPaneView implements ICustomSeriesPaneView<Time, FootprintI
     const sided = st.type === "Buy and sell" || st.type === "Ladder";
     const profile = st.display === "Profile";
     const rowSize = this.result.rowSize;
-    const dark = rgbOf(this.tokens.bg).r + rgbOf(this.tokens.bg).g + rgbOf(this.tokens.bg).b < 384;
+    const dark = isDarkBySum(this.tokens.bg);
     const theme = themeColors(dark);
     const y = (p: number) => ptc(p);
     /** Top and bottom (media px) of the row whose bottom is `price`. */
@@ -383,7 +373,7 @@ export class FootprintPaneView implements ICustomSeriesPaneView<Time, FootprintI
         else x1 = x0 + w;
       }
       const bg = color ?? this.tokens.bg;
-      out.push({ x0, x1, y0: ry[0], y1: ry[1], color: color ?? "", text: label(value), textColor: textOn(bg), align });
+      out.push({ x0, x1, y0: ry[0], y1: ry[1], color: color ?? "", text: label(value), textColor: textOnYiq(bg), align });
     };
     const sellOf = (l: FootprintLevel) => l.sell;
     const buyOf = (l: FootprintLevel) => l.buy;

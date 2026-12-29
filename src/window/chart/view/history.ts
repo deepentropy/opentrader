@@ -5,7 +5,8 @@ import { translateWith } from "../../../i18n/translator";
  * end-of-history icon.
  */
 import { createEffect, createMemo, onCleanup, untrack } from "solid-js";
-import { HISTORY_END_ICONS, HISTORY_END_MIN_BARS, isDarkColor, type HistoryEndKind } from "../history-end-marker";
+import { isDarkColor } from "../canvas-util";
+import { HISTORY_END_ICONS, HISTORY_END_MIN_BARS, type HistoryEndKind } from "../history-end-marker";
 import { providerCapabilities } from "../../../data/providers/capabilities";
 import { showNotice } from "../../../components/Dialogs";
 import {

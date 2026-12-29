@@ -31,38 +31,24 @@ import type {
 } from "lightweight-charts";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { translate, translateAs } from "../../../i18n/translator";
+import { dashOf, isDarkGrey, rgbaOf, rgbaText, withAlpha, type Rgba } from "../canvas-util";
 import type { TpoDraw, TpoProfile } from "./tpo-engine";
 
-type RGB = [number, number, number, number];
-
-function parse(color: string): RGB {
-  const c = color.trim();
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c);
-  if (hex) {
-    const h = hex[1].length === 3 ? hex[1].split("").map((x) => x + x).join("") : hex[1];
-    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1];
-  }
-  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/i.exec(c);
-  return m ? [+m[1], +m[2], +m[3], m[4] !== undefined ? +m[4] : 1] : [0, 0, 0, 1];
-}
-const css = (c: RGB) => `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${c[3]})`;
-const withAlpha = (color: string, a: number) => { const c = parse(color); return css([c[0], c[1], c[2], a]); };
+/** A colour that is not read. */
+const BLACK: Rgba = [0, 0, 0, 1];
 
 /** Block colour of block `e`: 13 blocks per step between the 4 colours, repeating every 52. */
 function blockColor(colors: string[], e: number): string {
   const k = e % 52;
   const sector = Math.floor(k / 13);
   const t = (k % 13) / 13;
-  const a = parse(colors[sector % colors.length]);
-  const b = parse(colors[(sector + 1) % colors.length]);
-  return css([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]);
+  const a = rgbaOf(colors[sector % colors.length]) ?? BLACK;
+  const b = rgbaOf(colors[(sector + 1) % colors.length]) ?? BLACK;
+  return rgbaText([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]);
 }
 
 /** Letter of block `e`: A-Z, then a-z, repeating. */
 const letterOf = (e: number) => String.fromCharCode((Math.floor(e / 26) % 2 === 0 ? 65 : 97) + (e % 26));
-
-/** Light colour (the reference black / white split at grey 150). */
-const isLight = (color: string) => { const [r, g, b] = parse(color); return 0.199 * r + 0.687 * g + 0.114 * b >= 150; };
 
 /** A block under the pointer (right click: split / merge actions). Times in seconds. */
 export type TpoBlockHit = { block: number; blockTime: number; profileStart: number; hasPrevious: boolean };
@@ -185,7 +171,7 @@ export class TpoPrimitive implements ISeriesPrimitive<Time> {
       }
     }
     const pocColor = st.poc.color;
-    const pocLetter = isLight(pocColor) ? "#0F0F0F" : "#FFFFFF";
+    const pocLetter = isDarkGrey(pocColor) ? "#FFFFFF" : "#0F0F0F";
     const fontSize = +(0.6 * Math.min(rowH, colW)).toFixed(1);
     const letters = fontSize >= 7 && st.showLetters;
     const blocks = fontSize < 7 || st.showBlocks;
@@ -331,7 +317,7 @@ export class TpoPrimitive implements ISeriesPrimitive<Time> {
       const vl = (on: boolean, row: number | null, at: "mid" | "top" | "bot", color: string, width: number, style: number, end: number | null | undefined) => {
         if (!on || row === null) return;
         const yv = at === "mid" ? midRow(row) : at === "top" ? rowTop(row) : rowBot(row);
-        lineAt(yv, hx, end != null ? px(endX(end, H)) : boxRight, color, width, style === 1 ? [6, 6] : style === 2 ? [2, 2] : []);
+        lineAt(yv, hx, end != null ? px(endX(end, H)) : boxRight, color, width, dashOf(style));
       };
       const vs = st.volume;
       vl(vs.poc.visible, p.volumePoc, "mid", vs.poc.color, vs.poc.width, vs.poc.style, p.extend.volumePoc);

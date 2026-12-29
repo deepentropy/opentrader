@@ -105,34 +105,6 @@ export function formatTick(
  *  Shared by createChart and the theme/appearance effect so both stay in lockstep.
  *  `rightOffset` is applied only off the initial mount (it nudges the view
  *  framing, so we don't force it at create time). */
-
-/** Colour at fraction `t` (0..1) between two hex / rgb(a) colours. */
-export function mixColor(a: string, b: string, t: number): string {
-  const parse = (c: string): number[] => {
-    const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(c.trim());
-    if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
-    const h = /^#([0-9a-f]{6})/i.exec(c.trim());
-    return h ? [parseInt(h[1].slice(0, 2), 16), parseInt(h[1].slice(2, 4), 16), parseInt(h[1].slice(4, 6), 16)] : [0, 0, 0];
-  };
-  const x = parse(a);
-  const y = parse(b);
-  const v = x.map((n, i) => Math.round(n + (y[i] - n) * t));
-  return `rgb(${v[0]}, ${v[1]}, ${v[2]})`;
-}
-
-/** Text colour from background: brightness .199R + .687G + .114B below 150
- *  gets white text, otherwise black. */
-export function textColorOn(color: string): string {
-  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(color.trim());
-  const h = /^#([0-9a-f]{6})/i.exec(color.trim());
-  const [r, g, b] = m
-    ? [Number(m[1]), Number(m[2]), Number(m[3])]
-    : h
-      ? [parseInt(h[1].slice(0, 2), 16), parseInt(h[1].slice(2, 4), 16), parseInt(h[1].slice(4, 6), 16)]
-      : [0, 0, 0];
-  return 0.199 * r + 0.687 * g + 0.114 * b < 150 ? "#ffffff" : "#000000";
-}
-
 export function appearanceOptions(t: ReturnType<typeof readChartTokens>) {
   // Picker enum (0 solid / 1 dashed / 2 dotted) → lightweight-charts LineStyle
   // (Solid 0, Dotted 1, Dashed 2).

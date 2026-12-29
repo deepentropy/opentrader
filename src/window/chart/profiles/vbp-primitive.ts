@@ -30,33 +30,12 @@ import type {
 } from "lightweight-charts";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { textOnColor } from "lightweight-charts-drawing/core/color";
+import { dashOf, opaqueColor, scaleAlpha } from "../canvas-util";
 import type { VbpDraw, VbpDrawProfile } from "./vbp-studies";
 import type { VbpLine } from "./vbp-style";
 
 /** Smallest font the values are written with. */
 const MIN_VALUE_FONT = 7.5;
-
-/** rgba() / #hex colour with its alpha multiplied by `k`. */
-function scaleAlpha(color: string, k: number): string {
-  const c = color.trim();
-  const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c);
-  if (hex) {
-    const n = parseInt(hex[1], 16);
-    const a = hex[2] ? parseInt(hex[2], 16) / 255 : 1;
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a * k})`;
-  }
-  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/i.exec(c);
-  if (m) return `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${(m[4] !== undefined ? +m[4] : 1) * k})`;
-  return c;
-}
-
-/** Colour without its transparency (axis label background). */
-function opaque(color: string): string {
-  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(color.trim());
-  if (m) return `rgb(${m[1]}, ${m[2]}, ${m[3]})`;
-  const hex = /^#([0-9a-f]{6})[0-9a-f]{2}$/i.exec(color.trim());
-  return hex ? `#${hex[1]}` : color;
-}
 
 /** Volume as "74.89K", "1.07M". */
 function volumeText(v: number): string {
@@ -66,8 +45,6 @@ function volumeText(v: number): string {
   if (a >= 1e3) return `${(v / 1e3).toFixed(2)}K`;
   return String(Math.round(v));
 }
-
-const dashOf = (style: number) => (style === 1 ? [6, 6] : style === 2 ? [2, 2] : []);
 
 type Label = { y: number; text: string; color: string };
 
@@ -162,7 +139,7 @@ export class VbpPrimitive implements ISeriesPrimitive<Time> {
       if (!best) continue;
       const y = series.priceToCoordinate(best.level);
       if (y == null) continue;
-      this.labels[k] = { y, text: series.priceFormatter().format(best.level), color: opaque(line.color) };
+      this.labels[k] = { y, text: series.priceFormatter().format(best.level), color: opaqueColor(line.color) };
     }
   }
 

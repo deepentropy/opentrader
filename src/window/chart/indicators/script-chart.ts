@@ -18,6 +18,7 @@ import { DEFAULT_SYMBOL } from "../../../backtester/types";
 import { getTickerInfo, isLocalSymbol, type TickerInfo } from "../../../data/datafeed";
 import { cachedSymbolSessions, type SessionId, type SymbolSessions } from "../../../data/session";
 import { titleCase } from "../../../data/title-case";
+import { rgbaOf } from "../canvas-util";
 
 /** `backgroundColor`: the chart background (script `chart.bg_color`). */
 export type StudyChart = ChartContext & {
@@ -138,18 +139,6 @@ const NO_COMPANY_FIGURES: SymbolInfo = {
   targetPrice: null,
 };
 
-/** RGBA channels of a hex (#rgb, #rrggbb, #rrggbbaa) or rgb() / rgba() colour; null when not read. */
-function rgba(color: string): [number, number, number, number] | null {
-  const c = color.trim();
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c);
-  if (hex) {
-    const h = hex[1].length === 3 ? hex[1].split("").map((x) => x + x).join("") : hex[1];
-    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1];
-  }
-  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/i.exec(c);
-  return m ? [+m[1], +m[2], +m[3], m[4] !== undefined ? +m[4] : 1] : null;
-}
-
 /**
  * Chart colours of the studies, by the reference app's rules: the background (`chart.bg_color`) is the chart
  * background half-way down (the middle of a gradient, channels rounded, `rgba(r, g, b, a)`; a solid background as
@@ -158,12 +147,12 @@ function rgba(color: string): [number, number, number, number] | null {
  */
 export function studyChartColors(bg: StudyChartBackground): { backgroundColor: string; foregroundColor: string } {
   let backgroundColor = bg.top;
-  const solid = rgba(bg.top);
+  const solid = rgbaOf(bg.top);
   // An opaque colour as a hex, as the reference app's default background (#0F0F0F).
   if (solid && solid[3] === 1) backgroundColor = "#" + solid.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
   if (bg.top !== bg.bottom) {
-    const a = rgba(bg.top);
-    const b = rgba(bg.bottom);
+    const a = rgbaOf(bg.top);
+    const b = rgbaOf(bg.bottom);
     if (a && b) {
       const mid = a.map((v, i) => (v + b[i]) / 2);
       backgroundColor = `rgba(${Math.round(mid[0])}, ${Math.round(mid[1])}, ${Math.round(mid[2])}, ${mid[3]})`;

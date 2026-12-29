@@ -17,7 +17,7 @@ import type { ISeriesApi, MouseEventParams, SeriesType, Time } from "lightweight
 import { Tooltip } from "../../../components/Tooltip";
 import { splitSymbol } from "../../../data/datafeed";
 import { readChartTokens } from "../chart-tokens";
-import { isDarkColor } from "../history-end-marker";
+import { isDarkColor } from "../canvas-util";
 import { iconNode } from "../inline-icon";
 import { getIndicatorEntry } from "../indicators/registry";
 import { typeIdOf } from "../indicators/study-id";

@@ -15,7 +15,8 @@ import { heikinAshiLast, isTransformType } from "../chart-types";
 import { quoteFor } from "../../../data/quotes";
 import { bidAskFor } from "../../../data/bid-ask";
 import { marketSession as marketSessionOf } from "../../../data/market-session";
-import { lastPriceShown, mixColor, textColorOn } from "./helpers";
+import { mixColor, textOnGrey } from "../canvas-util";
+import { lastPriceShown } from "./helpers";
 import { type ChartCx } from "./context";
 import type { MarketSession } from "../../../data/session";
 import type { Setter } from "solid-js";
@@ -246,7 +247,7 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
       lineVisible: t.prePostLine,
       axisLabelVisible: t.prePostLabel,
       axisLabelColor: color,
-      axisLabelTextColor: textColorOn(color),
+      axisLabelTextColor: textOnGrey(color),
     });
   }
 
@@ -278,7 +279,7 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
         lineVisible: t.bidAskLines,
         axisLabelVisible: t.bidAskLabels,
         axisLabelColor: color,
-        axisLabelTextColor: textColorOn(color),
+        axisLabelTextColor: textOnGrey(color),
       });
     };
     bidLine = sync(bidLine, q?.bid, translate("Bid"), t.bidColor);
@@ -373,7 +374,7 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
         lineVisible: t.highLowLines,
         axisLabelVisible: t.highLowLabels,
         axisLabelColor: labelBg,
-        axisLabelTextColor: textColorOn(labelBg),
+        axisLabelTextColor: textOnGrey(labelBg),
       });
     if (highLine) cx.series.removePriceLine(highLine);
     if (lowLine) cx.series.removePriceLine(lowLine);
@@ -447,7 +448,7 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
       pctText: active && labelOn ? pctText : "",
       text: showCountdown ? text ?? "" : "",
       backColor,
-      textColor: textColorOn(backColor),
+      textColor: textOnGrey(backColor),
       fontSize: t.scaleFontSize,
       fontFamily: readFontFamily(),
     });

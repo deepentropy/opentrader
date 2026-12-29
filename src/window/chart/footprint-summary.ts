@@ -27,9 +27,8 @@ import type { IndicatorLegendPlot } from "./indicators/indicator-layer";
 import type { PaneOwner } from "./indicators/indicator-controller";
 import { FOOTPRINT_TABLE_ROWS } from "../../data/chart-properties";
 import { translate } from "../../i18n/translator";
+import { isDarkHexBySum, withMedia, type DrawTarget, type MediaScope } from "./canvas-util";
 
-type MediaScope = { context: CanvasRenderingContext2D; mediaSize: { width: number; height: number } };
-type DrawTarget = Parameters<ICustomSeriesPaneRenderer["draw"]>[0];
 
 const CELL_HEIGHT = 20;
 const MIN_FONT = 8;
@@ -46,16 +45,6 @@ type Item = FootprintItem & { value: number };
 
 /** Formats the table uses: volumes, and prices (percentages and deltas, as the reference). */
 export type SummaryFormats = { volume: (v: number) => string; price: (v: number) => string };
-
-function useMedia(target: DrawTarget, fn: (s: MediaScope) => void): void {
-  (target as unknown as { useMediaCoordinateSpace: (h: (s: MediaScope) => void) => void }).useMediaCoordinateSpace(fn);
-}
-
-function isDark(color: string): boolean {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color.trim());
-  if (!m) return true;
-  return parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16) < 384;
-}
 
 /** The text and fill of each ticked row of a bar. */
 function cellsOf(item: Item, prevVolume: number | undefined, rows: FootprintTableRow[], f: SummaryFormats): { text: string; bg?: string }[] {
@@ -99,7 +88,7 @@ class TableView implements ICustomSeriesPaneView<Time, Item, CustomSeriesOptions
     return {
       draw: (target: DrawTarget) => {
         const data = this.data;
-        if (data) useMedia(target, (s) => this.owner.drawTable(s, data));
+        if (data) withMedia(target, (s) => this.owner.drawTable(s, data));
       },
       update: (data: PaneRendererCustomData<Time, Item>) => {
         this.data = data;
@@ -114,7 +103,7 @@ class TitlesPrimitive implements ISeriesPrimitive<Time> {
   priceAxisPaneViews(): readonly IPrimitivePaneView[] {
     const owner = this.owner;
     const renderer: IPrimitivePaneRenderer = {
-      draw: (target) => useMedia(target as unknown as DrawTarget, (s) => owner.drawTitles(s)),
+      draw: (target) => withMedia(target as unknown as DrawTarget, (s) => owner.drawTitles(s)),
     };
     return [{ renderer: () => renderer, zOrder: () => "normal" }];
   }
@@ -209,7 +198,7 @@ export class FootprintSummaryPane implements PaneOwner {
       ctx.lineTo(mediaSize.width, y);
     });
     ctx.stroke();
-    ctx.fillStyle = isDark(t.bg) ? "#DBDBDB" : "#0F0F0F";
+    ctx.fillStyle = isDarkHexBySum(t.bg) ? "#DBDBDB" : "#0F0F0F";
     ctx.font = `${MAX_FONT}px ${t.fontFamily}`;
     ctx.textBaseline = "middle";
     const right = this.scaleId() === "right";
@@ -220,7 +209,7 @@ export class FootprintSummaryPane implements PaneOwner {
 
   drawTable({ context: ctx, mediaSize }: MediaScope, data: PaneRendererCustomData<Time, Item>): void {
     const t = this.tokens();
-    const textColor = isDark(t.bg) ? "#DBDBDB" : "#0F0F0F";
+    const textColor = isDarkHexBySum(t.bg) ? "#DBDBDB" : "#0F0F0F";
     ctx.save();
     if (mediaSize.height < CELL_HEIGHT) {
       // A collapsed pane: its name only.

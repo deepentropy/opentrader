@@ -14,6 +14,7 @@
 import type { IndicatorRegistryEntry } from "lightweight-charts-indicators";
 import type { PlotConfig } from "oakscriptjs";
 import type { PlotStyleOverride, IndicatorStyleOverrides } from "./indicator-layer";
+import { rgbaOf } from "../canvas-util";
 
 export type ShapeStyle = "xcross" | "cross" | "triangleup" | "triangledown" | "flag" | "circle" | "arrowup" | "arrowdown" | "labelup" | "labeldown" | "square" | "diamond";
 export type ShapeLocation = "abovebar" | "belowbar" | "top" | "bottom" | "absolute";
@@ -168,21 +169,10 @@ export function outputValueRows(entry: StyleEntry & { alertConditions?: unknown[
 
 // ── applying the overrides ─────────────────────────────────────────────────────
 
-/** Colour as [r, g, b, a] (hex, rgb(a)); null when not parsed. */
+/** Colour as [r, g, b, a] (hex, rgb(a), "transparent"); null when not read. */
 function rgba(c: string | undefined | null): number[] | null {
   if (!c) return null;
-  const s = c.trim();
-  if (s === "transparent") return [0, 0, 0, 0];
-  let m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(s);
-  if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16), m[2] ? parseInt(m[2], 16) / 255 : 1];
-  m = /^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/i.exec(s);
-  if (m) return [parseInt(m[1] + m[1], 16), parseInt(m[2] + m[2], 16), parseInt(m[3] + m[3], 16), m[4] ? parseInt(m[4] + m[4], 16) / 255 : 1];
-  m = /^rgba?\(([^)]+)\)$/i.exec(s);
-  if (m) {
-    const v = m[1].split(/[\s,/]+/).filter(Boolean).map((x) => parseFloat(x));
-    return [v[0], v[1], v[2], v[3] ?? 1];
-  }
-  return null;
+  return c.trim() === "transparent" ? [0, 0, 0, 0] : rgbaOf(c);
 }
 
 /** Same colour (string or value). */

@@ -9,7 +9,7 @@ import { typeIdOf } from "../indicators/study-id";
 import { PriceScaleMode } from "lightweight-charts";
 import { readChartTokens } from "../chart-tokens";
 import { iconBody, iconNode } from "../inline-icon";
-import { isDarkColor } from "../history-end-marker";
+import { isDarkColor } from "../canvas-util";
 import { Tooltip } from "../../../components/Tooltip";
 import { type NavButtonsBehavior } from "../../header/chart-settings";
 import { splitSymbol } from "../../../data/datafeed";

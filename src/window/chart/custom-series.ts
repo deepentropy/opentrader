@@ -37,14 +37,9 @@ import { localDay, zoneOffsetFinder, type SymbolSessions } from "../../data/sess
 import { volumeHalfWidth, volumeWidthFactor } from "./volume-widths";
 import { pocOf, valueArea } from "./profiles/vbp-engine";
 import { localNumber } from "../../i18n/format";
+import { dashFor, withMedia, type DrawTarget } from "./canvas-util";
 export type { KagiItem, PnfItem } from "./series-transforms";
 
-type DrawTarget = Parameters<ICustomSeriesPaneRenderer["draw"]>[0];
-type MediaScope = { context: CanvasRenderingContext2D; mediaSize: { width: number; height: number } };
-
-function withMedia(target: DrawTarget, fn: (scope: MediaScope) => void): void {
-  (target as unknown as { useMediaCoordinateSpace: (h: (s: MediaScope) => void) => void }).useMediaCoordinateSpace(fn);
-}
 
 /** The bars the library placed this frame: [visibleRange.from, to). The
  *  others keep the x of an older frame (or none), so drawing them piles stale
@@ -656,12 +651,6 @@ export class HlcAreaPaneView implements ICustomSeriesPaneView<Time, HlcAreaItem,
   defaultOptions(): CustomSeriesOptions {
     return customSeriesDefaultOptions;
   }
-}
-
-/** Canvas dash pattern for the picker enum (0 solid, 1 dashed, 2 dotted). */
-export function dashFor(style: number, width: number): number[] {
-  const w = Math.max(1, width);
-  return style === 1 ? [4 * w, 4 * w] : style === 2 ? [w, 2 * w] : [];
 }
 
 // ── Volume candles ──────────────────────────────────────────────────────────

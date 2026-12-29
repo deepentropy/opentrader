@@ -20,13 +20,9 @@ import type {
   Time,
 } from "lightweight-charts";
 import { customSeriesDefaultOptions, type CustomSeriesOptions } from "lightweight-charts";
-import { dashFor, visibleBars } from "./custom-series";
+import { dashFor, withMedia, type DrawTarget } from "./canvas-util";
+import { visibleBars } from "./custom-series";
 
-type DrawTarget = Parameters<ICustomSeriesPaneRenderer["draw"]>[0];
-type MediaScope = { context: CanvasRenderingContext2D; mediaSize: { width: number; height: number } };
-function withMedia(target: DrawTarget, fn: (scope: MediaScope) => void): void {
-  (target as unknown as { useMediaCoordinateSpace: (h: (s: MediaScope) => void) => void }).useMediaCoordinateSpace(fn);
-}
 
 export type ValueItem = { time: Time; value: number };
 
