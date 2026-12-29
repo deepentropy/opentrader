@@ -1,3 +1,6 @@
+/*
+ * A line plot's row of the Style tab: its palette entries and the line width it starts with.
+ */
 import { describe, expect, it } from "vitest";
 import type { PlotConfig } from "lightweight-charts-indicators";
 import { paletteOf, seedWidth } from "../style-rows";

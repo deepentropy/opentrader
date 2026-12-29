@@ -1,3 +1,6 @@
+/*
+ * The rows the Inputs tab makes of a script's inputs (groups, inline rows) and the parts of a session value.
+ */
 import { describe, expect, it } from "vitest";
 import type { DialogInput } from "../context";
 import { inputRows, sessionParts } from "../input-rows";
