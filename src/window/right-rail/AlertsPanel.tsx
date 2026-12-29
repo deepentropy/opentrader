@@ -36,20 +36,17 @@ import { confirmDelete } from "../../components/Dialogs";
 import { iconBody } from "../chart/inline-icon";
 import { GLYPH, MenuAction, MenuSection, MenuToggle } from "./alerts-menu";
 import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { createPopover } from "../../components/popover";
 
 type LogFilters = { symbol: boolean; interval: boolean; price: boolean; technicals: boolean; watchlist: boolean; name: boolean; message: boolean; logo: boolean; webhook: boolean };
 const LOG_DEFAULTS: LogFilters = { symbol: false, interval: false, price: true, technicals: true, watchlist: true, name: true, message: true, logo: true, webhook: true };
 const LOG_VIEW_KEY = "ot:alerts:log-view:v1";
-function loadLogFilters(): LogFilters {
-  try {
-    const v = JSON.parse(kv.getItem(LOG_VIEW_KEY) ?? "null") as Partial<LogFilters> | null;
-    const out = { ...LOG_DEFAULTS };
-    for (const k of Object.keys(LOG_DEFAULTS) as (keyof LogFilters)[]) if (typeof v?.[k] === "boolean") out[k] = v[k]!;
-    return out;
-  } catch {
-    return { ...LOG_DEFAULTS };
-  }
+function reviveLogFilters(raw: string): LogFilters {
+  const v = JSON.parse(raw) as Partial<LogFilters> | null;
+  const out = { ...LOG_DEFAULTS };
+  for (const k of Object.keys(LOG_DEFAULTS) as (keyof LogFilters)[]) if (typeof v?.[k] === "boolean") out[k] = v[k]!;
+  return out;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -106,16 +103,8 @@ export function AlertsPanel(props: { symbol?: string; interval?: string; onShow?
   };
 
   // ── Log ──
-  const [logFilters, setLogFiltersSignal] = createSignal<LogFilters>(loadLogFilters());
-  const flipLog = (k: keyof LogFilters) => {
-    const next = { ...logFilters(), [k]: !logFilters()[k] };
-    setLogFiltersSignal(next);
-    try {
-      kv.setItem(LOG_VIEW_KEY, JSON.stringify(next));
-    } catch {
-      /* best-effort */
-    }
-  };
+  const [logFilters, setLogFilters] = persisted<LogFilters>(LOG_VIEW_KEY, { parse: reviveLogFilters, default: { ...LOG_DEFAULTS } });
+  const flipLog = (k: keyof LogFilters) => setLogFilters({ ...logFilters(), [k]: !logFilters()[k] });
   const logFilterCount = () => {
     const f = logFilters();
     return (f.symbol ? 1 : 0) + (f.interval ? 1 : 0) + (f.price ? 0 : 1) + (f.technicals ? 0 : 1) + (f.watchlist ? 0 : 1);

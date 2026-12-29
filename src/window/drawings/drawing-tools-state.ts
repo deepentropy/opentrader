@@ -7,6 +7,7 @@
  */
 import { createSignal } from "solid-js";
 import * as kv from "../../data/kv";
+import { oneOf, persisted } from "../../data/persisted";
 import type { CursorMode } from "../../data/drawing-toolbar";
 import type { ObjectsMode, SyncMode } from "./DrawingToolbar";
 
@@ -34,61 +35,33 @@ export { armedTool, setArmedTool, cursorMode, setCursorMode, armedGlyph, setArme
 // Drawing-sync scope (drawingSyncMode button), persisted so the toolbar
 // dropdown and the store key agree. Default "global" = the out-of-box
 // behaviour. Live cross-window sync of the choice itself.
-const [syncMode, setSyncModeRaw] = createSignal<SyncMode>(
-  ((): SyncMode => {
-    const v = kv.getItem("ot:drawing-sync");
-    return v === "none" || v === "layout" || v === "global" ? v : "global";
-  })(),
-);
-export { syncMode };
-export const setSyncMode = (m: SyncMode): void => {
-  setSyncModeRaw(m);
-  kv.setItem("ot:drawing-sync", m);
-};
-kv.onExternalChange("ot:drawing-sync", () => {
-  const v = kv.getItem("ot:drawing-sync");
-  if (v === "none" || v === "layout" || v === "global") setSyncModeRaw(v);
+const [syncMode, setSyncMode] = persisted<SyncMode>("ot:drawing-sync", {
+  parse: oneOf("none", "layout", "global"),
+  format: String,
+  default: "global",
+  sync: true,
 });
+export { syncMode, setSyncMode };
 
 // ── Magnet + stay in drawing mode ────────────────────────────────────────
 // Bottom-rail toggles for the drawing toolbar. Both are saved preferences, like
 // the magnet's sub-options (the reference keeps them in its drawing defaults).
-const [magnetOn, setMagnetOnRaw] = createSignal(kv.getItem("ot:magnet-on") === "true");
-export { magnetOn };
-export const setMagnetOn = (v: boolean): void => {
-  setMagnetOnRaw(v);
-  kv.setItem("ot:magnet-on", String(v));
-};
-kv.onExternalChange("ot:magnet-on", () => setMagnetOnRaw(kv.getItem("ot:magnet-on") === "true"));
+/** A switch saved as "true" / "false": anything else is off. */
+const savedSwitch = (key: string) => persisted<boolean>(key, { parse: (raw) => raw === "true", format: String, default: false, sync: true });
+const [magnetOn, setMagnetOn] = savedSwitch("ot:magnet-on");
+export { magnetOn, setMagnetOn };
 // Magnet strength + "snap to indicator" — the split-control sub-options.
-const [magnetMode, setMagnetModeRaw] = createSignal<"weak" | "strong">(
-  kv.getItem("ot:magnet-mode") === "strong" ? "strong" : "weak",
-);
-export { magnetMode };
-export const setMagnetMode = (m: "weak" | "strong"): void => {
-  setMagnetModeRaw(m);
-  kv.setItem("ot:magnet-mode", m);
-};
-const [magnetSnapsToIndicators, setMagnetSnapsRaw] = createSignal(
-  kv.getItem("ot:magnet-snap-indicators") === "true",
-);
-export { magnetSnapsToIndicators };
-export const setMagnetSnapsToIndicators = (v: boolean): void => {
-  setMagnetSnapsRaw(v);
-  kv.setItem("ot:magnet-snap-indicators", String(v));
-};
-// Live cross-window sync for the two magnet sub-options (raw setters, no echo).
-kv.onExternalChange("ot:magnet-mode", () =>
-  setMagnetModeRaw(kv.getItem("ot:magnet-mode") === "strong" ? "strong" : "weak"));
-kv.onExternalChange("ot:magnet-snap-indicators", () =>
-  setMagnetSnapsRaw(kv.getItem("ot:magnet-snap-indicators") === "true"));
-const [stayMode, setStayModeRaw] = createSignal(kv.getItem("ot:stay-in-drawing-mode") === "true");
-export { stayMode };
-export const setStayMode = (v: boolean): void => {
-  setStayModeRaw(v);
-  kv.setItem("ot:stay-in-drawing-mode", String(v));
-};
-kv.onExternalChange("ot:stay-in-drawing-mode", () => setStayModeRaw(kv.getItem("ot:stay-in-drawing-mode") === "true"));
+const [magnetMode, setMagnetMode] = persisted<"weak" | "strong">("ot:magnet-mode", {
+  parse: (raw) => (raw === "strong" ? "strong" : "weak"),
+  format: String,
+  default: "weak",
+  sync: true,
+});
+export { magnetMode, setMagnetMode };
+const [magnetSnapsToIndicators, setMagnetSnapsToIndicators] = savedSwitch("ot:magnet-snap-indicators");
+export { magnetSnapsToIndicators, setMagnetSnapsToIndicators };
+const [stayMode, setStayMode] = savedSwitch("ot:stay-in-drawing-mode");
+export { stayMode, setStayMode };
 
 // ── Hide / Lock ──────────────────────────────────────────────────────────
 // Lock-all / Hide-all are PERSISTENT toggle modes: they stay on even with
@@ -114,34 +87,23 @@ export {
 };
 // Each button keeps one mode (drawings, indicators or all; saved); see the
 // drawing store's toggleHide / toggleLock.
-const readMode = (key: string, def: ObjectsMode): ObjectsMode => {
-  const v = kv.getItem(key);
-  return v === "drawings" || v === "indicators" || v === "all" ? v : def;
-};
-const [hideMode, setHideMode] = createSignal<ObjectsMode>(readMode("ot:hide-mode", "drawings"));
-const [lockMode, setLockMode] = createSignal<ObjectsMode>(readMode("ot:lock-mode", "all"));
+const savedMode = (key: string, def: ObjectsMode) =>
+  persisted<ObjectsMode>(key, { parse: oneOf("drawings", "indicators", "all"), format: String, default: def, sync: true });
+const [hideMode, setHideMode] = savedMode("ot:hide-mode", "drawings");
+const [lockMode, setLockMode] = savedMode("ot:lock-mode", "all");
 export { hideMode, setHideMode, lockMode, setLockMode };
-kv.onExternalChange("ot:hide-mode", () => setHideMode(readMode("ot:hide-mode", "drawings")));
-kv.onExternalChange("ot:lock-mode", () => setLockMode(readMode("ot:lock-mode", "all")));
 
 // ── Removal of locked drawings ───────────────────────────────────────────
 // Locked drawings in a removal (reference rules): a confirm asks whether
 // to remove them too ("Don't show again" stores the answer of the next
 // click); with "Always remove locked drawings" (Remove options switch) or a
 // stored answer, no question. Kept locked drawings stay; the rest goes.
-const [alwaysRemoveLocked, setAlwaysRemoveLocked] = createSignal(kv.getItem("ot:delete-locked-drawings") === "1");
-const [lockedNoConfirm, setLockedNoConfirm] = createSignal(kv.getItem("ot:delete-locked-no-confirm") === "1");
-export { alwaysRemoveLocked, lockedNoConfirm };
-kv.onExternalChange("ot:delete-locked-drawings", (v) => setAlwaysRemoveLocked(v === "1"));
-kv.onExternalChange("ot:delete-locked-no-confirm", (v) => setLockedNoConfirm(v === "1"));
-export const storeAlwaysRemoveLocked = (v: boolean): void => {
-  setAlwaysRemoveLocked(v);
-  kv.setItem("ot:delete-locked-drawings", v ? "1" : "0");
-};
-export const storeLockedNoConfirm = (v: boolean): void => {
-  setLockedNoConfirm(v);
-  kv.setItem("ot:delete-locked-no-confirm", v ? "1" : "0");
-};
+/** A choice saved as "1" / "0". */
+const savedChoice = (key: string) =>
+  persisted<boolean>(key, { parse: (raw) => raw === "1", format: (v) => (v ? "1" : "0"), default: false, sync: true });
+const [alwaysRemoveLocked, storeAlwaysRemoveLocked] = savedChoice("ot:delete-locked-drawings");
+const [lockedNoConfirm, storeLockedNoConfirm] = savedChoice("ot:delete-locked-no-confirm");
+export { alwaysRemoveLocked, lockedNoConfirm, storeAlwaysRemoveLocked, storeLockedNoConfirm };
 /** Remove options switch: on also stops the question. */
 export function toggleAlwaysRemoveLocked(): void {
   const next = !alwaysRemoveLocked();

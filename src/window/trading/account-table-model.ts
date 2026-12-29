@@ -2,8 +2,8 @@
  * The account manager tables' columns, kept state and CSV (#140): the logic behind AccountTable.tsx. Per table, kept
  * under its id: the column order, the shown columns (until changed: every column not `hidden`) and the sort.
  */
-import { createSignal, type JSX } from "solid-js";
-import * as kv from "../../data/kv";
+import { type JSX } from "solid-js";
+import { persisted, type Persisted } from "../../data/persisted";
 import { csvField } from "../screener/screener-csv";
 
 export type Column<T> = {
@@ -25,7 +25,7 @@ export type Sort = { id: string; dir: "asc" | "desc" };
 export type TableState = { order?: string[]; shown?: string[]; sort?: Sort | null };
 
 const keyOf = (id: string) => `ot:trading:table:${id}`;
-const states = new Map<string, ReturnType<typeof createSignal<TableState>>>();
+const states = new Map<string, Persisted<TableState>>();
 /** The sort a broker gives its own table (#384), until the user picks one (none included). */
 const initialSorts = new Map<string, Sort>();
 
@@ -44,13 +44,7 @@ export function sortOf(id: string): Sort | null {
 export function tableState(id: string) {
   let s = states.get(id);
   if (!s) {
-    let v: TableState = {};
-    try {
-      v = (JSON.parse(kv.getItem(keyOf(id)) ?? "null") as TableState | null) ?? {};
-    } catch {
-      v = {};
-    }
-    s = createSignal<TableState>(v);
+    s = persisted<TableState>(keyOf(id), { parse: (raw) => (JSON.parse(raw) as TableState | null) ?? undefined, default: {} });
     states.set(id, s);
   }
   return s;
@@ -58,7 +52,6 @@ export function tableState(id: string) {
 
 export function saveState(id: string, next: TableState) {
   tableState(id)[1](next);
-  kv.setItem(keyOf(id), JSON.stringify(next));
 }
 
 /** The columns in their kept order (new columns at their place in the definition). */

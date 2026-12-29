@@ -12,7 +12,7 @@ import { Tooltip } from "../../components/Tooltip";
 import { pluginBroker, type BrokerFill, type BrokerOrder, type BrokerPosition } from "../../data/trading/plugin-broker";
 import { tradingUi } from "../../data/trading/trading-ui";
 import { emitAppEvent } from "../../data/app-events";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { translate } from "../../i18n/translator";
 import { Popover, PopItem, PopSectionTitle } from "../screener/Popover";
 import { fmtMoney, fmtPct, fmtPnl, fmtQty, fmtTime, pnlClass } from "./format";
@@ -282,12 +282,8 @@ export function BrokerOffline() {
 
 /** "Hide values" of the account bar, kept across sessions. */
 const HIDE_KEY = "ot:trading:hide-account-values";
-const [valuesHidden, setValuesHidden] = createSignal(kv.getItem(HIDE_KEY) === "true");
-const toggleValues = () => {
-  const next = !valuesHidden();
-  setValuesHidden(next);
-  kv.setItem(HIDE_KEY, String(next));
-};
+const [valuesHidden, setValuesHidden] = persisted<boolean>(HIDE_KEY, { parse: (raw) => raw === "true", format: String, default: false });
+const toggleValues = () => setValuesHidden(!valuesHidden());
 
 const EyeIcon = () => (
   <IconSvg name="ui-eye-18" />

@@ -15,7 +15,7 @@
 import { createSignal, For, Show } from "solid-js";
 import type { LineStyle } from "lightweight-charts-drawing/core/types";
 import { COLOR_ROWS } from "./palette";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { fractionFromStart } from "../../components/reading-direction";
 import { applyOpacity, hexToRgb, parseColor } from "lightweight-charts-drawing/core/color";
 
@@ -49,22 +49,17 @@ function hsvToHex(h: number, s: number, v: number): string {
 // ── Persisted custom colors (kept as an extra swatch row). ──────────────────
 const CUSTOM_KEY = "ot:custom-colors";
 const MAX_CUSTOM = 20;
-function loadCustom(): string[] {
-  try {
-    const raw = kv.getItem(CUSTOM_KEY);
-    const arr = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(arr) ? arr.filter((c): c is string => typeof c === "string").slice(0, MAX_CUSTOM) : [];
-  } catch {
-    return [];
-  }
-}
-const [customColors, setCustomColors] = createSignal<string[]>(loadCustom());
-kv.onExternalChange(CUSTOM_KEY, () => setCustomColors(loadCustom()));
+const [customColors, setCustomColors] = persisted<string[]>(CUSTOM_KEY, {
+  parse: (raw) => {
+    const arr: unknown = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((c): c is string => typeof c === "string").slice(0, MAX_CUSTOM) : undefined;
+  },
+  default: [],
+  sync: true,
+});
 function addCustomColor(hex: string): void {
   const up = hex.toUpperCase();
-  const next = [...customColors().filter((c) => c !== up), up].slice(-MAX_CUSTOM);
-  setCustomColors(next);
-  kv.setItem(CUSTOM_KEY, JSON.stringify(next));
+  setCustomColors([...customColors().filter((c) => c !== up), up].slice(-MAX_CUSTOM));
 }
 
 const THICKNESSES = [1, 2, 3, 4] as const;

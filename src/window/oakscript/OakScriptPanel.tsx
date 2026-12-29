@@ -34,7 +34,7 @@ import { newerCode, skipUpdate, takeUpdate, type PostScriptUpdate } from "../../
 import { date as dayText } from "../../community-shared/dates";
 import { Tooltip } from "../../components/Tooltip";
 import { createResizeDrag, within } from "../../components/resize-drag";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import * as scripts from "../../data/oakscript-store";
 import { getOakEngine, OakEngineError } from "./engine";
 import { OakScriptMenu } from "./OakScriptMenu";
@@ -90,10 +90,8 @@ const CHART_MIN = 150;
 /** Engine version shown in the status bar, read from the installed package. */
 const ENGINE_LABEL = `OakScript v${oakPackage.version}`;
 
-function loadHeight(): number {
-  const n = Number(kv.getItem(HEIGHT_KEY));
-  return Number.isFinite(n) && n >= MIN_HEIGHT ? n : DEFAULT_HEIGHT;
-}
+/** A switch of the panel, saved as "1" / "0". */
+const savedSwitch = (key: string) => persisted<boolean>(key, { parse: (raw) => raw === "1", format: (on) => (on ? "1" : "0"), default: false });
 
 type Props = {
   theme: "dark" | "light";
@@ -122,8 +120,15 @@ export function OakScriptPanel(props: Props) {
   const detached = () => props.placement === "window" || props.placement === "tab";
   /** Not the drawer under the chart: it fills its place, no resizer, minimize, maximize or close. */
   const fills = () => (props.placement ?? "in-place") !== "in-place";
-  const [height, setHeight] = createSignal<number>(loadHeight());
-  const [minimizedUnder, setMinimized] = createSignal(kv.getItem(MINIMIZED_KEY) === "1");
+  const [height, setHeight] = persisted<number>(HEIGHT_KEY, {
+    parse: (raw) => {
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= MIN_HEIGHT ? n : undefined;
+    },
+    format: (h) => String(Math.round(h)),
+    default: DEFAULT_HEIGHT,
+  });
+  const [minimizedUnder, setMinimized] = savedSwitch(MINIMIZED_KEY);
   // Minimized is the drawer's: out of its chart the editor is never minimized.
   const minimized = () => !fills() && minimizedUnder();
   // Maximized fills the chart-pane column; not persisted (restores docked).
@@ -251,7 +256,7 @@ export function OakScriptPanel(props: Props) {
     text: string;
     loc?: { line: number; col: number };
   };
-  const [consoleOpen, setConsoleOpen] = createSignal(kv.getItem(CONSOLE_KEY) === "1");
+  const [consoleOpen, setConsoleOpen] = savedSwitch(CONSOLE_KEY);
   const [logs, setLogs] = createSignal<LogEntry[]>([]);
   let consoleRef: HTMLDivElement | undefined;
   // Shared with the chart layer — a script compiled here is hot for chart runs.
@@ -612,12 +617,6 @@ export function OakScriptPanel(props: Props) {
     if (consoleOpen() && consoleRef) consoleRef.scrollTop = consoleRef.scrollHeight;
   });
 
-  createEffect(() => {
-    kv.setItem(HEIGHT_KEY, String(Math.round(height())));
-    kv.setItem(MINIMIZED_KEY, minimizedUnder() ? "1" : "0");
-    kv.setItem(CONSOLE_KEY, consoleOpen() ? "1" : "0");
-  });
-
   /** Parent is the chart-pane flex column (chart canvas + this + BottomBar). */
   const maxHeight = () => Math.max(MIN_HEIGHT, (rootRef?.parentElement?.clientHeight ?? 0) - CHART_MIN);
 
@@ -783,7 +782,7 @@ export function OakScriptPanel(props: Props) {
               aria-label={minimized() ? "Restore" : "Minimize"}
               onClick={() => {
                 setMaximized(false);
-                setMinimized((m) => !m);
+                setMinimized(!minimizedUnder());
               }}
             >
               <IconSvg name={minimized() ? "ui-caret-up-16-s" : "ui-caret-down-16-s"} />
@@ -915,7 +914,7 @@ export function OakScriptPanel(props: Props) {
                 class="oak-panel__chrome-btn"
                 aria-label="Console"
                 aria-pressed={consoleOpen()}
-                onClick={() => setConsoleOpen((o) => !o)}
+                onClick={() => setConsoleOpen(!consoleOpen())}
               >
                 <Icon name="oak-console" size={16} />
               </button>

@@ -14,7 +14,7 @@ import {
   exportZoneLabel,
   type ExportTimeFormat,
 } from "../chart/chart-export";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { Dialog } from "../../components/Dialog";
 import { translate, translateWith } from "../../i18n/translator";
 import { saveFile } from "../../data/save-file";
@@ -27,7 +27,7 @@ export function DownloadChartDataDialog(props: { onClose: () => void }) {
   const [chartId, setChartId] = createSignal(
     String((charts.find((c) => c.source.active()) ?? charts[0])?.id ?? ""),
   );
-  const [format, setFormat] = createSignal<ExportTimeFormat>(kv.getItem(FORMAT_KEY) === "iso" ? "iso" : "unix");
+  const [format, setFormat] = persisted<ExportTimeFormat>(FORMAT_KEY, { parse: (raw) => (raw === "iso" ? "iso" : "unix"), format: String, default: "unix" });
   const chart = () => charts.find((c) => String(c.id) === chartId()) ?? null;
 
   const submit = () => {
@@ -73,10 +73,7 @@ export function DownloadChartDataDialog(props: { onClose: () => void }) {
             options={["iso", "unix"]}
             labelOf={(f) => FORMAT_LABEL[f as ExportTimeFormat]}
             width={360}
-            onPick={(f) => {
-              setFormat(f as ExportTimeFormat);
-              kv.setItem(FORMAT_KEY, f);
-            }}
+            onPick={(f) => setFormat(f as ExportTimeFormat)}
           />
         </div>
       </div>

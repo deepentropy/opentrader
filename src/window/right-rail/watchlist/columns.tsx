@@ -5,10 +5,9 @@
  * wide) and the guide line under a hovered or dragged divider.
  */
 import { createEffect, createSignal, onCleanup } from "solid-js";
-import * as kv from "../../../data/kv";
 import { inlineSign } from "../../../components/reading-direction";
 import { createResizeDrag } from "../../../components/resize-drag";
-import { COL_WIDTHS_KEY, DEFAULT_COL_W, DEFAULT_SYMBOL_W, MAX_COL_W, MIN_COL_W, SYMBOL_COL_KEY, loadColWidths } from "./prefs";
+import { DEFAULT_COL_W, DEFAULT_SYMBOL_W, MAX_COL_W, MIN_COL_W, SYMBOL_COL_KEY, saveColWidths, savedColWidths } from "./prefs";
 import { type WatchlistCx } from "./context";
 import { setWatchlistNeed, tableWidth } from "./need-width";
 import type { Accessor, JSX } from "solid-js";
@@ -27,8 +26,9 @@ export function createColumns(cx: WatchlistCx): ColumnsApi {
   // Per-column widths (px), keyed by column key, drag-resizable from the column
   // dividers and persisted. Symbol flexes to fill the slack but has a resizable
   // minimum (so it hugs the left while the data columns hug the right).
-  const [colWidths, setColWidths] = createSignal<Record<string, number>>(loadColWidths());
-  onCleanup(kv.onExternalChange(COL_WIDTHS_KEY, () => setColWidths(loadColWidths())));
+  // The widths of a drag in progress are this window's until the release saves them.
+  const [dragWidths, setDragWidths] = createSignal<Record<string, number> | null>(null);
+  const colWidths = () => dragWidths() ?? savedColWidths();
   const symbolW = () => colWidths()[SYMBOL_COL_KEY] ?? DEFAULT_SYMBOL_W;
   const gridTemplate = () =>
     `minmax(${symbolW()}px, 1fr) ${visibleCols().map((c) => `${colWidths()[c.key] ?? c.width ?? DEFAULT_COL_W}px`).join(" ")}`;
@@ -74,18 +74,16 @@ export function createColumns(cx: WatchlistCx): ColumnsApi {
         return { size: startW, clamp: (w) => Math.max(min, Math.min(MAX_COL_W, w)) };
       },
       onMove: (w) => {
-        setColWidths((prev) => ({ ...prev, [key]: w }));
+        setDragWidths({ ...colWidths(), [key]: w });
         showGuide(handle);
       },
       onCommit: (_w, ev) => {
         resizing = false;
         // Released over the divider: it is still hovered, keep its guide.
         if (!handle.contains(document.elementFromPoint(ev.clientX, ev.clientY))) setGuide(null);
-        try {
-          kv.setItem(COL_WIDTHS_KEY, JSON.stringify(colWidths()));
-        } catch {
-          /* best-effort */
-        }
+        const dragged = dragWidths();
+        setDragWidths(null);
+        if (dragged) saveColWidths(dragged);
       },
     });
   };

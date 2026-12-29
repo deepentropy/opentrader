@@ -4,10 +4,9 @@
  * engine version have been opened; Help groups the editor's own help (the scripting page, the keyboard shortcuts),
  * the language's manual (the engine's guide) and reference (the website's script API page) and a feature request. Links open in the browser.
  */
-import { createSignal } from "solid-js";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import oakPackage from "../../../node_modules/oakscriptjs/package.json";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 
 const ENGINE_REPO = "https://github.com/deepentropy/oakscriptJS/blob/main";
 export const RELEASE_NOTES_URL = `${ENGINE_REPO}/CHANGELOG.md`;
@@ -40,13 +39,12 @@ export const HELP_SECTIONS: { title: string; items: HelpLink[] }[] = [
 
 /** The engine version whose release notes were opened last. */
 const SEEN_KEY = "ot:oakscript:releaseNotesSeen";
-const [seen, setSeen] = createSignal(kv.getItem(SEEN_KEY));
+const [seen, setSeen] = persisted<string>(SEEN_KEY, { parse: (raw) => raw, format: String, default: "" });
 
 /** The release notes of the installed engine version are not opened yet (the menu's dot). */
 export const releaseNotesNew = () => seen() !== oakPackage.version;
 
 export function releaseNotesOpened(): void {
-  kv.setItem(SEEN_KEY, oakPackage.version);
   setSeen(oakPackage.version);
 }
 

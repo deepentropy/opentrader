@@ -26,7 +26,7 @@ import { postUpdateRequest, shareRequest } from "../../data/community/share";
 import { COMMUNITY_ENABLED } from "../../data/community/api";
 import { ALERTS_AVAILABLE } from "../../data/alerts-available";
 import type { Drawing } from "lightweight-charts-drawing/core/types";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { watchlistNeed } from "./watchlist/need-width";
 
 type Props = {
@@ -72,15 +72,8 @@ const DETAIL_MIN = 140;
 /** Keep the watchlist at least this tall when the detail panel grows. */
 const WATCHLIST_MIN = 160;
 
-function loadWidth(): number {
-  const n = Number(kv.getItem(WIDTH_KEY));
-  return Number.isFinite(n) && n > 0 ? Math.max(WIDTH_MIN, n) : WIDTH_DEFAULT;
-}
-
-function loadDetailHeight(): number {
-  const n = Number(kv.getItem(DETAIL_HEIGHT_KEY));
-  return Number.isFinite(n) && n >= DETAIL_MIN ? n : 246;
-}
+/** A size saved as a whole number of pixels. */
+const pixels = (px: number) => String(Math.round(px));
 
 export function RightRail(props: Props) {
   // "Share to Community" anywhere in the app opens the panel.
@@ -90,17 +83,20 @@ export function RightRail(props: Props) {
   // Resizable detail panel: the watchlist flexes to fill, the detail holds a
   // persisted fixed height, and the divider between them drags to adjust it.
   // The details render as an accordion — collapsing leaves a 48px header.
-  const [detailHeight, setDetailHeight] = createSignal<number>(loadDetailHeight());
-  const [detailCollapsed, setDetailCollapsed] = createSignal(kv.getItem(DETAIL_COLLAPSED_KEY) === "1");
-  let stackRef: HTMLDivElement | undefined;
-  createEffect(() => {
-    try {
-      kv.setItem(DETAIL_HEIGHT_KEY, String(Math.round(detailHeight())));
-      kv.setItem(DETAIL_COLLAPSED_KEY, detailCollapsed() ? "1" : "0");
-    } catch {
-      /* best-effort */
-    }
+  const [detailHeight, setDetailHeight] = persisted<number>(DETAIL_HEIGHT_KEY, {
+    parse: (raw) => {
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= DETAIL_MIN ? n : undefined;
+    },
+    format: pixels,
+    default: 246,
   });
+  const [detailCollapsed, setDetailCollapsed] = persisted<boolean>(DETAIL_COLLAPSED_KEY, {
+    parse: (raw) => raw === "1",
+    format: (collapsed) => (collapsed ? "1" : "0"),
+    default: false,
+  });
+  let stackRef: HTMLDivElement | undefined;
 
   /** Grows the details to `px` (writing a note, #301), the watchlist kept at its minimum. */
   function growDetail(px: number) {
@@ -122,7 +118,14 @@ export function RightRail(props: Props) {
   });
 
   // ── Panel width ─────────────────────────────────────────────────────────
-  const [width, setWidth] = createSignal(loadWidth());
+  const [width, setWidth] = persisted<number>(WIDTH_KEY, {
+    parse: (raw) => {
+      const n = Number(raw);
+      return Number.isFinite(n) && n > 0 ? Math.max(WIDTH_MIN, n) : undefined;
+    },
+    format: pixels,
+    default: WIDTH_DEFAULT,
+  });
   // Width left for the panel next to the chart area (Infinity until measured).
   const [room, setRoom] = createSignal(Infinity);
   let containerRef: HTMLDivElement | undefined;
@@ -174,13 +177,6 @@ export function RightRail(props: Props) {
       setWidth(Math.min(dragMax, Math.max(minWidth(), w)));
       if (!props.activeTab) props.setActiveTab(lastTab);
     },
-    onCommit: () => {
-      try {
-        kv.setItem(WIDTH_KEY, String(Math.round(width())));
-      } catch {
-        /* best-effort */
-      }
-    },
   });
 
   return (
@@ -223,7 +219,7 @@ export function RightRail(props: Props) {
                 activeSymbol={props.activeSymbol}
                 height={detailHeight()}
                 collapsed={detailCollapsed()}
-                onToggleCollapse={() => setDetailCollapsed((c) => !c)}
+                onToggleCollapse={() => setDetailCollapsed(!detailCollapsed())}
                 onSymbolSelect={props.onSymbolSelect}
                 onMinHeight={growDetail}
               />

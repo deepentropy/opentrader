@@ -11,13 +11,13 @@
  * drop, menus, rows, headers) live in watchlist/; they share the panel's
  * state through watchlist/context.ts.
  */
-import { For, Show, createEffect, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { PanelHeader } from "../../components/PanelHeader";
 import { IconButton } from "../../components/IconButton";
-import type { AddedColumnKey, Row, SortKey, WlColKey, WlSettings } from "../../data/watchlist";
+import type { AddedColumnKey, Row, SortKey, WlColKey } from "../../data/watchlist";
 import { isSpreadSymbol } from "../../data/spread-symbol";
 import { HEADER_ITEMS, WL_COLUMNS, WL_ICONS } from "./watchlist/ui";
 import {
@@ -37,8 +37,7 @@ import { SectionContextMenu, WatchlistContextMenu } from "./WatchlistContextMenu
 import { SymbolSearchDialog } from "../header/SymbolSearchDialog";
 import { OpenListDialog } from "./OpenListDialog";
 import { AddAlertDialog } from "./AddAlertDialog";
-import * as kv from "../../data/kv";
-import { DEFAULT_COL_W, MAX_COL_W, SETTINGS_KEY, loadSettings } from "./watchlist/prefs";
+import { DEFAULT_COL_W, MAX_COL_W, setWatchlistSettings, watchlistSettings } from "./watchlist/prefs";
 import { listAlertListeners, type ListAlertListener } from "./watchlist/list-alerts";
 import { FlaggedListEmoji, ListMarker } from "./watchlist/markers";
 import { attach, type WatchlistCore, type WatchlistCx, type WatchlistProps } from "./watchlist/context";
@@ -79,10 +78,11 @@ export function Watchlist(props: WatchlistProps) {
   const [renamingList, setRenamingList] = createSignal(false);
   const [listDraft, setListDraft] = createSignal("");
 
-  const [settings, setSettings] = createSignal<WlSettings>(loadSettings());
+  const settings = watchlistSettings;
+  const setSettings = setWatchlistSettings;
   const [settingsOpen, setSettingsOpen] = createSignal(false);
   const [addColumnOpen, setAddColumnOpen] = createSignal(false);
-  const removeAddedColumn = (key: AddedColumnKey): void => void setSettings((s) => ({ ...s, added: s.added.filter((c) => c.key !== key) }));
+  const removeAddedColumn = (key: AddedColumnKey): void => setSettings({ ...settings(), added: settings().added.filter((c) => c.key !== key) });
   const [menuOpen, setMenuOpen] = createSignal(false);
   // "Add symbol" search dialog + where its symbols are inserted (anchor:
   // header button = end of list, section menu = top of that section, row
@@ -145,16 +145,6 @@ export function Watchlist(props: WatchlistProps) {
     listAlertListeners.add(onFire);
     onCleanup(() => listAlertListeners.delete(onFire));
   });
-  createEffect(() => {
-    try {
-      kv.setItem(SETTINGS_KEY, JSON.stringify(settings()));
-    } catch {
-      /* best-effort */
-    }
-  });
-  // Live cross-window sync for the view prefs (raw signal setters; the persist
-  // effects above then re-write identical strings, which kv.setItem dedups).
-  onCleanup(kv.onExternalChange(SETTINGS_KEY, () => setSettings(loadSettings())));
   // (Sort is per-list now — synced via the watchlist store's own cross-window sync.)
 
   /** Visible data columns (after the fixed Symbol column), in display order —
@@ -364,7 +354,7 @@ export function Watchlist(props: WatchlistProps) {
       <Show when={addColumnOpen()}>
         <AddColumnDialog
           added={settings().added}
-          onAdd={(c) => setSettings((s) => ({ ...s, tableView: true, added: [...s.added, c] }))}
+          onAdd={(c) => setSettings({ ...settings(), tableView: true, added: [...settings().added, c] })}
           onClose={() => setAddColumnOpen(false)}
         />
       </Show>

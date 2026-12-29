@@ -7,7 +7,7 @@
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
-import * as kv from "../data/kv";
+import { persisted } from "../data/persisted";
 import { Tooltip } from "./Tooltip";
 import { EMOJI_GROUPS } from "./emoji-groups";
 import { EmojiImage } from "./emoji-images";
@@ -22,14 +22,9 @@ export const MAX_RECENTLY_USED = 18;
 const RECENT_KEY = "ot:emoji:recently-used";
 
 
-function readRecent(current: string): string[] {
-  try {
-    const v = JSON.parse(kv.getItem(RECENT_KEY) ?? "null");
-    if (Array.isArray(v)) return v.filter((e): e is string => typeof e === "string" && e !== "");
-  } catch {
-    /* default below */
-  }
-  return current ? [current] : [];
+function reviveRecent(raw: string): string[] | undefined {
+  const v: unknown = JSON.parse(raw);
+  return Array.isArray(v) ? v.filter((e): e is string => typeof e === "string" && e !== "") : undefined;
 }
 
 /** Smiley of the empty button. */
@@ -80,7 +75,8 @@ const GROUPS: Group[] = EMOJI_GROUPS.map((g) => ({ id: g.id, title: g.title, emo
  *  the name's leading emoji ("" for none); picking "" removes it. */
 export function EmojiSelect(props: { emoji: string; onSelect: (emoji: string) => void; onOpenChange?: (open: boolean) => void; onClose?: () => void }) {
   const [open, setOpen] = createSignal(false);
-  const [recent, setRecent] = createSignal(readRecent(props.emoji));
+  // Nothing kept yet: the emoji shown is the only recent one.
+  const [recent, setRecent] = persisted<string[]>(RECENT_KEY, { parse: reviveRecent, default: props.emoji ? [props.emoji] : [] });
   let wrap!: HTMLSpanElement;
   const close = () => {
     if (!open()) return;
@@ -96,9 +92,7 @@ export function EmojiSelect(props: { emoji: string; onSelect: (emoji: string) =>
   };
   const select = (e: string) => {
     if (e !== "") {
-      const next = Array.from(new Set([e, ...recent()])).slice(0, MAX_RECENTLY_USED);
-      kv.setItem(RECENT_KEY, JSON.stringify(next));
-      setRecent(next);
+      setRecent(Array.from(new Set([e, ...recent()])).slice(0, MAX_RECENTLY_USED));
     }
     props.onSelect(e);
     close();

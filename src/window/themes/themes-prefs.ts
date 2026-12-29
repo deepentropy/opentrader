@@ -3,8 +3,7 @@
  * over and the widths of the columns. One setting for every Themes tab (a tab keeps only what it shows:
  * themes-state.ts), saved with the app's settings.
  */
-import { createSignal } from "solid-js";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import type { MovesWindow, SortDir } from "../../data/themes";
 
 export const SORT_KEYS = ["ticker", "name", "purity", "last", "change", "cap", "float", "adv", "adr"] as const;
@@ -58,22 +57,11 @@ export function revivePrefs(raw: unknown): ThemesPrefs {
   };
 }
 
-function load(): ThemesPrefs {
-  try {
-    return revivePrefs(JSON.parse(kv.getItem(KEY) ?? "null"));
-  } catch {
-    return DEFAULT_PREFS;
-  }
-}
-
-const [prefs, setPrefs] = createSignal<ThemesPrefs>(load());
-// Changed in another window.
-kv.onExternalChange(KEY, () => setPrefs(load()));
+// Follows the changes made in another window.
+const [prefs, setPrefs] = persisted<ThemesPrefs>(KEY, { parse: (raw) => revivePrefs(JSON.parse(raw)), default: DEFAULT_PREFS, sync: true });
 
 export const themesPrefs = prefs;
 
 export function setThemesPrefs(patch: Partial<ThemesPrefs>): void {
-  const next = revivePrefs({ ...prefs(), ...patch });
-  setPrefs(next);
-  kv.setItem(KEY, JSON.stringify(next));
+  setPrefs(revivePrefs({ ...prefs(), ...patch }));
 }

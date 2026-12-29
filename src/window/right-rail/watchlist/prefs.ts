@@ -4,46 +4,41 @@
  */
 import { WL_SETTINGS_DEFAULTS, type WlAddedColumn, type WlSettings } from "../../../data/watchlist";
 import { isScriptInterval } from "../../../data/script-screen";
-import * as kv from "../../../data/kv";
+import { persisted } from "../../../data/persisted";
 
-export const SETTINGS_KEY = "ot:watchlist:settings";
+const SETTINGS_KEY = "ot:watchlist:settings";
 
 // Resizable column widths (px), persisted. The Symbol column flexes to fill the
 // slack but has a resizable minimum (keyed SYMBOL_COL_KEY); data columns are
 // fixed px. All draggable from the column dividers.
-export const COL_WIDTHS_KEY = "ot:watchlist:col-widths";
+const COL_WIDTHS_KEY = "ot:watchlist:col-widths";
 export const SYMBOL_COL_KEY = "__symbol";
 export const DEFAULT_COL_W = 64;
 export const DEFAULT_SYMBOL_W = 110;
 export const MIN_COL_W = 40;
 export const MAX_COL_W = 280;
-export function loadColWidths(): Record<string, number> {
-  try {
-    const raw = kv.getItem(COL_WIDTHS_KEY);
-    if (raw) return JSON.parse(raw) as Record<string, number>;
-  } catch {
-    /* malformed / unavailable — fall back to defaults */
-  }
-  return {};
-}
+/** The saved widths, by column key; they follow the other windows. */
+export const [savedColWidths, saveColWidths] = persisted<Record<string, number>>(COL_WIDTHS_KEY, {
+  parse: (raw) => (raw ? (JSON.parse(raw) as Record<string, number>) : undefined),
+  default: {},
+  sync: true,
+});
 
-export function loadSettings(): WlSettings {
-  try {
-    const raw = kv.getItem(SETTINGS_KEY);
-    if (raw) {
-      const s = JSON.parse(raw) as Partial<WlSettings>;
-      return {
-        ...WL_SETTINGS_DEFAULTS,
-        ...s,
-        columns: { ...WL_SETTINGS_DEFAULTS.columns, ...(s.columns ?? {}) },
-        added: Array.isArray(s.added) ? s.added.filter(isAddedColumn) : [],
-      };
-    }
-  } catch {
-    /* malformed / unavailable — fall back to defaults */
-  }
-  return { ...WL_SETTINGS_DEFAULTS, columns: { ...WL_SETTINGS_DEFAULTS.columns }, added: [] };
-}
+/** The settings menu's choices; they follow the other windows. */
+export const [watchlistSettings, setWatchlistSettings] = persisted<WlSettings>(SETTINGS_KEY, {
+  parse: (raw) => {
+    if (!raw) return undefined;
+    const s = JSON.parse(raw) as Partial<WlSettings>;
+    return {
+      ...WL_SETTINGS_DEFAULTS,
+      ...s,
+      columns: { ...WL_SETTINGS_DEFAULTS.columns, ...(s.columns ?? {}) },
+      added: Array.isArray(s.added) ? s.added.filter(isAddedColumn) : [],
+    };
+  },
+  default: { ...WL_SETTINGS_DEFAULTS, columns: { ...WL_SETTINGS_DEFAULTS.columns }, added: [] },
+  sync: true,
+});
 
 /** A saved added column that is whole (anything else is dropped). */
 function isAddedColumn(c: unknown): c is WlAddedColumn {

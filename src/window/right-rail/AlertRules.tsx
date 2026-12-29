@@ -40,7 +40,7 @@ import { defaultAlertMessage, ruleConditions } from "../../data/alert-condition"
 import { intervalLabel } from "../../data/datafeed";
 import { loadDrawings } from "../drawings/persistence";
 import { iconForKind } from "../drawings/labels";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { emitAppEvent } from "../../data/app-events";
 import { confirmDelete } from "../../components/Dialogs";
 import { alertDeleteName, confirmDeleteAlert } from "../alerts/confirm-delete-alert";
@@ -86,40 +86,30 @@ const SORTS: { key: SortKey; desc: boolean; label: string }[] = [
 const sortLabel = (s: Sort) => SORTS.find((x) => x.key === s.key && x.desc === s.desc)?.label ?? SORTS[6].label;
 
 const VIEW_KEY = "ot:alerts:list-view:v1";
-function loadView(): { sort: Sort; filters: Filters } {
-  const base = { sort: { key: "created" as SortKey, desc: false }, filters: DEFAULT_FILTERS };
-  try {
-    const v = JSON.parse(kv.getItem(VIEW_KEY) ?? "null") as { sort?: Sort; filters?: Filters } | null;
-    if (!v) return base;
-    const sort = v.sort && SORTS.some((x) => x.key === v.sort!.key) ? { key: v.sort.key, desc: !!v.sort.desc } : base.sort;
-    const f = v.filters;
-    const status: Status = f?.status === "active" || f?.status === "inactive" ? f.status : "all";
-    const on = (k: Part) => (typeof f?.[k] === "boolean" ? f[k] : DEFAULT_FILTERS[k]);
-    return {
-      sort,
-      filters: { status, symbol: !!f?.symbol, interval: !!f?.interval, price: on("price"), technicals: on("technicals"), watchlist: on("watchlist"), name: on("name"), message: on("message"), source: on("source"), logo: on("logo"), triggered: on("triggered") },
-    };
-  } catch {
-    return base;
-  }
+type View = { sort: Sort; filters: Filters };
+const DEFAULT_VIEW: View = { sort: { key: "created", desc: false }, filters: DEFAULT_FILTERS };
+function reviveView(raw: string): View | undefined {
+  const v = JSON.parse(raw) as { sort?: Sort; filters?: Filters } | null;
+  if (!v) return undefined;
+  const sort = v.sort && SORTS.some((x) => x.key === v.sort!.key) ? { key: v.sort.key, desc: !!v.sort.desc } : DEFAULT_VIEW.sort;
+  const f = v.filters;
+  const status: Status = f?.status === "active" || f?.status === "inactive" ? f.status : "all";
+  const on = (k: Part) => (typeof f?.[k] === "boolean" ? f[k] : DEFAULT_FILTERS[k]);
+  return {
+    sort,
+    filters: { status, symbol: !!f?.symbol, interval: !!f?.interval, price: on("price"), technicals: on("technicals"), watchlist: on("watchlist"), name: on("name"), message: on("message"), source: on("source"), logo: on("logo"), triggered: on("triggered") },
+  };
 }
 
 // One alerts panel per window: its list view state lives here, shared by the
 // toolbar and the list.
-const initial = loadView();
-const [sort, setSortSignal] = createSignal<Sort>(initial.sort);
-const [filters, setFiltersSignal] = createSignal<Filters>(initial.filters);
+const [view, setView] = persisted<View>(VIEW_KEY, { parse: reviveView, default: DEFAULT_VIEW });
+const sort = () => view().sort;
+const filters = () => view().filters;
 const [search, setSearch] = createSignal("");
 const [searchOpen, setSearchOpen] = createSignal(false);
-const persist = () => {
-  try {
-    kv.setItem(VIEW_KEY, JSON.stringify({ sort: sort(), filters: filters() }));
-  } catch {
-    /* best-effort */
-  }
-};
-const setSort = (s: Sort) => { setSortSignal(s); persist(); };
-const setFilters = (f: Filters) => { setFiltersSignal(f); persist(); };
+const setSort = (s: Sort) => setView({ sort: s, filters: filters() });
+const setFilters = (f: Filters) => setView({ sort: sort(), filters: f });
 const flip = (k: Exclude<keyof Filters, "status">) => setFilters({ ...filters(), [k]: !filters()[k] });
 
 /** Filters applied (the Options button's count). */

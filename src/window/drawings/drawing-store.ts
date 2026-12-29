@@ -417,10 +417,7 @@ export function createDrawingStore(
   }
   /** Hide button (no mode) or a Hide menu row (its mode). */
   function toggleHide(mode?: ObjectsMode) {
-    if (mode) {
-      setHideMode(mode);
-      kv.setItem("ot:hide-mode", mode);
-    }
+    if (mode) setHideMode(mode);
     toggleObjectsMode(hideMode(), { drawings: hideDrawingsMode(), indicators: indicatorsHidden() }, (d, i) => {
       setDrawingsHidden(d);
       setIndicatorsHidden(i);
@@ -428,10 +425,7 @@ export function createDrawingStore(
   }
   /** Lock button (no mode) or a Lock menu row (its mode). */
   function toggleLock(mode?: ObjectsMode) {
-    if (mode) {
-      setLockMode(mode);
-      kv.setItem("ot:lock-mode", mode);
-    }
+    if (mode) setLockMode(mode);
     toggleObjectsMode(lockMode(), { drawings: lockDrawingsMode(), indicators: indicatorsLocked() }, (d, i) => {
       setDrawingsLocked(d);
       setIndicatorsLocked(i);

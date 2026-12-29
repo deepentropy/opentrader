@@ -2,8 +2,8 @@
  * A side of a Script Lab tab (#444): the editor at the start of the chart, the Lab panel at its end. Its width is
  * dragged on the edge next to the chart, the tab on that edge collapses it; both are kept for the next Lab tab.
  */
-import { Show, createSignal, type JSX } from "solid-js";
-import * as kv from "../../data/kv";
+import { Show, type JSX } from "solid-js";
+import { persisted } from "../../data/persisted";
 import { EdgeToggle } from "../../components/EdgeToggle";
 import { createResizeDrag, within } from "../../components/resize-drag";
 
@@ -23,14 +23,20 @@ type Props = {
 const CHART_MIN = 240;
 
 export function LabSide(props: Props) {
-  const stored = Number(kv.getItem(props.storageKey));
-  const [width, setWidth] = createSignal(Number.isFinite(stored) && stored >= props.minWidth ? stored : props.defaultWidth);
-  const collapsedKey = `${props.storageKey}:collapsed`;
-  const [collapsed, setCollapsed] = createSignal(kv.getItem(collapsedKey) === "1");
-  const toggle = () => {
-    setCollapsed(!collapsed());
-    kv.setItem(collapsedKey, collapsed() ? "1" : "0");
-  };
+  const [width, setWidth] = persisted<number>(props.storageKey, {
+    parse: (raw) => {
+      const stored = Number(raw);
+      return Number.isFinite(stored) && stored >= props.minWidth ? stored : undefined;
+    },
+    format: String,
+    default: props.defaultWidth,
+  });
+  const [collapsed, setCollapsed] = persisted<boolean>(`${props.storageKey}:collapsed`, {
+    parse: (raw) => raw === "1",
+    format: (folded) => (folded ? "1" : "0"),
+    default: false,
+  });
+  const toggle = () => setCollapsed(!collapsed());
   let root!: HTMLDivElement;
 
   const beginResize = createResizeDrag({
@@ -45,10 +51,7 @@ export function LabSide(props: Props) {
       return { size: startW, clamp: (w) => Math.round(limits(w)) };
     },
     onMove: setWidth,
-    onCommit: (w) => {
-      setWidth(w);
-      kv.setItem(props.storageKey, String(width()));
-    },
+    onCommit: setWidth,
   });
 
   return (

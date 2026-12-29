@@ -12,7 +12,7 @@
 import { createSignal } from "solid-js";
 import type { IconName } from "../../components/Icon";
 import { GROUPS, groupTools, type Group, type Tool } from "../../data/drawing-toolbar";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 
 const FAV_KEY = "ot:favorite-tools";
 const VISIBLE_KEY = "ot:favorite-tools-visible";
@@ -49,49 +49,23 @@ export function findToolMeta(
   };
 }
 
-function loadFavorites(): string[] {
-  try {
-    const raw = kv.getItem(FAV_KEY);
-    if (raw) return (JSON.parse(raw) as string[]).filter((id) => TOOL_INDEX[id]);
-  } catch {
-    /* malformed / unavailable — fall back to defaults */
-  }
-  return [...DEFAULT_FAVORITE_TOOL_IDS];
-}
-
-function loadVisible(): boolean {
-  try {
-    const raw = kv.getItem(VISIBLE_KEY);
-    if (raw !== null) return raw === "true";
-  } catch {
-    /* best-effort */
-  }
-  return true;
-}
-
-function loadPos(): FavoritesToolbarPos | null {
-  try {
-    const raw = kv.getItem(POS_KEY);
-    if (raw) {
-      // An older { x, y } was an offset inside the chart area, which moves with the panels: it goes back to the dock.
-      const v = JSON.parse(raw) as FavoritesToolbarPos;
-      if (Number.isFinite(v?.left) && Number.isFinite(v?.top)) return { left: v.left, top: v.top };
-    }
-  } catch {
-    /* malformed / unavailable — fall back to the default dock */
-  }
-  return null;
-}
-
-const [favorites, setFavorites] = createSignal<string[]>(loadFavorites());
-const [visible, setVisible] = createSignal<boolean>(loadVisible());
-const [pos, setPos] = createSignal<FavoritesToolbarPos | null>(loadPos());
-
-// Live cross-window sync: re-seed from storage when another window changes it
-// (raw setters, so no re-persist / echo).
-kv.onExternalChange(FAV_KEY, () => setFavorites(loadFavorites()));
-kv.onExternalChange(VISIBLE_KEY, () => setVisible(loadVisible()));
-kv.onExternalChange(POS_KEY, () => setPos(loadPos()));
+// Each follows the other windows' changes.
+const [favorites, setFavorites] = persisted<string[]>(FAV_KEY, {
+  // Malformed or empty: the defaults.
+  parse: (raw) => (raw ? (JSON.parse(raw) as string[]).filter((id) => TOOL_INDEX[id]) : undefined),
+  default: [...DEFAULT_FAVORITE_TOOL_IDS],
+  sync: true,
+});
+const [visible, setFavoritesToolbarVisible] = persisted<boolean>(VISIBLE_KEY, { parse: (raw) => raw === "true", format: String, default: true, sync: true });
+const [pos, setFavoritesToolbarPos] = persisted<FavoritesToolbarPos | null>(POS_KEY, {
+  parse: (raw) => {
+    // An older { x, y } was an offset inside the chart area, which moves with the panels: it goes back to the dock.
+    const v = JSON.parse(raw) as FavoritesToolbarPos;
+    return Number.isFinite(v?.left) && Number.isFinite(v?.top) ? { left: v.left, top: v.top } : undefined;
+  },
+  default: null,
+  sync: true,
+});
 
 /** Live, ordered list of favourited tool ids (global + persisted). New
  *  favourites append at the end (favouriting order). */
@@ -108,23 +82,10 @@ export function isFavoriteTool(id: string): boolean {
 /** Toggle a tool's favourited state; persists + notifies all readers. */
 export function toggleFavoriteTool(id: string): void {
   const cur = favorites();
-  const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-  setFavorites(next);
-  try {
-    kv.setItem(FAV_KEY, JSON.stringify(next));
-  } catch {
-    /* best-effort */
-  }
+  setFavorites(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
 }
 
-export function setFavoritesToolbarVisible(v: boolean): void {
-  setVisible(v);
-  try {
-    kv.setItem(VISIBLE_KEY, String(v));
-  } catch {
-    /* best-effort */
-  }
-}
+export { setFavoritesToolbarVisible };
 
 /** Live, persisted place of the favorites toolbar (null = default dock). */
 export const favoritesToolbarPos = pos;
@@ -136,11 +97,4 @@ export const railSelectedTool = railTool;
 export const setRailSelectedTool = setRailTool;
 
 /** Persist the favorites toolbar position; notifies all readers + windows. */
-export function setFavoritesToolbarPos(p: FavoritesToolbarPos): void {
-  setPos(p);
-  try {
-    kv.setItem(POS_KEY, JSON.stringify(p));
-  } catch {
-    /* best-effort */
-  }
-}
+export { setFavoritesToolbarPos };

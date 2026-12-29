@@ -42,7 +42,7 @@ import { removeChart } from "../chart/remove-chart";
 import { formatTick } from "../chart/view/helpers";
 import type { BacktestReport, MarginPoint } from "../../backtester/types";
 import { Icon } from "../../components/Icon";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { Popover, PopItem, PopSectionTitle } from "../screener/Popover";
 import { Tooltip } from "../../components/Tooltip";
 import { money, percent, tradeDate } from "./format";
@@ -433,7 +433,11 @@ export function MarginChart(props: { report: BacktestReport; intraday: boolean; 
   let blank: ISeriesApi<"Line"> | null = null;
   let base: IPriceLine | null = null;
   let markers: LiquidationMarkers | null = null;
-  const [asPercent, setAsPercent] = createSignal(kv.getItem(PERCENT_KEY) !== "absolute");
+  const [asPercent, setAsPercent] = persisted<boolean>(PERCENT_KEY, {
+    parse: (raw) => raw !== "absolute",
+    format: (percent) => (percent ? "percent" : "absolute"),
+    default: true,
+  });
   const [menu, setMenu] = createSignal(false);
   const [tip, setTip] = createSignal<{ anchor: TipAnchor; point: MarginPoint } | null>(null);
   const [popover, setPopover] = createSignal<MarkerClick | null>(null);
@@ -443,7 +447,6 @@ export function MarginChart(props: { report: BacktestReport; intraday: boolean; 
   const hasData = () => usage().length > 0;
 
   const chooseScale = (percentScale: boolean) => {
-    kv.setItem(PERCENT_KEY, percentScale ? "percent" : "absolute");
     setAsPercent(percentScale);
     setMenu(false);
   };

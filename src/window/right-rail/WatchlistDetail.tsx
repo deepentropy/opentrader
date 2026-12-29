@@ -30,7 +30,7 @@ import { detailQuote, widenYearRange } from "./detail-quote";
 import { quoteFor } from "../../data/quotes";
 import { clearSubscription, setSubscription } from "../../data/subscriptions";
 import { moveText, priceText } from "./watchlist/format";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { onAppEvent } from "../../data/app-events";
 import { marketSession as marketSessionOf, type MarketSession } from "../../data/market-session";
 import { isEconomicSymbol, isLocalSymbol } from "../../data/datafeed";
@@ -152,21 +152,16 @@ const SECTION_LABELS: Record<ToggledSection, string> = {
   profile: "Profile",
 };
 
-function loadPrefs(): DetailPrefs {
-  try {
-    const raw = kv.getItem(PREFS_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<DetailPrefs>;
-      return {
-        sections: { ...DEFAULT_PREFS.sections, ...(p.sections ?? {}) },
-        order: reviveOrder(p.order),
-      };
-    }
-  } catch {
-    /* malformed — fall back to defaults */
-  }
-  return { sections: { ...DEFAULT_PREFS.sections }, order: DEFAULT_PREFS.order };
-}
+// The header buttons' prefs; they follow the other windows.
+const [prefs, setPrefs] = persisted<DetailPrefs>(PREFS_KEY, {
+  parse: (raw) => {
+    if (!raw) return undefined;
+    const p = JSON.parse(raw) as Partial<DetailPrefs>;
+    return { sections: { ...DEFAULT_PREFS.sections, ...(p.sections ?? {}) }, order: reviveOrder(p.order) };
+  },
+  default: DEFAULT_PREFS,
+  sync: true,
+});
 
 /** Pointer travel (px) before a press on a section heading becomes a drag. */
 const DRAG_START = 4;
@@ -183,8 +178,7 @@ export function WatchlistDetail(props: Props) {
    *  note key (the provider tells listings apart). */
   const full = () => (props.activeSymbol ?? "").split(",")[0].trim().toUpperCase();
 
-  // Header-button state: persisted prefs and the open settings popover.
-  const [prefs, setPrefs] = createSignal<DetailPrefs>(loadPrefs());
+  // Header-button state: the open settings popover.
   const [openPanel, setOpenPanel] = createSignal<"settings" | null>(null);
   // The notes pages shown in place of the details (#301): the symbol's notes or all notes; `allFrom`: where All
   // notes goes back to. `compose` changes when the box to write a note takes the cursor.
@@ -197,17 +191,6 @@ export function WatchlistDetail(props: Props) {
     setNotesView("symbol");
     if (write) setCompose((n) => n + 1);
   };
-  createEffect(() => {
-    try {
-      kv.setItem(PREFS_KEY, JSON.stringify(prefs()));
-    } catch {
-      /* best-effort */
-    }
-  });
-  // Live cross-window sync for prefs (raw signal setter; the persist effect
-  // above then re-writes an identical string, which kv dedups).
-  onCleanup(kv.onExternalChange(PREFS_KEY, () => setPrefs(loadPrefs())));
-
   const hasNotes = () => !!lastNoteOf(full());
   // A data plugin's instrument values (circuit limits…), under the plugin's name (#383).
   const plugin = pluginFields(full);
@@ -220,7 +203,7 @@ export function WatchlistDetail(props: Props) {
     if (opening && props.collapsed) props.onToggleCollapse?.();
   };
   const toggleSection = (k: ToggledSection) =>
-    setPrefs((p) => ({ ...p, sections: { ...p.sections, [k]: !p.sections[k] } }));
+    setPrefs({ ...prefs(), sections: { ...prefs().sections, [k]: !prefs().sections[k] } });
 
   // Dragging a section by its heading: the section leaves the flow, a placeholder of its height shows where it lands.
   let bodyEl: HTMLDivElement | undefined;
@@ -284,7 +267,7 @@ export function WatchlistDetail(props: Props) {
         cancelAnimationFrame(frame);
         const d = drag();
         setDrag(null);
-        if (started && commit && d) setPrefs((p) => ({ ...p, order: moveSection(p.order, d.id, d.before) }));
+        if (started && commit && d) setPrefs({ ...prefs(), order: moveSection(prefs().order, d.id, d.before) });
       },
     });
   }
