@@ -163,6 +163,8 @@ html.theme-light {
   --ot-surface-good-press: var(--ot-teal-700);
   --ot-surface-good-soft: var(--ot-teal-100);
   --ot-surface-good-faint: var(--ot-teal-50);
+  --ot-surface-bad: var(--ot-red-500);
+  --ot-surface-bad-hover: var(--ot-red-600);
   --ot-surface-warn: var(--ot-orange-700);
   --ot-surface-warn-soft: var(--ot-orange-100);
   --ot-surface-warn-faint: var(--ot-orange-50);
@@ -272,6 +274,8 @@ html.theme-dark {
   --ot-surface-good-press: var(--ot-teal-700);
   --ot-surface-good-soft: var(--ot-teal-alt-800);
   --ot-surface-good-faint: var(--ot-teal-alt-900);
+  --ot-surface-bad: var(--ot-red-500);
+  --ot-surface-bad-hover: var(--ot-red-600);
   --ot-surface-warn: var(--ot-orange-700);
   --ot-surface-warn-soft: var(--ot-orange-alt-800);
   --ot-surface-warn-faint: var(--ot-orange-alt-900);

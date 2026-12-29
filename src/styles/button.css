@@ -1,0 +1,130 @@
+/*
+ * `.ot-btn` — the app's text button (components/Button.tsx): a height, a tone, an optional icon before the label.
+ *
+ * Every rule is one class deep (states aside), and the file is loaded before the stylesheets of the areas: a place's
+ * own class on the button (its width, margins, flex) wins without raising its weight.
+ */
+.ot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: var(--ot-btn-height);
+  padding-block: 0;
+  padding-inline: var(--ot-btn-pad);
+  /* Every tone has the border, drawn or not: a button keeps its size from one tone to another. */
+  border: 1px solid transparent;
+  border-radius: var(--ot-btn-radius);
+  outline: none;
+  background-color: transparent;
+  color: var(--ot-text);
+  font: inherit;
+  font-size: var(--ot-btn-text);
+  line-height: var(--ot-btn-line);
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* Heights. Padding (beside the 1 px border), radius and text of each: what most buttons of that height had. */
+.ot-btn--24 { --ot-btn-height: 24px; --ot-btn-pad: 10px; --ot-btn-radius: 4px; --ot-btn-text: 12px; --ot-btn-line: 16px; }
+.ot-btn--28 { --ot-btn-height: 28px; --ot-btn-pad: 10px; --ot-btn-radius: 6px; --ot-btn-text: 13px; --ot-btn-line: 18px; }
+.ot-btn--30 { --ot-btn-height: 30px; --ot-btn-pad: 12px; --ot-btn-radius: 6px; --ot-btn-text: 13px; --ot-btn-line: 18px; }
+.ot-btn--32 { --ot-btn-height: 32px; --ot-btn-pad: 15px; --ot-btn-radius: 6px; --ot-btn-text: 13px; --ot-btn-line: 18px; }
+.ot-btn--34 { --ot-btn-height: 34px; --ot-btn-pad: 11px; --ot-btn-radius: 8px; --ot-btn-text: 16px; --ot-btn-line: 24px; }
+
+/* A text size other than the height's. After the heights: it replaces theirs. */
+.ot-btn--text12 { --ot-btn-text: 12px; --ot-btn-line: 16px; }
+.ot-btn--text13 { --ot-btn-text: 13px; --ot-btn-line: 18px; }
+.ot-btn--text14 { --ot-btn-text: 14px; --ot-btn-line: 18px; }
+.ot-btn--text16 { --ot-btn-text: 16px; --ot-btn-line: 24px; }
+
+/* An icon before the label brings its own empty margin: the start padding is 4 px shorter. */
+.ot-btn--icon {
+  padding-inline-start: calc(var(--ot-btn-pad) - 4px);
+}
+
+/* Keyboard focus only: a press of the mouse draws no ring. */
+.ot-btn:focus-visible {
+  outline: 2px solid var(--ot-line-accent);
+  outline-offset: 2px;
+}
+
+/* ── Tones without a fill: outline, secondary, ghost ── */
+.ot-btn--outline {
+  border-color: var(--ot-line-strong);
+  color: var(--ot-text-max);
+}
+.ot-btn--secondary {
+  border-color: var(--ot-line-rule);
+}
+.ot-btn:is(.ot-btn--outline, .ot-btn--secondary, .ot-btn--ghost):is(:hover, .is-active) {
+  background-color: var(--ot-surface-hover);
+}
+/* As heavy as the rule above: pressed wins over under the mouse. */
+.ot-btn.ot-btn--ghost:active {
+  background-color: var(--ot-surface-press);
+}
+
+/* ── Filled tones ── */
+.ot-btn--primary {
+  border-color: var(--ot-strong);
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-inverse);
+}
+.ot-btn--primary:is(:hover, .is-active) {
+  border-color: var(--ot-text);
+  background-color: var(--ot-surface-contrast-soft);
+}
+.ot-btn--soft {
+  background-color: var(--ot-surface-press);
+  color: var(--ot-strong);
+}
+.ot-btn--soft:is(:hover, .is-active) {
+  background-color: var(--ot-surface-mark);
+}
+.ot-btn--accent {
+  border-color: var(--ot-accent);
+  background-color: var(--ot-accent);
+  color: var(--ot-text-on-accent);
+}
+.ot-btn--accent:is(:hover, .is-active) {
+  border-color: var(--ot-accent-hover);
+  background-color: var(--ot-accent-hover);
+}
+.ot-btn--success {
+  border-color: var(--ot-surface-good);
+  background-color: var(--ot-surface-good);
+  color: var(--ot-text-on-accent);
+}
+.ot-btn--success:is(:hover, .is-active) {
+  border-color: var(--ot-surface-good-hover);
+  background-color: var(--ot-surface-good-hover);
+}
+.ot-btn--success:active {
+  border-color: var(--ot-surface-good-press);
+  background-color: var(--ot-surface-good-press);
+}
+.ot-btn--danger {
+  border-color: var(--ot-surface-bad);
+  background-color: var(--ot-surface-bad);
+  color: var(--ot-text-on-accent);
+}
+.ot-btn--danger:is(:hover, .is-active) {
+  border-color: var(--ot-surface-bad-hover);
+  background-color: var(--ot-surface-bad-hover);
+}
+
+/* ── Disabled, by the attribute or by aria-disabled (a button that still takes the mouse to show why it is off):
+ *    the text greyed out, a filled tone on the grey of a pressed surface. After the tones and as heavy as their
+ *    hover rules: a disabled button does not change under the mouse. ── */
+.ot-btn:is(:disabled, [aria-disabled="true"]) {
+  color: var(--ot-text-off);
+}
+.ot-btn:is(.ot-btn--outline, .ot-btn--secondary, .ot-btn--ghost):is(:disabled, [aria-disabled="true"]) {
+  background-color: transparent;
+}
+.ot-btn:is(.ot-btn--primary, .ot-btn--soft, .ot-btn--accent, .ot-btn--success, .ot-btn--danger):is(:disabled, [aria-disabled="true"]) {
+  border-color: var(--ot-line);
+  background-color: var(--ot-surface-press);
+}
