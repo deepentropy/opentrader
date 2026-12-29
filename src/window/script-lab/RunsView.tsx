@@ -4,6 +4,7 @@
  * strategy.
  */
 import { For, Show, createMemo, createSignal } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { emitAppEvent } from "../../data/app-events";
@@ -58,9 +59,9 @@ export function RunsView(props: Props) {
             <button type="button" class="lab-chip" classList={{ "is-on": all() }} aria-pressed={all()} onClick={() => setAll(true)}>
               All runs
             </button>
-            <button type="button" class="lab-button lab-button--primary" disabled={ticked().length !== 2} onClick={compare}>
+            <Button size={28} tone="accent" disabled={ticked().length !== 2} onClick={compare}>
               Compare
-            </button>
+            </Button>
             <span class="lab-table__note">Tick two runs to compare them.</span>
           </div>
           <Show when={runs().length} fallback={<div class="lab-panel__empty">No run yet: each run of a strategy on this chart is kept here.</div>}>

@@ -4,6 +4,7 @@
  * (repaint-check.ts). The outputs that differ are listed with their first bar, which opens on the chart.
  */
 import { For, Show, createMemo, createSignal } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { labEpoch, labProbe } from "../../data/script-lab";
@@ -73,14 +74,14 @@ export function RepaintCheckView(props: Props) {
         <Show
           when={repaintCheck()?.running}
           fallback={
-            <button type="button" class="lab-button lab-button--primary" data-i18n-sense="action" disabled={!script()} onClick={run}>
+            <Button size={28} tone="accent" data-i18n-sense="action" disabled={!script()} onClick={run}>
               Run
-            </button>
+            </Button>
           }
         >
-          <button type="button" class="lab-button" data-i18n-sense="action" onClick={stopRepaintCheck}>
+          <Button size={28} tone="secondary" data-i18n-sense="action" onClick={stopRepaintCheck}>
             Stop
-          </button>
+          </Button>
         </Show>
         <Show when={repaintCheck()}>
           {(c) => <span class="lab-table__note ot-value">{formatted(translateWith("{0} of {1} done", numberText(c().done), numberText(c().total)))}</span>}

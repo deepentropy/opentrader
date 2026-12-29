@@ -168,34 +168,6 @@
   padding-inline-start: 12px;
 }
 
-.lab-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--ot-line);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ot-text);
-  font-size: 13px;
-  cursor: pointer;
-}
-.lab-button:hover:not(:disabled) {
-  background: var(--ot-surface-hover);
-}
-.lab-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.lab-button--primary:not(:disabled) {
-  border-color: var(--ot-accent);
-  background: var(--ot-accent);
-  color: var(--ot-white);
-}
-.lab-button--primary:hover:not(:disabled) {
-  background: var(--ot-accent-text-strong);
-}
 .lab-link {
   padding: 0;
   border: 0;

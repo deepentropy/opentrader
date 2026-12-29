@@ -4,6 +4,7 @@
  * inputs go on the chart's strategy in one click.
  */
 import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { labEpoch, labProbe } from "../../data/script-lab";
@@ -135,14 +136,14 @@ export function OptimisationView(props: Props) {
         <Show
           when={optimisation()?.running}
           fallback={
-            <button type="button" class="lab-button lab-button--primary" data-i18n-sense="action" disabled={!canRun()} onClick={run}>
+            <Button size={28} tone="accent" data-i18n-sense="action" disabled={!canRun()} onClick={run}>
               Run
-            </button>
+            </Button>
           }
         >
-          <button type="button" class="lab-button" data-i18n-sense="action" onClick={stopOptimisation}>
+          <Button size={28} tone="secondary" data-i18n-sense="action" onClick={stopOptimisation}>
             Stop
-          </button>
+          </Button>
         </Show>
         <Show when={optimisation()}>
           {(o) => <span class="lab-table__note ot-value">{formatted(translateWith("{0} of {1} done", numberText(done()), numberText(o().rows.length)))}</span>}

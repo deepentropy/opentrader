@@ -4,6 +4,7 @@
  * interval, data, split, inputs, properties) and in their code.
  */
 import { For, Show, createMemo } from "solid-js";
+import { Button } from "../../components/Button";
 import { runSource, type LabRun, type LabRunMetrics } from "../../data/lab-runs";
 import { numberText } from "../../i18n/format";
 import { formatted, translate, translateWith } from "../../i18n/translator";
@@ -124,9 +125,9 @@ export function RunCompare(props: Props) {
   return (
     <div class="lab-compare" data-name="lab-run-compare">
       <div class="lab-table__bar">
-        <button type="button" class="lab-button" onClick={() => props.onBack()}>
+        <Button size={28} tone="secondary" onClick={() => props.onBack()}>
           <span>Back to the runs</span>
-        </button>
+        </Button>
       </div>
       <div class="lab-compare__body">
         <section class="lab-compare__col">

@@ -5,6 +5,7 @@
  * step from it) with every plot of every study at that bar, the plots the chart does not draw included.
  */
 import { For, Show, createMemo } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { PanelHeader } from "../../components/PanelHeader";
@@ -168,10 +169,9 @@ export function LabPanel(props: Props) {
                 )}
               </Show>
               <Tooltip text="Run the scripts on these bars only, the same result on every run" side="bottom">
-                <button type="button" class="lab-button" disabled={!loaded()} onClick={pin}>
-                  <Icon name="tab-menu-pin" />
+                <Button size={28} tone="secondary" icon={<Icon name="tab-menu-pin" />} disabled={!loaded()} onClick={pin}>
                   <span>Pin loaded bars</span>
-                </button>
+                </Button>
               </Tooltip>
             </>
           }
@@ -199,20 +199,20 @@ export function LabPanel(props: Props) {
                 </div>
               </Show>
               <div class="lab-data__actions">
-                <button type="button" class="lab-button" onClick={() => probe()?.goToRange(r().from, r().to)}>
+                <Button size={28} tone="secondary" onClick={() => probe()?.goToRange(r().from, r().to)}>
                   <span>Show the range</span>
-                </button>
-                <button type="button" class="lab-button" onClick={() => props.onRange(undefined)}>
+                </Button>
+                <Button size={28} tone="secondary" onClick={() => props.onRange(undefined)}>
                   <span>Unpin</span>
-                </button>
+                </Button>
               </div>
               <Show
                 when={props.split}
                 fallback={
                   <Tooltip text="Tune the strategy on the first part of the bars, check it on the rest" side="bottom">
-                    <button type="button" class="lab-button" data-name="lab-split" disabled={barTimes().length < 2} onClick={split}>
+                    <Button size={28} tone="secondary" data-name="lab-split" disabled={barTimes().length < 2} onClick={split}>
                       <span>Split in and out of sample</span>
-                    </button>
+                    </Button>
                   </Tooltip>
                 }
               >
@@ -237,12 +237,12 @@ export function LabPanel(props: Props) {
                       )}
                     </Show>
                     <div class="lab-data__actions">
-                      <button type="button" class="lab-button" onClick={() => probe()?.goToTime(at())}>
+                      <Button size={28} tone="secondary" onClick={() => probe()?.goToTime(at())}>
                         <span>Show the split</span>
-                      </button>
-                      <button type="button" class="lab-button" onClick={() => props.onSplit(undefined)}>
+                      </Button>
+                      <Button size={28} tone="secondary" onClick={() => props.onSplit(undefined)}>
                         <span>Remove the split</span>
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}

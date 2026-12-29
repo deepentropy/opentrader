@@ -4,6 +4,7 @@
  * by side (symbol-runs.ts). A row's symbol opens on the Lab chart.
  */
 import { For, Show, createMemo, createSignal } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { labEpoch, labProbe } from "../../data/script-lab";
@@ -119,14 +120,14 @@ export function SymbolRunsView(props: Props) {
         <Show
           when={symbolBatch()?.running}
           fallback={
-            <button type="button" class="lab-button lab-button--primary" data-i18n-sense="action" disabled={!strategy() || !parseSymbols(text()).length} onClick={run}>
+            <Button size={28} tone="accent" data-i18n-sense="action" disabled={!strategy() || !parseSymbols(text()).length} onClick={run}>
               Run
-            </button>
+            </Button>
           }
         >
-          <button type="button" class="lab-button" data-i18n-sense="action" onClick={stopSymbolRuns}>
+          <Button size={28} tone="secondary" data-i18n-sense="action" onClick={stopSymbolRuns}>
             Stop
-          </button>
+          </Button>
         </Show>
         <Show when={symbolBatch()}>
           {(b) => (
