@@ -22,7 +22,7 @@ import type { BacktestOutput } from "../../backtester/worker-types";
 import { intrabarsRef } from "../../backtester/intrabars";
 import { translateWith } from "../../i18n/translator";
 import { SentRuns } from "../../backtester/live-runs";
-import { startWorker, type AppWorker } from "../../data/worker-start";
+import { POOL_SIZE, WorkerPool, type PoolSlot, type WorkerEnded } from "../../data/worker-pool";
 
 export type { OakBacktestError, OakBar, OakCompiledMeta, OakProfile, OakScriptError };
 
@@ -31,8 +31,6 @@ export const RUN_TIMEOUT_MS = 5_000;
 /** Same budget as the backtest worker of the strategy ports. */
 export const BACKTEST_TIMEOUT_MS = 20_000;
 
-/** Workers of the app's engine: one per four cores, two to four (as the library studies' pool). */
-export const POOL_SIZE = Math.min(4, Math.max(2, Math.floor((globalThis.navigator?.hardwareConcurrency ?? 8) / 4)));
 /** Run keys whose worker is remembered (a closed chart's go after the newest ones). */
 const KEPT_AFFINITY = 256;
 /** Times a request runs again after its worker was replaced under it. */
@@ -56,23 +54,12 @@ export class OakEngineError extends Error {
 /** The worker of a request was replaced for another request's sake: the request runs again. */
 class WorkerReplaced extends Error {}
 
-type Pending = {
-  /** The script the request runs (the profile of its reply is that script's). */
-  scriptId?: string;
-  resolve: (res: OakResponse) => void;
-  reject: (err: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
-};
-
 /** What a script was compiled with: the engine compiles it so on each worker. `order`: when it was asked, among the
  *  compilations of the engine. */
 type Compilation = { source: string; profile: boolean; order: number };
 
-/** One worker of the pool and what it holds. */
-type Slot = {
-  index: number;
-  worker: AppWorker;
-  pending: Map<number, Pending>;
+/** What the engine keeps with a worker of the pool. */
+type Held = {
   /** Requests given to this worker that have not ended (counted from their start: the studies of one render, asked
    *  one after the other, spread over the workers). */
   load: number;
@@ -83,10 +70,20 @@ type Slot = {
   /** The compilation of each script on this worker (done: compiled; rejects when it failed). */
   compiled: Map<string, { want: Compilation; done: Promise<void> }>;
 };
+type Slot = PoolSlot<OakResponse, Held>;
+
+/** What a request is told when its worker ended under it: the one that ran past its deadline times out, the others
+ *  that were on that worker run again; a crash or a stop fails them all. */
+function endedError(end: WorkerEnded): Error {
+  if (end.why === "crash") return new OakEngineError({ message: "The script worker crashed." }, true);
+  if (end.why === "stopped") return new OakEngineError({ message: "Engine disposed." }, true);
+  const seconds = Math.round(end.limitMs / 1000);
+  if (end.culprit) return new OakEngineError({ message: translateWith("Timed out after {0}s.", seconds) }, true);
+  return new WorkerReplaced(`Script did not finish within ${seconds}s and was stopped.`);
+}
 
 export class OakEngine {
-  private readonly slots: (Slot | null)[];
-  private seq = 0;
+  private readonly pool: WorkerPool<OakRequest, OakResponse, Held>;
   private gen = 0;
   /** The last asked compilation of each script that succeeded, and its meta: what its runs run. */
   private sources = new Map<string, Compilation & { meta: OakCompiledMeta }>();
@@ -100,7 +97,12 @@ export class OakEngine {
 
   /** `size`: the workers of the pool (Script Lab's batch runs have a pool of engines of one worker each). */
   constructor(size = POOL_SIZE) {
-    this.slots = Array.from({ length: Math.max(1, size) }, () => null);
+    this.pool = new WorkerPool({
+      url: oakWorkerUrl,
+      where: "script",
+      size: Math.max(1, size),
+      state: () => ({ load: 0, sent: new Map(), live: new SentRuns(), compiled: new Map() }),
+    });
   }
 
   /** Engine generation: bumped when the engine forgets the scripts compiled on it (dispose), so callers compile
@@ -109,35 +111,17 @@ export class OakEngine {
     return this.gen;
   }
 
-  private open(index: number): Slot {
-    const slot: Slot = { index, worker: null as never, pending: new Map(), load: 0, sent: new Map(), live: new SentRuns(), compiled: new Map() };
-    const onmessage = (e: MessageEvent<OakResponse>) => {
-      const p = slot.pending.get(e.data.id);
-      if (!p) return;
-      const res = e.data;
-      if (res.ok && "profile" in res && res.profile && p.scriptId !== undefined) {
-        for (const fn of this.profileListeners) fn(p.scriptId, res.profile);
-      }
-      slot.pending.delete(e.data.id);
-      clearTimeout(p.timer);
-      p.resolve(e.data);
-    };
-    slot.worker = startWorker(oakWorkerUrl, "script", { message: onmessage, crash: () => this.restart(slot, "The script worker crashed.") });
-    this.slots[index] = slot;
-    return slot;
-  }
-
   /**
    * The worker for `key` (a run key: the one its requests went to), else the least busy one. A worker not started
    * counts as a little busy: an idle one started already is taken first, a busy one after a new one.
    */
   private pick(key?: string): Slot {
     let index = key === undefined ? undefined : this.affinity.get(key);
-    if (index === undefined || index >= this.slots.length) {
+    if (index === undefined || index >= this.pool.size) {
       let best = Infinity;
       index = 0;
-      for (let i = 0; i < this.slots.length; i++) {
-        const load = this.slots[i]?.load ?? 0.5;
+      for (let i = 0; i < this.pool.size; i++) {
+        const load = this.pool.started(i)?.state.load ?? 0.5;
         if (load < best) {
           best = load;
           index = i;
@@ -148,35 +132,24 @@ export class OakEngine {
         if (this.affinity.size > KEPT_AFFINITY) this.affinity.delete(this.affinity.keys().next().value!);
       }
     }
-    return this.slots[index] ?? this.open(index);
+    return this.pool.slot(index);
   }
 
-  /** End `slot`'s worker: `culprit` fails with `reason` (all its requests, when none is named), the others run again
-   *  on a new worker. */
-  private restart(slot: Slot, reason: string, culprit?: number, culpritError?: OakEngineError): void {
-    if (this.slots[slot.index] !== slot) return;
-    this.slots[slot.index] = null;
-    slot.worker.terminate();
-    const pending = [...slot.pending];
-    slot.pending.clear();
-    for (const [id, p] of pending) {
-      clearTimeout(p.timer);
-      if (culprit === undefined) p.reject(new OakEngineError({ message: reason }, true));
-      else if (id === culprit) p.reject(culpritError ?? new OakEngineError({ message: reason }, true));
-      else p.reject(new WorkerReplaced(reason));
-    }
-  }
-
-  /** Post `msg` to `slot`'s worker. `onPosted` runs once the message is posted. */
+  /** Post `msg` to `slot`'s worker. `timeoutMs` is the watchdog: only ending the worker stops a busy-looping script.
+   *  `onPosted` runs once the message is posted. */
   private post(slot: Slot, msg: OakRequest, timeoutMs: number, onPosted?: () => void): Promise<OakResponse> {
     return new Promise<OakResponse>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        // Watchdog: only a terminate can stop a busy-looping script.
-        const seconds = Math.round(timeoutMs / 1000);
-        this.restart(slot, `Script did not finish within ${seconds}s and was stopped.`, msg.id, new OakEngineError({ message: translateWith("Timed out after {0}s.", seconds) }, true));
-      }, timeoutMs);
-      slot.pending.set(msg.id, { scriptId: msg.scriptId, resolve, reject, timer });
-      slot.worker.postMessage(msg);
+      this.pool.request(
+        slot,
+        msg,
+        timeoutMs,
+        (res) => {
+          // The profile of the reply is that of the script the request ran.
+          if (res.ok && "profile" in res && res.profile) for (const fn of this.profileListeners) fn(msg.scriptId, res.profile);
+          resolve(res);
+        },
+        (end) => reject(endedError(end)),
+      );
       onPosted?.();
     });
   }
@@ -186,16 +159,16 @@ export class OakEngine {
     const want = this.sources.get(scriptId);
     // Never compiled: the worker answers that it is not.
     if (!want) return;
-    let c = slot.compiled.get(scriptId);
+    let c = slot.state.compiled.get(scriptId);
     if (c?.want !== want) {
-      const done = this.post(slot, { id: ++this.seq, type: "compile", scriptId, source: want.source, ...(want.profile ? { profile: true } : {}) }, COMPILE_TIMEOUT_MS).then((res) => {
+      const done = this.post(slot, { id: this.pool.nextId(), type: "compile", scriptId, source: want.source, ...(want.profile ? { profile: true } : {}) }, COMPILE_TIMEOUT_MS).then((res) => {
         if (res.type !== "compile") throw new OakEngineError({ message: "Protocol mismatch." }, true);
         if (!res.ok) throw new OakEngineError(res.error);
       });
       const made = { want, done };
-      slot.compiled.set(scriptId, (c = made));
+      slot.state.compiled.set(scriptId, (c = made));
       done.catch(() => {
-        if (slot.compiled.get(scriptId) === made) slot.compiled.delete(scriptId);
+        if (slot.state.compiled.get(scriptId) === made) slot.state.compiled.delete(scriptId);
       });
     }
     await c.done;
@@ -206,7 +179,7 @@ export class OakEngine {
   private async onWorker<T>(key: string | undefined, scriptId: string | undefined, fn: (slot: Slot) => Promise<T>): Promise<T> {
     for (let tries = 0; ; tries++) {
       const slot = this.pick(key);
-      slot.load++;
+      slot.state.load++;
       try {
         if (scriptId !== undefined) await this.ensureCompiled(slot, scriptId);
         return await fn(slot);
@@ -214,7 +187,7 @@ export class OakEngine {
         if (!(err instanceof WorkerReplaced)) throw err;
         if (tries >= MAX_RETRIES) throw new OakEngineError({ message: err.message }, true);
       } finally {
-        slot.load--;
+        slot.state.load--;
       }
     }
   }
@@ -258,7 +231,7 @@ export class OakEngine {
    *  meta, rejects with OakEngineError carrying line/col when available. Its runs on every worker run this source,
    *  unless one asked later compiled first (this one waited behind a run): that one stays, and its meta is given. */
   async compile(scriptId: string, source: string): Promise<OakCompiledMeta> {
-    const want: Compilation = { source, profile: this.profiled.has(scriptId), order: ++this.seq };
+    const want: Compilation = { source, profile: this.profiled.has(scriptId), order: this.pool.nextId() };
     const newer = () => {
       const last = this.sources.get(scriptId);
       return last && last.order > want.order ? last : undefined;
@@ -267,18 +240,18 @@ export class OakEngine {
       // Asked again after its worker was replaced.
       const already = newer();
       if (already) return already.meta;
-      const res = await this.post(slot, { id: ++this.seq, type: "compile", scriptId, source, ...(want.profile ? { profile: true } : {}) }, COMPILE_TIMEOUT_MS);
+      const res = await this.post(slot, { id: this.pool.nextId(), type: "compile", scriptId, source, ...(want.profile ? { profile: true } : {}) }, COMPILE_TIMEOUT_MS);
       if (res.type !== "compile") throw new OakEngineError({ message: "Protocol mismatch." }, true);
       if (!res.ok) throw new OakEngineError(res.error);
       const last = newer();
       if (last) {
         // This worker holds the older source now: compiled again before its next run.
-        slot.compiled.set(scriptId, { want, done: Promise.resolve() });
+        slot.state.compiled.set(scriptId, { want, done: Promise.resolve() });
         return last.meta;
       }
       const made = { ...want, meta: res.meta };
       this.sources.set(scriptId, made);
-      slot.compiled.set(scriptId, { want: made, done: Promise.resolve() });
+      slot.state.compiled.set(scriptId, { want: made, done: Promise.resolve() });
       return res.meta;
     });
   }
@@ -293,7 +266,7 @@ export class OakEngine {
    *  chart layer in phase 6). */
   async run(scriptId: string, bars: OakBar[], inputs?: Record<string, unknown>, chart?: ChartContext, symbols?: OakSymbolData, sources?: OakSourceData): Promise<unknown> {
     return this.onWorker(undefined, scriptId, async (slot) => {
-      const res = await this.post(slot, { id: ++this.seq, type: "run", scriptId, bars, inputs, chart, symbols, ...(sources ? { sources } : {}) }, RUN_TIMEOUT_MS);
+      const res = await this.post(slot, { id: this.pool.nextId(), type: "run", scriptId, bars, inputs, chart, symbols, ...(sources ? { sources } : {}) }, RUN_TIMEOUT_MS);
       if (res.type !== "run") throw new OakEngineError({ message: "Protocol mismatch." }, true);
       if (!res.ok) throw new OakEngineError(res.error);
       return res.result;
@@ -321,22 +294,22 @@ export class OakEngine {
     const key = `run:${runKey}`;
     return this.onWorker(key, scriptId, async (slot) => {
       for (let whole = false; ; whole = true) {
-        const sent = slot.live.request(key, bars, whole);
+        const sent = slot.state.live.request(key, bars, whole);
         const startedAt = performance.now();
         const res = await this.post(
           slot,
-          { id: ++this.seq, type: "run", scriptId, bars: sent.bars, inputs, chart, symbols, live: sent.live, restamp, ...(sources ? { sources } : {}) },
+          { id: this.pool.nextId(), type: "run", scriptId, bars: sent.bars, inputs, chart, symbols, live: sent.live, restamp, ...(sources ? { sources } : {}) },
           RUN_TIMEOUT_MS,
         );
         if (res.type !== "run") throw new OakEngineError({ message: "Protocol mismatch." }, true);
         if (!res.ok && "resend" in res && !whole) continue;
         if (!res.ok) {
-          slot.live.forget(key);
+          slot.state.live.forget(key);
           throw new OakEngineError(res.error);
         }
         if (sent.live.from === 0 || res.live?.fullRunReason) this.noteCalculation(scriptId, startedAt, RUN_TIMEOUT_MS);
         if (!res.live) return { result: res.result, fullRunReason: null };
-        return { result: slot.live.received(key, res.result, res.live), fullRunReason: res.live.fullRunReason };
+        return { result: slot.state.live.received(key, res.result, res.live), fullRunReason: res.live.fullRunReason };
       }
     });
   }
@@ -359,33 +332,33 @@ export class OakEngine {
   ): Promise<BacktestOutput> {
     const key = live === undefined ? null : `backtest:${live}`;
     return this.onWorker(key ?? undefined, scriptId, async (slot) => {
-      const intrabars = await intrabarsRef(magnify, heikinAshi, bars, chart, slot.sent);
+      const intrabars = await intrabarsRef(magnify, heikinAshi, bars, chart, slot.state.sent);
       for (let whole = false; ; whole = true) {
-        const sent = key === null ? null : slot.live.request(key, bars, whole);
+        const sent = key === null ? null : slot.state.live.request(key, bars, whole);
         const startedAt = performance.now();
         const res = await this.post(
           slot,
-          { id: ++this.seq, type: "backtest", scriptId, bars: sent?.bars ?? bars, inputs, properties, chart, heikinAshi, intrabars, symbols, ...(sent ? { live: sent.live } : {}) },
+          { id: this.pool.nextId(), type: "backtest", scriptId, bars: sent?.bars ?? bars, inputs, properties, chart, heikinAshi, intrabars, symbols, ...(sent ? { live: sent.live } : {}) },
           BACKTEST_TIMEOUT_MS,
           () => {
-            if (intrabars?.bars) slot.sent.set(intrabars.key, intrabars.version);
+            if (intrabars?.bars) slot.state.sent.set(intrabars.key, intrabars.version);
           },
         );
         if (res.type !== "backtest") throw new OakEngineError({ message: "Protocol mismatch." }, true);
         if (!res.ok && "resend" in res && !whole) continue;
         if (!res.ok) {
-          if (key !== null) slot.live.forget(key);
+          if (key !== null) slot.state.live.forget(key);
           throw new OakEngineError(res.error);
         }
         if (!sent || sent.live.from === 0 || res.live?.fullRunReason) this.noteCalculation(scriptId, startedAt, BACKTEST_TIMEOUT_MS);
         if (key === null || !res.live) return { report: res.report, visuals: res.visuals };
-        return { report: res.report, visuals: slot.live.received(key, res.visuals, res.live), fullRunReason: res.live.fullRunReason };
+        return { report: res.report, visuals: slot.state.live.received(key, res.visuals, res.live), fullRunReason: res.live.fullRunReason };
       }
     });
   }
 
   dispose(): void {
-    for (const slot of this.slots) if (slot) this.restart(slot, "Engine disposed.");
+    this.pool.stop();
     this.sources.clear();
     this.affinity.clear();
     this.gen++;
