@@ -72,7 +72,7 @@ export function createPriceAxis(cx: ChartCx): PriceAxisApi {
   const cornerLit = () => cornerHover() || !!ctxMenu()?.corner;
   const cornerTitles = () => {
     const { ticker, exchange } = splitSymbol(props.symbol ?? "");
-    const out = [`${exchange ? `${ticker} · ${exchange}` : ticker}, ${props.interval ?? "1D"}`];
+    const out = [`${exchange ? `${ticker} · ${exchange}` : ticker}, ${cx.interval()}`];
     for (const id of [...(cx.controller?.mainScaleIds() ?? [])].reverse()) {
       const entry = getIndicatorEntry(typeIdOf(id));
       if (entry) out.push(entry.shortName ?? entry.name);

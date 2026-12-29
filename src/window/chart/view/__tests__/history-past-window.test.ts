@@ -59,7 +59,7 @@ import { createHistory } from "../history";
 import { wakeRetries } from "../../../../data/connection";
 import { createBarSlice } from "../bar-slice";
 import { trackPendingRange } from "../../pending-range";
-import type { ChartCx } from "../context";
+import { paneReads, type ChartCx } from "../context";
 import type { OHLC } from "../../chart-types";
 
 /** The newest bar the source has. */
@@ -124,8 +124,10 @@ function setup() {
   const lib = fakeLibrary(() => cx.raw.length, () => onRange());
   const noop = () => {};
   let hidden = false;
+  const props = { symbol: "NASDAQ:AAPL", interval: "10", session: "RTH" as const, active: true, timeZone: "UTC" };
   const core = {
-    props: { symbol: "NASDAQ:AAPL", interval: "10", session: "RTH", active: true, timeZone: "UTC" },
+    props,
+    ...paneReads(props as ChartCx["props"]),
     paneId: 1,
     chartReady: () => 1,
     hidden: () => hidden,

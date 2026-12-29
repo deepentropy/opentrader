@@ -170,7 +170,7 @@ export function createCompare(cx: ChartCx): CompareApi {
    * chart). Daily and longer bars are loaded whole.
    */
   function coverChart(sym: string) {
-    const iv = props.interval ?? "1D";
+    const iv = cx.interval();
     const bars = compareBarsOf.get(sym);
     if (!bars || covering.has(sym) || cx.raw.length === 0) return;
     // Tick bars are loaded whole as well.
@@ -195,7 +195,7 @@ export function createCompare(cx: ChartCx): CompareApi {
     covering.add(sym);
     const basis = compareBasis;
     const days = Math.ceil((to - from) / 86400) + 1;
-    getBarsBefore(sym, iv, to, props.session ?? "RTH", days)
+    getBarsBefore(sym, iv, to, cx.session(), days)
       .then((rows) => {
         if (basis !== compareBasis) return;
         const got = toOHLC(rows.filter((c) => c.time != null && c.close != null));
@@ -256,7 +256,7 @@ export function createCompare(cx: ChartCx): CompareApi {
   function syncCompareOnce() {
     if (!cx.chart) return;
     const want = compareEntries();
-    const basis = `${props.interval ?? "1D"}|${props.session ?? "RTH"}|${reloadTick()}`;
+    const basis = `${cx.interval()}|${cx.session()}|${reloadTick()}`;
     if (basis !== compareBasis) {
       compareBasis = basis;
       compareFetch.clear();
@@ -334,12 +334,12 @@ export function createCompare(cx: ChartCx): CompareApi {
     setLiveSymbol(sym, slot).catch(() => {});
     let off: UnlistenFn | null = null;
     let dead = false;
-    subscribeBars(() => sym, () => props.interval ?? "1D", (bar) => {
+    subscribeBars(() => sym, () => cx.interval(), (bar) => {
       if (compareLayers.get(id) !== layer || !layer.mergeLive(bar)) return;
       if (hidden()) { compareLiveDirty = true; return; }
       renderCompare(layer);
       if (!cx.crosshairActive) refreshIndicatorLegend();
-    }, () => props.session ?? "RTH").then((u) => { if (dead) u(); else off = u; });
+    }, () => cx.session()).then((u) => { if (dead) u(); else off = u; });
     compareLive.set(id, () => {
       dead = true;
       off?.();
@@ -367,7 +367,7 @@ export function createCompare(cx: ChartCx): CompareApi {
     const sym = layer.entry.symbol;
     let p = compareFetch.get(sym);
     if (!p) {
-      p = getBars(sym, props.interval ?? "1D", props.session ?? "RTH").then((r) =>
+      p = getBars(sym, cx.interval(), cx.session()).then((r) =>
         toOHLC(r.bars.filter((c) => c.time != null && c.close != null)),
       );
       compareFetch.set(sym, p);

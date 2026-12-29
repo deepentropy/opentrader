@@ -57,8 +57,8 @@ export function createLabProbe(cx: ChartCx): void {
         const shown = cx.shownSeries();
         return {
           symbol: shown?.symbol ?? props.symbol ?? "",
-          interval: shown?.interval ?? props.interval ?? "1D",
-          session: (shown?.session ?? props.session ?? "RTH") === "ETH" ? "ETH" : "RTH",
+          interval: shown?.interval ?? cx.interval(),
+          session: (shown?.session ?? cx.session()) === "ETH" ? "ETH" : "RTH",
           chart: props.testRange ? chart : { ...chart, now: serverNow() },
           heikinAshi: ctx.heikinAshi,
           transformed: isTransformType(cx.activeType),
@@ -110,7 +110,7 @@ export function createLabProbe(cx: ChartCx): void {
         source: script?.source ?? null,
         inputs: studyInputs(studyId),
         symbol: props.symbol ?? "",
-        interval: props.interval ?? "1D",
+        interval: cx.interval(),
         pinned: !!props.testRange,
         split: props.testSplit,
         barTimes: runBars()

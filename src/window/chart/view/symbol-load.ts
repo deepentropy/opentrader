@@ -289,7 +289,7 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
       // most recent `view` bars (1D ≈ 1 year) with the rest preloaded behind, and
       // mark paging exhausted — scrolling back reveals already-loaded bars with no
       // network round-trip. Second/minute (rawDaily empty) keep lazy scroll-back.
-      const view = initialViewBars(props.interval ?? "1D");
+      const view = initialViewBars(cx.interval());
       // Transform types end the axis with their own last item, not at the
       // source bar count.
       let to = cx.raw.length;
@@ -336,12 +336,12 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
       | number
       | undefined;
     if (firstOldest !== undefined)
-      cx.startPrefetch(props.symbol ?? "", props.interval ?? "1D", cx.fetchGen, firstOldest);
+      cx.startPrefetch(props.symbol ?? "", cx.interval(), cx.fetchGen, firstOldest);
     // Older years missing (the server could not be reached for them): read
     // them again until they come, while this dataset is still the one shown.
     if (real.partial) {
       const gen = cx.fetchGen;
-      void cx.completeHistory(props.symbol ?? "", props.interval ?? "1D", props.session ?? "RTH", () => lastAppliedReal === real && cx.fetchGen === gen);
+      void cx.completeHistory(props.symbol ?? "", cx.interval(), cx.session(), () => lastAppliedReal === real && cx.fetchGen === gen);
     }
     // Bar Replay: the new bars are cut again at the replay time.
     cx.replayAfterApply();

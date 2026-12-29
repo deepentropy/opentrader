@@ -110,7 +110,7 @@ export function createScales(cx: ChartCx): ScalesApi {
     for (const src of lay.sourcesOn(pane, key)) {
       if (src === MAIN_SOURCE_ID) {
         const { ticker, exchange } = splitSymbol(props.symbol ?? "");
-        out.push(`${exchange ? `${ticker} · ${exchange}` : ticker}, ${props.interval ?? "1D"}`);
+        out.push(`${exchange ? `${ticker} · ${exchange}` : ticker}, ${cx.interval()}`);
         continue;
       }
       const cmp = cx.compareEntry(src);

@@ -19,7 +19,7 @@ vi.mock("../../chart-tokens", async (importOriginal) => ({
 }));
 
 import { createStudySync } from "../study-sync";
-import type { ChartCx } from "../context";
+import { paneReads, type ChartCx } from "../context";
 
 describe("runs of a chart's studies", () => {
   it("hidden studies keep theirs, removed ones do not", async () => {
@@ -28,9 +28,11 @@ describe("runs of a chart's studies", () => {
     const synced: string[][] = [];
     const noop = () => {};
     const controller = new Proxy({}, { get: (_t, name) => (name === "sync" ? (list: string[]) => synced.push([...list]) : noop) });
+    const props = { get indicators() { return ids(); }, get indicatorsHidden() { return hidden(); }, symbol: "NASDAQ:AAPL", interval: "5" };
     const cx = {
       paneId: 7,
-      props: { get indicators() { return ids(); }, get indicatorsHidden() { return hidden(); }, symbol: "NASDAQ:AAPL", interval: "5" },
+      props,
+      ...paneReads(props as ChartCx["props"]),
       appearance: () => ({}),
       chartReady: () => 1,
       shownSeries: () => null,

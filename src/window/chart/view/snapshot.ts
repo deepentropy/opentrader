@@ -69,12 +69,12 @@ export function createSnapshot(cx: ChartCx): SnapshotApi {
   };
   onCleanup(
     registerChartExport(paneId, {
-      title: () => `${props.symbol ?? ""}, ${props.interval ?? "1D"}`,
+      title: () => `${props.symbol ?? ""}, ${cx.interval()}`,
       shown: () => props.shown !== false,
       active: () => !!props.active,
       host: () => cx.host,
       timeZone: () => props.timeZone ?? "UTC",
-      dwm: () => isDwm(props.interval ?? "1D"),
+      dwm: () => isDwm(cx.interval()),
       data: exportData,
     }),
   );

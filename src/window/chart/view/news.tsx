@@ -30,7 +30,7 @@ export function createNews(cx: ChartCx): NewsApi {
   const [news, setNews] = createSignal<NewsItem | null>(null);
   const [newsHasNew, setNewsHasNew] = createSignal(false);
   const [newsCardOpen, setNewsCardOpen] = createSignal(false);
-  const newsAvailable = createMemo(() => !isSecondResolution(props.interval ?? "1D"));
+  const newsAvailable = createMemo(() => !isSecondResolution(cx.interval()));
   createEffect(() => {
     const sym = fullSymbol();
     const on = appearance().latestNews ?? true;

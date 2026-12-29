@@ -281,10 +281,10 @@ export function createMenus(cx: ChartCx): MenusApi {
       { kind: "item", id: "plus-button", label: "Plus button", checked: t.plusButton,
         onSelect: () => patch({ plusButton: !t.plusButton }) },
     ];
-    if (isIntradayInterval(props.interval ?? "1D")) {
+    if (isIntradayInterval(cx.interval())) {
       nodes.push({ kind: "separator" });
       nodes.push({ kind: "item", id: "session", label: "Session", submenu: [
-        { kind: "item", id: "session-rth", label: "Regular", checked: (props.session ?? "RTH") === "RTH",
+        { kind: "item", id: "session-rth", label: "Regular", checked: cx.session() === "RTH",
           onSelect: () => emitAppEvent("chart-set-session", { id: "RTH" }) },
         { kind: "item", id: "session-eth", label: "Extended", checked: props.session === "ETH",
           onSelect: () => emitAppEvent("chart-set-session", { id: "ETH" }) },
@@ -316,7 +316,7 @@ export function createMenus(cx: ChartCx): MenusApi {
    *  D/W/M), "Session" submenu on intraday, separator, "More settings…". */
   function openTimeScaleMenu(e: MouseEvent) {
     const t = currentTokens();
-    const intraday = isIntradayInterval(props.interval ?? "1D");
+    const intraday = isIntradayInterval(cx.interval());
     const tzLabel = props.timeZoneLabel ?? "Exchange";
     const nodes: CtxNode[] = [];
     if (cx.timeScaleOffDefault()) {
@@ -333,7 +333,7 @@ export function createMenus(cx: ChartCx): MenusApi {
       onSelect: () => emitAppEvent("chart-patch-scale-settings", { patch: { sessionBreaks: !t.sessionBreaksVisible } }) });
     if (intraday) {
       nodes.push({ kind: "item", id: "session", label: "Session", submenu: [
-        { kind: "item", id: "session-rth", label: "Regular", checked: (props.session ?? "RTH") === "RTH",
+        { kind: "item", id: "session-rth", label: "Regular", checked: cx.session() === "RTH",
           onSelect: () => emitAppEvent("chart-set-session", { id: "RTH" }) },
         { kind: "item", id: "session-eth", label: "Extended", checked: props.session === "ETH",
           onSelect: () => emitAppEvent("chart-set-session", { id: "ETH" }) },
@@ -450,7 +450,7 @@ export function createMenus(cx: ChartCx): MenusApi {
     return list ? formatted(`${name} (${list})`) : name;
   }
   /** No alert rows: a tick chart takes none, and the web version has no alerts. */
-  const noAlerts = () => !ALERTS_AVAILABLE || isTickResolution(props.interval ?? "1D");
+  const noAlerts = () => !ALERTS_AVAILABLE || isTickResolution(cx.interval());
   /** "Add alert on <study>…" row of the study menu; `price` = at the pointer (right click), else its last value. */
   function studyAlertRow(id: string, price?: number | null): Extract<CtxNode, { kind: "item" }> | null {
     const row = (cx.controller?.getLegend() ?? []).find((r) => r.id === id);

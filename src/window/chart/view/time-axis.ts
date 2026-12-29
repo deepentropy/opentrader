@@ -8,7 +8,6 @@
 import { createEffect } from "solid-js";
 import { LineSeries, type TickMarkType, type Time, type UTCTimestamp } from "lightweight-charts";
 import { isIntradayInterval, isIntradayResolution, isSecondResolution, isTickResolution } from "../../../data/datafeed";
-import { cachedSymbolSessions } from "../../../data/session";
 import { SessionBreaksPrimitive, computeSessionBoundaries, tradingDayKeyer } from "../session-breaks";
 import { SessionBackgroundsPrimitive, computeSessionRuns } from "../session-backgrounds";
 import { EmbedHighlightsPrimitive, type HighlightBand } from "../embed-highlights";
@@ -44,11 +43,11 @@ export function createTimeAxis(cx: ChartCx): TimeAxisApi {
 
   // Year / month / day ticks in the zone the axis labels are read in (#270).
   const tickZone = () => {
-    const id = props.interval ?? "1D";
+    const id = cx.interval();
     return {
       tz: props.timeZone ?? "UTC",
       intraday: isSecondResolution(id) || isIntradayResolution(id) || isTickResolution(id),
-      exchange: cachedSymbolSessions(props.symbol ?? "")?.timeZone ?? "UTC",
+      exchange: cx.exchangeZone(),
     };
   };
   const timeScale = zonedTimeScale({
@@ -85,11 +84,11 @@ export function createTimeAxis(cx: ChartCx): TimeAxisApi {
     const n = raw.length;
     prevDayClose = new Array(n).fill(null);
     if (n === 0) return;
-    if (!isIntradayInterval(props.interval ?? "1D")) {
+    if (!isIntradayInterval(cx.interval())) {
       for (let i = 1; i < n; i++) prevDayClose[i] = raw[i - 1].close;
       return;
     }
-    const spec = cachedSymbolSessions(props.symbol ?? "")?.spec(props.session ?? "RTH");
+    const spec = cx.sessions()?.spec(cx.session());
     // The calendar day while the symbol's sessions are not known.
     const dayOf = spec ? tradingDayKeyer(spec) : dayKeyer(props.timeZone ?? "UTC");
     let curDay = dayOf(raw[0].time as number);
@@ -109,16 +108,16 @@ export function createTimeAxis(cx: ChartCx): TimeAxisApi {
     cx.syncFutureBars();
     const t = currentTokens();
     const raw = cx.raw as readonly { time: number }[];
-    const intraday = isIntradayInterval(props.interval ?? "1D");
-    const sessions = cachedSymbolSessions(props.symbol ?? "");
+    const intraday = isIntradayInterval(cx.interval());
+    const sessions = cx.sessions();
     const times = t.sessionBreaksVisible && sessions
-      ? computeSessionBoundaries(raw, intraday, sessions.spec(props.session ?? "RTH"))
+      ? computeSessionBoundaries(raw, intraday, sessions.spec(cx.session()))
       : [];
     sessionBreaks.setData(times, t.sessionBreaksColor, t.sessionBreaksVisible, t.sessionBreaksStyle, t.sessionBreaksWidth);
     // Pre/post-market tint: only when the chart draws extended-hours bars.
     sessionBackgrounds.setColors(t.preMarketBgColor, t.postMarketBgColor);
     sessionBackgrounds.setRuns(
-      intraday && sessions && (props.session ?? "RTH") === "ETH"
+      intraday && sessions && cx.session() === "ETH"
         ? computeSessionRuns(raw, sessions)
         : [],
     );
@@ -134,7 +133,7 @@ export function createTimeAxis(cx: ChartCx): TimeAxisApi {
     const raw = cx.raw as readonly { time: number }[];
     const bands: HighlightBand[] = [];
     if (list.length && raw.length) {
-      const tc = chartTimeContext(props.symbol ?? "", props.interval ?? "1D");
+      const tc = chartTimeContext(props.symbol ?? "", cx.interval());
       for (const h of list) {
         const r = highlightBars(raw, h, tc);
         if (r) bands.push({ from: raw[r.first].time, to: raw[r.last].time, color: h.color, label: h.label });
@@ -153,7 +152,7 @@ export function createTimeAxis(cx: ChartCx): TimeAxisApi {
   createEffect(() => {
     const { chart } = cx;
     if (!chart) return;
-    const id = props.interval ?? "1D";
+    const id = cx.interval();
     // Tick bars show seconds on the axis and milliseconds on the crosshair (#376).
     const ticks = isTickResolution(id);
     const second = isSecondResolution(id) || ticks;
@@ -165,17 +164,16 @@ export function createTimeAxis(cx: ChartCx): TimeAxisApi {
     const axisFmt: AxisFmt = { dateFormat: a.dateFormat, timeFormat: a.timeFormat, dayOfWeek: a.dayOfWeek };
     // Daily bars read their date in the exchange zone they are stamped in. Looked up per label: the
     // symbol's sessions resolve before its first bars, possibly after this effect ran.
-    const exchangeZone = () => cachedSymbolSessions(props.symbol ?? "")?.timeZone ?? "UTC";
     chart.applyOptions({
       timeScale: {
         timeVisible: second || intraday,
         secondsVisible: second,
         tickMarkFormatter: (t: Time, tt: TickMarkType) =>
-          formatTick(cx.realTimeOf(t), tt, tz, axisFmt, second || intraday, exchangeZone()),
+          formatTick(cx.realTimeOf(t), tt, tz, axisFmt, second || intraday, cx.exchangeZone()),
       },
       localization: {
         timeFormatter: (t: Time) =>
-          formatAxisTime(cx.realTimeOf(t), tz, isIntradayInterval(id), /[ST]$/.test(id.toUpperCase()), axisFmt, exchangeZone(), ticks),
+          formatAxisTime(cx.realTimeOf(t), tz, isIntradayInterval(id), /[ST]$/.test(id.toUpperCase()), axisFmt, cx.exchangeZone(), ticks),
       },
     });
     // Day rollover (and thus session-break placement) depends on the timezone,

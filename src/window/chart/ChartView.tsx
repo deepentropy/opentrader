@@ -62,7 +62,7 @@ import { type Coords } from "../drawings/coords";
 import { DrawingsOverlay } from "../drawings/DrawingsOverlay";
 import { cursorForMode } from "../drawings/cursors";
 import { createLabProbe } from "./view/lab";
-import { createChartCx, type ChartCore, type ChartCx, type ChartMenuState, type ChartViewProps, type ShownSeries } from "./view/context";
+import { createChartCx, paneReads, type ChartCore, type ChartCx, type ChartMenuState, type ChartViewProps, type ShownSeries } from "./view/context";
 import { appearanceOptions } from "./view/helpers";
 import { viewSeries } from "./saved-view";
 import { createNavigation } from "./view/navigation";
@@ -242,10 +242,11 @@ export function ChartView(props: ChartViewProps) {
   // visible-range save on every scroll). Compared by value, the name and
   // watermark effects re-run only on a real change instead of clearing
   // and re-fetching the name (the legend flashing the ticker) on each scroll.
+  const reads = paneReads(props);
   const ticker = createMemo(() => splitSymbol(props.symbol ?? "").ticker);
   /** Full name for reference / news lookups (the provider tells listings apart). */
   const fullSymbol = createMemo(() => props.symbol ?? "");
-  const intervalText = createMemo(() => intervalLabel(props.interval ?? "1D"));
+  const intervalText = createMemo(() => intervalLabel(reads.interval()));
 
   // Real-data fetch — routed through the datafeed, which picks the source per
   // resolution (REST second/minute aggs, S3 daily flat files) and aggregates
@@ -259,7 +260,7 @@ export function ChartView(props: ChartViewProps) {
   // spun the loading wheel on each pane though the symbol never changed. A
   // value-comparable string key dedupes those no-op invalidations.
   const historyKey = () =>
-    `${props.symbol ?? "AAPL"} ${props.interval ?? "1D"} ${props.session ?? "RTH"} ${reloadTick()}`;
+    `${props.symbol ?? "AAPL"} ${reads.interval()} ${reads.session()} ${reloadTick()}`;
   /** See ChartCore.nextBars. */
   let nextBars: ChartCore["nextBars"] = null;
   const [history] = createResource<BarsResult | null, string>(
@@ -310,6 +311,7 @@ export function ChartView(props: ChartViewProps) {
   // The view's state, read and written by its parts through the context.
   const core: ChartCore = {
     props,
+    ...reads,
     edits: createPaneEdits(props),
     paneId,
     appearance,
@@ -609,7 +611,7 @@ export function ChartView(props: ChartViewProps) {
       },
       indicatorLegend: () => cx.controller?.getLegend() ?? [],
       resolution: () => props.interval ?? "",
-      session: () => props.session ?? "RTH",
+      session: reads.session,
       // Every loaded bar (the chart may be given a slice of them, bar-slice.ts).
       bars: () => (cx.replayActive ? cx.raw : cx.allBars) as ChartBar[],
       compares: () => cx.compareSources(),
@@ -844,13 +846,13 @@ export function ChartView(props: ChartViewProps) {
       <EventCard />
       {/* An interval the symbol has no bars on (an economic series below D, an imported series or a data plugin's
           symbol below its finest bars or not built from them). */}
-      <Show when={isChartableResolution(props.interval ?? "1D") && !symbolServesResolution(props.symbol, props.interval ?? "1D")}>
+      <Show when={isChartableResolution(cx.interval()) && !symbolServesResolution(props.symbol, cx.interval())}>
         <div class="ot-interval-unsupported">
           <div class="ot-interval-unsupported__card">
             {unsupportedIcon()}
             {/* Ticks: a data plugin's symbols with ticks (#376), the app's own while data comes real-time. */}
             <Show
-              when={isTickResolution(props.interval ?? "1D")}
+              when={isTickResolution(cx.interval())}
               fallback={
                 <>
                   <strong class="ot-interval-unsupported__title">Interval is not supported</strong>
@@ -871,7 +873,7 @@ export function ChartView(props: ChartViewProps) {
         </div>
       </Show>
       {/* Volume footprint set to tick-based calculation where it cannot run (#426, reference empty states). */}
-      <Show when={isChartableResolution(props.interval ?? "1D") && symbolServesResolution(props.symbol, props.interval ?? "1D") ? cx.footprintStatus()?.unavailable : null}>
+      <Show when={isChartableResolution(cx.interval()) && symbolServesResolution(props.symbol, cx.interval()) ? cx.footprintStatus()?.unavailable : null}>
         {(why) => (
           <div class="ot-interval-unsupported">
             <div class="ot-interval-unsupported__card">

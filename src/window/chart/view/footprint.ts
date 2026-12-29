@@ -124,8 +124,8 @@ export function createFootprint(cx: ChartCx): FootprintApi {
   // Load the intrabar data when the chart, the data or the tick-based setting changes.
   createEffect(() => {
     const sym = props.symbol;
-    const iv = props.interval ?? "1D";
-    const sess = props.session ?? "RTH";
+    const iv = cx.interval();
+    const sess = cx.session();
     const tickCalc = style().tickData;
     data = null;
     setStatus(null);
@@ -222,7 +222,7 @@ export function createFootprint(cx: ChartCx): FootprintApi {
   let disposed = false;
   onMount(() => {
     const finestInterval = () => (data && !data.ticks ? data.layers[0]?.interval : undefined) ?? "1";
-    subscribeBars(() => (isFootprint() ? props.symbol : undefined), finestInterval, onSubBar, () => props.session ?? "RTH").then((u) => {
+    subscribeBars(() => (isFootprint() ? props.symbol : undefined), finestInterval, onSubBar, () => cx.session()).then((u) => {
       if (disposed) u();
       else unlistenBars = u;
     });
@@ -230,7 +230,7 @@ export function createFootprint(cx: ChartCx): FootprintApi {
       const layer = data?.ticks ? data.layers[0] : null;
       const sym = props.symbol;
       if (!layer || !sym || e.symbol.toUpperCase() !== sym.toUpperCase()) return;
-      const spec = cachedSymbolSessions(sym)?.spec(props.session ?? "RTH");
+      const spec = cachedSymbolSessions(sym)?.spec(cx.session());
       const units = layer.units;
       let added = false;
       for (const t of e.ticks) {
@@ -258,8 +258,8 @@ export function createFootprint(cx: ChartCx): FootprintApi {
   function footprintSource(): FootprintSource | undefined {
     if (!isFootprint()) return undefined;
     const sym = props.symbol ?? "";
-    const iv = props.interval ?? "1D";
-    const sess = props.session ?? "RTH";
+    const iv = cx.interval();
+    const sess = cx.session();
     const sessions = cachedSymbolSessions(sym);
     const last = cx.raw[cx.raw.length - 1];
     const unit = parseInterval(iv)?.unit;

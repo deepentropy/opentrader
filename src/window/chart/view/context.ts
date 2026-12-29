@@ -15,6 +15,7 @@ import type { Drawing } from "lightweight-charts-drawing/core/types";
 import type { AnySeries, ChartTypeId, OHLC } from "../chart-types";
 import type { Candle } from "../../../bindings";
 import type { BarsResult, SessionId } from "../../../data/datafeed";
+import { cachedSymbolSessions, type SymbolSessions } from "../../../data/session";
 import type { IndicatorController, IndicatorLegendRow } from "../indicators/indicator-controller";
 import type { Coords } from "../../drawings/coords";
 import type { CtxNode } from "../ChartContextMenu";
@@ -198,6 +199,17 @@ export type ShownSeries = { symbol: string | undefined; interval: string | undef
 
 export interface ChartCore {
   props: ChartViewProps;
+  /** The pane's interval id ("1D" when it has none). These five read the pane's props where they are called, so
+   *  an effect or a memo that calls one follows the prop as if it read it itself. */
+  interval: () => string;
+  /** The pane's session (regular hours when it has none). */
+  session: () => SessionId;
+  /** The sessions of the pane's symbol, null until they are known. */
+  sessions: () => SymbolSessions | null;
+  /** The time zone of the symbol's exchange (UTC until its sessions are known). */
+  exchangeZone: () => string;
+  /** The pane's series as one text, "symbol interval session": what ChartCore.nextBars names. */
+  seriesId: () => string;
   /** The chart's edits of its pane and drawings, bound to its tab and pane. */
   edits: PaneEdits;
   /** Unique id of this view (sync bus, live slot, strategy reports). */
@@ -327,6 +339,20 @@ export type ChartCx = ChartCore &
   TimeAxisApi &
   StudySyncApi &
   StudySettingsApi;
+
+/** The pane-level reads of ChartCore, on the pane's props. */
+export function paneReads(props: ChartViewProps): Pick<ChartCore, "interval" | "session" | "sessions" | "exchangeZone" | "seriesId"> {
+  const interval = () => props.interval ?? "1D";
+  const session = (): SessionId => props.session ?? "RTH";
+  const sessions = () => cachedSymbolSessions(props.symbol ?? "");
+  return {
+    interval,
+    session,
+    sessions,
+    exchangeZone: () => sessions()?.timeZone ?? "UTC",
+    seriesId: () => `${props.symbol ?? ""} ${interval()} ${session()}`,
+  };
+}
 
 type Part = (cx: ChartCx) => object;
 type Intersection<U> = (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never;

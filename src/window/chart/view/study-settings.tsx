@@ -17,7 +17,6 @@ import { profileMetaOf } from "../profiles/vbp-studies";
 import { isTpoEntry } from "../profiles/tpo";
 import { autoTicksPerRow } from "../profiles/tpo-engine";
 import { saveIndicatorDefault } from "../../../data/indicator-defaults";
-import { cachedSymbolSessions } from "../../../data/session";
 import { type ChartCx } from "./context";
 
 /** What createStudySettings adds to the chart context. */
@@ -27,7 +26,7 @@ export interface StudySettingsApi {
 }
 
 export function createStudySettings(cx: ChartCx): StudySettingsApi {
-  const { paneId, props } = cx;
+  const { paneId } = cx;
   const legendAtCrosshair = () => cx.refreshIndicatorLegend(cx.crosshairActive ? cx.lastLegendTime : undefined);
 
   function StudySettingsDialog() {
@@ -67,8 +66,8 @@ export function createStudySettings(cx: ChartCx): StudySettingsApi {
                 title={isStrategyId(id()) || profileMetaOf(entry) || isTpoEntry(entry) ? (entry!.shortName ?? entry!.name) : entry!.name}
                 strategy={strategy}
                 profile={profileMetaOf(entry) ?? undefined}
-                tpo={isTpoEntry(entry) ? { autoTicksPerRow: autoTicksPerRow(cx.raw as unknown as Bar[], cachedSymbolSessions(props.symbol ?? "")?.mintick ?? 0.01) } : undefined}
-                timeZone={cachedSymbolSessions(props.symbol ?? "")?.timeZone}
+                tpo={isTpoEntry(entry) ? { autoTicksPerRow: autoTicksPerRow(cx.raw as unknown as Bar[], cx.sessions()?.mintick ?? 0.01) } : undefined}
+                timeZone={cx.sessions()?.timeZone}
                 initialTab={tab}
                 inputConfig={entry!.inputConfig}
                 sourceChoices={cx.sourceChoicesFor(id())}

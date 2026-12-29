@@ -275,7 +275,7 @@ export function createSources(cx: ChartCx): SourcesApi {
         out.push({
           id,
           kind: "series",
-          title: `${exchange ? `${ticker} · ${exchange}` : ticker}, ${props.interval ?? "1D"}`,
+          title: `${exchange ? `${ticker} · ${exchange}` : ticker}, ${cx.interval()}`,
           hidden: !!props.seriesHidden,
           pane: mainIdx,
         });

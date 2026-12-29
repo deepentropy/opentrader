@@ -92,7 +92,7 @@ export function createEvents(cx: ChartCx): EventsApi {
     if (open !== null && !show[list[open]?.kind ?? "dividend"]) setEventCard(null);
   });
   createEffect(() => eventMarkers.setTheme(props.theme !== "light"));
-  createEffect(() => eventMarkers.setCoarseBars(aggregateUnitFor(props.interval ?? "1D") !== null));
+  createEffect(() => eventMarkers.setCoarseBars(aggregateUnitFor(cx.interval()) !== null));
   // A new symbol or interval closes the card.
   createEffect(() => { void props.symbol; void props.interval; setEventCard(null); });
   createEffect(() => {

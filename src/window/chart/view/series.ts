@@ -16,7 +16,6 @@ import { isScaleKey, type ScaleKey } from "../scales/scale-layout";
 import { makeCoords } from "../../drawings/coords";
 import { isEconomicSymbol, isIntradayInterval, isLocalSymbol, splitSymbol } from "../../../data/datafeed";
 import { intervalSeconds } from "../../../data/interval";
-import { cachedSymbolSessions } from "../../../data/session";
 import { barsSpan } from "./helpers";
 import { type ChartCx } from "./context";
 import { serverNow } from "../../../data/server-clock";
@@ -75,15 +74,15 @@ export function createSeries(cx: ChartCx): SeriesApi {
     const { raw } = cx;
     const last = raw.length > 0 ? raw[raw.length - 1] : null;
     if (!last || typeof last.time !== "number" || isEconomicSymbol(props.symbol) || isLocalSymbol(props.symbol)) return false;
-    const sessions = cachedSymbolSessions(props.symbol ?? "");
-    return countdownText(props.interval ?? "1D", serverNow() / 1000, last.time as number, props.session ?? "RTH", sessions) != null;
+    const sessions = cx.sessions();
+    return countdownText(cx.interval(), serverNow() / 1000, last.time as number, cx.session(), sessions) != null;
   }
   const dataExtras = () => ({
     footprint: cx.footprintSource(),
     lastForming: lastBarForming(),
-    sessions: cachedSymbolSessions(props.symbol ?? ""),
+    sessions: cx.sessions(),
     // Told with a report of bars out of time order, to find where they came from.
-    context: { interval: props.interval ?? "1D", replay: !!cx.replayActive, sliced: cx.raw !== cx.allBars },
+    context: { interval: cx.interval(), replay: !!cx.replayActive, sliced: cx.raw !== cx.allBars },
   });
 
   function setSeriesData() {
@@ -233,7 +232,7 @@ export function createSeries(cx: ChartCx): SeriesApi {
   function applyPriceFormat() {
     if (!cx.series) return;
     // An economic series: values from 1,000 on abbreviated (reference).
-    const fmt = chartPriceFormat(currentTokens().precision, cachedSymbolSessions(props.symbol ?? ""), isEconomicSymbol(props.symbol));
+    const fmt = chartPriceFormat(currentTokens().precision, cx.sessions(), isEconomicSymbol(props.symbol));
     if (fmt) cx.series.applyOptions({ priceFormat: { type: "custom", formatter: fmt.format, minMove: fmt.minMove } });
     setLegendPriceFormat(() => fmt?.format);
   }
@@ -335,15 +334,15 @@ export function createSeries(cx: ChartCx): SeriesApi {
       series,
       () => cx.raw,
       (sec) => (cx.controller ? cx.controller.overlayValuesAt(sec ?? undefined) : []),
-      () => ({ timeZone: props.timeZone ?? "UTC", intraday: isIntradayInterval(props.interval ?? "1D") }),
+      () => ({ timeZone: props.timeZone ?? "UTC", intraday: isIntradayInterval(cx.interval()) }),
       cx.futureAxis,
     );
     // Volume profile drawings: built from lower-timeframe bars of the chart symbol (as the profile studies).
     mainCoords.lowerTimeframe = {
       bars: (resolution, from) => cx.controller?.drawingLowerBars(resolution, from) as unknown as OHLC[] | undefined,
       barEnd: (time) => {
-        const iv = props.interval ?? "1D";
-        const sessions = cachedSymbolSessions(props.symbol ?? "");
+        const iv = cx.interval();
+        const sessions = cx.sessions();
         // A day for bars that are not a length of time (ticks).
         const sec = intervalSeconds(iv) ?? 86400;
         if (isIntradayInterval(iv) || !sessions) return time + Math.max(1, sec);

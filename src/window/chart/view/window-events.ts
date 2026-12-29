@@ -8,7 +8,6 @@ import { typeIdOf } from "../indicators/study-id";
 import { PriceScaleMode, type UTCTimestamp } from "lightweight-charts";
 import { ZOOM_FACTOR } from "../control-bar";
 import { isSecondOrMinute } from "../../../data/interval";
-import { cachedSymbolSessions } from "../../../data/session";
 import { layoutSync } from "../layout-sync";
 import { barTimeToDate, dateToBarTime, utcToWall, wallTimeToUtc, type WallDate, type WallTime } from "../day-key";
 import type { GotoQuery } from "../goto-query";
@@ -135,9 +134,8 @@ export function createWindowEvents(cx: ChartCx): WindowEventsApi {
     // dates; each pane reads them in its own time zone (the reference app converts in the
     // chart time zone). DWM targets are calendar dates, those of the exchange.
     // A tick chart takes the date as daily bars do: a calendar date, no time of day.
-    const datesOnly = () => !isSecondOrMinute(props.interval ?? "1D");
-    const exchangeZone = () => cachedSymbolSessions(props.symbol ?? "")?.timeZone ?? "UTC";
-    const dateSec = (w: WallDate) => dateToBarTime(props.interval ?? "1D", exchangeZone(), w);
+    const datesOnly = () => !isSecondOrMinute(cx.interval());
+    const dateSec = (w: WallDate) => dateToBarTime(cx.interval(), cx.exchangeZone(), w);
     const wallSec = (w: WallDate, h = 0, mi = 0) => wallTimeToUtc(props.timeZone ?? "UTC", w.y, w.m, w.d, h, mi);
     // Date tab (the reference app `gotoTime`): the active chart only; history loads back to
     // the date, and the target is centred even when already in view.
@@ -188,7 +186,7 @@ export function createWindowEvents(cx: ChartCx): WindowEventsApi {
       const lastBar = Math.min(cx.raw.length - 1, Math.floor(lr.to));
       if (first > lastBar) return;
       const wall = (sec: number): WallTime =>
-        datesOnly() ? barTimeToDate(exchangeZone(), sec) : utcToWall(props.timeZone ?? "UTC", sec);
+        datesOnly() ? barTimeToDate(cx.exchangeZone(), sec) : utcToWall(props.timeZone ?? "UTC", sec);
       q.visible = { from: wall(cx.raw[first].time as number), to: wall(cx.raw[lastBar].time as number) };
     };
     listenWhenShown("chart-goto-query", onGoToQuery);

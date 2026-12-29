@@ -22,7 +22,7 @@ vi.mock("../../chart-tokens", async (importOriginal) => ({
 
 import { createTimeAxis } from "../time-axis";
 import { localToUtc } from "../../../../data/session/zone";
-import type { ChartCx } from "../context";
+import { paneReads, type ChartCx } from "../context";
 import type { OHLC } from "../../chart-types";
 
 const NY = "America/New_York";
@@ -50,8 +50,10 @@ const bar = (time: number, close: number): OHLC => ({ time: time as OHLC["time"]
 /** Previous day close of each bar. */
 function prevCloses(raw: OHLC[], props: { interval: string; session: string; timeZone: string }): (number | null)[] {
   const noop = () => {};
+  const paneProps = { symbol: "NASDAQ:AAPL", ...props };
   const cx = {
-    props: { symbol: "NASDAQ:AAPL", ...props },
+    props: paneProps,
+    ...paneReads(paneProps as ChartCx["props"]),
     appearance: () => ({}),
     currentTokens: () => ({ sessionBreaksVisible: false, text: "#fff", bg: "#000" }),
     chart: null,

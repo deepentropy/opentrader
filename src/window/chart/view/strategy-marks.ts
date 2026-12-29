@@ -21,7 +21,6 @@ import { localNumber } from "../../../i18n/format";
  */
 import { createEffect } from "solid-js";
 import { createSeriesMarkers, type ISeriesMarkersPluginApi, type SeriesMarker, type ISeriesApi, type Time } from "lightweight-charts";
-import { cachedSymbolSessions } from "../../../data/session";
 import { type StrategyDialogConfig } from "../IndicatorSettingsDialog";
 import { DEFAULT_SYMBOL, type StrategyProperties } from "../../../backtester/types";
 import { PROPERTIES_INPUT, hasHistoryTickOption, isStrategyId, strategyDefaults, strategyKeyOf, strategyStyleOf } from "../indicators/strategy-entries";
@@ -63,11 +62,11 @@ export function createStrategyMarks(cx: ChartCx): StrategyMarksApi {
       defaults,
       style: strategyStyleOf(inputs),
       chartCurrency: defaults.currency,
-      interval: props.interval ?? "1D",
+      interval: cx.interval(),
       chartStyle: props.chartType ?? "candle",
       historyTicks: hasHistoryTickOption(id),
       // The engine runs in the charted symbol's exchange zone (chart context).
-      timeZone: cachedSymbolSessions(props.symbol ?? "")?.timeZone ?? DEFAULT_SYMBOL.timezone,
+      timeZone: cx.sessions()?.timeZone ?? DEFAULT_SYMBOL.timezone,
     };
   }
   function applyStrategyMarkers() {
@@ -120,7 +119,7 @@ export function createStrategyMarks(cx: ChartCx): StrategyMarksApi {
     const lo = Math.max(0, lastAtOrBefore(raw, sec));
     const t = raw[lo].time as number;
     // Past the last bar (Bar Replay hides what follows): no bar holds it.
-    if (lo === raw.length - 1 && sec >= t + intervalSec(props.interval ?? "1D")) return null;
+    if (lo === raw.length - 1 && sec >= t + intervalSec(cx.interval())) return null;
     if (!after) return t <= sec ? t : null;
     const next = t >= sec ? t : lo + 1 < raw.length ? (raw[lo + 1].time as number) : null;
     // Not the same day: the loaded bars do not hold it.
@@ -160,7 +159,7 @@ export function createStrategyMarks(cx: ChartCx): StrategyMarksApi {
     const list = pageMarkers();
     const raw = cx.raw;
     if (list.length === 0 || raw.length === 0) return [];
-    const tc = chartTimeContext(props.symbol ?? "", props.interval ?? "1D");
+    const tc = chartTimeContext(props.symbol ?? "", cx.interval());
     const out: SeriesMarker<Time>[] = [];
     for (const m of list) {
       const i = markerBar(raw, m.time, tc);

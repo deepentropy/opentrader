@@ -40,7 +40,6 @@ import { tickBarMs, tickBars, type TickRow } from "../../../data/tick-bars";
 import { TickReplayFeed } from "../tick-replay-feed";
 import { lastAtOrBefore } from "../time-search";
 import { barTimeToDate, dateToBarTime, utcToWall, wallTimeToUtc } from "../day-key";
-import { cachedSymbolSessions } from "../../../data/session";
 import { providerCapabilities } from "../../../data/providers/capabilities";
 import { ReplayFeed, shownEnd } from "../replay-feed";
 import { ReplayWatermarkPrimitive } from "../replay-watermark";
@@ -114,7 +113,7 @@ const SCISSORS_FIT = "translate(1.82 2.03) scale(0.0796) rotate(-90 128 128)";
 const isoDay = (iso: string | null | undefined) => (iso ? Date.parse(`${iso}T00:00:00Z`) / 1000 : -Infinity);
 
 export function createReplay(cx: ChartCx): ReplayApi {
-  const { paneId, props } = cx;
+  const { interval, paneId, props } = cx;
   // The replay of the pane's tab (each tab has its own).
   const rs = replayOfTab(props.tabId ?? "");
   let feed: ReplayFeed | TickReplayFeed | null = null;
@@ -136,7 +135,6 @@ export function createReplay(cx: ChartCx): ReplayApi {
   let exitScroll = false;
   const [firstDaily, setFirstDaily] = createSignal<number | null>(null);
 
-  const interval = () => props.interval ?? "1D";
   /** Bars at a time of day (seconds, minutes, ticks), not dates. */
   const timeBased = () => isIntradayResolution(interval()) || isSecondResolution(interval()) || isTickResolution(interval());
 
@@ -214,7 +212,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
     const need = f?.needs() ?? null;
     if (!f || need === null) return Promise.resolve();
     const sym = props.symbol ?? "";
-    const sess = props.session ?? "RTH";
+    const sess = cx.session();
     const now = serverNow() / 1000;
     if (need === "full") {
       const days = chunkDays(interval());
@@ -272,7 +270,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
   let tickSkip = 0;
   /** A page of ticks from `tickFrom`, as 1-tick sub-bars after `after` (a tick per update). */
   const readTickSubs = async (after: number): Promise<{ subs: OHLC[]; more: boolean } | null> => {
-    const p = await getTicksFrom(props.symbol ?? "", tickFrom, TICK_PAGE, props.session ?? "RTH", tickSkip).catch(() => null);
+    const p = await getTicksFrom(props.symbol ?? "", tickFrom, TICK_PAGE, cx.session(), tickSkip).catch(() => null);
     if (!p) return null;
     if (p.lastMs !== null) {
       tickSkip = p.lastMs === tickFrom ? tickSkip + p.atLast : p.atLast;
@@ -285,7 +283,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
   const loadTicks = (f: TickReplayFeed): Promise<void> => {
     if (loading) return loading;
     const g = gen;
-    loading = getTicksFrom(props.symbol ?? "", f.fromMs, TICK_PAGE, props.session ?? "RTH", f.skip)
+    loading = getTicksFrom(props.symbol ?? "", f.fromMs, TICK_PAGE, cx.session(), f.skip)
       .then((p) => {
         if (g !== gen || f !== feed) return;
         f.pushPage(p.ticks, p.more, p.lastMs, p.atLast);
@@ -312,7 +310,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
       const next = raw[k + 1];
       fromMs = next ? tickBarMs(next.time as number) : serverNow();
     } else {
-      const rows = await getBarsBefore(props.symbol ?? "", interval(), point, props.session ?? "RTH").catch(() => null);
+      const rows = await getBarsBefore(props.symbol ?? "", interval(), point, cx.session()).catch(() => null);
       if (g !== gen) return false;
       if (!rows) {
         active = false;
@@ -373,7 +371,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
       const back = windowDays(iv);
       const ahead = chunkDays(iv);
       const before = point + ahead * 86400;
-      const rows = await getBarsBefore(props.symbol ?? "", iv, before, props.session ?? "RTH", back + ahead).catch(() => null);
+      const rows = await getBarsBefore(props.symbol ?? "", iv, before, cx.session(), back + ahead).catch(() => null);
       if (g !== gen) return false;
       if (!rows) {
         active = false;
@@ -415,7 +413,7 @@ export function createReplay(cx: ChartCx): ReplayApi {
         nextFrom = from;
         const days = chunkDays(upd);
         const before = from + days * 86400;
-        const rows = await getBarsBefore(props.symbol ?? "", upd, before, props.session ?? "RTH", days).catch(() => null);
+        const rows = await getBarsBefore(props.symbol ?? "", upd, before, cx.session(), days).catch(() => null);
         if (g !== gen || f !== feed) return false;
         f.seed(toOHLC(rows ?? []).filter((b) => (b.time as number) >= from), point);
         nextFrom = before;
@@ -480,7 +478,6 @@ export function createReplay(cx: ChartCx): ReplayApi {
     }
   };
 
-  const exchangeZone = () => cachedSymbolSessions(props.symbol ?? "")?.timeZone ?? "UTC";
   const unregister = registerReplayPane({
     paneId,
     tab: props.tabId ?? "",
@@ -507,16 +504,16 @@ export function createReplay(cx: ChartCx): ReplayApi {
     },
     uid: () => props.chartUid,
     symbol: () => props.symbol ?? "",
-    session: () => props.session ?? "RTH",
+    session: () => cx.session(),
     dateOnly: () => !timeBased(),
     wallToTime: (d, minutes) =>
       !timeBased()
-        ? dateToBarTime(interval(), exchangeZone(), d)
+        ? dateToBarTime(interval(), cx.exchangeZone(), d)
         : wallTimeToUtc(props.timeZone ?? "UTC", d.y, d.m, d.d, Math.floor(minutes / 60), minutes % 60),
-    inSession: (sec) => cachedSymbolSessions(props.symbol ?? "")?.spec(props.session ?? "RTH").contains(sec) ?? true,
+    inSession: (sec) => cx.sessions()?.spec(cx.session()).contains(sec) ?? true,
     timeToWall: (sec) =>
       !timeBased()
-        ? barTimeToDate(exchangeZone(), sec)
+        ? barTimeToDate(cx.exchangeZone(), sec)
         : utcToWall(props.timeZone ?? "UTC", sec),
   });
   onCleanup(unregister);

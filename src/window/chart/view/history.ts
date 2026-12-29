@@ -24,7 +24,6 @@ import { isTransformType, type OHLC } from "../chart-types";
 import { layoutSync } from "../layout-sync";
 import { dayKeyer } from "../day-key";
 import { intervalSeconds, isSecondOrMinute } from "../../../data/interval";
-import { cachedSymbolSessions } from "../../../data/session";
 import { activeLink, postLinkRange } from "../../../data/tab-link-bus";
 import {
   toOHLC,
@@ -202,7 +201,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
     if (!historyExhausted || loadingMore || loaded().length === 0 || cx.sliceFrom > 0) return null;
     const ent = providerCapabilities()?.entitlements;
     if (!ent) return null;
-    const iv = props.interval ?? "1D";
+    const iv = cx.interval();
     const daily = cx.rawDaily.length > 0;
     const floor = daily ? ent.historyFloor.day : isSecondResolution(iv) ? ent.historyFloor.second : ent.historyFloor.minute;
     const oldest = (daily ? cx.rawDaily[0].time : loaded()[0].time) as number;
@@ -243,7 +242,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
     // Read the live session so older pages match the displayed series. A session
     // change bumps fetchGen + clears the prefetch buffer (see the symbol/session
     // effect), so an in-flight page for the old session is discarded on landing.
-    return getBarsBefore(sym, int, beforeSec, props.session ?? "RTH", spanDays).then((r) => r, () => null);
+    return getBarsBefore(sym, int, beforeSec, cx.session(), spanDays).then((r) => r, () => null);
   }
 
   /** Indicator recompute after a history prepend, debounced. Every study
@@ -317,7 +316,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
 
     loadingMore = true;
     const reqSym = props.symbol ?? "";
-    const reqInt = props.interval ?? "1D";
+    const reqInt = cx.interval();
     const reqGen = fetchGen;
     const beforeSec = oldestSrc[0].time as number;
     // Consume the buffered window when it matches this exact request; otherwise
@@ -375,7 +374,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
   /** Read the newer page from `from` ahead. Not the one that reaches now: the live bars follow it, so it is asked
    *  when the view gets there (read ahead, it would miss the bars opened since). */
   function readNewerAhead(gen: number, from: number) {
-    const int = props.interval ?? "1D";
+    const int = cx.interval();
     if (newerPageEnd(int, from) < serverNow() / 1000) newerPage(props.symbol ?? "", int, gen, from);
   }
 
@@ -408,7 +407,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
     if (!range || range.to < cx.raw.length - 1 - LOAD_MORE_THRESHOLD) return;
     loadingMore = true;
     const gen = fetchGen;
-    const page = newerPage(props.symbol ?? "", props.interval ?? "1D", gen, pastWindowEnd);
+    const page = newerPage(props.symbol ?? "", cx.interval(), gen, pastWindowEnd);
     void page.rows
       .then((rows) => {
         if (gen !== fetchGen || pastWindowEnd !== page.from || !cx.chart || !cx.series) return;
@@ -498,7 +497,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  cuts on, are not known: they come with the first daily load (getBars). */
   function reaggregateDaily(int: string, daily: Candle[]): boolean {
     const unit = aggregateUnitFor(int);
-    const spec = cachedSymbolSessions(props.symbol ?? "")?.regular;
+    const spec = cx.sessions()?.regular;
     if (unit && !spec) return false;
     cx.rawDaily = daily;
     cx.replaceBars(toOHLC(unit ? aggregateCandles(daily, unit, spec!) : daily));
@@ -708,7 +707,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
   async function loadHistoryTo(t: number, wanted: () => boolean, minDays = 0): Promise<boolean> {
     const reqGen = fetchGen;
     const reqSym = props.symbol ?? "";
-    const reqInt = props.interval ?? "1D";
+    const reqInt = cx.interval();
     while (needsSyncLoad(t) && wanted()) {
       // A data plugin's daily bars: its older pages in front, until the target (they re-aggregate for 1W/1M).
       if (cx.rawDaily.length > 0) {
@@ -834,7 +833,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  daily/weekly/monthly (DWM targets snap to the trading day), the first
    *  bar at/after it on intraday frames. */
   function syncIndex(sec: number): number {
-    const iv = props.interval ?? "1D";
+    const iv = cx.interval();
     // Tick bars snap as daily ones do here.
     const dwm = !isSecondOrMinute(iv);
     return dwm ? indexAtOrBefore(sec) : indexAtOrAfter(sec);
@@ -896,7 +895,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
       lastSec: cx.allBars[cx.allBars.length - 1].time as number,
       olderMissing: needsSyncLoad(fromSec, Infinity),
       inWindow: pastWindowEnd !== null,
-      pageDays: historyPageDays(props.interval ?? "1D"),
+      pageDays: historyPageDays(cx.interval()),
       maxPages: GOTO_WINDOW_PAGES,
     });
   }
@@ -913,7 +912,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
   async function loadNewerTo(toSec: number, wanted: () => boolean): Promise<boolean> {
     const gen = fetchGen;
     while (newerMissing(toSec) && wanted()) {
-      const page = newerPage(props.symbol ?? "", props.interval ?? "1D", gen, pastWindowEnd!);
+      const page = newerPage(props.symbol ?? "", cx.interval(), gen, pastWindowEnd!);
       loadingMore = true;
       let rows: Candle[] | null;
       try {
@@ -953,7 +952,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  a newer jump took over. */
   async function loadPastWindow(fromSec: number, toSec: number, wanted: () => boolean): Promise<boolean> {
     const sym = props.symbol ?? "";
-    const int = props.interval ?? "1D";
+    const int = cx.interval();
     const gen = fetchGen;
     // Half a page of the interval on each side: about the bars of a first load.
     const side = Math.ceil(historyPageDays(int) / 2);
@@ -972,7 +971,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
     if (!rows || rows.length === 0) return true;
     // Applied as a load of the series, through the chart's data apply (the
     // studies, compared symbols, framing and Bar Replay of a symbol switch).
-    const series = seriesKey();
+    const series = cx.seriesId();
     const applied = new Promise<boolean>((resolve) => {
       pendingLoad?.resolve(false);
       pendingLoad = { series, end: end < now ? end : null, resolve };
@@ -1000,8 +999,6 @@ export function createHistory(cx: ChartCx): HistoryApi {
     cx.dropFutureSeries();
   }
 
-  /** The shown series, as ChartCore.nextBars names it. */
-  const seriesKey = () => `${props.symbol ?? ""} ${props.interval ?? "1D"} ${props.session ?? "RTH"}`;
 
   /** Load the series again (its next load takes cx.nextBars when set). */
   function reload() {
@@ -1021,7 +1018,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
   /** The load the pending window was handed to (not a symbol or interval switch that came first). */
   let landedWindow = false;
   function loadLanded() {
-    landedWindow = pendingLoad !== null && pendingLoad.series === seriesKey();
+    landedWindow = pendingLoad !== null && pendingLoad.series === cx.seriesId();
     setPastWindowEnd(landedWindow ? pendingLoad!.end : null);
     newerFailures = 0;
     newerPrefetch = null;
@@ -1054,7 +1051,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  holding the time (the reference app aligns the target to its bar start), else the first
    *  bar after it; the first bar at/after the date on DWM. */
   function gotoDateIndex(sec: number): number {
-    const iv = props.interval ?? "1D";
+    const iv = cx.interval();
     // Tick bars are found as daily ones are.
     const step = isSecondOrMinute(iv) ? intervalSeconds(iv) : null;
     if (step === null) return indexAtOrAfter(sec);

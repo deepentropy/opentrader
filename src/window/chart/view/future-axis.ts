@@ -7,7 +7,6 @@
  */
 import { LineSeries, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { isTransformType } from "../chart-types";
-import { cachedSymbolSessions } from "../../../data/session";
 import { sessionFutureAxis, sessionFutureTimes } from "../indicators/future-slots";
 import type { FutureAxis } from "../../drawings/coords";
 import { upperBound } from "../time-search";
@@ -37,10 +36,10 @@ export function createFutureAxis(cx: ChartCx): FutureAxisApi {
   let futureValue: FutureAxis | null = null;
   function futureAxis(): FutureAxis | null {
     if (isTransformType(cx.activeType)) return null;
-    const sessions = cachedSymbolSessions(props.symbol ?? "");
+    const sessions = cx.sessions();
     if (!sessions) return null;
-    const interval = props.interval ?? "1D";
-    const session = props.session ?? "RTH";
+    const interval = cx.interval();
+    const session = cx.session();
     const spec = sessions.spec(session);
     const key = `${props.symbol}|${interval}|${session}`;
     if (key !== futureKey || futureSpec !== spec) {
@@ -79,8 +78,8 @@ export function createFutureAxis(cx: ChartCx): FutureAxisApi {
   function syncFutureBars() {
     const { chart, raw } = cx;
     if (!chart || !cx.series) return;
-    const sessions = raw.length > 0 ? cachedSymbolSessions(props.symbol ?? "") : null;
-    const spec = sessions?.spec(props.session ?? "RTH");
+    const sessions = raw.length > 0 ? cx.sessions() : null;
+    const spec = sessions?.spec(cx.session());
     if (!spec) {
       if (futureBuilt) {
         futureSeries?.setData([]);
@@ -92,7 +91,7 @@ export function createFutureAxis(cx: ChartCx): FutureAxisApi {
     const needed = futureBarsNeeded();
     const key = `${props.symbol}|${props.interval}|${props.session}`;
     if (futureBuilt && futureBuilt.key === key && futureBuilt.spec === spec && last >= futureBuilt.last && futureBarsLeft(futureBuilt.times, last) >= needed) return;
-    const times = sessionFutureTimes(props.interval ?? "1D", spec, last, needed * 2, sessions?.barGrid);
+    const times = sessionFutureTimes(cx.interval(), spec, last, needed * 2, sessions?.barGrid);
     if (times.length === 0) return;
     futureSeries ??= chart.addSeries(LineSeries, { visible: false, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false, priceScaleId: "future-bars" }, cx.mainPane());
     futureSeries.setData(times.map((t) => ({ time: t as UTCTimestamp })));

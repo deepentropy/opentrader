@@ -252,7 +252,7 @@ export function createLive(cx: ChartCx): LiveApi {
     const merged = mergeLiveBar(
       all[all.length - 1],
       bar,
-      props.interval ?? "1D",
+      cx.interval(),
       liveVolBase,
       // Cold daily loads include today's PARTIAL bar in the aggregate: it is
       // taken off the baseline. (The warm path excludes today, so the lookup
@@ -275,7 +275,7 @@ export function createLive(cx: ChartCx): LiveApi {
   onMount(() => {
     // The datafeed filters by symbol and buckets by the current resolution;
     // accessors are read per-tick so the listener follows symbol/interval changes.
-    subscribeBars(() => props.symbol, () => props.interval ?? "1D", applyLiveBar, () => props.session ?? "RTH").then((u) => {
+    subscribeBars(() => props.symbol, () => cx.interval(), applyLiveBar, () => cx.session()).then((u) => {
       if (aggregateDisposed) { u(); return; }
       unlistenAggregate = u;
     });
@@ -288,7 +288,7 @@ export function createLive(cx: ChartCx): LiveApi {
   // next tick starts a new bar.
   createEffect(() => {
     const sym = props.symbol ?? null;
-    const ticks = tickCount(props.interval ?? "1D") !== null;
+    const ticks = tickCount(cx.interval()) !== null;
     setTickSubscription(ticks ? sym : null, String(paneId)).catch((e) => console.warn("[chart] setTickSubscription failed:", e));
   });
   /** The live bar this pane is filling with ticks, and how many it holds. */
@@ -296,11 +296,11 @@ export function createLive(cx: ChartCx): LiveApi {
   let unlistenTicks: UnlistenFn | null = null;
   onMount(() => {
     onTicks((e) => {
-      const n = tickCount(props.interval ?? "1D");
+      const n = tickCount(cx.interval());
       const sym = props.symbol;
       if (n === null || !sym || e.symbol.toUpperCase() !== sym.toUpperCase()) return;
       // As the history: the ticks of the chart's session only (a regular-session chart takes no pre-market trade).
-      const spec = cachedSymbolSessions(sym)?.spec(props.session ?? "RTH");
+      const spec = cachedSymbolSessions(sym)?.spec(cx.session());
       let painted: OHLC | null = null;
       let appended = false;
       for (const t of e.ticks) {
@@ -336,8 +336,8 @@ export function createLive(cx: ChartCx): LiveApi {
   // tail window) falls back to the full 1-3 day window refetch.
   createEffect(() => {
     const sym = props.symbol;
-    const id = props.interval ?? "1D";
-    const sess = props.session ?? "RTH";
+    const id = cx.interval();
+    const sess = cx.session();
     if (!sym || !isSecondResolution(id)) return;
     const TAIL_SEC = 600;
     /** The delayed feed lags 15 minutes: bars keep arriving that long after the session closes. */
@@ -375,7 +375,7 @@ export function createLive(cx: ChartCx): LiveApi {
       }
       if (merged) paintLiveOrDefer(null, appendedAny);
     };
-    const stale = () => cx.swapping || sym !== props.symbol || id !== (props.interval ?? "1D");
+    const stale = () => cx.swapping || sym !== props.symbol || id !== cx.interval();
     const fullRefetch = () =>
       getBars(sym, id, sess)
         .then((r) => {

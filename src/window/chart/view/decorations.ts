@@ -15,7 +15,6 @@ import { heikinAshiLast, isTransformType } from "../chart-types";
 import { quoteFor } from "../../../data/quotes";
 import { bidAskFor } from "../../../data/bid-ask";
 import { marketSession as marketSessionOf } from "../../../data/market-session";
-import { cachedSymbolSessions } from "../../../data/session";
 import { lastPriceShown, mixColor, textColorOn } from "./helpers";
 import { type ChartCx } from "./context";
 import type { MarketSession } from "../../../data/session";
@@ -213,7 +212,7 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
     const session = marketSession();
     const q = quoteFor(props.symbol ?? "");
     const onChartAlready =
-      isIntradayInterval(props.interval ?? "1D") && (props.session ?? "RTH") === "ETH";
+      isIntradayInterval(cx.interval()) && cx.session() === "ETH";
     const price =
       q && q.extChangePercent != null && q.last > 0 ? q.last * (1 + q.extChangePercent / 100) : null;
     const enabled =
@@ -398,11 +397,11 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
     // Bar Replay shows past bars, whose close the wall clock does not count to (the reference app shows none).
     const text = last && timeBased && !isEconomicSymbol(props.symbol) && !isLocalSymbol(props.symbol) && !cx.replayWatermark()
       ? countdownText(
-          props.interval ?? "1D",
+          cx.interval(),
           serverNow() / 1000,
           typeof last.time === "number" ? (last.time as number) : undefined,
-          props.session ?? "RTH",
-          cachedSymbolSessions(props.symbol ?? ""),
+          cx.session(),
+          cx.sessions(),
         )
       : null;
     const showCountdown = t.countdownVisible && text != null;

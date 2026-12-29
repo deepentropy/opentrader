@@ -214,7 +214,7 @@ export function createLegend(cx: ChartCx): LegendApi {
           <div class="ot-legend-stack" style={{ top: `${LEGEND_TOP}px`, left: `${8 + cx.legendLeft()}px`, "max-width": legendMaxWidth() }}>
             <ChartLegend
               ticker={shownTicker(props.symbol ?? "")}
-              interval={intervalLabel(props.interval ?? "1D")}
+              interval={intervalLabel(cx.interval())}
               exchange={isEconomicSymbol(props.symbol) ? cx.legendSource() : splitSymbol(props.symbol ?? "").exchange}
               logoUrl={isEconomicSymbol(props.symbol) ? flagUrl(economicCountry(props.symbol!)) : undefined}
               values={legend()}

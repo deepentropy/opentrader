@@ -41,7 +41,7 @@ vi.mock("../../../../data/datafeed-live", () => ({
 
 import { TICK_BAR_GAP } from "../../../../data/tick-bars";
 import type { OHLC } from "../../chart-types";
-import type { ChartCx } from "../context";
+import { paneReads, type ChartCx } from "../context";
 import { createLive } from "../live";
 
 const DAY = 86400;
@@ -54,8 +54,10 @@ const bar = (time: number, volume: number): OHLC => ({ time: time as OHLC["time"
 async function chart(interval: string, bars: OHLC[], daily: OHLC[] = []) {
   const noop = () => {};
   const all = [...bars];
+  const props = { symbol: "NASDAQ:AAPL", interval, session: "RTH" as const };
   const core = {
-    props: { symbol: "NASDAQ:AAPL", interval, session: "RTH" },
+    props,
+    ...paneReads(props as ChartCx["props"]),
     paneId: 1,
     // A hidden tab: the bars are merged, the paint waits.
     hidden: () => true,

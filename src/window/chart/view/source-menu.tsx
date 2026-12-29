@@ -155,7 +155,7 @@ export function createSourceMenu(cx: ChartCx): SourceMenuApi {
 
   // ── Visibility on intervals ────────────────────────────────────────────
   function setVisibility(id: string, mode: IntervalsVisibilityMode) {
-    const visibility = visibilityForMode(props.interval ?? "1D", mode);
+    const visibility = visibilityForMode(cx.interval(), mode);
     const cmp = cx.compareEntry(id);
     if (cmp) {
       cx.edits.editSources({ compare: { [id]: { style: { ...cmp.style, visibility } } } }, VISIBILITY_UNDO[mode]);

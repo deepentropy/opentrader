@@ -159,7 +159,7 @@ export function createStudySync(cx: ChartCx): StudySyncApi {
   // Indicator Visibility tab: studies off the chart interval stop drawing.
   createEffect(() => {
     chartReady();
-    const iv = props.interval ?? "1D";
+    const iv = cx.interval();
     cx.controller?.setChartInterval(iv);
     legendAtCrosshair();
     cx.applyStrategyMarkers();
