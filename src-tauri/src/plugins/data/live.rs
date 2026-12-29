@@ -294,6 +294,67 @@ fn level1(s: &PluginData, symbol: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::testing::FakeFeed;
+    use super::super::watch_ticks;
+    use super::{charted, drop_owner, level1, set_chart, set_level1, set_watchlist};
+    use serde_json::{json, Value};
+    use std::time::Duration;
+
+    /// The last `method` message the plugin got, once it is `want` (its messages come through a socket).
+    async fn last(f: &FakeFeed, method: &str, want: Value) -> Value {
+        for _ in 0..400 {
+            if f.got(method).last() == Some(&want) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        f.got(method).last().cloned().unwrap_or(Value::Null)
+    }
+
+    /// A closed window takes its watchlist and its panes' slots (charts, level 1, tick charts), and a slot named as
+    /// the window itself: the market stream's own bookkeeping keeps that one.
+    #[tokio::test]
+    async fn a_closed_window_takes_its_slots_and_the_one_named_as_it() {
+        let f = FakeFeed::connect(|_, _| Ok(json!({}))).await;
+        let (s, hub) = (&f.data, &f.hub);
+        assert!(set_chart(s, hub, "main:1", Some("FX:A")));
+        set_chart(s, hub, "main", Some("FX:B"));
+        set_chart(s, hub, "main-2:1", Some("FX:C"));
+        // A symbol no plugin serves is kept, and told so.
+        assert!(!set_chart(s, hub, "main-2:2", Some("NASDAQ:AAPL")));
+        assert_eq!(set_watchlist(s, hub, "main", vec!["FX:D".into(), "NYSE:IBM".into()]), vec!["NYSE:IBM".to_string()]);
+        set_watchlist(s, hub, "main-2", vec!["FX:E".into()]);
+        set_level1(s, hub, "main:desk", vec!["FX:F".into()]);
+        set_level1(s, hub, "main", vec!["FX:G".into()]);
+        set_level1(s, hub, "main-2:desk", vec!["FX:H".into()]);
+        watch_ticks(s, hub, "main:1", Some("FX:A"));
+        watch_ticks(s, hub, "main", Some("FX:B"));
+        watch_ticks(s, hub, "main-2:1", Some("FX:C"));
+        let all = json!({ "tickers": ["A", "B", "C", "D", "E", "F", "G", "H"] });
+        assert_eq!(last(&f, "data.subscribe", all.clone()).await, all);
+        let ticks = json!({ "tickers": ["A", "B", "C"] });
+        assert_eq!(last(&f, "data.watchTicks", ticks.clone()).await, ticks);
+        // A symbol is charted whatever its case.
+        assert!(charted(s, "fx:a") && charted(s, "FX:B") && level1(s, "fx:g"));
+
+        drop_owner(s, hub, "main");
+        let left = json!({ "tickers": ["C", "E", "H"] });
+        assert_eq!(last(&f, "data.subscribe", left.clone()).await, left);
+        let ticks = json!({ "tickers": ["C"] });
+        assert_eq!(last(&f, "data.watchTicks", ticks.clone()).await, ticks);
+        assert!(!charted(s, "FX:A") && !charted(s, "FX:B") && charted(s, "FX:C") && charted(s, "NASDAQ:AAPL"));
+        assert!(!level1(s, "FX:F") && !level1(s, "FX:G") && level1(s, "FX:H"));
+
+        // A cleared slot, an emptied level 1 view and an emptied watchlist leave the set.
+        set_chart(s, hub, "main-2:1", None);
+        set_level1(s, hub, "main-2:desk", vec![]);
+        set_watchlist(s, hub, "main-2", vec![]);
+        watch_ticks(s, hub, "main-2:1", None);
+        let none = json!({ "tickers": [] });
+        assert_eq!(last(&f, "data.subscribe", none.clone()).await, none);
+        assert_eq!(last(&f, "data.watchTicks", none.clone()).await, none);
+    }
+
     #[test]
     fn a_quote_trades_the_volume_its_bar_gained_since_the_one_before() {
         use super::{traded_since, Traded};

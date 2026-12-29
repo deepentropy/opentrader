@@ -607,4 +607,22 @@ mod tests {
         drop(p);
         assert_eq!(rec.0.locked().len(), 1);
     }
+
+    /// The trades' interval runs from the last flush that was due, with or without trades: a trade after a quiet
+    /// while waits for a whole interval (the data plugins' outbox sends it with the next flush).
+    #[test]
+    fn a_due_flush_without_trades_restarts_their_interval() {
+        let rec = std::sync::Arc::new(Recorder(Default::default()));
+        let host: HostRef = rec.clone();
+        let trade = |price: f64| TradeTick { symbol: "A".into(), price, change: None, change_percent: None, ext_change_percent: None, volume: None, source: None, trade_price: Some(price), trade_time: None, trade_high: None, trade_low: None, day_high: None, day_low: None };
+        let mut p = Pending::new(&host);
+        p.trades_sent = Instant::now() - TRADE_FLUSH;
+        p.minute(minute("A", 60.0, 2.0));
+        p.flush();
+        assert_eq!(rec.0.locked().drain(..).map(|(n, _)| n).collect::<Vec<_>>(), vec!["chart-aggregate"]);
+        p.trade(trade(1.0));
+        p.flush();
+        assert!(rec.0.locked().is_empty());
+        assert!(!p.is_empty());
+    }
 }

@@ -152,4 +152,18 @@ mod tests {
         assert!(matches!(&o.take(t0 + TICK_FLUSH)[..], [Out::Tick(t)] if t.price == 3.0));
         assert!(o.is_empty());
     }
+
+    /// The interval runs from the last prices sent, not from a flush that had none: a price after a quiet while goes
+    /// out with the next flush.
+    #[test]
+    fn a_flush_without_last_prices_does_not_restart_their_interval() {
+        let mut o = Outbox::default();
+        let t0 = Instant::now();
+        o.tick(tick("P:A", 1.0));
+        assert_eq!(o.take(t0).len(), 1);
+        o.bar(bar("P:A", 60.0, 1.0));
+        assert!(matches!(&o.take(t0 + TICK_FLUSH)[..], [Out::Bar(_)]));
+        o.tick(tick("P:A", 2.0));
+        assert!(matches!(&o.take(t0 + TICK_FLUSH + FLUSH)[..], [Out::Tick(t)] if t.price == 2.0));
+    }
 }

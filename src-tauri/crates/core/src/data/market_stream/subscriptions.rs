@@ -251,6 +251,13 @@ mod subscription_state_tests {
         set_chart(&mut s, "chart:9", Some("DIA"));
         s.apply(SubscribeMsg::DropOwner { owner: "char".into() });
         assert!(s.is_chart_symbol("DIA"));
+        // A slot named as the window itself is not one of its panes: it stays (the data plugins' side drops it).
+        set_chart(&mut s, "main", Some("GLD"));
+        s.apply(SubscribeMsg::SetTicks { owner: "main".into(), symbol: Some("GLD".into()) });
+        s.apply(SubscribeMsg::SetLevel1 { owner: "main".into(), symbols: vec!["SLV".into()] });
+        s.apply(SubscribeMsg::DropOwner { owner: "main".into() });
+        assert!(s.is_chart_symbol("GLD") && !s.is_chart_symbol("SPY") && !s.watch_union().contains("AAPL"));
+        assert!(s.tick_tickers().contains("GLD") && s.level1_tickers().contains("SLV"));
     }
 
     /// Full names subscribe their vendor ticker; events map back to every
