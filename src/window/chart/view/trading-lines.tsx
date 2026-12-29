@@ -25,64 +25,55 @@
  * alignment; and the Buy / Sell buttons under the series legend (bid / ask =
  * the last replayed price, the spread between). One-click trading is
  * app-wide (trading-prefs.ts).
+ *
+ * This file is the layer: what the lines share (their place, the drag, the
+ * menu, the axis labels) and their composition. The rows are in
+ * trading-lines/: order-row.tsx, position-row.tsx and draft-order.tsx (the
+ * open ticket's order), created with the members of the layer they read
+ * (shared.tsx).
  */
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, type JSX } from "solid-js";
 import type { Time } from "lightweight-charts";
-import { Icon } from "../../../components/Icon";
 import { Tooltip } from "../../../components/Tooltip";
 import { tradingPrefs } from "../../../data/trading/trading-prefs";
 import { tradingAppearance, type TradingAppearance } from "../../header/chart-settings";
 import { broker, brokerOf, focusPane, tradesOn } from "../../../data/trading/broker";
 import { pluginBroker } from "../../../data/trading/plugin-broker";
 import { ticketQty, tradingUi } from "../../../data/trading/trading-ui";
-import { parentPosition, type TradingOrder, type TradingPosition } from "../../../data/trading/types";
+import { type TradingOrder, type TradingPosition } from "../../../data/trading/types";
 import { cachedSymbolSessions } from "../../../data/session";
 import { confirmCancelOrder, confirmClosePosition } from "../../trading/confirm";
 import { BuySellPresetsButton, placePresetOrder } from "../../trading/OrderPresets";
-import { QtyCalculator, QtyPill } from "../../trading/QtyCalculator";
+import { QtyPill } from "../../trading/QtyCalculator";
 import { moveOrder } from "../../trading/order-actions";
-import { canAddOrderBrackets, canMove } from "../../../data/trading/capabilities";
+import { canMove } from "../../../data/trading/capabilities";
 import { Popover, PopDivider, PopItem } from "../../../components/PopoverMenu";
-import { iconBody, iconNode } from "../inline-icon";
+import { iconBody } from "../inline-icon";
 import { lastAtOrBefore } from "../../../data/bars/time-search";
 import {
-  defaultBracket,
-  defaultOrderBracket,
   executionLabel,
-  fmtPl,
   fmtPrice,
-  fmtQty,
-  hasLimitLine,
-  orderChipText,
   orderLines,
   orderLinePrice,
   orderMenuTitle,
-  orderTypeText,
   type OrderLine,
-  plText,
-  plTone,
-  positionQtyText,
-  requestWithPrice,
   snapToTick,
   stackLabels,
-  SL_TICKS,
-  TP_TICKS,
   withNewLevel,
 } from "../trading-lines-model";
 import { type ChartCx } from "./context";
 import { paneSizeOf } from "../axis-width";
+import { createOrderRow } from "./trading-lines/order-row";
+import { createPositionRow } from "./trading-lines/position-row";
+import { createDraftOrder } from "./trading-lines/draft-order";
+import { SL_COLOR, TP_COLOR, stop, type Geom, type LineParts } from "./trading-lines/shared";
 
 /** Distance of the chips from the price axis (px). */
 const RIGHT_OFFSET = 64;
 /** Height of an axis label (px). */
 const LABEL_H = 20;
 const BLUE = "#2962ff";
-const TP_COLOR = "#089981";
-const SL_COLOR = "#ff9800";
 const SELL_COLOR = "#f23645";
-
-/** A P&L text's colour, over the line's: green in profit, red in loss. */
-const toneClass = (tone: ReturnType<typeof plTone> | undefined) => ({ "is-profit": tone === "profit", "is-loss": tone === "loss" });
 
 export interface TradingLinesApi {
   /** `epoch`: the chart's coord epoch (view changes re-project the lines). */
@@ -93,23 +84,17 @@ export interface TradingLinesApi {
 
 const DEFAULT_TRADING: TradingAppearance = tradingAppearance(undefined);
 
-type Geom = {
-  plotLeft: number;
-  plotRight: number;
-  hostW: number;
-  top: number;
-  height: number;
-  axisLeft: boolean;
-  axisW: number;
-};
-
-const ReverseIcon = () => iconNode("glyph-arrows-down-up-14", { "aria-hidden": "true" });
-const CloseIcon = () => iconNode("glyph-x-sm-12", { "aria-hidden": "true" });
 const ArrowIcon = (props: { down: boolean }) => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" style={{ transform: props.down ? "rotate(180deg)" : undefined }} innerHTML={iconBody("glyph-arrow-up-bold-12x14")} />
 );
 
-export function createTradingLines(cx: ChartCx): TradingLinesApi {
+type Needs = Pick<
+  ChartCx,
+  "appearance" | "chart" | "firstAxisWidthOf" | "host" | "latestBar" | "leftAxisWidth" | "mainPane" | "mainPaneEpoch" | "mainSide"
+  | "paneBoxes" | "paneId" | "props" | "raw" | "series"
+>;
+
+export function createTradingLines(cx: Needs): TradingLinesApi {
   const paneId = cx.paneId;
   /** Trading shows on this chart: in replay, or traded through the connected broker plugin. */
   const on = () => tradesOn(paneId);
@@ -311,8 +296,6 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       });
     };
 
-    const stop = (e: Event) => e.stopPropagation();
-
     /** The position whose line's menu is open. */
     const menuPosition = () => {
       const id = menu()?.position;
@@ -403,169 +386,15 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       );
     }
 
-    function OrderRow(p: { line: Line; g: Geom }) {
-      const o = () => byId().get(p.line.id);
-      const price = () => {
-        const x = o();
-        return x ? linePrice(x, p.line.limit) : null;
-      };
-      const y = () => yOf(price(), p.g);
-      /** TP / SL of a working order without them: a stop-limit waiting for its
-       *  stop carries them on its limit line. */
-      const canAdd = (kind: "tp" | "sl") => {
-        const x = o();
-        if (!x || x.kind !== "order" || x.type === "market" || !canAddOrderBrackets(caps())) return false;
-        if (hasLimitLine(x) !== p.line.limit) return false;
-        if (hasExits(x)) return levelRoom(x);
-        return kind === "tp" ? x.takeProfit === null : x.stopLoss === null;
-      };
-      const setBracket = (kind: "tp" | "sl", at: number | null) => {
-        const x = o();
-        if (!x) return;
-        const v = at ?? defaultOrderBracket(x, kind, tick());
-        if (v === null) return;
-        if (hasExits(x)) {
-          const levels = addLevel(x.qty, x, kind, v, defaultOrderBracket(x, kind === "tp" ? "sl" : "tp", tick()));
-          if (levels) broker.modify(x.id, requestWithPrice(x, null, { takeProfit: null, stopLoss: null, exitLevels: levels }), paneId);
-          return;
-        }
-        broker.modify(x.id, requestWithPrice(x, null, kind === "tp" ? { takeProfit: v } : { stopLoss: v }), paneId);
-      };
-      return (
-        <Show when={o() && y() !== null}>
-          <div
-            class="ot-trd-row"
-            classList={{ "is-dragging": drag()?.id === p.line.key, "is-limit-line": p.line.limit }}
-            style={{ "--c": colorOf(o()!), top: `${y()}px`, ...rowBox(p.g) }}
-          >
-            <Lead />
-            <BracketChips tp={canAdd("tp")} sl={canAdd("sl")} set={setBracket} />
-            <div
-              class="ot-trd-chip"
-              classList={{ "is-dotted-chip": p.line.limit }}
-              onPointerDown={(e) => onChipDown(e, o()!, p.line.limit)}
-              onMouseDown={stop}
-              onContextMenu={(e) => openMenu(e, o()!)}
-            >
-              <span class="ot-trd-chip__part is-qty">
-                <Icon name="replay-status" size={14} />
-                {fmtQty(o()!.qty)}
-              </span>
-              <Show when={canMove(caps(), o()!)} fallback={<span class="ot-trd-chip__part is-text" classList={toneClass(bracketPl(o()!)?.tone)}>{bracketPl(o()!)?.text ?? orderChipText(o()!)}</span>}>
-                <Tooltip text="Modify order" side="top">
-                  <span class="ot-trd-chip__part is-text" classList={toneClass(bracketPl(o()!)?.tone)}>{bracketPl(o()!)?.text ?? orderChipText(o()!)}</span>
-                </Tooltip>
-              </Show>
-              {/* A bracket goes by modifying its order or the position's brackets. */}
-              <Show when={!p.line.limit && (o()!.kind === "order" || canMove(caps(), o()!))}>
-                <Tooltip text={o()!.kind === "tp" ? "Cancel take profit" : o()!.kind === "sl" ? "Cancel stop loss" : "Cancel order"} side="top">
-                  <button
-                    type="button"
-                    class="ot-trd-chip__part is-close"
-                    aria-label="Cancel order"
-                    onPointerDown={stop}
-                    onMouseDown={stop}
-                    onClick={() => {
-                      const x = o();
-                      if (x) askCancel(x, () => broker.cancel(x.id, paneId));
-                    }}
-                  >
-                    <CloseIcon />
-                  </button>
-                </Tooltip>
-              </Show>
-            </div>
-            <Tail />
-          </div>
-        </Show>
-      );
-    }
-
-    function PositionRow(p: { pos: TradingPosition; g: Geom }) {
-      const y = () => yOf(p.pos.avgPrice, p.g);
-      const setBracket = (kind: "tp" | "sl", at: number | null) => {
-        const pos = p.pos;
-        const v = at ?? defaultBracket(pos, kind, tick());
-        if (hasExits(pos)) {
-          const levels = addLevel(pos.qty, pos, kind, v, defaultBracket(pos, kind === "tp" ? "sl" : "tp", tick()));
-          if (levels) broker.setPositionExitLevels(levels, paneId, pos.id);
-          return;
-        }
-        broker.setPositionBrackets(kind === "tp" ? v : pos.takeProfit, kind === "sl" ? v : pos.stopLoss, paneId, pos.id);
-      };
-      const chip = (kind: "tp" | "sl") =>
-        caps().positionBrackets && (hasExits(p.pos) ? levelRoom(p.pos) : kind === "tp" ? p.pos.takeProfit === null : p.pos.stopLoss === null);
-      return (
-        <Show when={y() !== null}>
-          <div class="ot-trd-row is-position" style={{ "--c": sideColor(p.pos.side), top: `${y()}px`, ...rowBox(p.g) }}>
-            <Lead />
-            <Show when={ta().reverseButton && broker.canReverse(paneId)}>
-              <Tooltip text="Reverse Position" side="top">
-                <button type="button" class="ot-trd-chip is-button" aria-label="Reverse position" onPointerDown={stop} onMouseDown={stop} onClick={() => broker.reverse(paneId)}>
-                  <ReverseIcon />
-                </button>
-              </Tooltip>
-              <span class="ot-trd-seg" />
-            </Show>
-            <BracketChips tp={chip("tp")} sl={chip("sl")} set={setBracket} />
-            <div class="ot-trd-chip is-position-chip" onPointerDown={stop} onMouseDown={stop} onContextMenu={(e) => openMenu(e, null, p.pos.id)}>
-              <Tooltip text={fmtPl(p.pos.pl, broker.currency(paneId))} side="top">
-                <span class="ot-trd-chip__part is-qty is-filled">
-                  <Icon name="replay-status" size={14} />
-                  {positionQtyText(p.pos)}
-                </span>
-              </Tooltip>
-              <Show when={ta().plPositions}>
-                {(kind) => (
-                  <span class="ot-trd-chip__part is-text is-pl" classList={toneClass(plTone(p.pos.pl, kind() === "money"))}>
-                    {plText(p.pos.qty > 0 ? p.pos.pl / p.pos.qty : 0, p.pos.qty, p.pos.avgPrice, kind(), tick(), ccy())}
-                  </span>
-                )}
-              </Show>
-              <Tooltip text="Close Position" side="top">
-                <button
-                  type="button"
-                  class="ot-trd-chip__part is-close"
-                  aria-label="Close position"
-                  onClick={() => {
-                    const pos = p.pos;
-                    askClose(pos, () => broker.closePosition(null, paneId, pos.id));
-                  }}
-                >
-                  <CloseIcon />
-                </button>
-              </Tooltip>
-            </div>
-            <Tail />
-          </div>
-        </Show>
-      );
-    }
-
-    /** P&L of a bracket if it fills (Profit and loss value → Brackets), from the
-     *  position's average price or its order's price; null = the plain text. */
-    const bracketPl = (o: TradingOrder): { text: string; tone: ReturnType<typeof plTone> } | null => {
-      const kind = ta().plBrackets;
-      if (!kind || o.kind === "order") return null;
-      const at = orderLinePrice(o);
-      let base: number | null = null;
-      let long = true;
-      const posId = parentPosition(o.parentId);
-      if (posId !== null) {
-        const pos = posId ? posById().get(posId) : positions()[0];
-        if (!pos) return null;
-        base = pos.avgPrice;
-        long = pos.side === "buy";
-      } else {
-        const parent = o.parentId ? byId().get(o.parentId) : undefined;
-        if (!parent) return null;
-        base = orderLinePrice(parent);
-        long = parent.side === "buy";
-      }
-      if (at === null || base === null) return null;
-      const perUnit = (at - base) * (long ? 1 : -1);
-      return { text: plText(perUnit, o.qty, base, kind, tick(), ccy()), tone: plTone(perUnit) };
+    // The rows, each in its file, created with the members of the layer they read. The draft order's memo is created
+    // here: before the ones below, as when its code was here.
+    const parts: LineParts = {
+      paneId, ta, tick, ccy, caps, positions, byId, posById, askCancel, askClose, drag, setDrag, geom, yOf, linePrice, track,
+      onChipDown, openMenu, rowBox, sideColor, colorOf, hasExits, levelRoom, addLevel, Lead, Tail, BracketChips,
     };
+    const OrderRow = createOrderRow(parts);
+    const PositionRow = createPositionRow(parts);
+    const { project, projectPrice, DraftOrder } = createDraftOrder(parts);
 
     /** A take profit / stop loss dragged out of its dotted chip. */
     function GhostRow(p: { g: Geom }) {
@@ -579,191 +408,6 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
             <Lead />
             <div class="ot-trd-chip">
               <span class="ot-trd-chip__part is-text">{ghost()!.kind === "tp" ? "Take profit" : "Stop loss"}</span>
-            </div>
-            <Tail />
-          </div>
-        </Show>
-      );
-    }
-
-    // ── Draft order: the open ticket's new order on the focused chart ──
-    /** The ticket's order, its lines (the stop of a stop-limit, its limit
-     *  dotted) and exits; null when the ticket is closed, sent, modifies an
-     *  order or is on another chart. A market order is not projected (the
-     *  replay broker of the reference app projects none). */
-    const project = createMemo(() => {
-      const a = tradingUi.ticketActions();
-      const d = tradingUi.draft();
-      if (!a || !d || d.editing || tradingUi.sent() || brokerOf(paneId).activePane() !== paneId) return null;
-      const r = a.resolved();
-      // No market order on the chart while the ticket is on Market, whatever "Draft order for market orders" says:
-      // that setting adds Market to the draft order's types.
-      if (r.orderType === "market") return null;
-      const num = (v: string) => {
-        const n = Number(v);
-        return v !== "" && Number.isFinite(n) && n > 0 ? n : null;
-      };
-      const main = r.orderType === "limit" ? num(r.limitPrice) : num(r.stopPrice);
-      return {
-        actions: a,
-        side: r.side,
-        type: r.orderType,
-        qty: num(r.qty),
-        main,
-        mainField: (r.orderType === "limit" ? "limitPrice" : "stopPrice") as "limitPrice" | "stopPrice",
-        limit: r.orderType === "stopLimit" ? num(r.limitPrice) : null,
-        tp: r.tpOn ? num(r.takeProfit) : null,
-        sl: r.slOn ? num(r.stopLoss) : null,
-      };
-    });
-    type ProjectLine = "main" | "limit" | "tp" | "sl";
-    /** The price of a project line (the dragged price while it is dragged). */
-    const projectPrice = (k: ProjectLine): number | null => {
-      const d = drag();
-      if (d && d.id === `project#${k}`) return d.price;
-      const p = project();
-      return p ? p[k] : null;
-    };
-    /** Press on a project chip: a drag moves its price, the ticket following
-     *  the line as it moves (#370). Its quantity and type parts too: `click`
-     *  runs when they are only clicked (a market order's price stays). */
-    const onProjectDown = (e: PointerEvent, k: ProjectLine, click?: (el: HTMLElement) => void) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const el = e.currentTarget as HTMLElement;
-      const g = geom();
-      const p = project();
-      if (!g || !p) return;
-      const send = (price: number) => {
-        if (k === "main") p.actions.setPrice(p.mainField, price);
-        else if (k === "limit") p.actions.setPrice("limitPrice", price);
-        else p.actions.setExit(k, price);
-      };
-      let last = projectPrice(k);
-      track(e, g, (price) => {
-        setDrag({ id: `project#${k}`, price });
-        if (price !== last) send(price);
-        last = price;
-      }, (moved) => {
-        setDrag(null);
-        if (!moved) click?.(el);
-      });
-    };
-    const [typeMenu, setTypeMenu] = createSignal<HTMLElement | null>(null);
-    const [qtyCalc, setQtyCalc] = createSignal<HTMLElement | null>(null);
-    const [projectMenu, setProjectMenu] = createSignal<HTMLElement | null>(null);
-    // The quantity and type parts open on a click; a press that moves drags the line (onProjectDown), and a
-    // keyboard press (detail 0) has no pointer press before it.
-    const toggleQtyCalc = (el: HTMLElement) => setQtyCalc(qtyCalc() ? null : el);
-    const toggleTypeMenu = (el: HTMLElement) => setTypeMenu(typeMenu() ? null : el);
-    /** Types the draft order can switch to: Market only with "Draft
-     *  order for market orders". */
-    const projectTypes = (): TradingOrder["type"][] => caps().orderTypes.filter((t) => t !== "market" || ta().projectMarket);
-
-    /** Default exit of the draft order: the ticket's distance from its entry. */
-    const defaultProjectExit = (kind: "tp" | "sl"): number | null => {
-      const pr = project();
-      if (!pr || pr.main === null) return null;
-      const entry = pr.type === "stopLimit" ? pr.limit ?? pr.main : pr.main;
-      const sgn = (kind === "tp" ? 1 : -1) * (pr.side === "buy" ? 1 : -1);
-      return snapToTick(entry + sgn * (kind === "tp" ? TP_TICKS : SL_TICKS) * tick(), tick());
-    };
-
-    /** The draft order's main line: the send button (Buy / Sell), dotted
-     *  TP / SL chips while its exits are off, and its chip (quantity: the
-     *  calculator; type: the type menu; x: cancel), half transparent. */
-    function ProjectRow(p: { g: Geom }) {
-      const y = () => yOf(projectPrice("main"), p.g);
-      const pr = () => project()!;
-      return (
-        <Show when={y() !== null}>
-          <div
-            class="ot-trd-row is-project"
-            classList={{ "is-dragging": drag()?.id === "project#main" }}
-            style={{ "--c": sideColor(pr().side), top: `${y()}px`, ...rowBox(p.g) }}
-          >
-            <Lead />
-            <button type="button" class="ot-trd-chip is-send" onPointerDown={stop} onMouseDown={stop} onClick={() => pr().actions.submit()}>
-              {pr().side === "buy" ? "Buy" : "Sell"}
-            </button>
-            <span class="ot-trd-seg" />
-            <BracketChips
-              tp={caps().brackets && pr().tp === null}
-              sl={caps().brackets && pr().sl === null}
-              set={(kind, at) => pr().actions.setExit(kind, at ?? defaultProjectExit(kind))}
-            />
-            <div
-              class="ot-trd-chip"
-              onPointerDown={(e) => onProjectDown(e, "main")}
-              onMouseDown={stop}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setProjectMenu(e.currentTarget as HTMLElement);
-              }}
-            >
-              <Tooltip text="Change order quantity" side="top">
-                <button type="button" class="ot-trd-chip__part is-qty" onPointerDown={(e) => onProjectDown(e, "main", toggleQtyCalc)} onMouseDown={stop} onClick={(e) => e.detail === 0 && toggleQtyCalc(e.currentTarget)}>
-                  <Icon name="replay-status" size={14} />
-                  {pr().qty !== null ? fmtQty(pr().qty!) : "\u2014"}
-                </button>
-              </Tooltip>
-              <Tooltip text="Change order type" side="top">
-                <button type="button" class="ot-trd-chip__part is-text" onPointerDown={(e) => onProjectDown(e, "main", toggleTypeMenu)} onMouseDown={stop} onClick={(e) => e.detail === 0 && toggleTypeMenu(e.currentTarget)}>
-                  {orderTypeText(pr().type)}
-                </button>
-              </Tooltip>
-              <Tooltip text="Cancel draft order" side="top">
-                <button type="button" class="ot-trd-chip__part is-close" aria-label="Cancel draft order" onPointerDown={stop} onMouseDown={stop} onClick={() => tradingUi.closeTicket()}>
-                  <CloseIcon />
-                </button>
-              </Tooltip>
-            </div>
-            <Tail />
-          </div>
-        </Show>
-      );
-    }
-
-    /** A take profit / stop loss of the draft order, or the limit line of
-     *  a stop-limit (dotted): dragged, the ticket follows; x turns it off. */
-    function ProjectSideRow(p: { g: Geom; k: "limit" | "tp" | "sl" }) {
-      const y = () => yOf(projectPrice(p.k), p.g);
-      const color = () => (p.k === "tp" ? TP_COLOR : p.k === "sl" ? SL_COLOR : sideColor(project()!.side));
-      const text = (): { text: string; tone?: ReturnType<typeof plTone> } => {
-        const pr = project()!;
-        if (p.k === "limit") return { text: orderTypeText("limit") };
-        const at = projectPrice(p.k);
-        const kind = ta().plBrackets;
-        if (kind && at !== null && pr.main !== null && pr.qty !== null) {
-          const base = pr.type === "stopLimit" ? pr.limit ?? pr.main : pr.main;
-          const perUnit = (at - base) * (pr.side === "buy" ? 1 : -1);
-          return { text: plText(perUnit, pr.qty, base, kind, tick(), ccy()), tone: plTone(perUnit) };
-        }
-        return { text: p.k === "tp" ? "Take profit" : "Stop loss" };
-      };
-      return (
-        <Show when={y() !== null}>
-          <div
-            class="ot-trd-row is-project"
-            classList={{ "is-dragging": drag()?.id === `project#${p.k}`, "is-limit-line": p.k === "limit" }}
-            style={{ "--c": color(), top: `${y()}px`, ...rowBox(p.g) }}
-          >
-            <Lead />
-            <div class="ot-trd-chip" classList={{ "is-dotted-chip": p.k === "limit" }} onPointerDown={(e) => onProjectDown(e, p.k)} onMouseDown={stop}>
-              <span class="ot-trd-chip__part is-qty">
-                <Icon name="replay-status" size={14} />
-                {project()!.qty !== null ? fmtQty(project()!.qty!) : "\u2014"}
-              </span>
-              <span class="ot-trd-chip__part is-text" classList={toneClass(text().tone)}>{text().text}</span>
-              <Show when={p.k !== "limit"}>
-                <Tooltip text={p.k === "tp" ? "Cancel take profit" : "Cancel stop loss"} side="top">
-                  <button type="button" class="ot-trd-chip__part is-close" aria-label={p.k === "tp" ? "Cancel take profit" : "Cancel stop loss"} onPointerDown={stop} onMouseDown={stop} onClick={() => project()!.actions.setExit(p.k as "tp" | "sl", null)}>
-                    <CloseIcon />
-                  </button>
-                </Tooltip>
-              </Show>
             </div>
             <Tail />
           </div>
@@ -941,54 +585,7 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
                 </Popover>
               )}
             </Show>
-            <Show when={project()}>
-              <Show when={project()!.limit !== null}><ProjectSideRow g={g()} k="limit" /></Show>
-              <Show when={project()!.tp !== null}><ProjectSideRow g={g()} k="tp" /></Show>
-              <Show when={project()!.sl !== null}><ProjectSideRow g={g()} k="sl" /></Show>
-              <ProjectRow g={g()} />
-              <Show when={typeMenu()}>
-                {(anchor) => (
-                  <Popover anchor={anchor()} onClose={() => setTypeMenu(null)} class="ot-trd-menu" offset={{ x: 0, y: 4 }}>
-                    <For each={projectTypes()}>
-                      {(t) => (
-                        <PopItem
-                          title={orderTypeText(t)}
-                          selected={project()?.type === t}
-                          onClick={() => {
-                            setTypeMenu(null);
-                            project()?.actions.setType(t);
-                          }}
-                        />
-                      )}
-                    </For>
-                  </Popover>
-                )}
-              </Show>
-              <Show when={qtyCalc()}>
-                {(anchor) => (
-                  <QtyCalculator
-                    anchor={anchor()}
-                    value={() => project()?.qty ?? 1}
-                    onChange={(n) => project()?.actions.setQty(n)}
-                    onClose={() => setQtyCalc(null)}
-                  />
-                )}
-              </Show>
-              <Show when={projectMenu()}>
-                {(anchor) => (
-                  <Popover anchor={anchor()} onClose={() => setProjectMenu(null)} class="ot-trd-menu" offset={{ x: 0, y: 4 }}>
-                    <PopItem title="Edit draft order" onClick={() => setProjectMenu(null)} />
-                    <PopItem
-                      title="Cancel draft order"
-                      onClick={() => {
-                        setProjectMenu(null);
-                        tradingUi.closeTicket();
-                      }}
-                    />
-                  </Popover>
-                )}
-              </Show>
-            </Show>
+            <DraftOrder g={g()} />
             <For each={labels()}>{(l) => <AxisLabel y={l.y} g={g()} color={l.color} filled={l.filled} dotted={l.dotted} faded={l.faded} text={l.text} />}</For>
           </div>
         )}
@@ -1059,8 +656,6 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       </Show>
     );
   }
-
-  const stop = (e: Event) => e.stopPropagation();
 
   return { TradingLinesLayer, TradingButtons };
 }
