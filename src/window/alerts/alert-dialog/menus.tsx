@@ -11,6 +11,7 @@ import { buildIntervalMenu, sectionOf, SECTION_TITLES, type IntervalSection } fr
 import { compareIntervals, longIntervalLabel } from "../../chart/interval-favorites";
 import { createPopover } from "../../../components/popover";
 import { IconSvg } from "../../../components/Icon";
+import { Button } from "../../../components/Button";
 import { openPlaceholderGroups, saveOpenPlaceholderGroups } from "../alert-form";
 
 export type MenuOption = { value: string; label: string; desc?: string; right?: string; disabled?: boolean; icon?: string; /** A play button at the end of the row (sound preview). */ play?: () => void; /** A line above the row (a new group). */ sep?: boolean };
@@ -193,9 +194,9 @@ export function AdPlaceholders(props: { groups: PlaceholderGroup[]; onPick: (val
   };
   return (
     <div class="ad-ph" ref={el}>
-      <button type="button" class="ad-small-btn" data-name="alert-message-placeholder-button" aria-expanded={open()} onClick={() => setOpen(!open())}>
+      <Button size={28} textSize={14} data-name="alert-message-placeholder-button" aria-expanded={open()} onClick={() => setOpen(!open())}>
         Add placeholder
-      </button>
+      </Button>
       <Show when={open()}>
         <div class="ad-ph-menu" role="menu" data-name="alert-placeholders-menu">
           <For each={props.groups.filter((g) => g.items.length)}>

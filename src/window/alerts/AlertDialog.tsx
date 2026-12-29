@@ -518,7 +518,7 @@ export function AlertDialog(props: AlertDialogProps) {
                 <div class="ad-message-buttons">
                   <AdPlaceholders groups={placeholderMenu()} onPick={(v) => msg.edit({ message: appendPlaceholder(msg.draft().message, v) })} />
                   <Show when={msg.draft().message !== preview()}>
-                    <button type="button" class="ad-small-btn is-icon" data-name="alert-message-reset-button" title="Reset to default" aria-label="Reset to default" onClick={() => msg.edit({ message: preview() })}>
+                    <button type="button" class="ad-small-btn" data-name="alert-message-reset-button" title="Reset to default" aria-label="Reset to default" onClick={() => msg.edit({ message: preview() })}>
                       <IconSvg name="ui-reset-18" />
                     </button>
                   </Show>

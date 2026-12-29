@@ -575,6 +575,7 @@
 /* Message view: 14 px text; "Add placeholder" and "Reset to default" under it. */
 .ad-field > .ad-textarea { display: block; font-size: 14px; line-height: 18px; }
 .ad-message-buttons { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+/* "Reset to default": a 28 px icon button, bordered as the button before it. */
 .ad-small-btn {
   all: unset;
   box-sizing: border-box;
@@ -583,16 +584,12 @@
   justify-content: center;
   height: 28px;
   min-width: 28px;
-  padding: 0 11px;
+  padding: 0 4px;
   border: 1px solid var(--ot-line-rule);
   border-radius: 8px;
   color: var(--ot-text);
-  font-size: 14px;
-  line-height: 18px;
-  white-space: nowrap;
   cursor: default;
 }
-.ad-small-btn.is-icon { padding: 0 4px; }
 .ad-small-btn:hover { background: var(--ot-surface-hover); border-color: var(--ot-surface-hover); }
 .ad-small-btn:active { background: var(--ot-surface-press); border-color: var(--ot-surface-press); }
 .ad-ph { position: relative; }
