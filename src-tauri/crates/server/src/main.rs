@@ -11,6 +11,7 @@
  *                               whose WebSocket cannot open (see poll.rs).
  *   GET  /api/ticker-icon/<url> ticker logos (the token stays here).
  *   GET  /api/health
+ *   GET  /api/memory            megabytes in use: the server's own, and the system's file cache.
  *
  * Each browser tab is a client: it names itself (`x-opentrader-client`
  * header, `?client=` on the WebSocket), which takes the place of the desktop
@@ -208,9 +209,32 @@ fn compression() -> CompressionLayer {
     CompressionLayer::new().br(false).gzip(true)
 }
 
+/// The memory in use, megabytes. The host's own figure counts the files the system keeps at hand (`files`), which it
+/// gives up when a program needs the room: `server` is the part that can fill the machine. Empty off Linux.
+async fn memory() -> Json<serde_json::Value> {
+    let read = |file: &str, key: &str| -> Option<u64> {
+        let text = std::fs::read_to_string(file).ok()?;
+        kilobytes(&text, key).map(|kb| kb / 1024)
+    };
+    Json(serde_json::json!({
+        "server": read("/proc/self/status", "RssAnon"),
+        "serverPeak": read("/proc/self/status", "VmHWM"),
+        "files": read("/proc/meminfo", "Cached"),
+        "available": read("/proc/meminfo", "MemAvailable"),
+        "total": read("/proc/meminfo", "MemTotal"),
+    }))
+}
+
+/// The value of `key` in a `/proc` file of "Key:   123 kB" lines.
+fn kilobytes(text: &str, key: &str) -> Option<u64> {
+    let line = text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(':'))?;
+    line.split_whitespace().next()?.parse().ok()
+}
+
 fn api(state: Shared) -> Router {
     Router::new()
         .route("/api/health", get(|| async { "ok" }))
+        .route("/api/memory", get(memory))
         .route("/api/invoke/{command}", post(invoke::handle))
         .route("/api/events", get(events))
         .route("/api/poll", get(poll::handle))
@@ -427,6 +451,12 @@ mod tests {
         format!("ws://{address}/api/events?client={client}")
     }
 
+    #[test]
+    fn a_proc_file_gives_the_value_of_its_key() {
+        let text = "MemTotal:        1000 kB\nCached:           250 kB\nSwapCached:        7 kB\n";
+        assert_eq!((kilobytes(text, "Cached"), kilobytes(text, "MemTotal"), kilobytes(text, "Free")), (Some(250), Some(1000), None));
+    }
+
     #[tokio::test]
     async fn an_address_opens_a_bounded_number_of_connections() {
         let address = serve(AppState { places: limits::PerAddress::new(2), ..state() }).await;
@@ -476,6 +506,7 @@ mod tests {
         // The logos count too.
         assert!(ask(address, get_request("/api/ticker-icon/x", "")).await.starts_with("HTTP/1.1 429"));
         assert!(ask(address, get_request("/api/health", "")).await.starts_with("HTTP/1.1 200"));
+        assert!(ask(address, get_request("/api/memory", "")).await.starts_with("HTTP/1.1 200"));
     }
 
     #[tokio::test]

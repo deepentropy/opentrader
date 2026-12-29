@@ -90,6 +90,8 @@ struct Inner {
     /// Custom lengths the screens asked for ("EMA137"), the last one asked for at the end: computed from the closes
     /// file into the state.
     custom: Mutex<Vec<String>>,
+    /// The sources of the last table, while no panel is open.
+    kept: Mutex<Option<Sources>>,
     /// What the first complete table waits on, for the loading wheel.
     downloads: progress::Downloads,
 }
@@ -237,18 +239,34 @@ struct Sources {
 }
 
 impl Sources {
-    /// The disk copies, read on a blocking thread.
-    async fn load() -> Self {
-        tokio::task::spawn_blocking(Self::from_cache).await.unwrap_or_default()
+    /// What the last open panel left, else the disk copies, read on a blocking thread.
+    async fn load(kept: Option<Sources>) -> Self {
+        tokio::task::spawn_blocking(move || Self::from_cache(kept)).await.unwrap_or_default()
     }
 
-    fn from_cache() -> Self {
-        let mut s = Sources { state: state::read_cache().map(Arc::new), ..Default::default() };
-        if let Some((day, list)) = read_refs_cache() {
-            s.refs = Arc::new(list);
-            s.refs_day = Some(day);
+    /// `kept` with what the disk has newer (the prefetch writes there while no panel is open). The state is not read
+    /// again otherwise: the last table still holds it, and a second one took 200 MB more at every open.
+    fn from_cache(kept: Option<Sources>) -> Self {
+        let mut s = kept.unwrap_or_default();
+        if state::cached_asof() > s.state.as_ref().map(|s| s.asof) {
+            if let Some(state) = state::read_cache() {
+                s.state = Some(Arc::new(state));
+                s.merged = None;
+            }
+        }
+        if s.refs.is_empty() || refs_cache_day() > s.refs_day {
+            if let Some((day, list)) = read_refs_cache() {
+                s.refs = Arc::new(list);
+                s.refs_day = Some(day);
+            }
         }
         s
+    }
+
+    /// What the next open panel starts with: the data the last table holds too. The closes go (tens of megabytes only
+    /// the custom lengths read), and what was asked for or failed may be asked for again at once.
+    fn for_next_open(self) -> Self {
+        Sources { closes: None, closes_task: None, closes_checked: None, state_checked: None, refs_failed: None, ..self }
     }
 
     /// Start the downloads that are due: the reference list once per New York day, the daily state when missing
@@ -381,7 +399,8 @@ impl Sources {
 
 async fn run(app: HostRef, inner: Arc<Inner>) {
     let mut version = inner.table.read_locked().as_ref().map_or(0, |t| t.version);
-    let mut src = Sources::load().await;
+    let kept = inner.kept.locked().take();
+    let mut src = Sources::load(kept).await;
     let feed_url = feed_url();
     let mut feed: Option<live::Feed> = None;
     // The feed holds a table not shown yet (just connected).
@@ -398,10 +417,12 @@ async fn run(app: HostRef, inner: Arc<Inner>) {
             if let Some(f) = feed.take() {
                 f.close().await;
             }
+            *inner.kept.locked() = Some(src.for_next_open());
             inner.running.store(false, Ordering::SeqCst);
             // A panel opened during the close: carry on unless its task started.
             let reopened = !inner.owners.locked().is_empty();
             if reopened && !inner.running.swap(true, Ordering::SeqCst) {
+                src = inner.kept.locked().take().unwrap_or_default();
                 continue;
             }
             return;
@@ -632,6 +653,18 @@ fn write_refs_cache(day: Option<NaiveDate>, list: &[RefTicker]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_next_open_takes_the_state_held() {
+        // A day no copy on disk is newer than.
+        let day = NaiveDate::from_ymd_opt(2999, 1, 4);
+        let state = Arc::new(StateFile { version: 1, asof: day.unwrap(), tickers: Vec::new().into(), num: Default::default(), text: Default::default() });
+        let closes = closes::Closes { asof: day.unwrap(), tickers: vec![], sessions: 0, data: vec![] };
+        let last = Sources { state: Some(state.clone()), refs_day: day, closes: Some(Arc::new(closes)), state_checked: Some(Instant::now()), ..Default::default() };
+        let next = Sources::from_cache(Some(last.for_next_open()));
+        assert!(Arc::ptr_eq(next.state.as_ref().unwrap(), &state));
+        assert!(next.closes.is_none() && next.state_checked.is_none());
+    }
 
     #[test]
     fn custom_lengths_asked_for_longest_ago_leave_first() {
