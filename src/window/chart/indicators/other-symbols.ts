@@ -40,7 +40,8 @@ import {
   type LiveBar,
 } from "../../../data/datafeed";
 import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
-import { nextTickBarTime, tickCount } from "../../../data/tick-bars";
+import { mergeLiveBar, type LiveVolumeBase } from "../../../data/live-merge";
+import { mergeTick, tickCount, type TickFill } from "../../../data/tick-bars";
 import { retryTransient } from "../../../data/connection";
 import type { Tick } from "../../../bindings";
 import { cachedSymbolSessions } from "../../../data/session";
@@ -78,12 +79,12 @@ type Entry = {
   exhausted: boolean;
   extending: boolean;
   /** Per-day volume baseline of a forming week / month bar (live). */
-  volBase: { barTime: number; dayTime: number; base: number } | null;
+  volBase: LiveVolumeBase | null;
   /** The newest daily bar the loaded week / month bars were made of: when it is the current day's, its volume so far
    *  is in the last bar already. */
   lastDay: { time: number; volume: number } | null;
   /** A tick timeframe: the live bar being filled and its ticks so far. */
-  tickBar: { time: number; count: number } | null;
+  tickBar: TickFill | null;
   stopLive: (() => void) | null;
   /** Drops the entry once it is not read for IDLE_MS (null: it is in use). */
   idle: ReturnType<typeof setTimeout> | null;
@@ -528,17 +529,12 @@ export class OtherSymbolBars {
       if (t.timeMs === null || t.price === null) continue;
       if (spec && !spec.contains(Math.floor(t.timeMs / 1000))) continue;
       const last = bars[bars.length - 1];
-      const volume = t.volume ?? 0;
-      if (last && e.tickBar && e.tickBar.time === last.time && e.tickBar.count < n) {
-        bars[bars.length - 1] = { ...last, high: Math.max(last.high, t.price), low: Math.min(last.low, t.price), close: t.price, volume: (last.volume ?? 0) + volume };
-        e.tickBar.count++;
-      } else {
-        // A tick older than the last bar is in the history already.
-        if (last && t.timeMs / 1000 < (last.time as number)) continue;
-        const time = last ? nextTickBarTime(t.timeMs, last.time as number) : t.timeMs / 1000;
-        bars.push({ time, open: t.price, high: t.price, low: t.price, close: t.price, volume });
-        e.tickBar = { time, count: 1 };
-      }
+      const merged = mergeTick(last, e.tickBar, { timeMs: t.timeMs, price: t.price, volume: t.volume ?? 0 }, n);
+      // A tick older than the last bar is in the history already.
+      if (merged.appended && last && t.timeMs / 1000 < (last.time as number)) continue;
+      if (merged.appended) bars.push(merged.bar);
+      else bars[bars.length - 1] = merged.bar;
+      e.tickBar = merged.fill;
       moved = true;
     }
     return moved;
@@ -547,31 +543,13 @@ export class OtherSymbolBars {
   /** A live bar into the loaded bars, with the chart's volume rules per source. False = nothing moved. */
   private mergeLive(e: Entry, bar: LiveBar): boolean {
     const bars = e.bars!;
-    const last = bars[bars.length - 1];
-    const lastTime = last ? (last.time as number) : -1;
-    if (bar.time < lastTime) return false;
-    if (!last || bar.time > lastTime) {
-      bars.push({ time: bar.time, open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume });
-      // A new week / month bar holds the current day's volume only: the day's next updates replace it.
-      e.volBase = { barTime: bar.time, dayTime: bar.dayTime ?? 0, base: 0 };
-      return true;
-    }
-    const iv = e.resolution;
-    let volume: number;
-    if (bar.volumeIsIncrement) volume = (last.volume ?? 0) + bar.volume;
-    else if (iv === "1" || iv === "1D" || isSecondResolution(iv)) volume = bar.volume;
-    else if (!isIntradayResolution(iv)) {
-      const day = bar.dayTime ?? 0;
-      if (!e.volBase || e.volBase.barTime !== bar.time || e.volBase.dayTime !== day) {
-        // The volume of the days before the current one.
-        const today = e.lastDay?.time === day ? e.lastDay.volume : 0;
-        e.volBase = { barTime: bar.time, dayTime: day, base: Math.max(0, (last.volume ?? 0) - today) };
-      }
-      volume = e.volBase.base + bar.volume;
-    } else volume = Math.max(last.volume ?? 0, bar.volume);
-    const next = { time: last.time, open: last.open, high: Math.max(last.high, bar.high), low: Math.min(last.low, bar.low), close: bar.close, volume };
-    if (next.high === last.high && next.low === last.low && next.close === last.close && next.volume === last.volume) return false;
-    bars[bars.length - 1] = next;
+    // Today's loaded volume: the last daily bar of the load, when it is the update's day.
+    const merged = mergeLiveBar(bars[bars.length - 1], bar, e.resolution, e.volBase, (day) => (e.lastDay?.time === day ? e.lastDay.volume : 0));
+    if (!merged) return false;
+    e.volBase = merged.volBase;
+    if (!merged.changed) return false;
+    if (merged.appended) bars.push(merged.bar);
+    else bars[bars.length - 1] = merged.bar;
     return true;
   }
 }

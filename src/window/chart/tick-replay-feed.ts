@@ -10,7 +10,7 @@
  */
 import type { OHLC } from "./chart-types";
 import type { FeedChange } from "./replay-feed";
-import { nextTickBarTime, type TickRow } from "../../data/tick-bars";
+import { mergeTick, type TickRow } from "../../data/tick-bars";
 import { prependAll, pushAll } from "./bulk-arrays";
 
 const t = (b: { time: unknown }) => b.time as number;
@@ -74,27 +74,15 @@ export class TickReplayFeed {
     const out: FeedChange[] = [];
     while (this.queue.length > 0 && this.queue[0].timeMs / 1000 <= time) {
       const k = this.queue.shift()!;
-      const path: OHLC = { time: 0 as OHLC["time"], open: k.price, high: k.price, low: k.price, close: k.price, volume: k.volume };
       const last = this.shown[this.shown.length - 1];
-      if (last && this.count < this.n) {
-        const bar: OHLC = {
-          time: last.time,
-          open: last.open,
-          high: Math.max(last.high, k.price),
-          low: Math.min(last.low, k.price),
-          close: k.price,
-          volume: (last.volume ?? 0) + k.volume,
-        };
-        this.shown[this.shown.length - 1] = bar;
-        this.count++;
-        out.push({ bar, appended: false, path: { ...path, time: bar.time } });
-      } else {
-        const time = (last ? nextTickBarTime(k.timeMs, t(last)) : k.timeMs / 1000) as OHLC["time"];
-        const bar: OHLC = { ...path, time };
-        this.shown.push(bar);
-        this.count = 1;
-        out.push({ bar, appended: true, path: bar });
-      }
+      const merged = mergeTick(last, last ? { time: t(last), count: this.count } : null, k, this.n);
+      const bar = merged.bar as OHLC;
+      if (merged.appended) this.shown.push(bar);
+      else this.shown[this.shown.length - 1] = bar;
+      this.count = merged.fill.count;
+      // The tick itself, at its bar's time: the price path of the update.
+      const path: OHLC = merged.appended ? bar : { time: bar.time, open: k.price, high: k.price, low: k.price, close: k.price, volume: k.volume };
+      out.push({ bar, appended: merged.appended, path });
     }
     return out;
   }

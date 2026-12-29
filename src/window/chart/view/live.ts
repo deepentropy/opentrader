@@ -9,7 +9,6 @@ import type { UnlistenFn } from "@tauri-apps/api/event";
 import {
   getBars,
   getSecondBarsTail,
-  isIntradayResolution,
   isSecondResolution,
   setLiveSymbol,
   subscribeBars,
@@ -17,7 +16,8 @@ import {
   type LiveBar,
 } from "../../../data/datafeed";
 import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
-import { nextTickBarTime } from "../../../data/tick-bars";
+import { mergeLiveBar, type LiveVolumeBase } from "../../../data/live-merge";
+import { mergeTick, type TickFill } from "../../../data/tick-bars";
 import { cachedSymbolSessions } from "../../../data/session";
 import { noteSeriesUpdate, seriesLastTime, setDataForType, type OHLC } from "../chart-types";
 import { toOHLC } from "./helpers";
@@ -51,11 +51,7 @@ export function liveBarWaitsForHistory(historyLoading: boolean, bars: readonly O
 export interface LiveApi {
   liveAppendedWhileHidden: boolean;
   liveDirty: boolean;
-  liveVolBase: {
-    barTime: number;
-    dayTime: number;
-    base: number;
-  } | null;
+  liveVolBase: LiveVolumeBase | null;
   paintLive: (next: OHLC | null, appended: boolean) => void;
   withCrosshairParked: (fn: () => void) => void;
 }
@@ -69,7 +65,7 @@ export function createLive(cx: ChartCx): LiveApi {
   /** 1W/1M live-volume baseline: the forming bar's cumulative volume BEFORE the
    *  current trading day's ticks (the tick's day volume is added on top). Reset
    *  when the tick's day advances, the bar rolls over, or the series reloads. */
-  let liveVolBase: { barTime: number; dayTime: number; base: number } | null = null;
+  let liveVolBase: LiveVolumeBase | null = null;
 
   // ── Live ticks from the live feed ─────────────────────────────
   // Mirror the chart's `symbol` into the Rust WS task's subscription set,
@@ -234,96 +230,43 @@ export function createLive(cx: ChartCx): LiveApi {
     if (!cx.crosshairActive) refreshLegend();
   }
 
+  /** Live data is left out for now. */
+  function liveHeld(): boolean {
+    // Mid-transition the outgoing symbol's candles are still painted; ignore
+    // ticks (which are for the incoming symbol) until the swap completes.
+    if (cx.swapping) return true;
+    // Bar Replay shows past bars: live bars wait for the end of the replay.
+    if (cx.replayActive) return true;
+    // A window of past bars: live bars come again once it reaches now.
+    if (cx.pastWindowEnd !== null) return true;
+    // The first history load is still under way (the app opens on an empty chart): the history brings this bar. A
+    // live bar taken now made a one-bar chart that the studies were drawn on for the time the history took (#360).
+    return liveBarWaitsForHistory(history.loading, cx.allBars);
+  }
+
   /** Merge one live bar into `raw`. Returns the merged bar + whether it
    *  appended (null = stale/ignored). `repaint=false` lets batch callers (the
    *  seconds refetch loop) merge many bars and paint once at the end. */
   function applyLiveBar(bar: LiveBar, repaint = true): { next: OHLC; appended: boolean } | null {
-    // Mid-transition the outgoing symbol's candles are still painted; ignore
-    // ticks (which are for the incoming symbol) until the swap completes.
-    if (cx.swapping) return null;
-    // Bar Replay shows past bars: live bars wait for the end of the replay.
-    if (cx.replayActive) return null;
-    // A window of past bars: live bars come again once it reaches now.
-    if (cx.pastWindowEnd !== null) return null;
+    if (liveHeld()) return null;
     const all = cx.allBars;
-    // The first history load is still under way (the app opens on an empty chart): the history brings this bar. A
-    // live bar taken now made a one-bar chart that the studies were drawn on for the time the history took (#360).
-    if (liveBarWaitsForHistory(history.loading, all)) return null;
-    const lastTime = all.length > 0 ? (all[all.length - 1].time as number) : -1;
-    let next: OHLC;
-    let appended = false;
-    let unchanged = false;
-    if (lastTime === bar.time) {
-      const last = all[all.length - 1];
-      // Volume semantics per source: 1-minute buckets + 1D day bars carry the
-      // bucket's authoritative cumulative volume → replace. 1W/1M ticks carry
-      // TODAY'S day volume only, not the forming week/month's cumulative —
-      // replacing would drop the prior days, so accumulate over a per-day
-      // baseline (the bar's volume when the current day first ticked =
-      // cumulative-before-today; re-snapped when the day advances). Coarser
-      // intraday buckets only see the CURRENT minute's volume, so `max` keeps
-      // the freshest value without double-counting the 5s snapshot repeats
-      // (undercounts multi-minute buckets — the honest floor).
-      const iv = props.interval ?? "1D";
-      let vol: number;
-      if (bar.volumeIsIncrement) {
-        // A 1-second stream bar inside a wider seconds bucket: its volume is
-        // that second only → add. The 30s REST tail merge (replace, below)
-        // re-anchors the bucket to the authoritative total.
-        vol = (last.volume ?? 0) + bar.volume;
-      } else if (iv === "1" || iv === "1D" || isSecondResolution(iv)) {
-        // Authoritative buckets: 1m/1D snapshots and the seconds tail refetch
-        // both carry the bucket's full cumulative volume → replace. (Seconds
-        // must NOT accumulate — every 30s tail merge would re-add the overlap.)
-        vol = bar.volume;
-      } else if (!isIntradayResolution(iv)) {
-        const day = bar.dayTime ?? 0;
-        if (!liveVolBase || liveVolBase.barTime !== bar.time || liveVolBase.dayTime !== day) {
-          // Cold daily loads include today's PARTIAL bar in the aggregate;
-          // subtract it so the baseline is strictly cumulative-before-today.
-          // (The warm path excludes today, so the lookup simply misses.)
-          const todaysPartial = cx.rawDaily.find((c) => (c.time as number) === day)?.volume ?? 0;
-          liveVolBase = {
-            barTime: bar.time,
-            dayTime: day,
-            base: Math.max(0, (last.volume ?? 0) - todaysPartial),
-          };
-        }
-        vol = liveVolBase.base + bar.volume;
-      } else {
-        vol = Math.max(last.volume ?? 0, bar.volume);
-      }
-      next = {
-        time: bar.time as UTCTimestamp,
-        open: last.open,
-        high: Math.max(last.high, bar.high),
-        low: Math.min(last.low, bar.low),
-        close: bar.close,
-        volume: vol,
-      };
-      cx.liveBar(next, false);
-      // The feed repeats a bar until it moves: nothing to repaint then.
-      unchanged = next.high === last.high && next.low === last.low && next.close === last.close && next.volume === last.volume;
-    } else if (bar.time > lastTime) {
-      next = {
-        time: bar.time as UTCTimestamp,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-        volume: bar.volume,
-      };
-      cx.liveBar(next, true);
-      appended = true;
-      // A fresh 1W/1M bar starts with today's volume only → baseline 0, so a
-      // same-day merge tick doesn't re-snap the baseline onto today's volume
-      // and double-count it.
-      liveVolBase = { barTime: bar.time, dayTime: bar.dayTime ?? 0, base: 0 };
-    } else {
-      return null; // stale bar (older than last) — ignore
-    }
-    if (repaint && !unchanged) paintLiveOrDefer(next, appended);
-    return { next, appended };
+    const merged = mergeLiveBar(
+      all[all.length - 1],
+      bar,
+      props.interval ?? "1D",
+      liveVolBase,
+      // Cold daily loads include today's PARTIAL bar in the aggregate: it is
+      // taken off the baseline. (The warm path excludes today, so the lookup
+      // simply misses.)
+      (day) => cx.rawDaily.find((c) => (c.time as number) === day)?.volume ?? 0,
+    );
+    if (!merged) return null; // stale bar (older than last) — ignore
+    liveVolBase = merged.volBase;
+    const next = merged.bar as OHLC;
+    cx.liveBar(next, merged.appended);
+    // The feed repeats a bar until it moves: nothing to repaint then.
+    if (repaint && merged.changed) paintLiveOrDefer(next, merged.appended);
+    return { next, appended: merged.appended };
   }
 
   let unlistenAggregate: UnlistenFn | null = null;
@@ -350,7 +293,7 @@ export function createLive(cx: ChartCx): LiveApi {
     setTickSubscription(ticks ? sym : null, String(paneId)).catch((e) => console.warn("[chart] setTickSubscription failed:", e));
   });
   /** The live bar this pane is filling with ticks, and how many it holds. */
-  let tickBar: { time: number; count: number } | null = null;
+  let tickBar: TickFill | null = null;
   let unlistenTicks: UnlistenFn | null = null;
   onMount(() => {
     onTicks((e) => {
@@ -359,7 +302,7 @@ export function createLive(cx: ChartCx): LiveApi {
       if (n === null || !sym || e.symbol.toUpperCase() !== sym.toUpperCase()) return;
       // As the history: the ticks of the chart's session only (a regular-session chart takes no pre-market trade).
       const spec = cachedSymbolSessions(sym)?.spec(props.session ?? "RTH");
-      let painted: { next: OHLC; appended: boolean } | null = null;
+      let painted: OHLC | null = null;
       let appended = false;
       for (const t of e.ticks) {
         const all = cx.allBars;
@@ -367,26 +310,16 @@ export function createLive(cx: ChartCx): LiveApi {
         // No bars yet (loading): the history has these ticks.
         if (!last || t.timeMs === null || t.price === null) continue;
         if (spec && !spec.contains(Math.floor(t.timeMs / 1000))) continue;
-        const lastTime = last.time as number;
-        const volume = t.volume ?? 0;
-        const one = { open: t.price, high: t.price, low: t.price, close: t.price };
-        let r: { next: OHLC; appended: boolean } | null;
-        if (tickBar && tickBar.time === lastTime && tickBar.count < n) {
-          r = applyLiveBar({ time: lastTime, ...one, volume, volumeIsIncrement: true }, false);
-          if (r) tickBar.count++;
-        } else {
-          // A tick older than the last bar is in the history already.
-          if (t.timeMs / 1000 < lastTime) continue;
-          const time = nextTickBarTime(t.timeMs, lastTime);
-          r = applyLiveBar({ time, ...one, volume }, false);
-          if (r) tickBar = { time, count: 1 };
-        }
-        if (r) {
-          painted = r;
-          appended ||= r.appended;
-        }
+        const merged = mergeTick(last, tickBar, { timeMs: t.timeMs, price: t.price, volume: t.volume ?? 0 }, n);
+        // A tick older than the last bar is in the history already.
+        if (merged.appended && t.timeMs / 1000 < (last.time as number)) continue;
+        if (liveHeld()) continue;
+        painted = merged.bar as OHLC;
+        cx.liveBar(painted, merged.appended);
+        tickBar = merged.fill;
+        appended ||= merged.appended;
       }
-      if (painted) paintLiveOrDefer(painted.next, appended);
+      if (painted) paintLiveOrDefer(painted, appended);
     }).then((u) => {
       if (aggregateDisposed) { u(); return; }
       unlistenTicks = u;
