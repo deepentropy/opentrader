@@ -8,7 +8,8 @@ import { currentWindowLabel } from "../window/shell/window-bridge";
 import { indicatorCatalogueResource } from "./catalogue";
 import { AGENT_INSTRUCTIONS, AGENT_PROMPTS, drawingToolsResource, libraryGuideResources } from "./guide";
 import { handleMessage, type AgentServerDef } from "./mcp";
-import { createAgentTools, type AgentHost } from "./tools";
+import type { AgentHost } from "./focused-chart";
+import { createAgentTools } from "./tools";
 
 export function createAgentServer(host: AgentHost): AgentServerDef {
   let version = "";
