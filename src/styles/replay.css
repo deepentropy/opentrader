@@ -113,69 +113,19 @@ html.theme-light {
 }
 
 /* ── Menus ─────────────────────────────────────────────────────────────── */
+/* The shared rounded Menu, placed by its opener. */
 .ot-replay-menu {
   position: fixed;
   z-index: 300;
   min-width: 177px;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
 }
-.ot-replay-menu__title {
-  color: var(--ot-text-muted);
-  font-size: 11px;
-  line-height: 16px;
-  padding: 0 12px;
-  margin: 6px 0;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-.ot-replay-menu__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 32px;
-  margin: 0;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ot-text);
-  font: inherit;
-  font-size: 14px;
-  text-align: start;
-  white-space: nowrap;
-  cursor: default;
-}
-.ot-replay-menu__item.has-icon {
-  justify-content: flex-start;
-  gap: 4px;
-  height: 34px;
-  padding-block: 0;
-  padding-inline: 8px 12px;
-}
-.ot-replay-menu__item:hover:not(.is-disabled) {
-  background-color: var(--ot-surface-hover);
-}
-.ot-replay-menu__item.is-selected,
-.ot-replay-menu__item.is-selected:hover {
-  background-color: var(--ot-replay-selected-bg);
-  color: var(--ot-replay-selected-text);
-}
-.ot-replay-menu__item.is-disabled {
-  opacity: 0.4;
-}
+/* What a speed does, after its name on the same line. */
 .ot-replay-menu__desc {
   color: var(--ot-text-soft);
 }
-.ot-replay-menu__item.is-selected .ot-replay-menu__desc {
+.ot-menu-item--current .ot-replay-menu__desc {
   color: inherit;
-}
-.ot-replay-menu__sep {
-  height: 1px;
-  margin: 6px 0;
-  background-color: var(--ot-line-rule);
 }
 .ot-replay-switch {
   position: relative;
@@ -277,7 +227,6 @@ html.theme-light {
 }
 .ot-replay-menu.is-down {
   min-width: 0;
-  padding: 4px 0;
 }
 
 /* ── First-use hints (reference app 3.4.1) ──────────────────────────────── */

@@ -15,6 +15,7 @@ import { Portal } from "solid-js/web";
 import { Icon, IconSvg } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { SwitchMark } from "../../components/form";
+import { Menu, MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { longIntervalLabel, shortIntervalLabel } from "../chart/interval-favorites";
 import { requestCloseReplay } from "./ReplayHeaderButton";
@@ -75,16 +76,17 @@ function UpMenu(props: { anchor: DOMRect; label: string; width?: number; onClose
   const popover = createPopover(undefined, { onClose: props.onClose, placement: false, press: "mousedown", on: { target: "window", capture: true } });
   return (
     <Portal>
-      <div
+      <Menu
         ref={(node) => { el = node; popover(node); }}
-        class="ot-popover ot-replay-menu"
+        look="rounded"
+        class="ot-replay-menu"
         role="menu"
         aria-label={props.label}
         style={{ ...(pos() ? { left: `${pos()!.left}px`, top: `${pos()!.top}px` } : { left: "-9999px", top: "-9999px" }), ...(props.width ? { width: `${props.width}px` } : {}) }}
       >
-        <div class="ot-replay-menu__title">{props.label}</div>
+        <MenuTitle>{props.label}</MenuTitle>
         {props.children}
-      </div>
+      </Menu>
     </Portal>
   );
 }
@@ -299,16 +301,15 @@ export function ReplayToolbar() {
                 <For each={["bar", "date", "first", "random"] as TimingMode[]}>
                   {(id) => (
                     <Show when={id !== "first" || autoDateReady()}>
-                      <button
-                        type="button"
+                      <MenuItem
                         role="menuitem"
-                        class={`ot-replay-menu__item has-icon${replayTiming() === id ? " is-selected" : ""}${id === "random" && !autoDateReady() ? " is-disabled" : ""}`}
+                        icon={<Icon name={TIMING[id].icon} size={28} />}
+                        selected={replayTiming() === id}
                         disabled={id === "random" && !autoDateReady()}
                         onClick={() => pick(id)}
                       >
-                        <Icon name={TIMING[id].icon} size={28} />
-                        <span>{TIMING[id].menuLabel}</span>
-                      </button>
+                        {TIMING[id].menuLabel}
+                      </MenuItem>
                     </Show>
                   )}
                 </For>
@@ -318,16 +319,16 @@ export function ReplayToolbar() {
               <UpMenu anchor={m().anchor} label="Replay speed" width={196} onClose={close}>
                 <For each={REPLAY_SPEEDS}>
                   {(s) => (
-                    <button
-                      type="button"
+                    <MenuItem
                       role="menuitemradio"
                       aria-checked={s.delay === replayDelay()}
-                      class={`ot-replay-menu__item${s.delay === replayDelay() ? " is-selected" : ""}`}
+                      selected={s.delay === replayDelay()}
+                      // On the label's line, at the end of the row: not a second line under it.
+                      trailing={<span class="ot-replay-menu__desc">{s.desc}</span>}
                       onClick={() => { setReplayDelay(s.delay); close(); }}
                     >
-                      <span>{s.label}</span>
-                      <span class="ot-replay-menu__desc">{s.desc}</span>
-                    </button>
+                      {s.label}
+                    </MenuItem>
                   )}
                 </For>
               </UpMenu>
@@ -336,28 +337,25 @@ export function ReplayToolbar() {
               <UpMenu anchor={m().anchor} label="Update interval" width={196} onClose={close}>
                 <For each={replayUpdateIntervals()}>
                   {(id) => (
-                    <button
-                      type="button"
+                    <MenuItem
                       role="menuitemradio"
                       aria-checked={id === replayUpdateInterval()}
-                      class={`ot-replay-menu__item${id === replayUpdateInterval() ? " is-selected" : ""}`}
+                      selected={id === replayUpdateInterval()}
                       onClick={() => { setReplayUpdateInterval(id); close(); }}
                     >
-                      <span>{longIntervalLabel(id)}</span>
-                    </button>
+                      {longIntervalLabel(id)}
+                    </MenuItem>
                   )}
                 </For>
-                <div class="ot-replay-menu__sep" />
-                <button
-                  type="button"
+                <MenuSeparator />
+                <MenuItem
                   role="menuitemcheckbox"
                   aria-checked={replayFixedUpdate() === null}
-                  class="ot-replay-menu__item ot-replay-menu__switch-row"
+                  trailing={<SwitchMark variant="replay" on={replayFixedUpdate() === null} />}
                   onClick={() => setReplayUpdateInterval(replayFixedUpdate() === null ? replayUpdateInterval() : null)}
                 >
-                  <span>Auto select interval</span>
-                  <SwitchMark variant="replay" on={replayFixedUpdate() === null} />
-                </button>
+                  Auto select interval
+                </MenuItem>
               </UpMenu>
             </Show>
           </>

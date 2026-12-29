@@ -6,6 +6,7 @@
  */
 import { For, Show, createSignal, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
+import { Menu, MenuItem } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
@@ -137,31 +138,31 @@ function ModeMenu(props: { anchor: DOMRect; onClose: () => void }) {
   ];
   return (
     <Portal>
-      <div
+      <Menu
         ref={(node) => { el = node; popover(node); }}
-        class="ot-popover ot-replay-menu is-down"
+        look="rounded"
+        class="ot-replay-menu is-down"
         role="menu"
         aria-label="Replay mode"
         style={pos() ? { left: `${pos()!.left}px`, top: `${pos()!.top}px` } : { left: "-9999px", top: "-9999px" }}
       >
         <For each={items}>
           {(it) => (
-            <button
-              type="button"
+            <MenuItem
               role="menuitemradio"
               aria-checked={replayMode() === it.id}
               data-qa-id={it.id === "ActiveChart" ? "single-chart" : "all-charts"}
-              class={`ot-replay-menu__item${replayMode() === it.id ? " is-selected" : ""}`}
+              selected={replayMode() === it.id}
               onClick={() => {
                 props.onClose();
                 changeMode(it.id);
               }}
             >
-              <span>{it.label}</span>
-            </button>
+              {it.label}
+            </MenuItem>
           )}
         </For>
-      </div>
+      </Menu>
     </Portal>
   );
 }
