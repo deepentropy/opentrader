@@ -136,20 +136,9 @@
   color: var(--ot-text);
 }
 
-/* Labeled header action (Add to chart) — bordered, like the header buttons. */
+/* Labeled header action (Add to chart, components/Button.tsx): its distance to the icon buttons after it. */
 .oak-panel__action-btn {
-  height: 24px;
-  padding: 0 8px;
   margin-inline-end: 6px;
-  border: 1px solid var(--ot-line-rule);
-  border-radius: 6px;
-  font-size: 12px;
-  color: var(--ot-text);
-  white-space: nowrap;
-}
-
-.oak-panel__action-btn:hover {
-  background-color: var(--ot-surface-hover);
 }
 
 .oak-panel__body {

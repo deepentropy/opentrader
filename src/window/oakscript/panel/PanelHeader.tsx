@@ -8,6 +8,7 @@
  * runs, size).
  */
 import { Show, createSignal } from "solid-js";
+import { Button } from "../../../components/Button";
 import { Icon, IconSvg } from "../../../components/Icon";
 import { Tooltip } from "../../../components/Tooltip";
 import { COMMUNITY_ENABLED } from "../../../data/community/api";
@@ -137,13 +138,9 @@ export function PanelHeader(props: {
         />
       </div>
       <div class="oak-panel__header-right">
-        <button
-          type="button"
-          class="oak-panel__action-btn"
-          onClick={toggleOnChart}
-        >
+        <Button size={24} tone="secondary" class="oak-panel__action-btn" onClick={toggleOnChart}>
           {!builtin() && onChart() ? "Remove from chart" : "Add to chart"}
-        </button>
+        </Button>
         <Tooltip text="More" side="top">
           <button
             ref={moreBtn}
