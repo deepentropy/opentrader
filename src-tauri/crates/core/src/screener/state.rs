@@ -11,10 +11,12 @@
  * Until the gateway serves the endpoint (404), the state is `None` and every
  * state field reads as null ("—" in the table).
  */
-use crate::data::gateway::{self, NO_TOKEN};
+use crate::data::gateway;
+use crate::data::market_rest;
 use crate::screener::progress::{self, Download};
 use anyhow::{anyhow, Context, Result};
 use chrono::NaiveDate;
+use reqwest::StatusCode;
 use serde::de::{SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use std::collections::{HashMap, HashSet};
@@ -239,21 +241,21 @@ pub async fn fetch_unless_cached(d: Option<&Download>, have: Option<NaiveDate>, 
 /// serve it (404) or serves the session `have` already held (304). The raw body is cached on disk for the next
 /// start.
 pub async fn fetch(d: Option<&Download>, have: Option<NaiveDate>) -> Result<Option<StateFile>> {
-    let token = gateway::data_token().await.context(NO_TOKEN)?;
     let url = format!("{}/screener/v1/state", gateway::origin());
-    let mut req = raw_http().get(&url).bearer_auth(token).header(reqwest::header::ACCEPT_ENCODING, "gzip");
-    // The gateway tags the state with its session: the same session again is answered without a body.
-    if let Some(day) = have {
-        req = req.header(reqwest::header::IF_NONE_MATCH, format!("\"{day}\""));
-    }
-    let resp = req.send().await.context("screener state request")?;
-    let status = resp.status();
-    if status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::FORBIDDEN || status == reqwest::StatusCode::NOT_MODIFIED {
-        return Ok(None);
-    }
-    if !status.is_success() {
-        return Err(anyhow!("screener state {status}"));
-    }
+    let asked = market_rest::send("screener state", || {
+        let req = raw_http().get(&url).header(reqwest::header::ACCEPT_ENCODING, "gzip");
+        // The gateway tags the state with its session: the same session again is answered without a body.
+        match have {
+            Some(day) => req.header(reqwest::header::IF_NONE_MATCH, format!("\"{day}\"")),
+            None => req,
+        }
+    })
+    .await;
+    let resp = match asked {
+        Ok(resp) => resp,
+        Err(e) if matches!(e.status, Some(StatusCode::NOT_FOUND | StatusCode::FORBIDDEN | StatusCode::NOT_MODIFIED)) => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
     if let Some(d) = d {
         d.set_total(resp.content_length());
     }

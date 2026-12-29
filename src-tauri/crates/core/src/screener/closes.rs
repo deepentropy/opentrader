@@ -18,11 +18,12 @@
  * The EMA and the RSI start at the first session of the file (two years):
  * close to the state's five-year values for lengths up to a few hundred.
  */
-use crate::data::gateway::{self, NO_TOKEN};
-use crate::data::market_rest::http;
+use crate::data::gateway;
+use crate::data::market_rest;
 use crate::screener::state::StateFile;
 use anyhow::{anyhow, Context, Result};
 use chrono::NaiveDate;
+use reqwest::StatusCode;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::io::Read;
@@ -84,15 +85,12 @@ pub fn read_cache() -> Option<Closes> {
 /// Fetch the closes from the gateway, counting their bytes on `d`; `Ok(None)` when it serves none (404). Cached on
 /// disk.
 pub async fn fetch(d: Option<&crate::screener::progress::Download>) -> Result<Option<Closes>> {
-    let token = gateway::data_token().await.context(NO_TOKEN)?;
-    let resp = http().get(format!("{}/screener/v1/closes", gateway::origin())).bearer_auth(token).send().await.context("screener closes request")?;
-    let status = resp.status();
-    if status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::FORBIDDEN {
-        return Ok(None);
-    }
-    if !status.is_success() {
-        return Err(anyhow!("screener closes {status}"));
-    }
+    let url = format!("{}/screener/v1/closes", gateway::origin());
+    let resp = match market_rest::send("screener closes", || market_rest::http().get(&url)).await {
+        Ok(resp) => resp,
+        Err(e) if matches!(e.status, Some(StatusCode::NOT_FOUND | StatusCode::FORBIDDEN)) => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
     if let Some(d) = d {
         d.set_total(resp.content_length());
     }
