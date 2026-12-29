@@ -58,6 +58,7 @@ import {
 } from "./alert-dialog-state";
 import { tickerOf } from "../../data/symbol-name";
 import { IconSvg } from "../../components/Icon";
+import { Button } from "../../components/Button";
 import type { AlertDialogProps, ConditionDraft } from "./alert-dialog/context";
 import { AdMenu, AdPlaceholders, type MenuOption } from "./alert-dialog/menus";
 import { arrow } from "./alert-dialog/icons";
@@ -454,9 +455,8 @@ export function AlertDialog(props: AlertDialogProps) {
 
             <footer class="ad-footer">
               <Show when={existing}>
-                <button
-                  type="button"
-                  class="ot-dlg-btn is-secondary ad-delete"
+                <Button
+                  class="ad-delete"
                   onClick={() =>
                     confirmDeleteAlert(alertDeleteName(existing!), () => {
                       alertStore.remove(existing!.id);
@@ -465,13 +465,13 @@ export function AlertDialog(props: AlertDialogProps) {
                   }
                 >
                   Delete
-                </button>
+                </Button>
               </Show>
               <span class="ad-spacer" />
-              <button type="button" class="ot-dlg-btn is-secondary" data-name="cancel" onClick={() => props.onClose()}>Cancel</button>
-              <button type="button" class="ot-dlg-btn is-main is-neutral" data-name="submit" aria-disabled={!canSave()} disabled={!canSave()} onClick={save}>
+              <Button data-name="cancel" onClick={() => props.onClose()}>Cancel</Button>
+              <Button tone="primary" data-name="submit" aria-disabled={!canSave()} disabled={!canSave()} onClick={save}>
                 {existing ? "Save" : "Create"}
-              </button>
+              </Button>
             </footer>
           </Show>
 
@@ -496,10 +496,10 @@ export function AlertDialog(props: AlertDialogProps) {
                 </button>
               </Show>
               <span class="ad-spacer" />
-              <button type="button" class="ot-dlg-btn is-secondary" data-name="cancel" onClick={abortDraft}>Cancel</button>
-              <button type="button" class="ot-dlg-btn is-main is-neutral" data-name="submit" aria-disabled={!conditionValid()} disabled={!conditionValid()} onClick={applyDraft}>
+              <Button data-name="cancel" onClick={abortDraft}>Cancel</Button>
+              <Button tone="primary" data-name="submit" aria-disabled={!conditionValid()} disabled={!conditionValid()} onClick={applyDraft}>
                 {draft()?.saved ? "Apply" : "Add"}
-              </button>
+              </Button>
             </footer>
           </Show>
 
@@ -528,17 +528,16 @@ export function AlertDialog(props: AlertDialogProps) {
             </div>
             <footer class="ad-footer">
               <span class="ad-spacer" />
-              <button type="button" class="ot-dlg-btn is-secondary" onClick={() => setView("main")}>Cancel</button>
-              <button
-                type="button"
-                class="ot-dlg-btn is-main is-neutral"
+              <Button onClick={() => setView("main")}>Cancel</Button>
+              <Button
+                tone="primary"
                 onClick={() => {
                   msg.apply(preview(), isCallsOnly());
                   setView("main");
                 }}
               >
                 Apply
-              </button>
+              </Button>
             </footer>
           </Show>
 

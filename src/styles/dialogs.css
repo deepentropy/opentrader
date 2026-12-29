@@ -8,9 +8,8 @@
  *   name list: #1F1F1F r3, shadow 0 1px 2px 1px rgba(0,0,0,.275), padding
  *   10 0, rows 13 px padding 10 15, hover #2E2E2E; list button hover
  *   #3D3D3D, chevron up while the list is open;
- *   footer 16 px below, buttons 34 px r8 padding 0 11 text 16/24, gap 12:
- *   secondary 1 px #4A4A4A white text; Save #F2F2F2 / #0F0F0F, disabled
- *   #3D3D3D / #575757; Yes #089981; danger #F23645.
+ *   footer 16 px below, the app's buttons (components/Button.tsx) 12 px
+ *   apart.
  */
 .ot-dlg-layer {
   position: fixed;
@@ -156,25 +155,6 @@ html.theme-dark .ot-dlg-title-success { color: var(--ot-teal-400); }
   margin-top: 16px;
   padding: 0 40px;
 }
-.ot-dlg-btn {
-  all: unset;
-  box-sizing: border-box;
-  height: 34px;
-  padding: 0 11px;
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 16px;
-  line-height: 24px;
-  cursor: default;
-}
-.ot-dlg-btn.is-secondary { border-color: var(--ot-line-rule); color: var(--ot-text-max); }
-.ot-dlg-btn.is-neutral { background: var(--ot-surface-contrast); border-color: var(--ot-strong); color: var(--ot-text-inverse); }
-.ot-dlg-btn.is-success { background: var(--ot-teal-500); border-color: var(--ot-teal-500); color: var(--ot-white); }
-.ot-dlg-btn.is-danger { background: var(--ot-red-500); border-color: var(--ot-red-500); color: var(--ot-white); }
-.ot-dlg-btn.is-main[aria-disabled="true"] { background: var(--ot-surface-press); border-color: var(--ot-line); color: var(--ot-text-off); }
 /* showChoice: the answers one under the other, as wide as the dialog. */
 .ot-dlg-choices { display: flex; flex-direction: column; gap: 8px; }
 .ot-dlg-text + .ot-dlg-choices { margin-top: 16px; }

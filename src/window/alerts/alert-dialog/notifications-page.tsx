@@ -10,6 +10,7 @@ import { PRESET_SEGMENTS, PRESET_TITLES, localTimeZone, schedulePreset, schedule
 import type { createNotificationsState } from "../alert-dialog-state";
 import { AdMenu, type MenuOption } from "./menus";
 import { arrow } from "./icons";
+import { Button } from "../../../components/Button";
 
 /** What the dialog gives the view: its notifications state, and the way back to its main view (Cancel, Apply). */
 export type NotificationsCx = { notify: ReturnType<typeof createNotificationsState>; setView: (view: "main") => void };
@@ -111,14 +112,9 @@ export function notificationsPage(cx: NotificationsCx): JSX.Element {
                     <span class="ad-suffix">—</span>
                     <input class="ad-input" type="time" aria-label="To" value={c().to} onInput={(e) => notify.setCustomSchedule({ ...c(), to: e.currentTarget.value || "00:00" })} />
                   </div>
-                  <button
-                    type="button"
-                    class="ot-dlg-btn is-main is-neutral ad-sched-set"
-                    disabled={c().days.length === 0}
-                    onClick={() => notify.setCustom()}
-                  >
+                  <Button tone="primary" class="ad-sched-set" disabled={c().days.length === 0} onClick={() => notify.setCustom()}>
                     Set schedule
-                  </button>
+                  </Button>
                 </div>
               )}
             </Show>
@@ -128,10 +124,9 @@ export function notificationsPage(cx: NotificationsCx): JSX.Element {
       </div>
       <footer class="ad-footer">
         <span class="ad-spacer" />
-        <button type="button" class="ot-dlg-btn is-secondary" onClick={() => setView("main")}>Cancel</button>
-        <button
-          type="button"
-          class="ot-dlg-btn is-main is-neutral"
+        <Button onClick={() => setView("main")}>Cancel</Button>
+        <Button
+          tone="primary"
           aria-disabled={!notify.draftWebhookValid()}
           disabled={!notify.draftWebhookValid()}
           onClick={() => {
@@ -139,7 +134,7 @@ export function notificationsPage(cx: NotificationsCx): JSX.Element {
           }}
         >
           Apply
-        </button>
+        </Button>
       </footer>
     </>
   );

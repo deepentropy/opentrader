@@ -433,7 +433,6 @@
 .ad-controls { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .ad-pair { display: flex; gap: 8px; align-items: center; }
 .ad-pair > * { flex: 1 1 0; min-width: 0; }
-.ad-pair > .ot-dlg-btn { flex: none; }
 /* Sound + its duration: two 150 px selects. */
 .ad-pair--sound > * { flex: none; width: 150px; }
 .ad-pair--sound > .ad-menu:first-child .ad-menu-list { inset-inline-end: auto; width: 308px; }
