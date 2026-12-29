@@ -7,6 +7,7 @@
 import { For, Show, createSignal, type JSX } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { createPopover } from "../../components/popover";
+import { Tooltip } from "../../components/Tooltip";
 import { tickerOf } from "../../data/symbol-name";
 import { LINK_PALETTE, linkColorHex, type LinkColor } from "../shell/tab-linking";
 import type { Edges, Rect } from "./desk-geometry";
@@ -90,15 +91,16 @@ export function DeskLinkMenu(props: { anchor: () => HTMLElement | undefined; tit
       <div class="desk-link-colors">
         <For each={LINK_PALETTE}>
           {(p) => (
-            <button
-              type="button"
-              class="desk-link-color"
-              classList={{ "is-current": props.current === p.color }}
-              style={{ "background-color": p.backgroundColor }}
-              title={p.color}
-              aria-label={p.color}
-              onClick={() => pick(p.color)}
-            />
+            <Tooltip text={p.color} side="top">
+              <button
+                type="button"
+                class="desk-link-color"
+                classList={{ "is-current": props.current === p.color }}
+                style={{ "background-color": p.backgroundColor }}
+                aria-label={p.color}
+                onClick={() => pick(p.color)}
+              />
+            </Tooltip>
           )}
         </For>
       </div>
@@ -138,29 +140,36 @@ export function DeskWindowFrame(props: FrameProps) {
           if (!(e.target as HTMLElement).closest(BAR_CONTROLS)) props.onPickSymbol?.();
         }}
       >
-        <button
-          ref={linkButton}
-          type="button"
-          class="desk-link"
-          classList={{ "is-linked": !!props.link }}
-          style={props.link ? { "background-color": linkColorHex(props.link) } : undefined}
-          title="Colour link"
-          aria-label="Colour link"
-          onClick={() => setLinkMenu((open) => !open)}
-        />
+        <Tooltip text="Colour link" side="top">
+          <button
+            ref={linkButton}
+            type="button"
+            class="desk-link"
+            classList={{ "is-linked": !!props.link }}
+            style={props.link ? { "background-color": linkColorHex(props.link) } : undefined}
+            aria-label="Colour link"
+            onClick={() => setLinkMenu((open) => !open)}
+          />
+        </Tooltip>
         <Show when={props.symbol !== undefined} fallback={<span class="desk-window-name">{props.title}</span>}>
-          <button type="button" class="desk-symbol" title="Change symbol" onClick={() => props.onPickSymbol?.()}>
-            <span data-no-translate>{props.symbol ? tickerOf(props.symbol) : "—"}</span>
-          </button>
+          <Tooltip text="Change symbol" side="bottom">
+            <button type="button" class="desk-symbol" onClick={() => props.onPickSymbol?.()}>
+              <span data-no-translate>{props.symbol ? tickerOf(props.symbol) : "—"}</span>
+            </button>
+          </Tooltip>
           <span class="desk-window-kind">{props.title}</span>
         </Show>
         <span class="desk-window-tools">{props.tools}</span>
-        <button type="button" class="desk-title-button" title="Duplicate window" aria-label="Duplicate window" onClick={() => props.onDuplicate()}>
-          <Icon name="desk-duplicate" size={16} />
-        </button>
-        <button type="button" class="desk-title-button" title="Close window" aria-label="Close window" onClick={() => props.onClose()}>
-          <Icon name="desk-close" size={16} />
-        </button>
+        <Tooltip text="Duplicate window" side="bottom">
+          <button type="button" class="desk-title-button" aria-label="Duplicate window" onClick={() => props.onDuplicate()}>
+            <Icon name="desk-duplicate" size={16} />
+          </button>
+        </Tooltip>
+        <Tooltip text="Close window" side="bottom">
+          <button type="button" class="desk-title-button" aria-label="Close window" onClick={() => props.onClose()}>
+            <Icon name="desk-close" size={16} />
+          </button>
+        </Tooltip>
       </div>
       <div class="desk-window-body">{props.children}</div>
       <For each={HANDLES}>

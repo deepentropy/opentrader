@@ -12,6 +12,7 @@ import { quoteFor } from "../../data/quotes";
 import { level1For } from "../../data/level1";
 import { tickerOf } from "../../data/symbol-name";
 import { Icon } from "../../components/Icon";
+import { Tooltip } from "../../components/Tooltip";
 import { moveClass, priceText, signedPercentText } from "../../i18n/format";
 import { changeText, sizeText, volumeText } from "./desk-format";
 
@@ -219,17 +220,18 @@ export function ListWindow(props: {
                     <td class="ot-value">{volumeText(q()?.volume)}</td>
                     <td class="desk-list-remove">
                       <Show when={!props.readOnly}>
-                        <button
-                          type="button"
-                          title="Remove from the list"
-                          aria-label="Remove from the list"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            props.onRemove(symbol);
-                          }}
-                        >
-                          <Icon name="desk-close" size={14} />
-                        </button>
+                        <Tooltip text="Remove from the list" side="top">
+                          <button
+                            type="button"
+                            aria-label="Remove from the list"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              props.onRemove(symbol);
+                            }}
+                          >
+                            <Icon name="desk-close" size={14} />
+                          </button>
+                        </Tooltip>
                       </Show>
                     </td>
                   </tr>

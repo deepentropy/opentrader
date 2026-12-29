@@ -9,6 +9,7 @@
 import { For, Show, createSignal } from "solid-js";
 import { isIntradayInterval, type SessionId } from "../../data/datafeed";
 import { EdgeToggle } from "../../components/EdgeToggle";
+import { Tooltip } from "../../components/Tooltip";
 import { ChartGrid } from "../chart/ChartGrid";
 import type { LayoutId } from "../chart/layouts";
 import type { Sizing } from "../chart/layout-sizes";
@@ -117,17 +118,18 @@ export function DeskChartToolbar(props: {
             <div class="desk-session" role="radiogroup" aria-label="Session">
               <For each={SESSIONS}>
                 {(s) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    class="desk-session-button"
-                    classList={{ "is-current": pane().session === s.id }}
-                    aria-checked={pane().session === s.id}
-                    title={s.title}
-                    onClick={() => pane().session !== s.id && props.onSession(pane().id, s.id)}
-                  >
-                    <span data-no-translate>{s.id}</span>
-                  </button>
+                  <Tooltip text={s.title} side="bottom">
+                    <button
+                      type="button"
+                      role="radio"
+                      class="desk-session-button"
+                      classList={{ "is-current": pane().session === s.id }}
+                      aria-checked={pane().session === s.id}
+                      onClick={() => pane().session !== s.id && props.onSession(pane().id, s.id)}
+                    >
+                      <span data-no-translate>{s.id}</span>
+                    </button>
+                  </Tooltip>
                 )}
               </For>
             </div>

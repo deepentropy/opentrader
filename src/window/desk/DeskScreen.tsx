@@ -15,6 +15,7 @@
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { Tooltip } from "../../components/Tooltip";
 import { translate, translateWith } from "../../i18n/translator";
 import { SelectControl } from "../../components/form";
 import { SymbolSearchDialog } from "../header/SymbolSearchDialog";
@@ -356,31 +357,33 @@ export default function DeskScreen(props: DeskScreenProps) {
               <Show when={kind === "positions"}>
                 <span class="desk-toolbar-gap" />
               </Show>
-              <Button
-                size={28}
-                textSize={12}
-                tone="ghost"
-                icon={<Icon name={`desk-kind-${kind}`} size={18} />}
-                title={translateWith("Add a {0} window", translate(KIND_TITLE[kind]))}
-                onClick={() => add(kind)}
-              >
-                {KIND_TITLE[kind]}
-              </Button>
+              <Tooltip text={translateWith("Add a {0} window", translate(KIND_TITLE[kind]))} side="bottom">
+                <Button
+                  size={28}
+                  textSize={12}
+                  tone="ghost"
+                  icon={<Icon name={`desk-kind-${kind}`} size={18} />}
+                  onClick={() => add(kind)}
+                >
+                  {KIND_TITLE[kind]}
+                </Button>
+              </Tooltip>
             </>
           )}
         </For>
         <span class="desk-toolbar-gap" />
-        <Button
-          size={28}
-          textSize={12}
-          tone="ghost"
-          icon={<Icon name="screen-desk" size={16} />}
-          disabled={!props.state.windows.length}
-          title="Lay the windows out side by side"
-          onClick={() => props.onChange(tiled(props.state, room().w, room().h))}
-        >
-          Tile windows
-        </Button>
+        <Tooltip text="Lay the windows out side by side" side="bottom">
+          <Button
+            size={28}
+            textSize={12}
+            tone="ghost"
+            icon={<Icon name="screen-desk" size={16} />}
+            disabled={!props.state.windows.length}
+            onClick={() => props.onChange(tiled(props.state, room().w, room().h))}
+          >
+            Tile windows
+          </Button>
+        </Tooltip>
         <span class="desk-toolbar-gap" />
         <div class="desk-toolbar-colors" role="radiogroup" aria-label="Colour of the desk" title={deskColorHint()}>
           <span class="desk-toolbar-label">Colour</span>
@@ -495,24 +498,27 @@ export default function DeskScreen(props: DeskScreenProps) {
                             onPick={(v) => props.onChange(withWatchlist(props.state, id, v || undefined))}
                           />
                           <Show when={!followed(w())}>
-                            <button type="button" class="desk-title-button" title="Add symbols" aria-label="Add symbols" onClick={() => setSearch({ id, seed: null })}>
-                              <Icon name="desk-add" size={16} />
-                            </button>
+                            <Tooltip text="Add symbols" side="bottom">
+                              <button type="button" class="desk-title-button" aria-label="Add symbols" onClick={() => setSearch({ id, seed: null })}>
+                                <Icon name="desk-add" size={16} />
+                              </button>
+                            </Tooltip>
                           </Show>
                         </Show>
                         <Show when={isAccount(w().kind) && (w().kind as AccountKind)}>
                           {(kind) => <AccountPnl kind={kind()} />}
                         </Show>
                         <Show when={hasSymbol(w().kind) && symbol()}>
-                          <button
-                            type="button"
-                            class="desk-title-button"
-                            title="Open on a chart tab"
-                            aria-label="Open on a chart tab"
-                            onClick={() => props.onOpenChart(symbol()!)}
-                          >
-                            <Icon name="desk-open-chart" size={16} />
-                          </button>
+                          <Tooltip text="Open on a chart tab" side="bottom">
+                            <button
+                              type="button"
+                              class="desk-title-button"
+                              aria-label="Open on a chart tab"
+                              onClick={() => props.onOpenChart(symbol()!)}
+                            >
+                              <Icon name="desk-open-chart" size={16} />
+                            </button>
+                          </Tooltip>
                         </Show>
                       </>
                     }
