@@ -31,8 +31,10 @@ tauri-plugin-opener = "2"
 # Durable, file-backed persistence for UI prefs + user data (drawings, layouts,
 # alerts, watchlists). Replaces localStorage, which has a ~5 MB origin quota.
 tauri-plugin-store = "2"
-# Settings > Local data: the system folder picker (called from Rust only).
-tauri-plugin-dialog = "2"
+# The system file and folder pickers (called from Rust only). On Linux through the
+# desktop portal, so they are the desktop's own dialogs (KDE's on KDE), like the
+# page's file inputs (GTK_USE_PORTAL in `run`); zenity when no portal runs.
+tauri-plugin-dialog = { version = "2", default-features = false, features = ["xdg-portal"] }
 # Main menu "Open link from clipboard" (app_menu.rs): the webview's clipboard API
 # wants the page focused and may ask for permission.
 arboard = { version = "3", default-features = false }

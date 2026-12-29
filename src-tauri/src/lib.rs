@@ -205,6 +205,15 @@ fn specta_builder() -> Builder<tauri::Wry> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Linux: the page's file inputs (watchlist upload, imports) open the
+    // webview's own chooser, which asks the desktop portal only with this set;
+    // without it they get a plain GTK dialog instead of the desktop's (KDE's on
+    // KDE). Set before GTK starts and before any thread; a user's own value wins.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("GTK_USE_PORTAL").is_none() {
+        std::env::set_var("GTK_USE_PORTAL", "1");
+    }
+
     // Load .env into the environment, for DATA_PROVIDER (see `provider::build`)
     // — the only setting still read from there at run time. The gateway token
     // is compiled in instead (`data::gateway`, `build.rs`), so a packaged build,
