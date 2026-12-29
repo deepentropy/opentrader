@@ -13,6 +13,7 @@
  */
 import { createSignal, For, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { drawingPanelVisible, toggleDrawingPanel } from "../../data/drawing-panel";
 import { setOnboardingOpen, setShortcutsOpen } from "../shell/app-dialogs";
 import { isTauri } from "../shell/window-bridge";
@@ -91,21 +92,37 @@ export function ProfileMenu(props: Props) {
     besideLeft(root.getBoundingClientRect(), LANGUAGES_WIDTH, document.documentElement.clientWidth, 8);
 
   return (
-    <div
+    <Menu
       ref={(el) => { root = el; popover(el); }}
-      class="ot-popover profile-menu account-menu"
+      rowHeight={36}
+      textSize={14}
+      class="profile-menu account-menu"
       role="menu"
       aria-label="Account menu"
       style={{ position: "fixed", left: `${Math.round(menuLeft())}px`, top: `${Math.round(props.anchor.bottom + 4)}px`, "z-index": 1000 }}
     >
       <For each={rows()}>
         {(r) => (
-          <Show when={r.type === "item" ? (r as Extract<Row, { type: "item" }>) : null} fallback={<div class="profile-menu-sep" />}>
+          <Show when={r.type === "item" ? (r as Extract<Row, { type: "item" }>) : null} fallback={<MenuSeparator />}>
             {(item) => (
-              <button
-                type="button"
+              <MenuItem
                 role="menuitem"
-                class={`profile-menu-row${item().danger ? " is-danger" : ""}`}
+                class="profile-menu-row"
+                // Every row keeps the icon's place: the labels start on one line.
+                iconSpace
+                icon={<Show when={item().icon}>{(ic) => <Icon name={ic()} size={18} />}</Show>}
+                shortcut={item().hotkey}
+                trailing={
+                  item().value ? (
+                    <span class="profile-menu-value" data-no-translate>{item().value}</span>
+                  ) : item().toggle ? (
+                    <span class={`profile-menu-toggle${drawingPanelVisible() ? " is-on" : ""}`} aria-hidden="true">
+                      <span class="profile-menu-toggle-knob" />
+                    </span>
+                  ) : undefined
+                }
+                submenu={item().submenu}
+                danger={item().danger}
                 onMouseEnter={(e) => setLanguageRow(item().action === "language" ? e.currentTarget : null)}
                 onClick={(e) => {
                   if (item().action === "language") {
@@ -124,17 +141,8 @@ export function ProfileMenu(props: Props) {
                   props.onClose();
                 }}
               >
-                <span class="profile-menu-icon"><Show when={item().icon}>{(ic) => <Icon name={ic()} size={18} />}</Show></span>
-                <span class="profile-menu-label">{item().label}</span>
-                <Show when={item().value}><span class="profile-menu-value" data-no-translate>{item().value}</span></Show>
-                <Show when={item().hotkey}><span class="profile-menu-hotkey" data-no-translate>{item().hotkey}</span></Show>
-                <Show when={item().toggle}>
-                  <span class={`profile-menu-toggle${drawingPanelVisible() ? " is-on" : ""}`} aria-hidden="true">
-                    <span class="profile-menu-toggle-knob" />
-                  </span>
-                </Show>
-                <Show when={item().submenu}><span class="profile-menu-arrow" aria-hidden="true">›</span></Show>
-              </button>
+                {item().label}
+              </MenuItem>
             )}
           </Show>
         )}
@@ -165,6 +173,6 @@ export function ProfileMenu(props: Props) {
           </div>
         )}
       </Show>
-    </div>
+    </Menu>
   );
 }

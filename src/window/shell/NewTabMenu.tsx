@@ -3,8 +3,9 @@
  * away), then Script Lab, the Stock Screener and the screens, those still in beta marked so. The Scalping Desk is the
  * desktop app's (the web version has no level 1).
  */
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { Menu, MenuItem } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { SCREEN_META, type ScreenKind } from "../screens/screen-tab";
 import { isTauri } from "./window-bridge";
@@ -29,33 +30,23 @@ export function NewTabMenu(props: Props) {
     { label: SCREEN_META.themes.title, icon: SCREEN_META.themes.icon, beta: true, run: () => props.onNewScreenTab("themes") },
   ];
   return (
-    <div ref={popover} class="ot-popover profile-menu new-tab-menu" role="menu" aria-label="New tab">
+    <Menu ref={popover} rowHeight={36} textSize={14} class="profile-menu new-tab-menu" role="menu" aria-label="New tab">
       <For each={rows}>
         {(row) => (
-          <button
-            type="button"
+          <MenuItem
             role="menuitem"
-            class="profile-menu-row"
+            icon={<Icon name={row.icon} size={18} />}
+            shortcut={row.hotkey}
+            trailing={row.beta ? <span class="new-tab-menu-beta">Beta</span> : undefined}
             onClick={() => {
               row.run();
               props.onClose();
             }}
           >
-            <span class="profile-menu-icon">
-              <Icon name={row.icon} size={18} />
-            </span>
-            <span class="profile-menu-label">{row.label}</span>
-            <Show when={row.beta}>
-              <span class="new-tab-menu-beta">Beta</span>
-            </Show>
-            <Show when={row.hotkey}>
-              <span class="profile-menu-hotkey" data-no-translate>
-                {row.hotkey}
-              </span>
-            </Show>
-          </button>
+            {row.label}
+          </MenuItem>
         )}
       </For>
-    </div>
+    </Menu>
   );
 }

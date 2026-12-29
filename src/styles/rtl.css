@@ -130,7 +130,6 @@
 .ot-chart-ctx-shortcut:dir(rtl),
 .drawing-tool-submenu-hotkey:dir(rtl),
 .header-menu-hotkey:dir(rtl),
-.profile-menu-hotkey:dir(rtl),
 .ot-menu-item__hotkey:dir(rtl) {
   direction: ltr;
   unicode-bidi: isolate;

@@ -11,6 +11,7 @@
  */
 import { createSignal, For, onMount, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { startAlignedClamped } from "../../components/reading-direction";
 import { commands } from "../../bindings";
@@ -42,20 +43,18 @@ type Props = {
 
 function MenuRow(props: { row: Row; onClose: () => void }) {
   return (
-    <button
-      type="button"
+    <MenuItem
       role="menuitem"
-      class="profile-menu-row"
       disabled={props.row.disabled}
+      icon={<Icon name={props.row.icon} size={18} />}
+      shortcut={props.row.hotkey}
       onClick={() => {
         props.row.run();
         props.onClose();
       }}
     >
-      <span class="profile-menu-icon"><Icon name={props.row.icon} size={18} /></span>
-      <span class="profile-menu-label">{props.row.label}</span>
-      <Show when={props.row.hotkey}><span class="profile-menu-hotkey" data-no-translate>{props.row.hotkey}</span></Show>
-    </button>
+      {props.row.label}
+    </MenuItem>
   );
 }
 
@@ -100,9 +99,11 @@ export function MainMenu(props: Props) {
   };
 
   return (
-    <div
+    <Menu
       ref={popover}
-      class="ot-popover profile-menu main-menu"
+      rowHeight={36}
+      textSize={14}
+      class="profile-menu main-menu"
       role="menu"
       aria-label="Main menu"
       style={{
@@ -128,12 +129,12 @@ export function MainMenu(props: Props) {
         </button>
       </Show>
       <For each={rows()}>{(r) => <MenuRow row={r} onClose={props.onClose} />}</For>
-      <div class="profile-menu-sep" />
+      <MenuSeparator />
       {/* Zoom: every window, 10 % a step; the menu stays open. */}
       <Show when={desktop}>
         <div class="main-menu-zoom">
-          <span class="profile-menu-icon"><Icon name="header-fullscreen-mode" size={18} /></span>
-          <span class="profile-menu-label">Zoom</span>
+          <span class="main-menu-zoom-icon"><Icon name="header-fullscreen-mode" size={18} /></span>
+          <span class="main-menu-zoom-label">Zoom</span>
           <button type="button" class="main-menu-zoom-step" aria-label="Zoom out" onClick={() => void stepZoom(-1)}>
             <Icon name="main-menu-zoom-out" size={18} />
           </button>
@@ -142,16 +143,16 @@ export function MainMenu(props: Props) {
             <Icon name="main-menu-zoom-in" size={18} />
           </button>
         </div>
-        <div class="profile-menu-sep" />
+        <MenuSeparator />
       </Show>
       {/* Picking a theme applies it at once; the menu stays open. */}
       <div class="main-menu-theme">
         <ThemePicker compact setting={props.themeSetting} onChange={props.onThemeChange} />
       </div>
       <Show when={desktop}>
-        <div class="profile-menu-sep" />
+        <MenuSeparator />
         <MenuRow row={{ label: "Exit OpenTrader", icon: "profile-sign-out", hotkey: "Ctrl + Shift + Q", run: () => void commands.appQuit() }} onClose={props.onClose} />
       </Show>
-    </div>
+    </Menu>
   );
 }

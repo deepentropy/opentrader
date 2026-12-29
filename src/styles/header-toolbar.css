@@ -279,39 +279,37 @@
   user-select: none;
 }
 
-/* Account/main menu dropdown (ProfileMenu) — shell from `.ot-popover`.
- * Metrics: 260px wide, 14px text, #dbdbdb, ~36px rows, every row a
- * leading 18px icon. */
+/* Account / main / new-tab menu — the shared Menu (36 px rows, 14 px text), 260 px wide. The font size is for the
+ * rows of their own (zoom, theme tiles, language list). */
 .profile-menu {
   width: 260px;
   font-size: 14px;
-  color: var(--ot-text);
-}
-
-.profile-menu-sep {
-  height: 1px;
-  margin: 4px 8px;
-  background: var(--ot-line-faint);
 }
 /* Title bar main menu: the System / Dark / Light tiles under the rows. */
 .main-menu-theme {
   padding: 4px 0 8px;
 }
-/* "Open link from clipboard" with no link the app opens on the clipboard. */
-.profile-menu-row:disabled,
-.profile-menu-row:disabled:hover {
-  background: transparent;
-  color: var(--ot-text-gray);
-  opacity: 0.5;
-}
-/* Zoom row: icon, title, then − 100% + (square buttons). */
+/* Zoom row: icon, title, then − 100% + (square buttons). The icon's cell, the gaps and the end padding are the
+ * menu rows', so its title starts where their labels do. */
 .main-menu-zoom {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
   min-height: 36px;
-  padding: 0 14px;
+  padding-inline-end: 8px;
   font-size: 14px;
+}
+.main-menu-zoom-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+.main-menu-zoom-label {
+  flex: 1;
+  white-space: nowrap;
 }
 .main-menu-zoom-step {
   display: inline-flex;
@@ -335,7 +333,6 @@ html.theme-light .main-menu-zoom-step:hover {
 .main-menu-zoom-value {
   min-width: 42px;
   text-align: center;
-  margin-inline: -8px;
 }
 
 /* Update downloaded: the reference app's "Relaunch to update" row (update-app-menu-item). */
@@ -371,51 +368,10 @@ html.theme-light .main-menu-zoom-step:hover {
   color: var(--ot-text-strong);
 }
 
-.profile-menu-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 36px;
-  padding: 0 14px;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: inherit;
-  font-size: 14px;
-  text-align: start;
-  cursor: default;
-  -webkit-app-region: no-drag;
-}
-.profile-menu-row:hover {
-  background: var(--ot-surface-hover);
-  color: var(--ot-text-hover);
-}
-.profile-menu-icon {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ot-text-gray);
-}
-.profile-menu-row:hover .profile-menu-icon {
-  color: inherit;
-}
-.profile-menu-label {
-  flex: 1;
-  white-space: nowrap;
-}
-.profile-menu-value,
-.profile-menu-hotkey {
+/* The value of a row (the current language), after its label. */
+.profile-menu-value {
   color: var(--ot-text-gray);
   font-size: 13px;
-}
-.profile-menu-arrow {
-  color: var(--ot-text-gray);
-  font-size: 16px;
-  line-height: 1;
 }
 
 /* Language list, at the side of the menu. */
@@ -443,16 +399,6 @@ html.theme-light .main-menu-zoom-step:hover {
 .profile-menu-language.is-current {
   background: var(--ot-surface-accent);
   color: var(--ot-text-on-accent-soft);
-}
-
-/* Sign out (danger) — red text + icon. */
-.profile-menu-row.is-danger,
-.profile-menu-row.is-danger .profile-menu-icon {
-  color: var(--ot-down);
-}
-.profile-menu-row.is-danger:hover {
-  background: var(--ot-surface-hover);
-  color: var(--ot-down);
 }
 
 /* Drawings-panel toggle switch. */
