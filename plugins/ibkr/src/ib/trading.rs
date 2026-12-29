@@ -603,3 +603,539 @@ impl Ibkr {
             .await
     }
 }
+
+/// The trading requests against the tests' broker (`link::fake`), as they behave: what goes to the broker and in which
+/// order, what the request answers and what the app is told. The waits run on the tests' clock.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::link::fake::{Answer, Fake};
+    use crate::rpc::Out;
+    use opentrader_plugin_api::fixtures::{answered, case, fixture};
+    use ibapi::contracts::{ContractDetails, SecurityType};
+    use serde_json::{json, Value};
+    use std::sync::atomic::Ordering;
+    use tokio::sync::mpsc::UnboundedReceiver;
+    use tokio::time::Instant;
+
+    const AAPL: &str = "265598";
+    const REFUSAL: &str = "Order rejected - reason: the exchange is closed";
+    const NONE: [&str; 0] = [];
+
+    /// The plugin connected to the tests' broker as client 17, account DU1 selected, the order updates read as on any
+    /// connection; with it, the queue to the app.
+    struct Desk {
+        ib: Arc<Ibkr>,
+        broker: Arc<Fake>,
+        queue: UnboundedReceiver<String>,
+    }
+
+    async fn desk() -> Desk {
+        let stock = Contract { contract_id: 265598, symbol: "AAPL".into(), security_type: SecurityType::Stock, primary_exchange: "NASDAQ".into(), ..Default::default() };
+        let details = ContractDetails { contract: stock, min_tick: 0.01, valid_exchanges: vec!["SMART".into(), "ARCA".into()], ..Default::default() };
+        let broker = Arc::new(Fake::new(17, vec![details]));
+        let (out, queue) = Out::channel();
+        let ib = Ibkr::new(out);
+        let conn = Arc::new(Conn::new(Link::Fake(broker.clone()), "the tests' broker".into(), 1, 17));
+        ib.generation.store(1, Ordering::SeqCst);
+        *lock(&ib.conn) = Some(conn.clone());
+        ib.store.update(|t| {
+            t.connected = true;
+            t.accounts = vec!["DU1".into()];
+            t.account = Some("DU1".into());
+        });
+        let updates = conn.client.order_updates().await.unwrap();
+        tokio::spawn(ib.clone().run_orders(conn, updates));
+        Desk { ib, broker, queue }
+    }
+
+    impl Desk {
+        /// What the app was told since the last call: the orders' events and the notices.
+        fn told(&mut self) -> Vec<String> {
+            let mut out = Vec::new();
+            while let Ok(line) = self.queue.try_recv() {
+                let msg: Value = serde_json::from_str(&line).unwrap();
+                let (p, text) = (&msg["params"], |v: &Value| v.as_str().unwrap_or_default().to_string());
+                match msg["method"].as_str() {
+                    Some("broker.event") => {
+                        let price = p["price"].as_f64().map(|v| format!(" at {v}")).unwrap_or_default();
+                        let message = p["message"].as_str().map(|m| format!(": {m}")).unwrap_or_default();
+                        out.push(format!("{} {} {} {} {}{price}{message}", text(&p["kind"]), text(&p["ticker"]), text(&p["side"]), text(&p["type"]), p["qty"].as_f64().unwrap_or_default()));
+                    }
+                    Some("broker.notice") => out.push(format!("{}: {}", text(&p["level"]), text(&p["message"]))),
+                    _ => {}
+                }
+            }
+            out
+        }
+
+        fn status(&self, key: &str) -> OrderStatus {
+            self.ib.store.read(|t| t.orders[key].status)
+        }
+
+        /// The account's AAPL position, as its updates write it; 0: none.
+        fn holds(&self, qty: f64) {
+            self.ib.store.update(|t| {
+                t.positions.remove(&265598);
+                if qty != 0.0 {
+                    t.positions.insert(265598, PosRow { contract_id: 265598, ticker: "AAPL".into(), qty, avg_price: 187.0, last: Some(189.5), unrealized: None, realized: None });
+                }
+            });
+        }
+
+        /// The position's exits as the app shows them.
+        fn exits(&self) -> (Option<f64>, Option<f64>) {
+            self.ib.store.read(|t| t.snapshot().positions.first().map(|p| (p.take_profit, p.stop_loss)).unwrap_or_default())
+        }
+
+        /// Long 100 with a stop loss at 185 (order 1) and a take profit at 195 (order 2).
+        async fn protected(&mut self) {
+            self.holds(100.0);
+            self.ib.set_position_brackets(AAPL, Some(195.0), Some(185.0)).await.unwrap();
+            assert_eq!(self.broker.sent().len(), 2);
+            assert_eq!(self.told(), NONE);
+        }
+
+        /// Every wait of the requests' follow-ups has passed.
+        async fn later(&self) {
+            tokio::time::sleep(Duration::from_secs(150)).await;
+        }
+    }
+
+    fn market(side: Side, qty: f64) -> OrderTicket {
+        OrderTicket {
+            ticker: "AAPL".into(),
+            side,
+            order_type: OrderType::Market,
+            qty,
+            limit_price: None,
+            stop_price: None,
+            take_profit: None,
+            stop_loss: None,
+            fields: Default::default(),
+            duration: None,
+            confirm_id: None,
+            exit_levels: Vec::new(),
+            filled_qty: None,
+        }
+    }
+
+    fn limit(side: Side, qty: f64, price: f64) -> OrderTicket {
+        OrderTicket { order_type: OrderType::Limit, limit_price: Some(price), ..market(side, qty) }
+    }
+
+    fn with_exits(t: OrderTicket, take_profit: Option<f64>, stop_loss: Option<f64>) -> OrderTicket {
+        OrderTicket { take_profit, stop_loss, ..t }
+    }
+
+    fn ticked(t: OrderTicket, fields: &[(&str, &str)]) -> OrderTicket {
+        OrderTicket { fields: fields.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), ..t }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_order_is_answered_once_the_broker_takes_it() {
+        let mut d = desk().await;
+        assert_eq!(d.ib.place(market(Side::Buy, 100.0), None).await.unwrap(), "17:1");
+        assert_eq!(d.broker.sent(), ["place 1 buy 100 MKT Day"]);
+        assert_eq!(d.status("17:1"), OrderStatus::Working);
+        assert_eq!(d.told(), ["placed AAPL buy market 100"]);
+
+        // Prices go on the contract's tick, and the venue picked is the order's.
+        let routed = ticked(limit(Side::Sell, 50.0, 187.004), &[("route", "ARCA"), ("outsideRth", "true")]);
+        assert_eq!(d.ib.place(OrderTicket { duration: Some("day".into()), ..routed }, None).await.unwrap(), "17:2");
+        assert_eq!(d.broker.sent(), ["place 2 sell 50 LMT limit 187 Day outside RTH on ARCA"]);
+        assert_eq!(d.told(), ["placed AAPL sell limit 50 at 187"]);
+
+        // A broker that says nothing: the request is answered after the wait, the order still shown as being placed.
+        d.broker.will("place 3", Answer::Silent);
+        let asked = Instant::now();
+        assert_eq!(d.ib.place(market(Side::Buy, 1.0), None).await.unwrap(), "17:3");
+        assert_eq!(asked.elapsed(), SETTLE);
+        assert_eq!(d.status("17:3"), OrderStatus::Placing);
+        assert_eq!(d.told(), NONE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_refused_order_is_the_requests_error() {
+        let mut d = desk().await;
+        d.broker.will("place 1", Answer::Refuses(REFUSAL));
+        assert_eq!(d.ib.place(market(Side::Buy, 100.0), None).await.unwrap_err(), REFUSAL);
+        assert_eq!(d.status("17:1"), OrderStatus::Rejected);
+        // The request's answer says it: no event, the broker's message in the log.
+        assert_eq!(d.told(), [format!("error: {REFUSAL} (code 201)")]);
+
+        d.broker.will("place 2", Answer::NotSent("the socket is closed"));
+        assert_eq!(d.ib.place(market(Side::Buy, 100.0), None).await.unwrap_err(), "The order was not sent: the socket is closed");
+        assert_eq!(d.status("17:2"), OrderStatus::Rejected);
+        assert_eq!(d.told(), NONE);
+        assert_eq!(d.broker.sent(), ["place 1 buy 100 MKT Day", "place 2 buy 100 MKT Day"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_ticket_that_cannot_go_is_refused_before_the_broker_hears_of_it() {
+        let d = desk().await;
+        let place = |t: OrderTicket| async { d.ib.place(t, None).await.unwrap_err() };
+        assert_eq!(place(market(Side::Buy, 0.0)).await, "The quantity must be above 0");
+        assert_eq!(place(OrderTicket { limit_price: None, ..limit(Side::Buy, 1.0, 1.0) }).await, "The limit price is missing");
+        // A price under half a tick rounds to 0.
+        assert_eq!(place(limit(Side::Buy, 1.0, 0.004)).await, "The limit price must be above 0");
+        assert_eq!(place(OrderTicket { ticker: "ZZZZ".into(), ..market(Side::Buy, 1.0) }).await, "ZZZZ: IB has no US stock of that name ([200] No security definition has been found for the request)");
+        d.ib.store.update(|t| t.account = None);
+        assert_eq!(place(market(Side::Buy, 1.0)).await, "No account selected");
+        assert_eq!(d.broker.sent(), NONE);
+
+        let (out, _queue) = Out::channel();
+        assert_eq!(Ibkr::new(out).place(market(Side::Buy, 1.0), None).await.unwrap_err(), "The plugin is not configured yet");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_bracket_goes_whole_and_only_its_last_order_is_transmitted() {
+        let mut d = desk().await;
+        let t = ticked(with_exits(limit(Side::Buy, 100.0, 187.0), Some(195.0), Some(185.0)), &[("outsideRth", "true"), ("tpOutsideRth", "true")]);
+        assert_eq!(d.ib.place(t, None).await.unwrap(), "17:1");
+        assert_eq!(
+            d.broker.sent(),
+            [
+                "place 1 buy 100 LMT limit 187 GoodTillCanceled outside RTH held",
+                "place 2 sell 100 LMT limit 195 GoodTillCanceled outside RTH parent 1 held",
+                "place 3 sell 100 STP stop 185 GoodTillCanceled parent 1",
+            ]
+        );
+        // The exits are the order's, not orders of their own.
+        assert_eq!(d.told(), ["placed AAPL buy limit 100 at 187"]);
+        let shown = d.ib.store.read(|t| t.snapshot().orders);
+        assert_eq!(shown.iter().map(|o| (o.id.as_str(), o.take_profit, o.stop_loss)).collect::<Vec<_>>(), [("17:1", Some(195.0), Some(185.0))]);
+
+        // An exit that cannot be sent takes the whole bracket with it.
+        d.broker.will("place 5", Answer::NotSent("the socket is closed"));
+        let e = d.ib.place(with_exits(limit(Side::Buy, 100.0, 187.0), Some(195.0), None), None).await.unwrap_err();
+        assert_eq!(e, "The order was not sent: the socket is closed");
+        assert_eq!((d.status("17:4"), d.status("17:5")), (OrderStatus::Rejected, OrderStatus::Rejected));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_changed_order_goes_again_under_its_id_and_its_exits_follow() {
+        let mut d = desk().await;
+        let t = with_exits(limit(Side::Buy, 100.0, 187.0), Some(195.0), Some(185.0));
+        d.ib.place(t.clone(), None).await.unwrap();
+        d.broker.sent();
+        d.told();
+
+        // Moved prices and a new quantity: each order sent again, in place.
+        let changed = OrderTicket { qty: 120.0, limit_price: Some(186.0), take_profit: Some(196.0), ..t.clone() };
+        d.ib.modify("17:1", changed.clone(), Some(0.0)).await.unwrap();
+        assert_eq!(
+            d.broker.sent(),
+            [
+                "place 1 buy 120 LMT limit 186 GoodTillCanceled",
+                "place 2 sell 120 LMT limit 196 GoodTillCanceled parent 1",
+                "place 3 sell 120 STP stop 185 GoodTillCanceled parent 1",
+            ]
+        );
+        assert_eq!(d.told(), ["modified AAPL buy limit 120 at 186"]);
+
+        // Nothing changed: the order goes again all the same, its exits don't. A time in force picked replaces the order's.
+        d.ib.modify("17:1", OrderTicket { duration: Some("day".into()), ..changed.clone() }, Some(0.0)).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 1 buy 120 LMT limit 186 Day"]);
+
+        // A leg removed: the pair is cancelled, and what is still wanted placed again once the broker confirmed.
+        d.ib.modify("17:1", OrderTicket { take_profit: None, ..changed.clone() }, Some(0.0)).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 1 buy 120 LMT limit 186 GoodTillCanceled", "cancel 2", "cancel 3", "place 4 sell 120 STP stop 185 GoodTillCanceled parent 1"]);
+        // A leg added: the same, the stop loss first.
+        d.ib.modify("17:1", changed.clone(), Some(0.0)).await.unwrap();
+        assert_eq!(
+            d.broker.sent(),
+            [
+                "place 1 buy 120 LMT limit 186 GoodTillCanceled",
+                "cancel 4",
+                "place 5 sell 120 STP stop 185 GoodTillCanceled parent 1",
+                "place 6 sell 120 LMT limit 196 GoodTillCanceled parent 1",
+            ]
+        );
+        // Both removed.
+        d.ib.modify("17:1", with_exits(changed, None, None), Some(0.0)).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 1 buy 120 LMT limit 186 GoodTillCanceled", "cancel 6", "cancel 5"]);
+        assert_eq!(d.told(), ["modified AAPL buy limit 120 at 186"; 4]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_partly_filled_order_keeps_what_it_filled_when_changed() {
+        let d = desk().await;
+        let t = limit(Side::Buy, 100.0, 187.0);
+        d.ib.place(t.clone(), None).await.unwrap();
+        d.broker.fills_some(1, 40.0, 187.0);
+        assert!(d.ib.store.wait_until(SETTLE, |t| t.orders["17:1"].filled == 40.0).await);
+        d.broker.sent();
+
+        // The app says what it had seen filled: its quantity is the whole order's.
+        d.ib.modify("17:1", OrderTicket { qty: 120.0, ..t.clone() }, Some(40.0)).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 1 buy 120 LMT limit 187 GoodTillCanceled"]);
+        let e = d.ib.modify("17:1", OrderTicket { qty: 40.0, ..t.clone() }, Some(40.0)).await.unwrap_err();
+        assert_eq!(e, "40 of this order is already filled: its quantity must be above that");
+        // An older app sends what is left: the order keeps its quantity, and another one cannot be told from a fill.
+        d.ib.modify("17:1", OrderTicket { qty: 80.0, limit_price: Some(186.0), ..t.clone() }, None).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 1 buy 120 LMT limit 186 GoodTillCanceled"]);
+        let e = d.ib.modify("17:1", OrderTicket { qty: 50.0, ..t }, None).await.unwrap_err();
+        assert_eq!(e, "40 of this order is filled: this version of OpenTrader cannot change its quantity. Update OpenTrader, or cancel the order and place a new one");
+        assert_eq!(d.broker.sent(), NONE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_cancel_is_answered_at_once_and_its_refusal_is_the_requests_error() {
+        let mut d = desk().await;
+        for _ in 0..3 {
+            d.ib.place(limit(Side::Buy, 100.0, 187.0), None).await.unwrap();
+        }
+        d.broker.sent();
+        d.told();
+        d.ib.cancel("17:1").await.unwrap();
+        assert!(d.ib.store.wait_until(SETTLE, |t| t.orders["17:1"].status == OrderStatus::Cancelled).await);
+        assert_eq!(d.told(), ["cancelled AAPL buy limit 100 at 187"]);
+
+        d.broker.will("cancel 2", Answer::Refuses("The order filled"));
+        assert_eq!(d.ib.cancel("17:2").await.unwrap_err(), "The order filled");
+        d.broker.will("cancel 3", Answer::NotSent("the socket is closed"));
+        assert_eq!(d.ib.cancel("17:3").await.unwrap_err(), "The cancel was not sent: the socket is closed");
+        assert_eq!(d.broker.sent(), ["cancel 1", "cancel 2", "cancel 3"]);
+        assert_eq!((d.status("17:2"), d.status("17:3")), (OrderStatus::Working, OrderStatus::Working));
+        assert_eq!(d.told(), NONE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn only_this_plugins_working_orders_are_changed_or_cancelled() {
+        let d = desk().await;
+        d.ib.place(limit(Side::Buy, 100.0, 187.0), None).await.unwrap();
+        d.ib.place(limit(Side::Buy, 100.0, 187.0), None).await.unwrap();
+        d.ib.store.update(|t| {
+            t.orders.get_mut("17:1").unwrap().mine = false;
+            t.update_status("17:2", 0, |o| o.status = OrderStatus::Filled);
+        });
+        d.broker.sent();
+        let t = limit(Side::Buy, 100.0, 186.0);
+        for (key, why) in [
+            ("17:1", "This order was placed in TWS or by another program: change it there"),
+            ("17:2", "The order is no longer working"),
+            ("17:9", "The order is gone"),
+        ] {
+            assert_eq!(d.ib.modify(key, t.clone(), Some(0.0)).await.unwrap_err(), why);
+            assert_eq!(d.ib.cancel(key).await.unwrap_err(), why);
+        }
+        assert_eq!(d.broker.sent(), NONE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_positions_exits_are_two_grouped_orders() {
+        let mut d = desk().await;
+        d.holds(100.0);
+        let set = |tp, sl| d.ib.set_position_brackets(AAPL, tp, sl);
+        // The stop loss first; prices on the tick.
+        set(Some(195.004), Some(185.0)).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 1 sell 100 STP stop 185 GoodTillCanceled grouped", "place 2 sell 100 LMT limit 195 GoodTillCanceled grouped"]);
+        assert!(d.broker.group_of(1).starts_with("OT-EXIT-265598-") && d.broker.group_of(1) == d.broker.group_of(2));
+        assert_eq!(d.exits(), (Some(195.0), Some(185.0)));
+        // They show on the position, not as orders.
+        assert_eq!(d.ib.store.read(|t| t.snapshot().orders.len()), 0);
+
+        // A moved price is changed in place; the same prices send nothing.
+        set(Some(196.0), Some(185.0)).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 2 sell 100 LMT limit 196 GoodTillCanceled grouped"]);
+        set(Some(196.0), Some(185.0)).await.unwrap();
+        assert_eq!(d.broker.sent(), NONE);
+        // One removed: both are cancelled, and the one kept is placed again once the broker confirmed.
+        set(None, Some(185.0)).await.unwrap();
+        assert_eq!(d.broker.sent(), ["cancel 2", "cancel 1", "place 3 sell 100 STP stop 185 GoodTillCanceled grouped"]);
+        assert_eq!(d.exits(), (None, Some(185.0)));
+        set(None, None).await.unwrap();
+        assert_eq!(d.broker.sent(), ["cancel 3"]);
+        assert_eq!(d.exits(), (None, None));
+
+        // A short position's exits are buys.
+        d.holds(-30.0);
+        set(Some(180.0), None).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 4 buy 30 LMT limit 180 GoodTillCanceled grouped"]);
+        assert_eq!(d.told(), NONE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn exits_that_cannot_be_set_say_why() {
+        let mut d = desk().await;
+        assert_eq!(d.ib.set_position_brackets(AAPL, Some(195.0), None).await.unwrap_err(), "The position is closed");
+        assert_eq!(d.ib.set_position_brackets("abc", Some(195.0), None).await.unwrap_err(), "Unknown position abc");
+        d.protected().await;
+        assert_eq!(d.ib.set_position_brackets(AAPL, Some(-1.0), None).await.unwrap_err(), "The take profit price must be above 0");
+        assert_eq!(d.ib.set_position_brackets(AAPL, None, Some(0.001)).await.unwrap_err(), "The stop loss price must be above 0");
+        assert_eq!(d.broker.sent(), NONE);
+
+        // The broker does not confirm a cancel: nothing is placed, and the exits are still the position's.
+        d.broker.will("cancel 2", Answer::Silent);
+        let asked = Instant::now();
+        let e = d.ib.set_position_brackets(AAPL, None, Some(186.0)).await.unwrap_err();
+        assert_eq!(e, "IB did not confirm the cancellation of the previous take profit / stop loss in time");
+        assert_eq!(asked.elapsed(), SETTLE);
+        assert_eq!(d.broker.sent(), ["cancel 2", "cancel 1"]);
+        assert_eq!(d.exits(), (Some(195.0), None));
+
+        // The new stop loss is refused after the old one was cancelled: an alarm besides the request's error.
+        d.ib.set_position_brackets(AAPL, Some(195.0), Some(185.0)).await.unwrap();
+        assert_eq!(d.broker.sent().len(), 3);
+        d.broker.will("place 5", Answer::Refuses(REFUSAL));
+        assert_eq!(d.ib.set_position_brackets(AAPL, None, Some(186.0)).await.unwrap_err(), REFUSAL);
+        assert_eq!(d.broker.sent(), ["cancel 4", "cancel 3", "place 5 sell 100 STP stop 186 GoodTillCanceled grouped"]);
+        assert_eq!(d.told(), [format!("error: {REFUSAL} (code 201)"), format!("error: AAPL: there is no stop loss any more, the new one was refused: {REFUSAL}")]);
+        assert_eq!(d.exits(), (None, None));
+
+        // Exits placed by another program are not this plugin's to change.
+        d.ib.set_position_brackets(AAPL, Some(195.0), None).await.unwrap();
+        d.ib.store.update(|t| t.orders.get_mut("17:6").unwrap().mine = false);
+        let e = d.ib.set_position_brackets(AAPL, Some(196.0), None).await.unwrap_err();
+        assert_eq!(e, "This position's take profit or stop loss was placed in TWS or by another program: change it there");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_closed_position_takes_its_exits_with_it() {
+        let mut d = desk().await;
+        d.protected().await;
+        // A part: the exits are cut to what is left.
+        d.ib.close_position(AAPL, Some(40.0), None).await.unwrap();
+        assert_eq!(
+            d.broker.sent(),
+            ["place 3 sell 40 MKT Day", "place 2 sell 60 LMT limit 195 GoodTillCanceled grouped", "place 1 sell 60 STP stop 185 GoodTillCanceled grouped"]
+        );
+        assert_eq!(d.told(), ["placed AAPL sell market 40"]);
+        // The whole, also when more than is held is asked: the exits are cancelled once the broker took the order.
+        d.holds(60.0);
+        d.ib.close_position(AAPL, Some(500.0), None).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 4 sell 60 MKT Day", "cancel 2", "cancel 1"]);
+        assert_eq!(d.told(), ["placed AAPL sell market 60"]);
+        assert_eq!(d.status("17:4"), OrderStatus::Working);
+
+        // A short position is bought back; no quantity is the whole.
+        d.holds(-30.0);
+        d.ib.close_position(AAPL, None, None).await.unwrap();
+        assert_eq!(d.broker.sent(), ["place 5 buy 30 MKT Day"]);
+        d.holds(0.0);
+        assert_eq!(d.ib.close_position(AAPL, None, None).await.unwrap_err(), "The position is closed");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_close_the_broker_refuses_leaves_the_exits() {
+        let mut d = desk().await;
+        d.protected().await;
+        d.broker.will("place 3", Answer::Refuses(REFUSAL));
+        assert_eq!(d.ib.close_position(AAPL, None, None).await.unwrap_err(), REFUSAL);
+        assert_eq!(d.broker.sent(), ["place 3 sell 100 MKT Day"]);
+        assert_eq!(d.exits(), (Some(195.0), Some(185.0)));
+        d.told();
+
+        // A refused cancel of an exit its group cancelled meanwhile is no trouble; of one still working, it is told.
+        d.broker.will("cancel 1", Answer::Refuses("Cannot cancel the order"));
+        let group = async {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            d.broker.cancels(1);
+        };
+        let (closed, _) = tokio::join!(d.ib.close_position(AAPL, None, None), group);
+        closed.unwrap();
+        assert_eq!(d.broker.sent(), ["place 4 sell 100 MKT Day", "cancel 2", "cancel 1"]);
+        assert_eq!(d.told(), ["placed AAPL sell market 100"]);
+
+        d.ib.set_position_brackets(AAPL, None, Some(185.0)).await.unwrap();
+        d.broker.will("cancel 5", Answer::Refuses("Cannot cancel the order"));
+        d.ib.close_position(AAPL, None, None).await.unwrap();
+        assert_eq!(d.told(), ["placed AAPL sell market 100", "warn: AAPL: the exit order 17:5 was not updated: Cannot cancel the order"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_reversed_position_loses_its_exits_once_the_order_filled() {
+        let mut d = desk().await;
+        d.protected().await;
+        // Taken, not filled (the market is closed): the position keeps its exits.
+        assert_eq!(d.ib.place(market(Side::Sell, 200.0), None).await.unwrap(), "17:3");
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 3 sell 200 MKT Day"]);
+        assert_eq!(d.exits(), (Some(195.0), Some(185.0)));
+        // Filled, and the account shows the new position: the old one's exits are cancelled.
+        d.broker.fills(3, 189.0);
+        d.holds(-100.0);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["cancel 1", "cancel 2"]);
+        assert_eq!(d.told(), ["placed AAPL sell market 200"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_reversal_that_fills_at_once_cancels_the_exits_without_waiting_for_the_position() {
+        let mut d = desk().await;
+        d.protected().await;
+        d.broker.will("place 3", Answer::Fills(189.0));
+        d.ib.place(market(Side::Sell, 200.0), None).await.unwrap();
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 3 sell 200 MKT Day", "cancel 1", "cancel 2"]);
+        assert_eq!(d.told(), NONE);
+
+        // Exits placed by another program are left, and said.
+        d.holds(100.0);
+        d.ib.set_position_brackets(AAPL, None, Some(185.0)).await.unwrap();
+        d.ib.store.update(|t| t.orders.get_mut("17:4").unwrap().mine = false);
+        d.broker.will("place 5", Answer::Fills(189.0));
+        d.ib.place(market(Side::Sell, 200.0), None).await.unwrap();
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 4 sell 100 STP stop 185 GoodTillCanceled grouped", "place 5 sell 200 MKT Day"]);
+        assert_eq!(d.told(), ["warn: AAPL: the previous position's take profit or stop loss was placed in TWS or by another program and is still working: cancel it there"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_exit_refused_although_its_order_filled_is_put_back() {
+        let mut d = desk().await;
+        d.broker.will("place 1", Answer::Fills(187.0));
+        d.broker.will("place 2", Answer::Refuses("Parent order is being cancelled"));
+        let t = with_exits(market(Side::Buy, 100.0), Some(195.0), Some(185.0));
+        assert_eq!(d.ib.place(t.clone(), None).await.unwrap(), "17:1");
+        d.holds(100.0);
+        d.later().await;
+        // The stop loss that worked is cancelled and both go again, as the position's exits. The tests' broker is not a
+        // direct login: no what-if order asks for the contract's rules before (`learn_rules`).
+        assert_eq!(
+            d.broker.sent(),
+            [
+                "place 1 buy 100 MKT Day held",
+                "place 2 sell 100 LMT limit 195 GoodTillCanceled parent 1 held",
+                "place 3 sell 100 STP stop 185 GoodTillCanceled parent 1",
+                "cancel 3",
+                "place 4 sell 100 STP stop 185 GoodTillCanceled grouped",
+                "place 5 sell 100 LMT limit 195 GoodTillCanceled grouped",
+            ]
+        );
+        assert_eq!(d.told(), ["info: AAPL: IB refused an exit of the order at first; it was put back and works"]);
+        assert_eq!(d.exits(), (Some(195.0), Some(185.0)));
+
+        // The position never shows: the refusal is told as any other.
+        d.holds(0.0);
+        d.broker.will("place 6", Answer::Fills(187.0));
+        d.broker.will("place 7", Answer::Refuses("Parent order is being cancelled"));
+        d.ib.place(t, None).await.unwrap();
+        d.later().await;
+        assert_eq!(d.broker.sent().len(), 3);
+        assert_eq!(
+            d.told(),
+            [
+                "error: AAPL: IB refused the take profit, which is not in place: Parent order is being cancelled",
+                "rejected AAPL sell limit 100 at 195: Parent order is being cancelled",
+            ]
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_preview_is_the_brokers_what_if_answer() {
+        let d = desk().await;
+        let t = with_exits(limit(Side::Buy, 100.0, 187.0), Some(195.0), Some(185.0));
+        let fixture = answered(case(&fixture("broker.previewOrder"), "as the Interactive Brokers plugin answers"));
+        assert_eq!(Some(d.ib.preview(t.clone()).await.unwrap()), fixture);
+        // The order alone, without its exits.
+        assert_eq!(d.broker.sent(), ["what-if 1 buy 100 LMT limit 187 GoodTillCanceled"]);
+        let outside = d.ib.preview(ticked(t.clone(), &[("slOutsideRth", "true")])).await.unwrap();
+        assert_eq!(outside["warnings"], json!(["Order can be executed outside regular trading hours."]));
+        // A refusal is the preview's answer, not the request's error.
+        d.broker.will("what-if 3", Answer::Refuses(REFUSAL));
+        assert_eq!(d.ib.preview(t).await.unwrap(), json!({ "sections": [], "warnings": [], "errors": [REFUSAL] }));
+        assert_eq!(d.ib.preview(market(Side::Buy, 0.0)).await.unwrap_err(), "The quantity must be above 0");
+    }
+}

@@ -29,6 +29,8 @@ time = "0.3"
 [dev-dependencies]
 # The Plugin API's reference messages (plugins/fixtures), which the tests check the plugin's side of the wire against.
 opentrader-plugin-api = { path = "../../src-tauri/crates/plugin-api", features = ["fixtures"] }
+# The trading requests' waits run on the tests' clock.
+tokio = { version = "1.52", features = ["test-util"] }
 
 [profile.release]
 strip = true

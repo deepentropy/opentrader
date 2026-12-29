@@ -5,6 +5,8 @@
  *
  * Both give the same answers in the socket API's types, so the rest of the plugin (`ib`) doesn't know which one it
  * talks to. A subscription is a `Feed`: its items, then None when it ends; dropping it cancels it.
+ *
+ * The tests have a third one, `fake`: a broker that keeps what it is sent and answers what the test told it to.
  */
 use crate::direct::{self, Direct};
 use futures_util::{Stream, StreamExt};
@@ -21,6 +23,9 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::mpsc;
+
+#[cfg(test)]
+pub mod fake;
 
 pub type Item<T> = Result<SubscriptionItem<T>, IbError>;
 
@@ -146,6 +151,8 @@ pub enum Feed<T> {
     /// A socket API subscription, boxed: its type can't be named in generic code.
     Gateway(Pin<Box<dyn Stream<Item = Item<T>> + Send>>),
     Direct(direct::Feed<T>),
+    #[cfg(test)]
+    Fake(mpsc::UnboundedReceiver<Item<T>>),
 }
 
 impl<T> Feed<T> {
@@ -157,6 +164,8 @@ impl<T> Feed<T> {
         match self {
             Feed::Gateway(s) => s.next().await,
             Feed::Direct(f) => f.next().await,
+            #[cfg(test)]
+            Feed::Fake(rx) => rx.recv().await,
         }
     }
 }
@@ -180,6 +189,8 @@ impl Notices {
 pub enum Link {
     Gateway(Arc<Client>),
     Direct(Arc<Direct>),
+    #[cfg(test)]
+    Fake(Arc<fake::Fake>),
 }
 
 impl Link {
@@ -187,6 +198,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.managed_accounts().await.map_err(|e| e.to_string()),
             Link::Direct(d) => d.managed_accounts().await,
+            #[cfg(test)]
+            Link::Fake(f) => Ok(f.accounts()),
         }
     }
 
@@ -197,6 +210,8 @@ impl Link {
                 let _ = c.switch_market_data_type(MarketDataType::Delayed).await;
             }
             Link::Direct(d) => d.prefer_delayed(),
+            #[cfg(test)]
+            Link::Fake(_) => {}
         }
     }
 
@@ -204,6 +219,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.is_connected(),
             Link::Direct(d) => d.is_connected(),
+            #[cfg(test)]
+            Link::Fake(_) => true,
         }
     }
 
@@ -211,6 +228,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.disconnect().await,
             Link::Direct(d) => d.disconnect().await,
+            #[cfg(test)]
+            Link::Fake(_) => {}
         }
     }
 
@@ -219,6 +238,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.order_update_stream().await.map(Feed::gateway).map_err(|e| e.to_string()),
             Link::Direct(d) => Ok(Feed::Direct(d.order_updates())),
+            #[cfg(test)]
+            Link::Fake(f) => f.order_updates().map(Feed::Fake),
         }
     }
 
@@ -226,6 +247,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.account_updates(&AccountId(account.into())).await.map(Feed::gateway).map_err(|e| e.to_string()),
             Link::Direct(d) => Ok(Feed::Direct(d.account_updates(account))),
+            #[cfg(test)]
+            Link::Fake(_) => Err(fake::NO_FEED.into()),
         }
     }
 
@@ -233,6 +256,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.pnl(&AccountId(account.into()), None).await.ok().map(Feed::gateway),
             Link::Direct(d) => Some(Feed::Direct(d.pnl(account))),
+            #[cfg(test)]
+            Link::Fake(_) => None,
         }
     }
 
@@ -240,6 +265,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.pnl_single(&AccountId(account.into()), ContractId(contract_id), None).await.ok().map(Feed::gateway),
             Link::Direct(d) => Some(Feed::Direct(d.pnl_single(account, contract_id))),
+            #[cfg(test)]
+            Link::Fake(_) => None,
         }
     }
 
@@ -248,6 +275,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.account_summary(&AccountGroup("All".into()), AccountSummaryTags::ALL).await.ok().map(Feed::gateway),
             Link::Direct(d) => Some(Feed::Direct(d.account_summary(AccountSummaryTags::ALL))),
+            #[cfg(test)]
+            Link::Fake(_) => None,
         }
     }
 
@@ -262,6 +291,8 @@ impl Link {
                 }
             }
             Link::Direct(d) => d.orders(completed).await,
+            #[cfg(test)]
+            Link::Fake(_) => Ok(Vec::new()),
         }
     }
 
@@ -276,6 +307,8 @@ impl Link {
                 }
             }
             Link::Direct(d) => d.executions().await,
+            #[cfg(test)]
+            Link::Fake(_) => Ok(Vec::new()),
         }
     }
 
@@ -284,6 +317,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.contract_details(query).await,
             Link::Direct(d) => d.contract_details(query).await,
+            #[cfg(test)]
+            Link::Fake(f) => f.contract_details(query),
         }
     }
 
@@ -291,6 +326,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.next_order_id(),
             Link::Direct(d) => d.next_order_id().await,
+            #[cfg(test)]
+            Link::Fake(f) => f.next_order_id(),
         }
     }
 
@@ -298,6 +335,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.submit_order(order.order_id, contract, order).await.map_err(|e| e.to_string()),
             Link::Direct(d) => d.submit_order(contract, order).await,
+            #[cfg(test)]
+            Link::Fake(f) => f.submit_order(contract, order),
         }
     }
 
@@ -322,6 +361,8 @@ impl Link {
                 tokio::time::timeout(Duration::from_secs(15), read).await.unwrap_or_else(|_| Err("The broker did not answer the preview".into()))
             }
             Link::Direct(d) => d.what_if(contract, order).await,
+            #[cfg(test)]
+            Link::Fake(f) => f.what_if(contract, order).await,
         }
     }
 
@@ -340,6 +381,8 @@ impl Link {
                 Ok(refused)
             }
             Link::Direct(d) => d.cancel_order(order_id).await,
+            #[cfg(test)]
+            Link::Fake(f) => f.cancel_order(order_id),
         }
     }
 
@@ -347,6 +390,8 @@ impl Link {
         match self {
             Link::Gateway(c) => c.market_data(contract).subscribe().await.map(Feed::gateway).map_err(|e| e.to_string()),
             Link::Direct(d) => d.quotes(contract).await.map(Feed::Direct),
+            #[cfg(test)]
+            Link::Fake(_) => Err(fake::NO_FEED.into()),
         }
     }
 
@@ -359,6 +404,8 @@ impl Link {
                 c.market_depth(contract, rows).smart_depth(s).subscribe().await.map(Feed::gateway).map_err(|e| e.to_string())
             }
             Link::Direct(d) => d.depth(contract, rows, smart).await.map(Feed::Direct),
+            #[cfg(test)]
+            Link::Fake(_) => Err(fake::NO_FEED.into()),
         }
     }
 }
@@ -398,6 +445,8 @@ impl Link {
                 }
             }
             Link::Direct(d) => d.history(contract, q).await,
+            #[cfg(test)]
+            Link::Fake(_) => Err(HistError::Failed(fake::NO_FEED.into())),
         }
     }
 
@@ -414,6 +463,8 @@ impl Link {
                 })
                 .map_err(|e| e.to_string()),
             Link::Direct(d) => d.matching_symbols(pattern).await,
+            #[cfg(test)]
+            Link::Fake(_) => Ok(Vec::new()),
         }
     }
 }

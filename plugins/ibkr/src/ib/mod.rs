@@ -58,6 +58,22 @@ struct Conn {
 }
 
 impl Conn {
+    fn new(client: Link, target: String, generation: u64, client_id: i32) -> Self {
+        Self {
+            client,
+            target,
+            generation,
+            client_id,
+            tasks: Mutex::new(Vec::new()),
+            account_task: Mutex::new(None),
+            quotes: Mutex::new(HashMap::new()),
+            depths: Mutex::new(HashMap::new()),
+            streams: Mutex::new(HashMap::new()),
+            lists: tokio::sync::Mutex::new(()),
+            rules: Mutex::new(HashSet::new()),
+        }
+    }
+
     fn abort_all(&self) {
         for t in lock(&self.tasks).drain(..) {
             t.abort();

@@ -3,9 +3,8 @@ use super::{lock, Config, Conn, Connection, Ibkr};
 use crate::direct;
 use crate::link::{Link, Notices};
 use ibapi::{Client, Error as IbError, Notice, NoticeCategory};
-use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{oneshot, watch};
 
@@ -126,19 +125,7 @@ impl Ibkr {
         };
 
         let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        let conn = Arc::new(Conn {
-            client: client.clone(),
-            target: target.clone(),
-            generation,
-            client_id: cfg.client_id,
-            tasks: Mutex::new(Vec::new()),
-            account_task: Mutex::new(None),
-            quotes: Mutex::new(HashMap::new()),
-            depths: Mutex::new(HashMap::new()),
-            streams: Mutex::new(HashMap::new()),
-            lists: tokio::sync::Mutex::new(()),
-            rules: Mutex::new(HashSet::new()),
-        });
+        let conn = Arc::new(Conn::new(client.clone(), target.clone(), generation, cfg.client_id));
         *lock(&self.conn) = Some(conn.clone());
         let account = self.store.update(|t| {
             let account = t.account.clone().filter(|a| accounts.contains(a)).or_else(|| accounts.first().cloned());
