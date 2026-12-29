@@ -218,7 +218,68 @@ async fn ask(hub: &Hub, r: &Route, method: &str, params: Value, timeout: Duratio
 
 #[cfg(test)]
 mod tests {
+    use super::testing::{info_json, FakeFeed};
     use super::*;
+    use crate::data::types::Timespan;
+    use serde_json::json;
+
+    fn text<T, E: ToString>(r: Result<T, E>) -> String {
+        r.err().expect("an error").to_string()
+    }
+
+    /// The error texts of the data plugins' functions as the window gets them: it reads the code in brackets
+    /// (data/connection.ts, data/unknown-symbols.ts) and shows the rest.
+    #[tokio::test]
+    async fn the_window_gets_these_error_texts() {
+        let feed = FakeFeed::connect(|method, params| match (method, params["ticker"].as_str().unwrap_or_default()) {
+            ("data.symbolInfo", "GONE") => Err((-32004, "No such symbol")),
+            ("data.symbolInfo", "ODD") => Ok(json!({ "session": "24x7" })),
+            ("data.symbolInfo", _) => Ok(info_json()),
+            ("data.bars", "BUSY") => Err((-32005, "Too many requests")),
+            ("data.bars", "EXPIRED") => Err((-32004, "Contract expired")),
+            ("data.bars", "BROKEN") => Err((-32000, "No data")),
+            ("data.bars", "ODD2") => Ok(json!({})),
+            ("data.ticks", _) => Err((-32005, "Slow down")),
+            _ => Ok(json!({ "bars": [] })),
+        })
+        .await;
+        let (s, hub) = (&feed.data, &feed.hub);
+        let of = |symbol: &str| route(s, symbol).unwrap();
+        let (from, to) = (0.0, 1_000.0);
+
+        // A symbol its plugin doesn't know, or of a plugin that serves no data now: final.
+        let gone = "FX:GONE: unknown symbol (NOT_FOUND)";
+        assert_eq!(text(info(s, hub, &of("FX:GONE")).await), gone);
+        assert_eq!(text(session(s, hub, &of("FX:GONE")).await), gone);
+        assert_eq!(text(ticker_info(s, hub, &of("FX:GONE")).await), gone);
+        assert_eq!(text(recent(s, hub, &of("FX:GONE"), Timespan::Day, 1, 5).await), gone);
+        assert_eq!(text(before(s, hub, &of("FX:GONE"), Timespan::Day, 1, to, 5).await), gone);
+        assert_eq!(text(snapshot(s, hub, &of("FX:GONE")).await), gone);
+        assert_eq!(text(ticks(s, hub, &of("FX:GONE"), None, None, 10).await), gone);
+        s.idle.locked().insert("MT5".into());
+        assert_eq!(text(refuse_idle(s, " mt5:amzn.us ")), "MT5:AMZN.US: unknown symbol (NOT_FOUND)");
+        assert!(refuse_idle(s, "NASDAQ:AMZN").is_ok());
+
+        // An info that doesn't read.
+        assert_eq!(text(info(s, hub, &of("FX:ODD")).await), "FX:ODD: bad symbol info (missing field `timezone`)");
+
+        // A busy source and a plugin not connected are asked again; the plugin's other errors are shown as it wrote them.
+        let bars_of = |symbol: &'static str| async move { text(bars(s, hub, &of(symbol), Timespan::Minute, 1, from, to, 10).await) };
+        assert_eq!(bars_of("FX:BUSY").await, "Too many requests (RATE_LIMITED)");
+        assert_eq!(text(recent(s, hub, &of("FX:BUSY"), Timespan::Minute, 1, 1).await), "Too many requests (RATE_LIMITED)");
+        assert_eq!(text(before(s, hub, &of("FX:BUSY"), Timespan::Minute, 1, 1_795_089_600.0, 1).await), "Too many requests (RATE_LIMITED)");
+        assert_eq!(text(ticks(s, hub, &of("FX:EURUSD"), None, None, 10).await), "Slow down (RATE_LIMITED)");
+        assert_eq!(bars_of("FX:EXPIRED").await, "Contract expired");
+        assert_eq!(bars_of("FX:BROKEN").await, "No data");
+        assert_eq!(text(info(s, hub, &of("OFF:EURUSD")).await), "The plugin away is not connected (PLUGIN_OFFLINE)");
+        assert_eq!(bars_of("OFF:EURUSD").await, "The plugin away is not connected (PLUGIN_OFFLINE)");
+        s.exchanges.locked().insert("NONE".into(), "nobody".into());
+        assert_eq!(text(info(s, hub, &of("NONE:EURUSD")).await), "The plugin does not provide data.symbolInfo");
+
+        // An answer without bars, and a quote of a symbol that has none.
+        assert_eq!(bars_of("FX:ODD2").await, "The plugin answered no bars");
+        assert_eq!(text(snapshot(s, hub, &of("FX:EMPTY")).await), "FX:EMPTY: no bars");
+    }
 
     #[test]
     fn a_busy_source_is_asked_again() {

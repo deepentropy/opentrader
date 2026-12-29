@@ -21,7 +21,8 @@ pub fn maps() -> (HashMap<String, String>, HashSet<String>) {
 }
 
 /// The data plugin `feed` of the exchange `FX`, connected to a hub of its own: it answers each request as `answer`
-/// says (an error: its code and message) and keeps every message it got.
+/// says (an error: its code and message) and keeps every message it got. The plugin `away` of the exchange `OFF` may
+/// connect too, and never does.
 pub struct FakeFeed {
     pub data: PluginData,
     pub hub: Hub,
@@ -31,7 +32,9 @@ pub struct FakeFeed {
 impl FakeFeed {
     pub async fn connect(answer: impl Fn(&str, &Value) -> Result<Value, (i64, &'static str)> + Send + 'static) -> FakeFeed {
         let hub = Hub::new();
-        hub.set_allowed(vec![Allowed { id: "feed".into(), token: "t".into(), provides: vec![Capability::Datafeed] }]);
+        hub.set_allowed(
+            ["feed", "away"].iter().map(|id| Allowed { id: id.to_string(), token: "t".into(), provides: vec![Capability::Datafeed] }).collect(),
+        );
         let port = hub.listen(0).unwrap();
         let (read, mut write) = TcpStream::connect(("127.0.0.1", port)).await.unwrap().into_split();
         let mut lines = BufReader::new(read).lines();
@@ -59,7 +62,7 @@ impl FakeFeed {
             }
         });
         let data = PluginData::default();
-        data.exchanges.locked().insert("FX".into(), "feed".into());
+        data.exchanges.locked().extend([("FX".to_string(), "feed".to_string()), ("OFF".to_string(), "away".to_string())]);
         FakeFeed { data, hub, got }
     }
 
@@ -71,5 +74,5 @@ impl FakeFeed {
 
 /// A symbol traded around the clock, so that a test finds sessions whatever the day it runs.
 pub fn info_json() -> Value {
-    json!({ "description": "Euro", "type": "forex", "timezone": "UTC", "session": "24x7", "pricescale": 100000, "intervals": ["1", "1D"], "series": ["OI"] })
+    json!({ "description": "Euro", "type": "forex", "timezone": "UTC", "session": "24x7", "pricescale": 100000, "intervals": ["1", "1D", "1T"], "series": ["OI"] })
 }
