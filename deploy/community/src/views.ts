@@ -10,13 +10,12 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import { GENERAL, POST_TYPES, SUGGESTIONS, type HomeView, type PostList, type Profile, type RecordTotals, type SearchView, type TickerView } from "../../../src/community-shared/contract";
-import { POST_SELECT, findCommunity, ideaOut, order, postsOut, requireUser } from "./api";
+import { POST_SELECT, findCommunity, ideaOut, order, postsOut } from "./api";
+import { requireUser } from "./guards";
+import { pageOf, readOffset } from "./paging";
 import { belled } from "./bells";
 import { RECORD_COLUMNS, dailyBars, nyTime, quotes, recordOf, recordsOf, reference, round2 } from "./ideas";
-import { HttpError, json, now, parseCommunityId, str } from "./util";
-
-/** A database row: the columns its query selects (the answers sent are typed by the API contract). */
-type Row = Record<string, any>;
+import { HttpError, json, now, parseCommunityId, str, type Row } from "./util";
 
 const DAY = 86_400;
 /** A new visit after this much quiet; the feed starts at the previous one. */
@@ -250,7 +249,7 @@ export async function search(env: Env, user: User | null, url: URL): Promise<Res
   const outcomes = [...new Set([...q.outcomes, ...list("outcome").filter((o) => (OUTCOMES as readonly string[]).includes(o))])];
   const posted = url.searchParams.get("posted") ?? "any";
   const minUseful = Math.max(0, Number(url.searchParams.get("min_useful")) || 0);
-  const offset = Math.max(0, Math.min(5_000, Number(url.searchParams.get("offset")) || 0));
+  const offset = readOffset(url, 5_000);
 
   // The query's own conditions; the facets add theirs.
   const where: string[] = ["p.removed = 0", "p.deleted = 0", `p.community_id <> '${SUGGESTIONS}'`];
@@ -306,7 +305,8 @@ export async function search(env: Env, user: User | null, url: URL): Promise<Res
   )
     .bind(...condBinds, offset)
     .all<Row>();
-  const posts = await postsOut(env, results.slice(0, 25), user);
+  const { page, next_offset } = pageOf(results, offset, 25);
+  const posts = await postsOut(env, page, user);
   return json<SearchView>({
     query: q,
     total: total?.n ?? 0,
@@ -315,8 +315,8 @@ export async function search(env: Env, user: User | null, url: URL): Promise<Res
       outcome: Object.fromEntries(outcomeFacet.filter((r) => r.k !== "untriggered").map((r) => [r.k, r.n])),
       posted: { week: postedFacet?.week ?? 0, "90d": postedFacet?.d90 ?? 0, any: postedFacet?.any ?? 0 },
     },
-    results: posts.map((p, i) => ({ ...p, snippet: snippet(results[i].body ?? "", q.terms) })),
-    next_offset: results.length > 25 ? offset + 25 : null,
+    results: posts.map((p, i) => ({ ...p, snippet: snippet(page[i].body ?? "", q.terms) })),
+    next_offset,
   });
 }
 
@@ -386,25 +386,27 @@ export async function userPosts(env: Env, user: User | null, name: string, url: 
   const u = await userByName(env, name);
   const type = url.searchParams.get("type") ?? "idea";
   if (!(POST_TYPES as readonly string[]).includes(type)) throw new HttpError(400, "Unknown type.");
-  const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+  const offset = readOffset(url);
   const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit")) || 8));
   const { results } = await env.DB.prepare(`${POST_SELECT} WHERE p.author_id = ? AND p.type = ? AND p.deleted = 0 AND p.removed = 0 ORDER BY p.created_at DESC LIMIT ? OFFSET ?`)
     .bind(u.id, type, limit + 1, offset)
     .all<Row>();
-  return json<PostList>({ posts: await postsOut(env, results.slice(0, limit), user), next_offset: results.length > limit ? offset + limit : null });
+  const { page, next_offset } = pageOf(results, offset, limit);
+  return json<PostList>({ posts: await postsOut(env, page, user), next_offset });
 }
 
 /** GET /users/:name/replies?offset= */
 export async function userReplies(env: Env, name: string, url: URL): Promise<Response> {
   const u = await userByName(env, name);
-  const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+  const offset = readOffset(url);
   const { results } = await env.DB.prepare(
     `SELECT c.id, c.post_id, c.body, c.kind, c.useful_count, c.created_at, p.title AS post_title, p.community_id FROM comments c JOIN posts p ON p.id = c.post_id
       WHERE c.author_id = ? AND c.deleted = 0 AND c.removed = 0 AND p.removed = 0 ORDER BY c.created_at DESC LIMIT 26 OFFSET ?`,
   )
     .bind(u.id, offset)
     .all<Row>();
-  return json({ replies: results.slice(0, 25).map((r) => ({ ...r, body: str(r.body).slice(0, 240) })), next_offset: results.length > 25 ? offset + 25 : null });
+  const { page, next_offset } = pageOf(results, offset, 25);
+  return json({ replies: page.map((r) => ({ ...r, body: str(r.body).slice(0, 240) })), next_offset });
 }
 
 /** POST / DELETE /users/:name/watch — "Notify me of new ideas". */

@@ -5,11 +5,10 @@
  */
 import { Env } from "./env";
 import { User } from "./auth";
-import { findCommunity, isMod, requireUser } from "./api";
+import { findCommunity } from "./api";
+import { isMod, requireUser } from "./guards";
 import { notifyStatement } from "./notify";
-import { HttpError, json, newId, now, str } from "./util";
-
-type Row = Record<string, any>;
+import { HttpError, json, newId, now, str, type Row } from "./util";
 
 /** Account age to propose a community (days). */
 const PROPOSE_MIN_DAYS = 7;

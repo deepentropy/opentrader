@@ -16,7 +16,7 @@
  */
 import { Env } from "./env";
 import { User, page } from "./auth";
-import { requireUser } from "./api";
+import { requireUser } from "./guards";
 import { PASS_TTL, Plan, signPass } from "./pass";
 import { HttpError, hmacHex, json, now, timingSafeEqual } from "./util";
 

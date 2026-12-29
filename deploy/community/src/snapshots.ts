@@ -8,7 +8,7 @@ import { Env } from "./env";
 import { User } from "./auth";
 import type { SharedChart } from "../../../src/community-shared/contract";
 import { deleteImages, parseChart, parseImage, saveImage } from "./charts";
-import { requireUser } from "./api";
+import { requireUser } from "./guards";
 import { HttpError, json, newId, now, str } from "./util";
 
 const KEEP = 12;

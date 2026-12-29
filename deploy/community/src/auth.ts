@@ -21,7 +21,7 @@
  * DEV_LOGIN=1 (local runs only) adds a "dev" provider that asks for a name.
  */
 import { Env } from "./env";
-import { HttpError, NAME_RE, escapeHtml, json, nameFromProfile, newId, newToken, now, pkceMatches, senderHash, sha256Hex, str, timingSafeEqual } from "./util";
+import { HttpError, NAME_RE, escapeHtml, fewerThan, json, nameFromProfile, newId, newToken, now, pkceMatches, senderHash, sha256Hex, str, timingSafeEqual } from "./util";
 
 const LOGIN_TTL = 15 * 60;
 /** New accounts a connection may make a day. */
@@ -541,11 +541,12 @@ async function upsertUser(env: Env, provider: string, profile: Profile, sender: 
   for (let attempt = 0; attempt < 20; attempt++) {
     const name = attempt === 0 ? base : `${base.slice(0, 15)}${Math.floor(Math.random() * 10_000)}`;
     // The day's limit is in the INSERT itself: sign-ins finished at once cannot all pass it.
+    const limit = fewerThan("users", "signup_hash", sender, now() - 86_400, max);
     const ok = await env.DB.prepare(
       `INSERT INTO users (id, name, name_key, provider, provider_id, role, created_at, signup_hash) SELECT ?, ?, ?, ?, ?, ?, ?, ?
-        WHERE (SELECT COUNT(*) FROM users WHERE signup_hash = ? AND created_at >= ?) < ? ON CONFLICT (name_key) DO NOTHING`,
+        WHERE ${limit.sql} ON CONFLICT (name_key) DO NOTHING`,
     )
-      .bind(id, name, name.toLowerCase(), provider, profile.id, admin ? "admin" : "user", now(), sender, sender, now() - 86_400, max)
+      .bind(id, name, name.toLowerCase(), provider, profile.id, admin ? "admin" : "user", now(), sender, ...limit.binds)
       .run();
     if (ok.meta.changes) return id;
     // Refused by the limit, or the name is taken: then another one.

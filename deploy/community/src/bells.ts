@@ -10,7 +10,8 @@
  */
 import { Env } from "./env";
 import { User } from "./auth";
-import { ensureCommunity, findCommunity, requireUser } from "./api";
+import { ensureCommunity, findCommunity } from "./api";
+import { requireAdmin, requireUser } from "./guards";
 import { notifyStatement } from "./notify";
 import { postPath } from "../../../src/community-shared/post-path";
 import { HttpError, json, now, str } from "./util";
@@ -54,8 +55,7 @@ const EXCERPT = 600;
 /** PUT /me/mail-alerts {address | null} — an administrator's e-mail about each member's post and reply, on or off.
  *  Turning it on sends a first e-mail: an address that can't receive it is not kept. */
 export async function setMailAlerts(env: Env, user: User | null, body: any): Promise<Response> {
-  const u = requireUser(user);
-  if (u.role !== "admin") throw new HttpError(403, "E-mail alerts are for administrators.");
+  const u = requireAdmin(user, "E-mail alerts are for administrators.");
   const address = body?.address === null ? null : str(body?.address).trim().toLowerCase();
   if (address !== null) {
     if (!MAIL_RE.test(address) || address.length > 200) throw new HttpError(400, "This e-mail address doesn't look right.");

@@ -12,6 +12,9 @@ export class HttpError extends Error {
   }
 }
 
+/** A database row: the columns its query selects (the answers sent are typed by the API contract). */
+export type Row = Record<string, any>;
+
 /** A JSON answer; `T`: its shape in the API contract (src/community-shared/contract.ts), when typed. */
 export function json<T = unknown>(data: T, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
@@ -130,4 +133,18 @@ export async function senderHash(request: Request): Promise<string> {
 
 export function str(v: unknown): string {
   return typeof v === "string" ? v : "";
+}
+
+/** A text a member wrote, trimmed and within its lengths; `field` names it in the refusal. */
+export function text(v: unknown, field: string, min: number, max: number): string {
+  const s = str(v).trim();
+  if (s.length < min) throw new HttpError(400, min > 1 ? `${field} needs at least ${min} characters.` : `${field} is empty.`);
+  if (s.length > max) throw new HttpError(400, `${field} is longer than ${max} characters.`);
+  return s;
+}
+
+/** A limit as a condition of the INSERT itself (INSERT … SELECT … WHERE): fewer than `max` rows of `table` hold
+ *  `value` in `column` since `since`. Requests handled at once cannot all pass it, as they would a count read first. */
+export function fewerThan(table: string, column: string, value: unknown, since: number, max: number): { sql: string; binds: unknown[] } {
+  return { sql: `(SELECT COUNT(*) FROM ${table} WHERE ${column} = ? AND created_at >= ?) < ?`, binds: [value, since, max] };
 }

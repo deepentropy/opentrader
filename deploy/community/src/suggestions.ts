@@ -13,25 +13,18 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import { SUGGESTIONS, SUGGESTION_STATUSES, type SuggestionStatus, type SuggestionsView } from "../../../src/community-shared/contract";
-import { POST_SELECT, createComment, createPost, getPost, postRow, postsOut, requireUser, writer } from "./api";
+import { POST_SELECT, createComment, createPost, getPost, postRow, postsOut } from "./api";
+import { requireAdmin, writer } from "./guards";
+import { pageOf, readOffset } from "./paging";
 import { notBannedIn } from "./members";
 import { notifyStatement } from "./notify";
 import { postPath } from "../../../src/community-shared/post-path";
-import { GITHUB_REPO, HttpError, LIMITS, hmacHex, hotRank, json, newId, now, str, timingSafeEqual } from "./util";
-
-/** A database row: the columns its query selects (the answers sent are typed by the API contract). */
-type Row = Record<string, any>;
+import { GITHUB_REPO, HttpError, LIMITS, hmacHex, hotRank, json, newId, now, str, timingSafeEqual, type Row } from "./util";
 
 const STATUS_LABEL: Record<SuggestionStatus, string> = { review: "Under review", planned: "Planned", progress: "In progress", shipped: "Shipped", declined: "Declined" };
 /** Still to do: what "Open" lists, and what the issue sync watches. */
 const OPEN: SuggestionStatus[] = ["review", "planned", "progress"];
 const WHY_MAX = 2_000;
-
-function requireAdmin(user: User | null): User {
-  const u = requireUser(user);
-  if (u.role !== "admin") throw new HttpError(403, "Only administrators do this.");
-  return u;
-}
 
 async function suggestionRow(env: Env, id: string): Promise<Row> {
   const row = await postRow(env, id);
@@ -43,7 +36,7 @@ async function suggestionRow(env: Env, id: string): Promise<Row> {
 export async function list(env: Env, user: User | null, url: URL): Promise<Response> {
   const status = url.searchParams.get("status") ?? "open";
   const sort = url.searchParams.get("sort") === "new" ? "new" : "top";
-  const offset = Math.max(0, Math.min(10_000, Number(url.searchParams.get("offset")) || 0));
+  const offset = readOffset(url, 10_000);
   const terms = str(url.searchParams.get("q")).trim().split(/\s+/).filter(Boolean).map((t) => t.replace(/[%_\\]/g, "").slice(0, 40)).filter(Boolean).slice(0, 8);
   const where = ["p.community_id = ?", "p.sg_status IS NOT NULL", "p.removed = 0", "p.deleted = 0"];
   const binds: unknown[] = [SUGGESTIONS];
@@ -61,7 +54,7 @@ export async function list(env: Env, user: User | null, url: URL): Promise<Respo
   )
     .bind(...binds, ...statuses, LIMITS.pageSize + 1, offset)
     .all<Row>();
-  const page = results.slice(0, LIMITS.pageSize);
+  const { page, next_offset } = pageOf(results, offset, LIMITS.pageSize);
   const supported = user && page.length
     ? (
         await env.DB.prepare(`SELECT target_id FROM ratings WHERE user_id = ? AND target_type = 'post' AND reason = 'support' AND target_id IN (${page.map(() => "?").join(",")})`)
@@ -74,7 +67,7 @@ export async function list(env: Env, user: User | null, url: URL): Promise<Respo
     suggestions: await postsOut(env, page, user),
     supported,
     counts: { ...counts, open: OPEN.reduce((a, s) => a + (counts[s] ?? 0), 0), all: byStatus.reduce((a, r) => a + r.n, 0) },
-    next_offset: results.length > LIMITS.pageSize ? offset + LIMITS.pageSize : null,
+    next_offset,
   });
 }
 

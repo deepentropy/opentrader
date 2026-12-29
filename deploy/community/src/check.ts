@@ -6,6 +6,7 @@
  */
 import { Env } from "./env";
 import { User, page, turnstilePage, turnstilePassed } from "./auth";
+import { requireUser } from "./guards";
 import { HttpError, json, newToken, now } from "./util";
 
 const TICKET_TTL = 15 * 60;
@@ -18,11 +19,11 @@ export function requirePostingCheck(env: Env, u: User): void {
 
 /** POST /check/start — the address of the check page, for the signed-in account. */
 export async function startCheck(env: Env, user: User | null): Promise<Response> {
-  if (!user) throw new HttpError(401, "Sign in to do this.");
+  const u = requireUser(user);
   const ticket = newToken();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM post_checks WHERE created_at < ?").bind(now() - TICKET_TTL),
-    env.DB.prepare("INSERT INTO post_checks (ticket, user_id, created_at) VALUES (?, ?, ?)").bind(ticket, user.id, now()),
+    env.DB.prepare("INSERT INTO post_checks (ticket, user_id, created_at) VALUES (?, ?, ?)").bind(ticket, u.id, now()),
   ]);
   return json({ url: `${env.PUBLIC_URL}/check?ticket=${ticket}` });
 }

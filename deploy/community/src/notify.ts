@@ -7,7 +7,8 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import type { Notice, NoticeKind } from "../../../src/community-shared/contract";
-import { HttpError, json, newId, now } from "./util";
+import { requireUser } from "./guards";
+import { json, newId, now } from "./util";
 
 const KEEP = 90 * 86_400;
 
@@ -28,11 +29,6 @@ export function notifyStatement(
 export async function notify(env: Env, userId: string | null | undefined, n: Parameters<typeof notifyStatement>[2]): Promise<void> {
   const stmt = notifyStatement(env, userId, n);
   if (stmt) await stmt.run();
-}
-
-function requireUser(user: User | null): User {
-  if (!user) throw new HttpError(401, "Sign in to do this.");
-  return user;
 }
 
 /** GET /me/unread — how many are unread (cheap: the app asks every minute), and the account sync's revision and epoch

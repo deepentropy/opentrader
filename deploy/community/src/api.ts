@@ -22,44 +22,10 @@ import { emptyRecord, openingState, parseIdea, quotes, recordsOf, reference, rew
 import { takeSnapshot } from "./snapshots";
 import { belled, bellNotices, mailAdmins, mailAlertsOf } from "./bells";
 import { cancelForDeletedAccount } from "./billing";
+import { isMod, moderated, requireAdmin, requireUser, writer } from "./guards";
+import { pageOf, readOffset } from "./paging";
 import { deleteAll as deleteAllSynced } from "./sync";
-import { GITHUB_REPO, HttpError, LIMITS, NAME_RE, hotRank, json, newId, now, parseCommunityId, senderHash, sha256Hex, str } from "./util";
-
-/** A database row: the columns its query selects (the answers sent are typed by the API contract). */
-type Row = Record<string, any>;
-
-export function requireUser(user: User | null): User {
-  if (!user) throw new HttpError(401, "Sign in to do this.");
-  return user;
-}
-
-/** A signed-in user allowed to write. */
-export function writer(user: User | null): User {
-  const u = requireUser(user);
-  if (u.banned_until && u.banned_until > now()) {
-    const until = u.banned_until > 4_000_000_000 ? "permanently" : `until ${new Date(u.banned_until * 1000).toISOString().slice(0, 10)}`;
-    throw new HttpError(403, `Your account is banned ${until}. Reason: ${u.ban_reason || "not given"}.`);
-  }
-  return u;
-}
-
-export async function isMod(env: Env, user: User | null, communityId: string): Promise<boolean> {
-  if (!user) return false;
-  if (user.role === "admin") return true;
-  return !!(await env.DB.prepare("SELECT 1 FROM moderators WHERE community_id = ? AND user_id = ?").bind(communityId, user.id).first());
-}
-
-async function moderated(env: Env, user: User): Promise<string[]> {
-  const { results } = await env.DB.prepare("SELECT community_id FROM moderators WHERE user_id = ?").bind(user.id).all<{ community_id: string }>();
-  return results.map((r) => r.community_id);
-}
-
-function text(v: unknown, field: string, min: number, max: number): string {
-  const s = str(v).trim();
-  if (s.length < min) throw new HttpError(400, min > 1 ? `${field} needs at least ${min} characters.` : `${field} is empty.`);
-  if (s.length > max) throw new HttpError(400, `${field} is longer than ${max} characters.`);
-  return s;
-}
+import { GITHUB_REPO, HttpError, LIMITS, NAME_RE, fewerThan, hotRank, json, newId, now, parseCommunityId, senderHash, sha256Hex, str, text, type Row } from "./util";
 
 // ── Communities ─────────────────────────────────────────────────────────
 
@@ -274,7 +240,7 @@ export function order(sort: string): string {
 
 async function listPosts(env: Env, user: User | null, where: string, binds: unknown[], url: URL): Promise<PostList> {
   const sort = url.searchParams.get("sort") ?? "new";
-  const offset = Math.max(0, Math.min(10_000, Number(url.searchParams.get("offset")) || 0));
+  const offset = readOffset(url, 10_000);
   const type = url.searchParams.get("type");
   const typed = type && (POST_TYPES as readonly string[]).includes(type);
   const { results } = await env.DB.prepare(
@@ -282,11 +248,8 @@ async function listPosts(env: Env, user: User | null, where: string, binds: unkn
   )
     .bind(...binds, ...(typed ? [type] : []), LIMITS.pageSize + 1, offset)
     .all<Row>();
-  const more = results.length > LIMITS.pageSize;
-  return {
-    posts: await postsOut(env, results.slice(0, LIMITS.pageSize), user),
-    next_offset: more ? offset + LIMITS.pageSize : null,
-  };
+  const { page, next_offset } = pageOf(results, offset, LIMITS.pageSize);
+  return { posts: await postsOut(env, page, user), next_offset };
 }
 
 /** GET /communities/:id/posts?sort=new|useful&type=…&offset=… */
@@ -319,10 +282,9 @@ function dayLimit(u: User, table: "posts" | "comments"): { young: boolean; max: 
 function withinLimits(u: User, table: "posts" | "comments", sender: string): { sql: string; binds: unknown[] } {
   if (u.role === "admin") return { sql: "1", binds: [] };
   const since = now() - 86_400;
-  return {
-    sql: `(SELECT COUNT(*) FROM ${table} WHERE sender_hash = ? AND created_at >= ?) < ? AND (SELECT COUNT(*) FROM ${table} WHERE author_id = ? AND created_at >= ?) < ?`,
-    binds: [sender, since, PER_CONNECTION[table], u.id, since, dayLimit(u, table).max],
-  };
+  const fromHere = fewerThan(table, "sender_hash", sender, since, PER_CONNECTION[table]);
+  const byMember = fewerThan(table, "author_id", u.id, since, dayLimit(u, table).max);
+  return { sql: `${fromHere.sql} AND ${byMember.sql}`, binds: [...fromHere.binds, ...byMember.binds] };
 }
 
 /** The INSERT found the day's limits reached: the same answer as before it. */
@@ -843,7 +805,7 @@ export async function modAction(env: Env, user: User | null, body: any): Promise
   if ((action === "remove" || action === "ban") && !reason) throw new HttpError(400, "Give a reason: it is shown to the author.");
 
   if (type === "user") {
-    if (u.role !== "admin") throw new HttpError(403, "Only administrators ban accounts.");
+    requireAdmin(u, "Only administrators ban accounts.");
     const target = await env.DB.prepare("SELECT id FROM users WHERE name_key = ?").bind(targetId.toLowerCase()).first<{ id: string }>();
     if (!target) throw new HttpError(404, "No such user.");
     let stmt: D1PreparedStatement;
@@ -914,8 +876,7 @@ export async function modAction(env: Env, user: User | null, body: any): Promise
 
 /** POST /mod/moderators {community_id, name, add} — administrators appoint moderators. */
 export async function setModerator(env: Env, user: User | null, body: any): Promise<Response> {
-  const u = requireUser(user);
-  if (u.role !== "admin") throw new HttpError(403, "Only administrators appoint moderators.");
+  requireAdmin(user, "Only administrators appoint moderators.");
   const community = await ensureCommunity(env, str(body?.community_id));
   const target = await env.DB.prepare("SELECT id FROM users WHERE name_key = ?").bind(str(body?.name).toLowerCase()).first<{ id: string }>();
   if (!target) throw new HttpError(404, "No such user.");
@@ -990,6 +951,7 @@ export async function deleteAccount(env: Env, user: User | null): Promise<Respon
 // ── Contact point and appeals ───────────────────────────────────────────
 
 const CONTACTS_PER_DAY = 5;
+const MESSAGES_ARE_ADMINS = "Only administrators read the messages.";
 
 /** POST /contact {kind, email?, url?, body} — anyone, signed in or not. */
 export async function contact(env: Env, user: User | null, request: Request, body: any): Promise<Response> {
@@ -1002,25 +964,17 @@ export async function contact(env: Env, user: User | null, request: Request, bod
   const day = Math.floor(now() / 86_400);
   const sender = await sha256Hex(`${request.headers.get("CF-Connecting-IP") ?? "unknown"}:${day}`);
   // The day's limit is in the INSERT itself: messages sent at once cannot all pass it.
-  const sent = await env.DB.prepare(
-    `INSERT INTO messages (id, kind, email, url, body, user_id, sender_hash, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
-      WHERE (SELECT COUNT(*) FROM messages WHERE sender_hash = ? AND created_at >= ?) < ?`,
-  )
-    .bind(newId(), kind, email || null, url, message, user?.id ?? null, sender, now(), sender, now() - 86_400, CONTACTS_PER_DAY)
+  const limit = fewerThan("messages", "sender_hash", sender, now() - 86_400, CONTACTS_PER_DAY);
+  const sent = await env.DB.prepare(`INSERT INTO messages (id, kind, email, url, body, user_id, sender_hash, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ${limit.sql}`)
+    .bind(newId(), kind, email || null, url, message, user?.id ?? null, sender, now(), ...limit.binds)
     .run();
   if (!sent.meta.changes) throw new HttpError(429, "Too many messages today. Try again tomorrow.");
   return json({ ok: true }, 201);
 }
 
-function requireAdmin(user: User | null): User {
-  const u = requireUser(user);
-  if (u.role !== "admin") throw new HttpError(403, "Only administrators read the messages.");
-  return u;
-}
-
 /** GET /mod/messages — open messages, oldest first (administrators). */
 export async function messages(env: Env, user: User | null): Promise<Response> {
-  requireAdmin(user);
+  requireAdmin(user, MESSAGES_ARE_ADMINS);
   const { results } = await env.DB.prepare(
     `SELECT m.id, m.kind, m.email, m.url, m.body, m.created_at, u.name AS user_name FROM messages m
        LEFT JOIN users u ON u.id = m.user_id WHERE m.status = 'open' ORDER BY m.created_at LIMIT 200`,
@@ -1030,7 +984,7 @@ export async function messages(env: Env, user: User | null): Promise<Response> {
 
 /** POST /mod/messages/:id/done — handled: its e-mail address is erased. */
 export async function messageDone(env: Env, user: User | null, id: string): Promise<Response> {
-  const u = requireAdmin(user);
+  const u = requireAdmin(user, MESSAGES_ARE_ADMINS);
   await env.DB.prepare("UPDATE messages SET status = 'done', email = NULL, handled_by = ?, handled_at = ? WHERE id = ?").bind(u.id, now(), id).run();
   return json({ ok: true });
 }

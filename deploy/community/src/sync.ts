@@ -14,6 +14,7 @@
 import type { Env } from "./env";
 import type { User } from "./auth";
 import type { SyncItem, SyncRead, SyncWrite } from "../../../src/community-shared/contract";
+import { requireUser } from "./guards";
 import { HttpError, json, newId, now } from "./util";
 
 export const SYNC_LIMITS = {
@@ -37,10 +38,7 @@ export const MAX_SYNC_BODY = 10_000_000;
 
 const KEY_MAX = 300;
 
-function requireUser(user: User | null): User {
-  if (!user) throw new HttpError(401, "Sign in to sync.");
-  return user;
-}
+const SIGN_IN = "Sign in to sync.";
 
 const encoder = new TextEncoder();
 const byteLength = (s: string): number => encoder.encode(s).length;
@@ -71,7 +69,7 @@ const today = (): number => Math.floor(Date.now() / 86_400_000);
 
 /** GET /sync?since=N — the keys written after revision N, oldest first; `more`: ask again from the last one's revision. */
 export async function read(env: Env, user: User | null, url: URL): Promise<Response> {
-  const u = requireUser(user);
+  const u = requireUser(user, SIGN_IN);
   const since = Number(url.searchParams.get("since") ?? "0");
   if (!Number.isSafeInteger(since) || since < 0) throw new HttpError(400, "since is not valid.");
   // One read of both: the account's revision bounds the keys, so a write between the two is not half seen.
@@ -113,7 +111,7 @@ const behind = () => new HttpError(409, "Another computer changed some of these 
  * inside the write's transaction, so a write racing another one or the deletion cannot pass them.
  */
 export async function write(env: Env, user: User | null, body: any): Promise<Response> {
-  const u = requireUser(user);
+  const u = requireUser(user, SIGN_IN);
   const changes = readChanges(body);
   const since = Number.isSafeInteger(body?.since) && body.since >= 0 ? (body.since as number) : null;
   const epoch = Number.isSafeInteger(body?.epoch) ? (body.epoch as number) : null;
@@ -204,7 +202,7 @@ export async function write(env: Env, user: User | null, body: any): Promise<Res
 
 /** DELETE /sync — the account's copy: every key and file. The other computers see the new epoch and stop syncing. */
 export async function wipe(env: Env, user: User | null): Promise<Response> {
-  const u = requireUser(user);
+  const u = requireUser(user, SIGN_IN);
   await env.DB.prepare("INSERT OR IGNORE INTO sync_accounts (user_id) VALUES (?)").bind(u.id).run();
   await deleteAll(env, u.id);
   return json(await state(env, u.id));
