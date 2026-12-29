@@ -9,6 +9,8 @@
  */
 import { commands, type ThemeCompany, type ThemesIndex } from "../bindings";
 import { NEEDS_QUOTES } from "./spread-symbol";
+import { unwrap } from "./command-result";
+import { promiseCache } from "./promise-cache";
 
 /** An id and a share of the business (0..1). Lists of them are largest first. */
 export type Share = readonly [id: string, share: number];
@@ -347,37 +349,16 @@ export function readDetail(c: ThemeCompany): ThemeDetail {
 const KEEP_MS = 60 * 60 * 1000;
 const DETAILS_MAX = 200;
 
-let index: { at: number; themes: Promise<Themes> } | null = null;
-const details = new Map<string, { at: number; detail: Promise<ThemeDetail> }>();
-
-async function unwrap<T>(p: Promise<{ status: "ok"; data: T } | { status: "error"; error: string }>): Promise<T> {
-  const r = await p;
-  if (r.status === "error") throw new Error(r.error);
-  return r.data;
-}
+const index = promiseCache<Themes>({ ttl: KEEP_MS });
+// The oldest asked leaves first.
+const details = promiseCache<ThemeDetail>({ ttl: KEEP_MS, max: DETAILS_MAX });
 
 /** The themes, built once per answer. A failed load is not kept. */
 export function loadThemes(): Promise<Themes> {
-  if (index && Date.now() - index.at < KEEP_MS) return index.themes;
-  const asked = { at: Date.now(), themes: unwrap(commands.getThemesIndex()).then(buildThemes) };
-  index = asked;
-  asked.themes.catch(() => {
-    if (index === asked) index = null;
-  });
-  return asked.themes;
+  return index.get("themes", () => unwrap(commands.getThemesIndex()).then(buildThemes));
 }
 
 /** One company in full (`ticker` as the index spells it). */
 export function loadThemeDetail(ticker: string): Promise<ThemeDetail> {
-  const kept = details.get(ticker);
-  if (kept && Date.now() - kept.at < KEEP_MS) return kept.detail;
-  const asked = { at: Date.now(), detail: unwrap(commands.getThemeCompany(ticker)).then(readDetail) };
-  details.delete(ticker);
-  details.set(ticker, asked);
-  // The oldest asked leaves first.
-  if (details.size > DETAILS_MAX) details.delete(details.keys().next().value as string);
-  asked.detail.catch(() => {
-    if (details.get(ticker) === asked) details.delete(ticker);
-  });
-  return asked.detail;
+  return details.get(ticker, () => unwrap(commands.getThemeCompany(ticker)).then(readDetail));
 }

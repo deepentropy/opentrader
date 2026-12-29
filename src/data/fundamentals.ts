@@ -13,10 +13,11 @@ import { commands, type Fundamentals } from "../bindings";
 import { isTransientError, retryTransient } from "./connection";
 import { isSpreadSymbol } from "./spread-symbol";
 import { isEconomicSymbol, isLocalSymbol } from "./symbol-name";
+import { promiseCache } from "./promise-cache";
 
 export type { Fundamentals, EarningsEvent, FundamentalPeriods, CompanyProfile, FilingEvent, NextEarnings } from "../bindings";
 
-const memo = new Map<string, Promise<Fundamentals | null>>();
+const memo = promiseCache<Fundamentals | null>();
 
 /** True for the symbols that have company fundamentals (not economic series, imported series or formulas). */
 export function hasFundamentals(symbol: string): boolean {
@@ -27,23 +28,18 @@ export function hasFundamentals(symbol: string): boolean {
 export function getFundamentals(symbol: string): Promise<Fundamentals | null> {
   const key = symbol.trim().toUpperCase();
   if (!hasFundamentals(key)) return Promise.resolve(null);
-  let p = memo.get(key);
-  if (!p) {
-    const asked = retryTransient(async () => {
-      const r = await commands.getFundamentals(key);
-      if (r.status === "ok") return r.data;
-      if (isTransientError(r.error)) throw new Error(r.error);
-      // No fundamentals (a fund, an index…): kept for the run, not asked again.
-      return null;
-    });
-    // A lookup that failed (server unreachable) is not kept: the next call asks again.
-    p = asked.catch(() => {
-      memo.delete(key);
-      return null;
-    });
-    memo.set(key, p);
-  }
-  return p;
+  // A lookup that failed (server unreachable) is not kept: the next call asks again.
+  return memo
+    .get(key, () =>
+      retryTransient(async () => {
+        const r = await commands.getFundamentals(key);
+        if (r.status === "ok") return r.data;
+        if (isTransientError(r.error)) throw new Error(r.error);
+        // No fundamentals (a fund, an index…): kept for the run, not asked again.
+        return null;
+      }),
+    )
+    .catch(() => null);
 }
 
 /** Date "YYYY-MM-DD" → Unix seconds at 00:00 UTC (NaN when malformed). */

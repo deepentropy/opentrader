@@ -9,7 +9,8 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { commands, events, type Candle, type PluginTicks } from "../bindings";
 import type * as gen from "../bindings";
-import { unwrap, type Finite } from "./datafeed-rest";
+import { unwrapText } from "./command-result";
+import type { Finite } from "./datafeed-rest";
 import { isLocalSymbol } from "./local-series";
 import { isSpreadSymbol, spreadLegs } from "./spread-symbol";
 import { isTauri } from "./runtime";
@@ -49,8 +50,8 @@ export async function setChartSubscription(symbol: string | null, pane = "0"): P
   const slot = (k: number) => (k === 0 ? pane : `${pane}~${k}`);
   // An imported series has no live data.
   const live = (s: string | null | undefined) => (s && !isLocalSymbol(s) ? s : null);
-  const calls = legs.map((leg, k) => unwrap(commands.setChartSubscription(slot(k), live(leg))));
-  for (let k = legs.length; k < had; k++) calls.push(unwrap(commands.setChartSubscription(slot(k), null)));
+  const calls = legs.map((leg, k) => unwrapText(commands.setChartSubscription(slot(k), live(leg))));
+  for (let k = legs.length; k < had; k++) calls.push(unwrapText(commands.setChartSubscription(slot(k), null)));
   await Promise.all(calls);
 }
 
@@ -69,7 +70,7 @@ function liveLegs(symbols: string[]): string[] {
  *  sets, so another window's union can't clobber this one. */
 export async function setWatchlistSubscription(symbols: string[]): Promise<void> {
   if (!LIVE) return;
-  await unwrap(commands.setWatchlistSubscription(liveLegs(symbols)));
+  await unwrapText(commands.setWatchlistSubscription(liveLegs(symbols)));
 }
 
 export function onChartAggregate(fn: (ev: ChartAggregate) => void): Promise<UnlistenFn> {
@@ -105,7 +106,7 @@ export function onPluginTrade(fn: (ev: PluginTrade) => void): Promise<UnlistenFn
 export async function setTickSubscription(symbol: string | null, pane: string): Promise<void> {
   if (!isTauri()) return;
   // A formula has no trades.
-  await unwrap(commands.watchTicks(pane, isLocalSymbol(symbol) || isSpreadSymbol(symbol) ? null : symbol));
+  await unwrapText(commands.watchTicks(pane, isLocalSymbol(symbol) || isSpreadSymbol(symbol) ? null : symbol));
 }
 
 export function onTradeTick(fn: (ev: TradeTick) => void): Promise<UnlistenFn> {

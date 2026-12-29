@@ -6,12 +6,7 @@
  */
 import { commands, events, type FieldInfo, type ScanRequest, type ScanResult, type ScreenerProgress, type ScreenerStatus, type ScreenerUpdate } from "../bindings";
 import { isCustomField } from "./screener-catalog";
-
-async function unwrap<T>(p: Promise<{ status: "ok"; data: T } | { status: "error"; error: string }>): Promise<T> {
-  const r = await p;
-  if (r.status === "error") throw new Error(r.error);
-  return r.data;
-}
+import { unwrap } from "./command-result";
 
 /** Start polling for `owner` (window label + ":screener"). */
 export const screenerOpen = (owner: string): Promise<ScreenerStatus> => unwrap(commands.screenerOpen(owner));

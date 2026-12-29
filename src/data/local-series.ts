@@ -32,6 +32,8 @@ import { parseBarsCsv, ROW, SERIES_NAME, type ParsedBars } from "./local-series-
 import { emitAppEvent } from "./app-events";
 import { forgetSymbolSessions } from "./session/symbol-sessions";
 import { intervalSeconds, parseInterval } from "./interval";
+import { unwrap } from "./command-result";
+import { promiseCache } from "./promise-cache";
 
 export type { LocalSeries, LocalSource } from "../bindings";
 
@@ -112,9 +114,9 @@ export function groupSeries(files: LocalSeries[]): LocalSeriesInfo[] {
 const [list, setList] = createSignal<LocalSeriesInfo[]>([]);
 let loaded: Promise<void> | null = null;
 /** Bars of each file ("NAME@BASE"), read once per run. */
-const barsCache = new Map<string, Promise<Candle[]>>();
+const barsCache = promiseCache<Candle[]>();
 /** Daily bars of each series, from its files. */
-const dailyCache = new Map<string, Promise<Candle[]>>();
+const dailyCache = promiseCache<Candle[]>();
 
 /** The imported series (reactive; loaded on first use). */
 export function localSeriesList(): LocalSeriesInfo[] {
@@ -183,17 +185,7 @@ function toCandles(rows: ArrayLike<number | null>): Candle[] {
 
 /** The bars of one file of a series. */
 function fileBars(name: string, base: string): Promise<Candle[]> {
-  const key = `${name}@${base}`;
-  let p = barsCache.get(key);
-  if (!p) {
-    p = commands.localSeriesRead(name, base).then((r) => {
-      if (r.status === "error") throw new Error(r.error);
-      return toCandles(r.data);
-    });
-    p.catch(() => barsCache.delete(key));
-    barsCache.set(key, p);
-  }
-  return p;
+  return barsCache.get(`${name}@${base}`, () => unwrap(commands.localSeriesRead(name, base)).then(toCandles));
 }
 
 /** Bars of `step` seconds from finer time-ascending bars, each bucket
@@ -255,9 +247,8 @@ export function mergeCoverage(parts: Candle[][], periodOf: (sec: number) => numb
  *  or monthly files only. */
 export function localDailyBars(symbol: string): Promise<Candle[]> {
   const name = nameOf(symbol);
-  let p = dailyCache.get(name);
-  if (!p) {
-    p = metaOf(symbol).then(async (meta) => {
+  return dailyCache.get(name, () =>
+    metaOf(symbol).then(async (meta) => {
       const files = meta.timeframes.filter((f) => builds(f.base, "1D")).reverse();
       const parts = await Promise.all(
         files.map(async (f) => {
@@ -266,11 +257,8 @@ export function localDailyBars(symbol: string): Promise<Candle[]> {
         }),
       );
       return mergeCoverage(parts);
-    });
-    p.catch(() => dailyCache.delete(name));
-    dailyCache.set(name, p);
-  }
-  return p;
+    }),
+  );
 }
 
 /** The bars weeks or months are built from: the weekly or monthly file's own
@@ -459,8 +447,7 @@ export async function importLocalSeries(opts: {
     imported: Date.now(),
     source: opts.source ?? null,
   };
-  const r = await commands.localSeriesSave(series, parsed.rows);
-  if (r.status === "error") throw new Error(r.error);
+  await unwrap(commands.localSeriesSave(series, parsed.rows));
   if (!opts.deferRefresh) await localSeriesChanged([name]);
   return { series, skipped: parsed.skipped };
 }
@@ -468,8 +455,7 @@ export async function importLocalSeries(opts: {
 /** Remove a series, or one bar size of it (`base`). `deferRefresh`: see
  *  importLocalSeries. */
 export async function deleteLocalSeries(name: string, opts: { base?: string; deferRefresh?: boolean } = {}): Promise<void> {
-  const r = await commands.localSeriesDelete(name, opts.base ?? null);
-  if (r.status === "error") throw new Error(r.error);
+  await unwrap(commands.localSeriesDelete(name, opts.base ?? null));
   if (!opts.base) keepHours(name.toUpperCase(), null);
   if (!opts.deferRefresh) await localSeriesChanged([name]);
 }
@@ -477,8 +463,7 @@ export async function deleteLocalSeries(name: string, opts: { base?: string; def
 export async function renameLocalSeries(from: string, to: string): Promise<void> {
   const target = to.trim().toUpperCase();
   if (!SERIES_NAME.test(target)) throw new Error("A name is 1 to 42 characters: A-Z, 0-9, '.', '_' or '-'.");
-  const r = await commands.localSeriesRename(from, target);
-  if (r.status === "error") throw new Error(r.error);
+  await unwrap(commands.localSeriesRename(from, target));
   const hours = setHours()[from.toUpperCase()];
   if (hours) keepHours(from.toUpperCase(), null, { [target]: hours });
   await localSeriesChanged([from, target]);
@@ -510,7 +495,7 @@ changedElsewhere.follow((names) => {
 /** Drop what was read of a series: its charts read it again on the
  *  "chart-reload-data" that follows (as the ADJ toggle). */
 function forget(name: string): void {
-  for (const key of [...barsCache.keys()]) if (key.startsWith(`${name}@`)) barsCache.delete(key);
+  for (const key of barsCache.keys()) if (key.startsWith(`${name}@`)) barsCache.delete(key);
   dailyCache.delete(name);
   foundHours.delete(name);
   forgetSymbolSessions(localSymbol(name));
@@ -533,7 +518,7 @@ const [setHours, saveSetHours] = persisted<Record<string, string>>("ot:local-ser
   sync: true,
 });
 /** The hours the bars of each series show (null: all day). */
-const foundHours = new Map<string, Promise<string | null>>();
+const foundHours = promiseCache<string | null>();
 
 /** The hours this window last saw set, to tell which series another window changed. */
 let seenHours = setHours();
@@ -590,15 +575,11 @@ function openSeconds(hours: string): number {
 }
 
 function barsHours(meta: LocalSeriesInfo): Promise<string | null> {
-  let p = foundHours.get(meta.name);
-  if (!p) {
+  return foundHours.get(meta.name, () => {
     // The finest intraday file: its bars tell the hours closest.
     const file = meta.timeframes.find((f) => sizeOf(f.base)?.kind === "intraday");
-    p = file ? fileBars(meta.name, file.base).then((bars) => inferTradingHours(bars.map((b) => b.time as number), lengthOf(file.base), meta.timezone)) : Promise.resolve(null);
-    p.catch(() => foundHours.delete(meta.name));
-    foundHours.set(meta.name, p);
-  }
-  return p;
+    return file ? fileBars(meta.name, file.base).then((bars) => inferTradingHours(bars.map((b) => b.time as number), lengthOf(file.base), meta.timezone)) : Promise.resolve(null);
+  });
 }
 
 /** The hours a series trades in: those set, else those its bars show, else all day. */

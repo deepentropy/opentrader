@@ -22,6 +22,7 @@ import { DEFAULT_SESSION, resolutionMs } from "./alert-bars";
 import { CLOSED_BARS, liveBarState, runStudy } from "./alert-studies";
 import { isDailyInterval } from "./interval";
 import { isTauri } from "./runtime";
+import { promiseCache } from "./promise-cache";
 
 /** Subscribers notified on every fire — App uses this to show a transient toast. */
 type FireListener = (fire: { alertId: string; symbol: string; title: string; message: string; time: number; sound: string }) => void;
@@ -37,7 +38,7 @@ export function onAlertFire(fn: FireListener): () => void {
 // when a chart shows them, else fetched (at most once every few seconds per
 // series, so the fires of one replay share a fetch).
 const MESSAGE_BARS_MS = 5000;
-const messageBarsCache = new Map<string, { at: number; bars: Promise<ChartBar[] | null> }>();
+const messageBarsCache = promiseCache<ChartBar[] | null>({ ttl: MESSAGE_BARS_MS });
 
 function messageBars(rule: AlertRule, fresh = false): Promise<ChartBar[] | null> {
   const session = rule.session ?? DEFAULT_SESSION;
@@ -45,21 +46,18 @@ function messageBars(rule: AlertRule, fresh = false): Promise<ChartBar[] | null>
   if (charted) return Promise.resolve(charted);
   if (!isSupportedResolution(rule.resolution)) return Promise.resolve(null);
   const key = `${rule.symbol}|${rule.resolution}|${session}`;
-  const now = Date.now();
-  const hit = messageBarsCache.get(key);
-  if (hit && !fresh && now - hit.at < MESSAGE_BARS_MS) return hit.bars;
-  for (const [k, v] of messageBarsCache) if (now - v.at > 60_000) messageBarsCache.delete(k);
-  const bars = getBars(rule.symbol, rule.resolution, session).then(
-    (r) =>
-      r.bars.flatMap((b) =>
-        b.time != null && b.open != null && b.high != null && b.low != null && b.close != null
-          ? [{ time: b.time as number, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }]
-          : [],
-      ),
-    () => null,
+  if (fresh) messageBarsCache.delete(key);
+  return messageBarsCache.get(key, () =>
+    getBars(rule.symbol, rule.resolution, session).then(
+      (r) =>
+        r.bars.flatMap((b) =>
+          b.time != null && b.open != null && b.high != null && b.low != null && b.close != null
+            ? [{ time: b.time as number, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }]
+            : [],
+        ),
+      () => null,
+    ),
   );
-  messageBarsCache.set(key, { at: now, bars });
-  return bars;
 }
 
 /** Index of the bar that holds `barTime` (UNIX ms; null = the newest bar), or -1 when the bars end before it. */

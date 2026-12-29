@@ -12,6 +12,8 @@ import { commands } from "../bindings";
 import * as kv from "./kv";
 import { translateWith } from "../i18n/translator";
 import { dateText } from "../i18n/format";
+import { unwrap } from "./command-result";
+import { promiseCache } from "./promise-cache";
 
 /** The charts of the tab when a note was written: its layout template, focused chart and each chart's symbol,
  *  interval and visible time span (UNIX seconds of the first and last visible bars). */
@@ -181,25 +183,14 @@ export function noteDateText(ms: number, now = Date.now()): string {
 /** Store a chart picture; its file name. */
 export async function saveSnapshot(image: Blob): Promise<string> {
   const base64 = await blobBase64(image);
-  const r = await commands.saveNoteImage(base64, image.type === "image/jpeg" ? "jpg" : "png");
-  if (r.status === "error") throw new Error(r.error);
-  return r.data;
+  return unwrap(commands.saveNoteImage(base64, image.type === "image/jpeg" ? "jpg" : "png"));
 }
 
-const snapshotUrls = new Map<string, Promise<string>>();
+const snapshotUrls = promiseCache<string>();
 
 /** A snapshot as a data URL, read once per run. */
 export function snapshotUrl(name: string): Promise<string> {
-  let p = snapshotUrls.get(name);
-  if (!p) {
-    p = commands.readNoteImage(name).then((r) => {
-      if (r.status === "error") throw new Error(r.error);
-      return `data:image/${name.endsWith(".png") ? "png" : "jpeg"};base64,${r.data}`;
-    });
-    p.catch(() => snapshotUrls.delete(name));
-    snapshotUrls.set(name, p);
-  }
-  return p;
+  return snapshotUrls.get(name, () => unwrap(commands.readNoteImage(name)).then((data) => `data:image/${name.endsWith(".png") ? "png" : "jpeg"};base64,${data}`));
 }
 
 /** Show a snapshot at full size, as the chart's "Open image in new tab". */

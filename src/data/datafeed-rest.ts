@@ -13,6 +13,8 @@ import { isTransientError, retryTransient } from "./connection";
 import { isNotFoundError, noteSymbolError } from "./unknown-symbols";
 import { isLocalSymbol, localSnapshot, localTickerInfo } from "./local-series";
 import { evaluateSpread, isSpreadSymbol, parseSpread, spreadKeepsCurrency, spreadLegs, spreadQuote, spreadShortName } from "./spread-symbol";
+import { unwrapText } from "./command-result";
+import { promiseCache } from "./promise-cache";
 
 export type { TickerInfo } from "../bindings";
 
@@ -30,16 +32,6 @@ export type Snapshot = Omit<
 /** One headline for the chart's "Latest news" lollipop (newest first); `published` is UNIX ms. */
 export type NewsItem = Finite<gen.NewsItem, "published">;
 
-type CommandResult<T> = { status: "ok"; data: T } | { status: "error"; error: string };
-
-/** A command's value, or its error thrown as the backend sent it: callers and
- *  ./connection read that text to tell a lost connection from a final failure. */
-export async function unwrap<T>(result: Promise<CommandResult<T>>): Promise<T> {
-  const r = await result;
-  if (r.status === "error") throw r.error;
-  return r.data;
-}
-
 /** Fetch `mult`-second OHLC bars for `symbol` over the trailing `days`.
  *  Throws on backend error (the caller wraps in try/catch). */
 export async function getSecondHistory(
@@ -48,7 +40,7 @@ export async function getSecondHistory(
   days: number,
   adjusted = true,
 ): Promise<History> {
-  return unwrap(commands.getSecondHistory(symbol, mult, days, adjusted));
+  return unwrapText(commands.getSecondHistory(symbol, mult, days, adjusted));
 }
 
 /** Live-tail refresh for the seconds frames: `mult`-second bars strictly newer
@@ -60,7 +52,7 @@ export async function getSecondHistoryTail(
   sinceSec: number,
   adjusted = true,
 ): Promise<Candle[]> {
-  return unwrap(commands.getSecondHistoryTail(symbol, mult, sinceSec, adjusted));
+  return unwrapText(commands.getSecondHistoryTail(symbol, mult, sinceSec, adjusted));
 }
 
 /** Scroll-back pager for the REST frames (seconds + minutes): one older window
@@ -75,7 +67,7 @@ export async function getAggregatesBefore(
   spanDays: number,
   adjusted = true,
 ): Promise<Candle[]> {
-  return unwrap(commands.getAggregatesBefore(symbol, timespan, mult, beforeSec, spanDays, adjusted));
+  return unwrapText(commands.getAggregatesBefore(symbol, timespan, mult, beforeSec, spanDays, adjusted));
 }
 
 /** Scroll-back pager for the daily family (1D/1W/1M): older daily candles
@@ -88,7 +80,7 @@ export async function getDailyHistoryBefore(
   spanDays: number,
   adjusted = true,
 ): Promise<Candle[]> {
-  return unwrap(commands.getDailyHistoryBefore(symbol, beforeSec, spanDays, adjusted));
+  return unwrapText(commands.getDailyHistoryBefore(symbol, beforeSec, spanDays, adjusted));
 }
 
 /** Reference data changes at most once a day: an answer is reused for an hour.
@@ -120,7 +112,7 @@ export function getTickerInfo(symbol: string): Promise<TickerInfo> {
   if (isSpreadSymbol(symbol)) return spreadTickerInfo(symbol);
   const hit = infoCache.get(symbol);
   if (hit && Date.now() - hit.at < hit.ttl) return hit.p;
-  const p = retryTransient(() => unwrap(commands.getTickerInfo(symbol)));
+  const p = retryTransient(() => unwrapText(commands.getTickerInfo(symbol)));
   const entry = { at: Date.now(), ttl: INFO_TTL_MS, done: false, p };
   infoCache.set(symbol, entry);
   p.then(
@@ -151,7 +143,7 @@ export function forgetTickerInfo(which?: (symbol: string) => boolean): void {
 export function getTickerSnapshot(symbol: string, wanted?: () => boolean): Promise<Snapshot> {
   if (isLocalSymbol(symbol)) return localSnapshot(symbol);
   if (isSpreadSymbol(symbol)) return spreadSnapshot(symbol, wanted);
-  return retryTransient(() => unwrap(commands.getTickerSnapshot(symbol)) as Promise<Snapshot>, wanted);
+  return retryTransient(() => unwrapText(commands.getTickerSnapshot(symbol)) as Promise<Snapshot>, wanted);
 }
 
 /** A formula's reference data: its name with its legs' tickers, the exchange of its first leg (the reference's), a
@@ -216,18 +208,11 @@ async function spreadSnapshot(symbol: string, wanted?: () => boolean): Promise<S
 /** Charts of the same symbol refresh their headline on the same period: one
  *  request serves them all for NEWS_SHARE_MS. */
 const NEWS_SHARE_MS = 60_000;
-const newsCache = new Map<string, { at: number; p: Promise<NewsItem[]> }>();
+const newsCache = promiseCache<NewsItem[]>({ ttl: NEWS_SHARE_MS });
 
 /** Newest `limit` headlines tagged with `symbol`. Rejects on backend failure;
  *  a failure is not kept. */
 export function getLatestNews(symbol: string, limit = 1): Promise<NewsItem[]> {
   if (isLocalSymbol(symbol) || isSpreadSymbol(symbol)) return Promise.resolve([]);
-  const key = `${symbol}|${limit}`;
-  const hit = newsCache.get(key);
-  if (hit && Date.now() - hit.at < NEWS_SHARE_MS) return hit.p;
-  const p = unwrap(commands.getLatestNews(symbol, limit)) as Promise<NewsItem[]>;
-  const entry = { at: Date.now(), p };
-  newsCache.set(key, entry);
-  p.catch(() => { if (newsCache.get(key) === entry) newsCache.delete(key); });
-  return p;
+  return newsCache.get(`${symbol}|${limit}`, () => unwrapText(commands.getLatestNews(symbol, limit)) as Promise<NewsItem[]>);
 }

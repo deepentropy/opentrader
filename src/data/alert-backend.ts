@@ -42,6 +42,7 @@ import { onTradeTick } from "./datafeed";
 import { intervalSeconds, parseInterval as parseIntervalId, type IntervalUnit } from "./interval";
 import { serverNow } from "./server-clock";
 import { isTauri } from "./runtime";
+import { unwrap } from "./command-result";
 
 /** True when the backend's engine evaluates the rule (the window's own evaluation skips it): every condition reads
  *  only the price, all on the same symbol's quotes. */
@@ -387,9 +388,8 @@ async function replayMinuteBars(job: ReplayJob, nowSec: number): Promise<MinuteB
   // Trading days counted back from today: the calendar days cover them.
   const days = Math.ceil((nowSec - job.from) / 86400) + 2;
   try {
-    const res = await commands.getMinuteHistory(job.symbol, days, 1, true);
-    if (res.status === "error") throw new Error(res.error);
-    return res.data.bars.flatMap((b) =>
+    const history = await unwrap(commands.getMinuteHistory(job.symbol, days, 1, true));
+    return history.bars.flatMap((b) =>
       b.time != null && b.open != null && b.high != null && b.low != null && b.close != null ? [{ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }] : [],
     );
   } catch (e) {

@@ -50,6 +50,8 @@ import { translateWith } from "../i18n/translator";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { serverNow } from "./server-clock";
 import { combineSpreadBars, isSpreadSymbol, normalizeSpread, parseSpread, spreadLegs, SpreadLiveBars } from "./spread-symbol";
+import { dataOf, unwrap } from "./command-result";
+import { promiseCache } from "./promise-cache";
 
 // Re-export so consumers have one import surface for the daily-aggregation
 // helpers as well as the feed itself.
@@ -424,7 +426,7 @@ export async function resolveSymbol(symbol: string): Promise<SymbolInfo> {
   };
 }
 
-const fullNames = new Map<string, Promise<string>>();
+const fullNames = promiseCache<string>();
 
 /** Full name ("NASDAQ:AAPL") of a symbol: as is when it has an exchange,
  *  else its primary listing from the provider's reference data (one lookup
@@ -433,16 +435,12 @@ export function toFullSymbol(symbol: string): Promise<string> {
   const s = symbol.trim().toUpperCase();
   const spread = isSpreadSymbol(s);
   if (!spread && isFullSymbol(s)) return Promise.resolve(s);
-  let p = fullNames.get(s);
-  if (!p) {
-    // A formula: each leg's full name (see ./spread-symbol).
-    p = spread
+  // A formula: each leg's full name (see ./spread-symbol).
+  return fullNames.get(s, () =>
+    spread
       ? normalizeSpread(s, toFullSymbol).then((r) => r ?? Promise.reject(new Error(`unknown symbol: ${symbol}`)))
-      : resolveSymbol(s).then((r) => r.fullName);
-    p.catch(() => fullNames.delete(s));
-    fullNames.set(s, p);
-  }
-  return p;
+      : resolveSymbol(s).then((r) => r.fullName),
+  );
 }
 
 /** Symbol typeahead via the backend symbol search. `type` is an optional
@@ -454,17 +452,13 @@ export async function searchSymbols(
   query: string,
   type: string | null,
 ): Promise<SymbolSearchResult[]> {
-  const res = await commands.searchTickers(query, type);
-  if (res.status === "error") throw new Error(res.error);
-  return res.data;
+  return unwrap(commands.searchTickers(query, type));
 }
 
 /** Economy tab of the symbol search: series matching `query` (the most popular for an empty query) within a source
  *  agency, a category and / or an economy (null = all). */
 export async function searchEconomic(query: string, source: string | null, category: string | null, country: string | null = null): Promise<SymbolSearchResult[]> {
-  const res = await commands.searchEconomic(query, source, category, country);
-  if (res.status === "error") throw new Error(res.error);
-  return res.data;
+  return unwrap(commands.searchEconomic(query, source, category, country));
 }
 
 /** The economies of the economic series (the country panel), the US first. */
@@ -820,20 +814,19 @@ async function getBarsOnce(symbol: string, resolution: string, session: SessionI
     if (!pluginBuilds(sessions, resolution)) return { bars: [], daily: null, aggregate: null };
     const spec = sessions.spec(session);
     const base = sessionBaseMinutes(spec, intra.mins, symbolMinutes(sessions), sessions.barOrigin !== null);
-    const res = await commands.getMinuteHistory(symbol, intra.days, base ?? intra.mins, adjusted);
-    if (res.status === "error") throw new Error(res.error);
-    const bars = sessionBars(res.data.bars, sessions, spec, intra.mins, base);
-    return { bars, daily: null, aggregate: null, partial: res.data.partial };
+    const history = await unwrap(commands.getMinuteHistory(symbol, intra.days, base ?? intra.mins, adjusted));
+    const bars = sessionBars(history.bars, sessions, spec, intra.mins, base);
+    return { bars, daily: null, aggregate: null, partial: history.partial };
   }
   const cfg = dailyConfig(resolution);
   // The session is not needed to fetch daily bars, but resolving it with them
   // (in parallel) means every loaded chart knows its symbol's session (status,
   // countdown, profile periods).
   const [res, sessions] = await Promise.all([commands.getDailyHistory(symbol, cfg.days, adjusted), symbolSessions(symbol)]);
-  if (res.status === "error") throw new Error(res.error);
-  const daily = res.data.bars;
+  const history = dataOf(res);
+  const daily = history.bars;
   const bars = cfg.aggregate ? aggregateCandles(daily, cfg.aggregate, sessions.regular) : daily;
-  return { bars, daily, aggregate: cfg.aggregate ?? null, partial: res.data.partial };
+  return { bars, daily, aggregate: cfg.aggregate ?? null, partial: history.partial };
 }
 
 /** Daily sessions a figure of the last year reads (52-week range, performance, YTD): a year of a market open every
@@ -846,11 +839,7 @@ const YEAR_DAYS = 400;
  *  read. */
 export async function getLastYearDailyBars(symbol: string, wanted?: () => boolean): Promise<Candle[]> {
   if (!isLocalSymbol(symbol) && !isSpreadSymbol(symbol) && !isEconomicSymbol(symbol) && !isClosedSymbol(symbol) && (await symbolSessions(symbol)).intervals.length) {
-    return retryTransient(async () => {
-      const res = await commands.getDailyHistory(symbol, YEAR_DAYS, isAdjusted());
-      if (res.status === "error") throw new Error(res.error);
-      return res.data.bars;
-    }, wanted);
+    return retryTransient(async () => (await unwrap(commands.getDailyHistory(symbol, YEAR_DAYS, isAdjusted()))).bars, wanted);
   }
   return (await getBars(symbol, "1D", "ETH", wanted)).bars;
 }
@@ -971,9 +960,7 @@ async function tickHistory(symbol: string, n: number, beforeMs: number | null, s
   let kept: TickRow[] = [];
   let before = beforeMs;
   for (let page = 0; page < TICK_SESSION_PAGES && kept.length < want; page++) {
-    const res = await commands.getTicks(symbol, before, null, want);
-    if (res.status === "error") throw new Error(res.error);
-    const ticks = res.data as TickRow[];
+    const ticks = (await unwrap(commands.getTicks(symbol, before, null, want))) as TickRow[];
     kept = [...ticks.filter((t) => spec.contains(Math.floor(t.timeMs / 1000))), ...kept];
     if (ticks.length < want) break;
     before = ticks[0].timeMs;
@@ -998,9 +985,7 @@ export async function getTicksSince(symbol: string, sinceMs: number, session: Se
   let before: number | null = null;
   let complete = false;
   while (read < FOOTPRINT_MAX_TICKS) {
-    const res = await commands.getTicks(symbol, before, null, FOOTPRINT_TICK_PAGE);
-    if (res.status === "error") throw new Error(res.error);
-    const ticks = res.data as TickRow[];
+    const ticks = (await unwrap(commands.getTicks(symbol, before, null, FOOTPRINT_TICK_PAGE))) as TickRow[];
     pages.unshift(ticks);
     read += ticks.length;
     if (ticks.length > 0 && ticks[0].timeMs <= sinceMs) {
@@ -1027,9 +1012,8 @@ export type TickPage = { ticks: TickRow[]; more: boolean; lastMs: number | null;
 export async function getTicksFrom(symbol: string, fromMs: number, count: number, session: SessionId = "ETH", skip = 0): Promise<TickPage> {
   if (!servesTicks(symbol)) return { ticks: [], more: false, lastMs: null, atLast: 0 };
   const [res, sessions] = await Promise.all([commands.getTicks(symbol, null, fromMs, count), symbolSessions(symbol)]);
-  if (res.status === "error") throw new Error(res.error);
+  const all = dataOf(res) as TickRow[];
   const spec = sessions.spec(session);
-  const all = res.data as TickRow[];
   let k = 0;
   while (k < skip && k < all.length && all[k].timeMs === fromMs) k++;
   const lastMs = all.length ? all[all.length - 1].timeMs : null;
