@@ -7,7 +7,7 @@
  */
 import { createSignal } from "solid-js";
 import { commands, events } from "../bindings";
-import { isTauri } from "../window/shell/window-bridge";
+import { isTauri } from "./runtime";
 
 const STEP = 0.1;
 const TOAST_MS = 2000;

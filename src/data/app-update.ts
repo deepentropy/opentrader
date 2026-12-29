@@ -9,6 +9,7 @@
 import { createEffect, createRoot, createSignal } from "solid-js";
 import { commands, events, type AppUpdateStatus, type BuildInfo } from "../bindings";
 import { flushKv } from "./kv";
+import { isTauri } from "./runtime";
 
 const [status, setStatus] = createSignal<AppUpdateStatus>({ state: "up-to-date", version: null, updateRequired: false, disabled: null, error: null, installFailed: null });
 
@@ -29,10 +30,6 @@ export const installFailed = () => status().installFailed;
 
 /** Longest gap between two reports of the user using the app. */
 const ACTIVE_REPORT_MS = 60_000;
-
-function isTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
 
 let started = false;
 

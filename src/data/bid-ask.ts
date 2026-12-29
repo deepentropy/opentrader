@@ -6,6 +6,7 @@
 import { createStore, produce } from "solid-js/store";
 import { events } from "../bindings";
 import { onChartQuote } from "./datafeed-live";
+import { isTauri } from "./runtime";
 
 export type BidAsk = { time: number; bid: number | null; ask: number | null };
 
@@ -21,7 +22,7 @@ export function takeQuote(symbol: string, q: BidAsk): void {
 
 let started = false;
 function start(): void {
-  if (started || typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+  if (started || !isTauri()) return;
   started = true;
   void onChartQuote((q) => takeQuote(q.symbol, { time: q.time ?? 0, bid: q.bid, ask: q.ask }));
   // Real-time data ended: no bid and ask any more.

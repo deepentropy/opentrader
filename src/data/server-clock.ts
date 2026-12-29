@@ -9,6 +9,7 @@
  * move it. Without a server time (no answer yet, none given), it is the computer's clock.
  */
 import { commands, events } from "../bindings";
+import { isTauri } from "./runtime";
 
 /** Server milliseconds minus performance.now(); null: the computer's clock. */
 let base: number | null = null;
@@ -54,5 +55,5 @@ function start(): void {
   started = true;
   void sync();
   window.setInterval(() => void sync(), RESYNC_MS);
-  if ("__TAURI_INTERNALS__" in window) void events.serverClockChanged.listen(() => void sync());
+  if (isTauri()) void events.serverClockChanged.listen(() => void sync());
 }

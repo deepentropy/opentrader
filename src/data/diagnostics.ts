@@ -18,6 +18,7 @@ import { getIndicatorEntry, indicatorName, loadIndicatorLibrary } from "../windo
 import type { AppTabs } from "../window/shell/app-tabs";
 import type { DrawingStore } from "../window/drawings/drawing-store";
 import type { PaneChart } from "../window/shell/tabs";
+import { isTauri } from "./runtime";
 
 /** What App hands the report: the tabs and the drawings. */
 export type DiagnosticsHost = {
@@ -64,8 +65,6 @@ export type Diagnostics = {
 
 /** Bar Replay's start modes, as its menu names them. */
 const TIMING_NAMES: Record<string, string> = { bar: "Select bar", date: "Select date", first: "First available date", random: "Random bar" };
-
-const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 /** The plugins serving a symbol's exchange (`MT5:EURUSD`, `NSE:RELIANCE`). */
 function sourceOf(symbol: string, plugins: PluginInfo[]): string {

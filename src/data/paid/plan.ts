@@ -33,7 +33,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { commands, events, type MarketTier } from "../../bindings";
 import { emitAppEvent } from "../app-events";
 import { setRealtimeData } from "../datafeed";
-import { isTauri } from "../../window/shell/window-bridge";
+import { isTauri } from "../runtime";
 import { COMMUNITY_ENABLED, CommunityError, request } from "../community/api";
 import { initSession, me, ready } from "../community/session";
 

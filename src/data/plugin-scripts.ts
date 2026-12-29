@@ -8,6 +8,7 @@
  */
 import { createSignal } from "solid-js";
 import { commands, events, type PluginScripts } from "../bindings";
+import { followCommand } from "./window-events";
 import type { OakCompiledMeta } from "../window/oakscript/engine-types";
 
 export const PLUGIN_SCRIPT_PREFIX = "plugin:";
@@ -77,11 +78,8 @@ let listening = false;
 /** Read the plugins' scripts, and again whenever one sends its own: from the first use in a window (a chart restoring
  *  a plugin's study, the Indicators dialog). */
 function listen(): void {
-  if (listening || typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
-  listening = true;
-  const read = () => void commands.pluginScripts().then(take, () => undefined);
-  void events.pluginScriptsChanged.listen(read);
-  read();
+  if (listening) return;
+  listening = followCommand(() => void commands.pluginScripts().then(take, () => undefined), () => events.pluginScriptsChanged);
 }
 
 /** Plugin script `id`, undefined when no plugin sends it (now). */

@@ -21,9 +21,7 @@ import { messageOutputs, outputValue } from "./alert-outputs";
 import { DEFAULT_SESSION, resolutionMs } from "./alert-bars";
 import { CLOSED_BARS, liveBarState, runStudy } from "./alert-studies";
 import { isDailyInterval } from "./interval";
-
-/** True inside the Tauri shell — gates the native webhook route. */
-const HAS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+import { isTauri } from "./runtime";
 
 /** Subscribers notified on every fire — App uses this to show a transient toast. */
 type FireListener = (fire: { alertId: string; symbol: string; title: string; message: string; time: number; sound: string }) => void;
@@ -281,7 +279,7 @@ function sendFire(rule: AlertRule, price: number, barTime: number | null, messag
       alertStore.setFireWebhook(fire.fireId, r);
       if (r.error || (r.httpCode != null && (r.httpCode < 200 || r.httpCode >= 300))) console.warn("[alerts] webhook post failed", r.httpCode, r.error);
     };
-    if (HAS_TAURI) {
+    if (isTauri()) {
       void commands.postWebhook(webhookUrl, payload).then(done, (e) => done({ httpCode: null, error: String(e) }));
     } else {
       void fetch(webhookUrl, {

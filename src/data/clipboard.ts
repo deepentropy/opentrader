@@ -3,6 +3,7 @@
  * desktop app's command (the webview's clipboard API wants focus and may ask permission) or the browser's API.
  */
 import { commands } from "../bindings";
+import { isTauri } from "./runtime";
 
 /** Fill the system clipboard (`html`: data the app reads back, a marker of what was copied) through a capturing
  *  "copy" listener during document.execCommand("copy"). */
@@ -24,7 +25,7 @@ export function writeSystemClipboard(text: string, html?: string): void {
 /** The clipboard's text; null when it holds none or cannot be read. */
 export async function readClipboardText(): Promise<string | null> {
   try {
-    if ("__TAURI_INTERNALS__" in window) return await commands.appClipboardText();
+    if (isTauri()) return await commands.appClipboardText();
     return (await navigator.clipboard?.readText()) ?? null;
   } catch {
     return null;

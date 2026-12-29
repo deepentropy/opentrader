@@ -11,7 +11,7 @@ vi.mock("../../../bindings", () => ({
   events: { marketTier: { listen: async () => () => undefined } },
 }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: async () => undefined }));
-vi.mock("../../../window/shell/window-bridge", () => ({ isTauri: () => true }));
+vi.mock("../../runtime", () => ({ isTauri: () => true, WINDOW_ID: "window" }));
 vi.mock("../../community/api", () => ({
   CommunityError: class extends Error {},
   COMMUNITY_ENABLED: true,

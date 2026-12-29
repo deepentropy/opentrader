@@ -12,6 +12,7 @@ import { commands, events } from "../bindings";
 import { onChartQuote, onTicks, setTickSubscription } from "./datafeed-live";
 import { isClosedSymbol, isEconomicSymbol, isLocalSymbol } from "./datafeed";
 import { isSpreadSymbol } from "./spread-symbol";
+import { isTauri } from "./runtime";
 
 export type Level1 = {
   /** UNIX ms of the quote, 0 when not known. */
@@ -25,8 +26,6 @@ export type Level1 = {
   bidExchange?: string | null;
   askExchange?: string | null;
 };
-
-const isDesktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 const [quotes, setQuotes] = createStore<Record<string, Level1>>({});
 
@@ -50,7 +49,7 @@ export function takeLevel1(symbol: string, q: Level1): void {
 
 let started = false;
 function start(): void {
-  if (started || !isDesktop()) return;
+  if (started || !isTauri()) return;
   started = true;
   void onChartQuote((q) =>
     takeLevel1(q.symbol, { time: q.time ?? 0, bid: q.bid, ask: q.ask, bidSize: q.bidSize, askSize: q.askSize, bidExchange: q.bidExchange, askExchange: q.askExchange }),
@@ -75,7 +74,7 @@ const declared = new Map<string, string>();
 /** The symbols the view `key` shows level 1 of (none: the view closed). The backend unions the views of every
  *  window. */
 export function setLevel1(key: string, symbols: readonly string[]): void {
-  if (!isDesktop()) return;
+  if (!isTauri()) return;
   start();
   const list = [...new Set(symbols.filter(hasLevel1).map((s) => s.toUpperCase()))].sort();
   const sent = list.join(",");
@@ -130,7 +129,7 @@ export function withTicks(prints: readonly Print[], ticks: readonly TickRow[], q
  *  symbol's ticks stream while the tape lives. */
 export function createTape(symbol: Accessor<string | undefined>, slot: string): { prints: Accessor<Print[]>; last: Accessor<Print | undefined> } {
   const [prints, setPrints] = createSignal<Print[]>([]);
-  if (!isDesktop()) return { prints, last: () => undefined };
+  if (!isTauri()) return { prints, last: () => undefined };
   start();
   let current: string | undefined;
   createEffect(

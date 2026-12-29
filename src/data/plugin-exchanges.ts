@@ -1,6 +1,7 @@
 /* The exchanges the connected data plugins serve now, and who serves each. */
 import { createSignal } from "solid-js";
 import { commands, events, type PluginInfo } from "../bindings";
+import { followCommand } from "./window-events";
 
 /** The exchanges (upper case) of `plugins`: enabled and connected data plugins whose chart data is on. */
 export function exchangesOf(plugins: readonly PluginInfo[]): Set<string> {
@@ -55,12 +56,4 @@ const [owners, setOwners] = createSignal<ExchangeOwners | null>(null);
 /** Who serves each exchange now (reactive); null until read, and outside the desktop app. */
 export const exchangeOwners = owners;
 
-let listening = false;
-function listen(): void {
-  if (listening || typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
-  listening = true;
-  const read = () => void commands.pluginsStatus().then((s) => setOwners(ownersOf(s.plugins)), () => undefined);
-  void events.pluginsChanged.listen(read);
-  read();
-}
-listen();
+followCommand(() => void commands.pluginsStatus().then((s) => setOwners(ownersOf(s.plugins)), () => undefined), () => events.pluginsChanged);

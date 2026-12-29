@@ -12,6 +12,7 @@ import type * as gen from "../bindings";
 import { unwrap, type Finite } from "./datafeed-rest";
 import { isLocalSymbol } from "./local-series";
 import { isSpreadSymbol, spreadLegs } from "./spread-symbol";
+import { isTauri } from "./runtime";
 
 type BarField = "time" | "open" | "high" | "low" | "close" | "volume";
 
@@ -102,7 +103,7 @@ export function onPluginTrade(fn: (ev: PluginTrade) => void): Promise<UnlistenFn
 /** A pane (or a script's slot) shows `symbol` on a tick interval (null: none): its data plugin, or the app's own
  *  real-time stream, sends its ticks. */
 export async function setTickSubscription(symbol: string | null, pane: string): Promise<void> {
-  if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+  if (!isTauri()) return;
   // A formula has no trades.
   await unwrap(commands.watchTicks(pane, isLocalSymbol(symbol) || isSpreadSymbol(symbol) ? null : symbol));
 }

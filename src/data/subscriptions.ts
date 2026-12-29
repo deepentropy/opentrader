@@ -18,6 +18,7 @@
  * symbols that matter most kept first (liveSymbols).
  */
 import { setWatchlistSubscription } from "./datafeed";
+import { isTauri } from "./runtime";
 
 /** Symbols the web server streams to one page (MAX_WATCHLIST in crates/server/src/invoke.rs). */
 export const WEB_LIVE_SYMBOLS = 500;
@@ -43,8 +44,6 @@ export function liveSymbols(sets: ReadonlyMap<string, readonly string[]>, max: n
   return [...out].sort();
 }
 
-const isDesktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-
 const contributors = new Map<string, string[]>();
 // null (not "") so the first legitimately-empty union is still sent once — an
 // empty string would collide with the "no symbols" union and be skipped.
@@ -60,7 +59,7 @@ let sentAt = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function flush(): void {
-  const wait = isDesktop() ? 0 : sentAt + WEB_GAP_MS - Date.now();
+  const wait = isTauri() ? 0 : sentAt + WEB_GAP_MS - Date.now();
   if (wait > 0) {
     timer ??= setTimeout(() => {
       timer = undefined;
@@ -68,7 +67,7 @@ function flush(): void {
     }, wait);
     return;
   }
-  const union = liveSymbols(contributors, isDesktop() ? Infinity : WEB_LIVE_SYMBOLS);
+  const union = liveSymbols(contributors, isTauri() ? Infinity : WEB_LIVE_SYMBOLS);
   const key = union.join(",");
   if (key === lastSent) return; // nothing changed — skip the round-trip
   lastSent = key;

@@ -10,6 +10,7 @@
 import { createRoot, createEffect, createSignal, on } from "solid-js";
 import { commands, events, type PluginWatchlist, type PluginWatchlists } from "../bindings";
 import { newRow, watchlistStore } from "./watchlist-store";
+import { followCommand } from "./window-events";
 import type { Group, Row } from "./watchlist";
 
 const [sets, setSets] = createSignal<PluginWatchlists[]>([]);
@@ -17,16 +18,8 @@ const [sets, setSets] = createSignal<PluginWatchlists[]>([]);
 /** The data plugins' watchlists, by plugin (empty outside the desktop app). */
 export const pluginWatchlists = sets;
 
-let listening = false;
-/** Read the plugins' lists, and again whenever one sends its own. Each window calls it once. */
-function listen(): void {
-  if (listening || typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
-  listening = true;
-  const read = () => void commands.pluginWatchlists().then(setSets, () => undefined);
-  void events.pluginWatchlistsChanged.listen(read);
-  read();
-}
-listen();
+// Read the plugins' lists, and again whenever one sends its own.
+followCommand(() => void commands.pluginWatchlists().then(setSets, () => undefined), () => events.pluginWatchlistsChanged);
 
 /** A plugin's list as store rows: its symbols with no section, then its sections. */
 export function listRows(l: PluginWatchlist): { groups: Group[]; extras: Row[] } {

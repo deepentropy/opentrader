@@ -4,6 +4,7 @@
  */
 import { createSignal } from "solid-js";
 import { events } from "../bindings";
+import { isTauri } from "./runtime";
 
 /** A test of the symbols a plugin's change concerns. */
 export type Affects = (symbol: string) => boolean;
@@ -25,7 +26,7 @@ export function affects(e: { exchanges: string[]; symbols: string[] | null }): A
   };
 }
 
-if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+if (isTauri()) {
   void events.pluginEventsChanged.listen(({ payload }) => {
     if (payload.symbols) for (const s of payload.symbols) bump(bySymbol, s.toUpperCase());
     else for (const x of payload.exchanges) bump(byExchange, x.toUpperCase());

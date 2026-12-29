@@ -12,7 +12,7 @@ import { createSignal } from "solid-js";
 import { commands } from "../bindings";
 import { showConfirm } from "../components/Dialogs";
 import { settings, setSettings } from "../window/header/app-settings/store";
-import { isTauri } from "../window/shell/window-bridge";
+import { isTauri } from "./runtime";
 
 /** The last "File downloaded" toast: the folder of the file. */
 const [savedFile, setSavedFile] = createSignal<{ id: number; folder: string } | null>(null);

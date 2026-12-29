@@ -41,8 +41,7 @@ import { ruleSignature } from "./alert-rule-state";
 import { onTradeTick } from "./datafeed";
 import { intervalSeconds, parseInterval as parseIntervalId, type IntervalUnit } from "./interval";
 import { serverNow } from "./server-clock";
-
-const HAS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+import { isTauri } from "./runtime";
 
 /** True when the backend's engine evaluates the rule (the window's own evaluation skips it): every condition reads
  *  only the price, all on the same symbol's quotes. */
@@ -68,7 +67,7 @@ function conditionByBackend(rule: AlertRule): boolean {
  *  is the one, later when it takes over from a closed one. Outside the app
  *  shell (no backend) the main window is the one. */
 export function whenAlertLeader(windowLabel: string, start: () => void): void {
-  if (!HAS_TAURI) {
+  if (!isTauri()) {
     if (windowLabel === "main") start();
     return;
   }
@@ -322,7 +321,7 @@ export function startAlertBackend(deliverAny: (fire: BackendFire) => void, windo
   if (started) return;
   started = true;
   const deliver = ownerChecked(deliverAny);
-  if (!HAS_TAURI) {
+  if (!isTauri()) {
     startWindowEngine(deliver);
     return;
   }
@@ -367,7 +366,7 @@ let previousQuotes: Promise<Record<string, number> | null> | null = null;
  *  one kept in kv on the web build (null there before any was kept). Read once per run, before this run writes its
  *  own. */
 export function previousRunQuotes(): Promise<Record<string, number> | null> {
-  previousQuotes ??= HAS_TAURI ? commands.alertEngineInfo().then((info) => info.previous as Record<string, number>) : Promise.resolve(readLastQuotes());
+  previousQuotes ??= isTauri() ? commands.alertEngineInfo().then((info) => info.previous as Record<string, number>) : Promise.resolve(readLastQuotes());
   return previousQuotes;
 }
 

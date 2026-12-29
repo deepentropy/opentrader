@@ -23,6 +23,8 @@
  * written synchronously by a closing window and followed by the others through
  * the `storage` event (see window/shell/closed-stack.ts).
  */
+// The one import: runtime.ts imports nothing, so this module still loads before anything else.
+import { isTauri, WINDOW_ID } from "./runtime";
 
 /** Backing file under the app's config dir (e.g. %APPDATA%\<id>\opentrader.json). */
 const STORE_FILE = "opentrader.json";
@@ -47,8 +49,6 @@ const CHANGE_EVENT = "kv://change";
 /** `quiet`: an account value kept for the next start; the windows save it without their owners re-reading it. `from`,
  *  `write`: the window that sent it, and the number of its write of the key (see writeCount). */
 type ChangePayload = { key: string; value: string | null; quiet?: boolean; from: string; write?: number };
-/** This window, for as long as its page lives. */
-const WINDOW_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /** External-change subscribers. On any window's write, the writer broadcasts a
  *  CHANGE_EVENT; every window applies it to `mem` and notifies the owner of that
@@ -87,12 +87,6 @@ function notifyExternal(key: string, raw: string | null): void {
       try { cb(key, raw); } catch (e) { console.error(`[kv] prefix subscriber error for ${key}`, e); }
     }
   }
-}
-
-/** True inside the Tauri shell (where the store plugin is wired up). Inlined to
- *  keep this module dependency-free so it can load before anything else. */
-function isTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
 // In-memory mirror of the store, kept in sync so reads stay synchronous.

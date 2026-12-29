@@ -24,6 +24,7 @@ import * as symbolFlags from "./symbol-flags";
 import * as kv from "./kv";
 import { MAX_LIST_ITEMS, listFull, listItemCount } from "./watchlist-limit";
 import { isFullSymbol, shownTicker, toFullSymbol } from "./datafeed";
+import { isTauri } from "./runtime";
 
 export type WatchList = {
   id: string;
@@ -262,7 +263,7 @@ export function giveFullNames(l: WatchList, names: ReadonlyMap<string, string>):
 // (#358). The web server takes about ten calls a second from one visitor: there
 // the names are asked one by one, spaced out.
 {
-  const web = typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
+  const web = typeof window !== "undefined" && !isTauri();
   const AT_ONCE = web ? 1 : 4;
   const GAP_MS = web ? 120 : 0;
   /** A failed lookup (offline, busy server) is asked again a minute later, twice at most; then on the next start. */

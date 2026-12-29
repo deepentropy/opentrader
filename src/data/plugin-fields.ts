@@ -6,13 +6,12 @@
 import { createResource, createSignal, type Accessor } from "solid-js";
 import { commands, events, type PluginSymbolFields } from "../bindings";
 import { numberText } from "../i18n/format";
-
-const inApp = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+import { isTauri } from "./runtime";
 
 const [revision, setRevision] = createSignal(0);
 const changed = new Map<string, number>();
 
-if (inApp) {
+if (isTauri()) {
   void events.pluginFieldsChanged.listen(({ payload }) => {
     const s = payload.symbol.toUpperCase();
     changed.set(s, (changed.get(s) ?? 0) + 1);
@@ -31,7 +30,7 @@ export function pluginFields(symbol: Accessor<string | null | undefined>): Acces
   const [fields] = createResource(
     () => {
       const s = symbol();
-      return inApp && s ? ([s, fieldsRevision(s)] as const) : null;
+      return isTauri() && s ? ([s, fieldsRevision(s)] as const) : null;
     },
     async ([s]) => {
       const r = await commands.pluginSymbolFields(s);

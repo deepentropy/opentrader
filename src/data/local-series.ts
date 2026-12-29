@@ -22,7 +22,7 @@
 import { createSignal } from "solid-js";
 import * as kv from "./kv";
 import { persisted } from "./persisted";
-import { listen, emit } from "@tauri-apps/api/event";
+import { otherWindows } from "./window-events";
 import { commands, type Candle, type LocalSeries, type LocalSource, type SymbolSession, type TickerInfo } from "../bindings";
 import type { Snapshot } from "./datafeed-rest";
 import { localDay, localToUtc } from "./session/zone";
@@ -486,18 +486,15 @@ export async function renameLocalSeries(from: string, to: string): Promise<void>
   await localSeriesChanged([from, target]);
 }
 
-/** App-wide event of series that changed, so the other windows read them again. */
-const CHANGED_EVENT = "local-series://changed";
-const HAS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-/** This window, to skip its own events. */
-const SELF = Math.random().toString(36).slice(2);
+/** The series that changed, told to the other windows so that they read them again. */
+const changedElsewhere = otherWindows<string[]>("local-series://changed");
 
 /** The series `names` were stored, replaced or removed: this window and the
  *  others read the list and those bars again, and their charts reload. */
 export async function localSeriesChanged(names: string[]): Promise<void> {
   if (names.length === 0) return;
   await refresh(names);
-  if (HAS_TAURI) void emit(CHANGED_EVENT, { window: SELF, names }).catch(() => {});
+  changedElsewhere.tell(names);
 }
 
 async function refresh(names: string[]): Promise<void> {
@@ -507,12 +504,10 @@ async function refresh(names: string[]): Promise<void> {
   emitAppEvent("chart-reload-data");
 }
 
-if (HAS_TAURI) {
-  void listen<{ window: string; names: string[] }>(CHANGED_EVENT, (e) => {
-    // Nothing read yet in this window: it reads the list when it first needs it.
-    if (e.payload.window !== SELF && loaded) void refresh(e.payload.names).catch(() => {});
-  }).catch(() => {});
-}
+changedElsewhere.follow((names) => {
+  // Nothing read yet in this window: it reads the list when it first needs it.
+  if (loaded) void refresh(names).catch(() => {});
+});
 
 /** Drop what was read of a series: its charts read it again on the
  *  "chart-reload-data" that follows (as the ADJ toggle). */

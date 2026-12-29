@@ -18,13 +18,12 @@ import { getAllWebviewWindows, getCurrentWebviewWindow, WebviewWindow } from "@t
 import type { TabChart } from "./tabs";
 import { clearTabs, tabTitle } from "./tabs";
 import { pushClosed, type ClosedWindow } from "./closed-stack";
+import { isTauri } from "../../data/runtime";
 
 const DETACH_PREFIX = "ot:detach:";
 
-/** True inside the Tauri shell (where the window APIs are wired up). */
-export function isTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
+// True inside the desktop app, where the window APIs are wired up (the check itself: data/runtime.ts).
+export { isTauri };
 
 /** This webview's window label ("main" for the primary window, "chart-…" for
  *  detached ones). Falls back to "main" outside Tauri so storage still scopes. */

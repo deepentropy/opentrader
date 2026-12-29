@@ -24,6 +24,7 @@ import { changesOf, createPendingChanges, GRACE_MS } from "./pending-changes";
 import { qtyMessage } from "./qty-message";
 import type { Tradability } from "./replay-broker";
 import { ORDER_LABEL, parentPosition, positionParent, type ExitLevel, type OrderRequest, type Side, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
+import { isTauri } from "../runtime";
 
 const POSITION_ID = "position";
 
@@ -33,7 +34,6 @@ type Fill = Finite<Execution, "qty" | "price" | "timeMs">;
 type Working = Finite<Order, "qty" | "filledQty">;
 export type { Position as BrokerPosition, Working as BrokerOrder, Fill as BrokerFill };
 type State = Omit<BrokerState, "positions" | "orders" | "executions"> & { positions: Position[]; orders: Working[]; executions: Fill[] };
-const HAS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 /** What a command sets on a position, and on an order (`whole`: its whole quantity). */
 type Exits = { takeProfit: number | null; stopLoss: number | null; exitLevels: ExitLevel[] | null };
@@ -118,7 +118,7 @@ export const pluginBroker = createRoot(() => {
     }
     bump();
   };
-  if (HAS_TAURI) {
+  if (isTauri()) {
     void events.brokerStatus.listen((e) => take(e.payload));
     void commands.brokerStatus().then(take);
     // Its symbols changed: a continuous future may trade as its next contract.
@@ -387,7 +387,7 @@ export const pluginBroker = createRoot(() => {
     const caps = instrumentOf(null, account()?.capabilities?.ticketFields, account()?.capabilities?.durations);
     if (known && known !== "pending")
       return { ...known, fields: known.fields.length ? known.fields : caps.fields, durations: known.durations.length ? known.durations : caps.durations };
-    if (!known && HAS_TAURI) {
+    if (!known && isTauri()) {
       instruments.set(ticker, "pending");
       void commands.brokerInstrument(ticker).then((r) => {
         if (r.status === "ok") {
@@ -535,7 +535,7 @@ export const pluginBroker = createRoot(() => {
     const next = `${status()?.active}|${status()?.pluginConnected}|${t ?? ""}`;
     if (next === watched) return;
     watched = next;
-    if (HAS_TAURI && status()?.pluginConnected) void commands.brokerWatchQuotes(t ? [t] : []);
+    if (isTauri() && status()?.pluginConnected) void commands.brokerWatchQuotes(t ? [t] : []);
   });
 
   // The order book of the focused chart's ticker (`broker.depth`), while a DOM tab shows it. A book no longer watched
@@ -550,7 +550,7 @@ export const pluginBroker = createRoot(() => {
     watchedDepth = t ? [t] : [];
     for (const k of [...books.keys()]) if (k !== t) books.delete(k);
     setBookVersion((v) => v + 1);
-    if (HAS_TAURI && status()?.pluginConnected) void commands.brokerWatchDepth(watchedDepth);
+    if (isTauri() && status()?.pluginConnected) void commands.brokerWatchDepth(watchedDepth);
   });
 
   const api = {
@@ -590,7 +590,7 @@ export const pluginBroker = createRoot(() => {
     },
     /** Ask the plugin for its whole state again (the ticket or the account manager opened). */
     refresh: () => {
-      if (HAS_TAURI && status()?.pluginConnected) void commands.brokerRefreshState();
+      if (isTauri() && status()?.pluginConnected) void commands.brokerRefreshState();
     },
     symbol: activeSymbol,
     description: (symbol: string) => {
