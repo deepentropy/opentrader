@@ -839,14 +839,6 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 .scr-item-title--strong {
   font-weight: 600;
 }
-.scr-item-desc {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ot-text-muted);
-}
-.scr-item.is-selected .scr-item-desc {
-  color: inherit;
-}
 .scr-item-right {
   display: flex;
   align-items: center;
@@ -854,20 +846,6 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
 }
 .scr-item-count {
   color: var(--ot-text-muted);
-}
-.scr-section-title {
-  height: 24px;
-  box-sizing: border-box;
-  padding: 4px 8px;
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--ot-text-muted);
-}
-.scr-pop-divider {
-  flex: 0 0 1px;
-  height: 1px;
-  margin: 6px 0;
-  background: var(--ot-line-rule);
 }
 .scr-pop-empty {
   padding: 16px 8px;

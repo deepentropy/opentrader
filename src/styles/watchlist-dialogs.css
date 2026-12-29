@@ -269,45 +269,6 @@
 .wl-dialog-input:focus {
   border-color: var(--ot-accent);
 }
-.wl-dialog-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 4px 0 8px;
-}
-.wl-dialog-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 40px;
-  padding: 0 14px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  text-align: start;
-  cursor: default;
-}
-.wl-dialog-row:hover {
-  background-color: var(--ot-surface-hover);
-}
-.wl-dialog-row.active {
-  background-color: var(--ot-surface-accent-select);
-}
-.wl-dialog-row-marker {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  flex-shrink: 0;
-}
-.wl-dialog-row-marker svg {
-  display: block;
-  width: 13px;
-  height: 12px;
-}
 .wl-dialog-emoji {
   font-size: 14px;
   line-height: 1;
@@ -317,99 +278,15 @@
   font-weight: 600;
   color: var(--ot-text-muted);
 }
-.wl-dialog-row-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* Flexible gap that pushes the count + actions to the right; the rename pencil
  * stays immediately after the name. */
-.wl-dialog-row-spacer {
-  flex: 1 1 auto;
-  min-width: 8px;
-}
-.wl-dialog-row-count {
-  flex-shrink: 0;
-  width: 60px;
-  text-align: end;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ot-text-muted);
-}
 .wl-dialog-empty {
   padding: 16px 14px;
   font-size: 13px;
   color: var(--ot-text-muted);
 }
 
-/* Column header row — SYMBOLS sits over the count column. */
-.wl-dialog-colhead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 26px;
-  padding: 2px 14px;
-  border-bottom: 1px solid var(--ot-line);
-}
-.wl-dialog-colhead .wl-dialog-row-count {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-/* List-manager section headers (Flagged lists / Created lists). */
-.wl-dialog-section {
-  padding: 10px 14px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ot-text-muted);
-}
-
 /* Per-row action buttons — always visible (grey), brightening on hover. */
-.wl-dialog-row-actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  flex-shrink: 0;
-  width: 84px;
-}
-.wl-dialog-action {
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ot-text-muted);
-  cursor: pointer;
-}
-.wl-dialog-rename-btn {
-  flex-shrink: 0;
-}
-.wl-dialog-action:hover {
-  background-color: var(--ot-surface-press);
-  color: var(--ot-text);
-}
-.wl-dialog-action:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.wl-dialog-action-danger:hover {
-  color: var(--ot-down);
-}
-/* A lit favourite star — accent colour. */
-.wl-dialog-action.is-on {
-  color: var(--ot-accent);
-}
-
 /* Inline delete confirmation, shown in place of the row's name + actions. */
 .wl-dialog-confirm-text {
   flex: 1;
@@ -418,12 +295,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ot-text);
-}
-.wl-dialog-confirm-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
 }
 
 /* List manager rename field: the emoji button, then the name (reference app's input with a start slot). */
