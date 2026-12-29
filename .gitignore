@@ -61,3 +61,7 @@ BACKLOG.md
 # Stale internal notes (describe the pre-gateway data layer)
 docs/PERFORMANCE.md
 plugins/*/dist/
+
+# Local tool state
+.atelier/
+deploy/cloudflare/.wrangler/
