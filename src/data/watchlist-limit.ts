@@ -2,7 +2,7 @@
  * The size limit of a watchlist (#358): at most 1,000 symbols and section headers, as in the reference. A change
  * that would take a list past it (Add symbol, "Add to watchlist", a new section, a new or copied list, a flag that
  * fills a colour list) is refused whole: nothing is added, and the window shows its warning. Data plugins' lists are
- * cut to the same size when they arrive (plugins/data.rs).
+ * cut to the same size when they arrive (plugins/data/lists.rs).
  */
 import type { Group, Row } from "./watchlist";
 

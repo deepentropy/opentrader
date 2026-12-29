@@ -409,9 +409,10 @@ pub async fn broker_resolve_symbol(app: AppHandle, symbol: String) -> Result<Opt
     if let Some(t) = app.state::<Plugins>().config.locked().plugins.get(&id).and_then(|p| p.symbol_map.get(&symbol.to_uppercase()).cloned()) {
         return Ok(Some(t));
     }
-    if let Some(r) = super::data::route(&app, &symbol).filter(|r| r.plugin == id) {
+    let (feed, hub) = super::data::of(&app);
+    if let Some(r) = super::data::route(feed, &symbol).filter(|r| r.plugin == id) {
         // A continuous future trades as its contract.
-        let info = super::data::info(&app, &r).await.ok();
+        let info = super::data::info(feed, hub, &r).await.ok();
         return Ok(Some(info.and_then(|i| i.trade_ticker.clone()).filter(|t| !t.is_empty()).unwrap_or(r.ticker)));
     }
     if let Some(known) = state(&app).resolved.locked().get(&symbol) {

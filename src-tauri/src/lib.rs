@@ -158,8 +158,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::history::get_ticks,
             commands::realtime::watch_ticks,
             commands::realtime::set_level1_subscription,
-            plugins::data::plugin_watchlists,
-            plugins::data::plugin_scripts,
+            plugins::data::lists::plugin_watchlists,
+            plugins::data::lists::plugin_scripts,
             plugins::events::plugin_events,
             plugins::fields::plugin_symbol_fields,
             plugins::broker::broker_set_symbol_map,
@@ -267,8 +267,8 @@ pub fn run() {
                     s.close(&format!("{owner}:screener"));
                 }
                 // And the data plugins' streams it asked for.
-                if window.app_handle().try_state::<plugins::Plugins>().is_some() {
-                    plugins::data::drop_owner(window.app_handle(), &owner);
+                if let Some(p) = window.app_handle().try_state::<plugins::Plugins>() {
+                    plugins::data::drop_owner(&p.data, &p.hub, &owner);
                 }
                 if let Some(handle) = window.app_handle().try_state::<data::types::WsHandle>() {
                     let tx = handle.tx.clone();

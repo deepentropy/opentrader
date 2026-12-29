@@ -112,7 +112,7 @@ const TYPE_LABELS: Record<string, string> = {
  *  security type (otherwise ETFs leak into the Stocks tab). */
 const MARKET_CATEGORY: Record<string, SymbolCategoryId> = {
   stocks: "stocks", otc: "stocks", crypto: "crypto", fx: "forex", indices: "indices", economy: "economy",
-  // A data plugin's futures, CFDs, commodities and options (src-tauri plugins/data.rs market_of); its other types
+  // A data plugin's futures, CFDs, commodities and options (src-tauri plugins/data/search.rs market_of); its other types
   // ("other") are listed under All only.
   futures: "futures", options: "options", other: "other",
 };

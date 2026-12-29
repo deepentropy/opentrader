@@ -317,7 +317,7 @@ fn status(app: &AppHandle) -> PluginsStatus {
                 copied: c.copied,
                 symbol_map: c.symbol_map,
                 supported: m.supported_here(),
-                serving: data::exchanges_of(app, &m.id),
+                serving: data::exchanges_of(&state.data, &m.id),
                 manifest: m,
             }
         })

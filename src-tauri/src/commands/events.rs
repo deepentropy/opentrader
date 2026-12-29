@@ -12,7 +12,7 @@ use tauri::{AppHandle, State};
 /// A data plugin's symbol has no events, fundamentals or filings: they come
 /// from the gateway, which doesn't know the plugin's symbols (#355).
 fn from_plugin(app: &AppHandle, symbol: &str) -> bool {
-    plugin::route(app, symbol).is_some()
+    plugin::route(plugin::of(app).0, symbol).is_some()
 }
 
 fn not_from_plugin(what: &str) -> String {

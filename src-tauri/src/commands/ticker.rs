@@ -13,11 +13,12 @@ use tauri::{AppHandle, State};
 #[tauri::command]
 #[specta::specta]
 pub async fn get_ticker_info(app: AppHandle, provider: State<'_, Provider>, symbol: String) -> Result<TickerInfo, String> {
-    // A data plugin's symbol (plugins/data.rs), here and in the commands below.
-    if let Some(r) = plugin::route(&app, &symbol) {
-        return plugin::ticker_info(&app, &r).await;
+    // A data plugin's symbol (plugins/data), here and in the commands below.
+    let (feed, hub) = plugin::of(&app);
+    if let Some(r) = plugin::route(feed, &symbol) {
+        return plugin::ticker_info(feed, hub, &r).await;
     }
-    plugin::refuse_idle(&app, &symbol)?;
+    plugin::refuse_idle(feed, &symbol)?;
     Ok(core::ticker_info(&provider, &symbol).await?)
 }
 
@@ -27,20 +28,22 @@ pub async fn get_ticker_info(app: AppHandle, provider: State<'_, Provider>, symb
 #[tauri::command]
 #[specta::specta]
 pub async fn get_symbol_session(app: AppHandle, provider: State<'_, Provider>, symbol: String) -> Result<SymbolSession, String> {
-    if let Some(r) = plugin::route(&app, &symbol) {
-        return plugin::session(&app, &r).await;
+    let (feed, hub) = plugin::of(&app);
+    if let Some(r) = plugin::route(feed, &symbol) {
+        return plugin::session(feed, hub, &r).await;
     }
-    plugin::refuse_idle(&app, &symbol)?;
+    plugin::refuse_idle(feed, &symbol)?;
     Ok(core::symbol_session(&provider, &symbol).await?)
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn get_ticker_snapshot(app: AppHandle, provider: State<'_, Provider>, symbol: String) -> Result<Snapshot, String> {
-    if let Some(r) = plugin::route(&app, &symbol) {
-        return plugin::snapshot(&app, &r).await;
+    let (feed, hub) = plugin::of(&app);
+    if let Some(r) = plugin::route(feed, &symbol) {
+        return plugin::snapshot(feed, hub, &r).await;
     }
-    plugin::refuse_idle(&app, &symbol)?;
+    plugin::refuse_idle(feed, &symbol)?;
     Ok(core::ticker_snapshot(&provider, &symbol).await?)
 }
 
@@ -58,7 +61,8 @@ pub async fn search_tickers(
     if type_filter.is_some() {
         return Ok(core::search_tickers(&provider, &query, type_filter.as_deref()).await?);
     }
-    let (own, plugins) = tokio::join!(core::search_tickers(&provider, &query, None), plugin::search(&app, &query));
+    let (feed, hub) = plugin::of(&app);
+    let (own, plugins) = tokio::join!(core::search_tickers(&provider, &query, None), plugin::search(feed, hub, &query));
     match own {
         Ok(mut rows) => {
             rows.extend(plugins);

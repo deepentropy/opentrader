@@ -68,7 +68,7 @@ export function intervalMs(id: string | Interval): number | null {
 }
 
 /** Sizes of `unit` among the interval ids a data source serves, as the backend
- *  reads them (src-tauri/src/plugins/data.rs `pick`): minutes "5", seconds
+ *  reads them (src-tauri/src/plugins/data/bars.rs `pick`): minutes "5", seconds
  *  "5S", days only "1D". */
 function servedSizes(served: readonly string[], unit: "second" | "minute" | "day"): number[] {
   const re = unit === "second" ? /^(\d+)S$/i : unit === "minute" ? /^(\d+)$/ : /^(1)D$/i;

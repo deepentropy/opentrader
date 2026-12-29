@@ -124,8 +124,9 @@ pub fn forget(app: &AppHandle, prefixes: &[String]) {
 #[tauri::command]
 #[specta::specta]
 pub async fn plugin_symbol_fields(app: AppHandle, symbol: String) -> Result<Option<PluginSymbolFields>, String> {
-    let Some(r): Option<Route> = data::route(&app, &symbol) else { return Ok(None) };
-    let info = data::info(&app, &r).await?;
+    let (feed, hub) = data::of(&app);
+    let Some(r): Option<Route> = data::route(feed, &symbol) else { return Ok(None) };
+    let info = data::info(feed, hub, &r).await?;
     let live = state(&app).live.locked().get(&r.symbol).cloned().unwrap_or_default();
     let fields = merged(&info.fields, &live);
     if fields.is_empty() {

@@ -164,7 +164,7 @@ async fn read(app: &AppHandle, r: &Route) -> Result<Vec<SymbolEvent>, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn plugin_events(app: AppHandle, symbol: String) -> Result<Vec<SymbolEvent>, String> {
-    let Some(r) = data::route(&app, &symbol) else { return Ok(Vec::new()) };
+    let Some(r) = data::route(data::of(&app).0, &symbol) else { return Ok(Vec::new()) };
     if let Some((at, list)) = state(&app).kept.locked().get_mut(&r.symbol) {
         if at.elapsed() < FRESH {
             return Ok(list.as_ref().clone());
@@ -183,14 +183,15 @@ pub async fn plugin_events(app: AppHandle, symbol: String) -> Result<Vec<SymbolE
 
 /// `data.eventsChanged`: `{"tickers":[…]}` names the symbols whose events changed; without it, all of them did.
 pub fn on_changed(app: &AppHandle, plugin: &str, params: Value) {
-    let exchanges = data::exchanges_of(app, plugin);
+    let (feed, _) = data::of(app);
+    let exchanges = data::exchanges_of(feed, plugin);
     if exchanges.is_empty() {
         return;
     }
     let symbols: Option<Vec<String>> = params
         .get("tickers")
         .and_then(Value::as_array)
-        .map(|t| t.iter().filter_map(Value::as_str).filter_map(|t| data::symbol_of_plugin(app, plugin, t)).collect());
+        .map(|t| t.iter().filter_map(Value::as_str).filter_map(|t| data::symbol_of_plugin(feed, plugin, t)).collect());
     forget(app, plugin, symbols.as_deref());
     let _ = PluginEventsChanged { exchanges, symbols }.emit(app);
 }
@@ -201,7 +202,7 @@ pub fn forget(app: &AppHandle, plugin: &str, symbols: Option<&[String]>) {
     match symbols {
         Some(list) => s.kept.locked().retain(|sym, _| !list.contains(sym)),
         None => {
-            let prefixes: Vec<String> = data::exchanges_of(app, plugin).into_iter().map(|e| format!("{e}:")).collect();
+            let prefixes: Vec<String> = data::exchanges_of(data::of(app).0, plugin).into_iter().map(|e| format!("{e}:")).collect();
             s.kept.locked().retain(|sym, _| !prefixes.iter().any(|p| sym.starts_with(p)));
             s.unsupported.locked().remove(plugin);
         }

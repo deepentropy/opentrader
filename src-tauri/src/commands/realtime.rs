@@ -27,7 +27,8 @@ pub async fn set_chart_subscription(
 ) -> Result<(), String> {
     let owner = core::chart_owner(window.label(), &pane);
     // A data plugin's symbol streams from its plugin; the app's own live task drops the slot.
-    let symbol = if crate::plugins::data::set_chart(&app, &owner, symbol.as_deref()) { None } else { symbol };
+    let (feed, hub) = crate::plugins::data::of(&app);
+    let symbol = if crate::plugins::data::set_chart(feed, hub, &owner, symbol.as_deref()) { None } else { symbol };
     Ok(core::subscribe(&live, SubscribeMsg::SetChart { owner, symbol: core::live_symbol(symbol) }).await?)
 }
 
@@ -43,7 +44,8 @@ pub async fn watch_ticks(
     symbol: Option<String>,
 ) -> Result<(), String> {
     let owner = core::chart_owner(window.label(), &pane);
-    let symbol = if crate::plugins::data::watch_ticks(&app, &owner, symbol.as_deref()) { None } else { symbol };
+    let (feed, hub) = crate::plugins::data::of(&app);
+    let symbol = if crate::plugins::data::watch_ticks(feed, hub, &owner, symbol.as_deref()) { None } else { symbol };
     Ok(core::subscribe(&live, SubscribeMsg::SetTicks { owner, symbol: core::live_symbol(symbol) }).await?)
 }
 
@@ -59,7 +61,8 @@ pub async fn set_level1_subscription(
     symbols: Vec<String>,
 ) -> Result<(), String> {
     let owner = core::chart_owner(window.label(), &key);
-    let symbols = crate::plugins::data::set_level1(&app, &owner, symbols);
+    let (feed, hub) = crate::plugins::data::of(&app);
+    let symbols = crate::plugins::data::set_level1(feed, hub, &owner, symbols);
     Ok(core::subscribe(&live, SubscribeMsg::SetLevel1 { owner, symbols: core::live_symbols(symbols) }).await?)
 }
 
@@ -75,7 +78,8 @@ pub async fn set_watchlist_subscription(
     symbols: Vec<String>,
 ) -> Result<(), String> {
     let owner = window.label().to_string();
-    let symbols = crate::plugins::data::set_watchlist(&app, &owner, symbols);
+    let (feed, hub) = crate::plugins::data::of(&app);
+    let symbols = crate::plugins::data::set_watchlist(feed, hub, &owner, symbols);
     Ok(core::subscribe(&live, SubscribeMsg::SetWatchlist { owner, symbols: core::live_symbols(symbols) }).await?)
 }
 
