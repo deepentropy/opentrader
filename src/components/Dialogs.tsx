@@ -10,6 +10,7 @@
  */
 import { For, Show, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
+import { Button } from "./Button";
 import { CheckBox } from "./form";
 import { Dialog } from "./Dialog";
 import { IconSvg } from "./Icon";
@@ -190,11 +191,11 @@ function ConfirmDialog(props: { entry: Extract<Entry, { kind: "confirm" }> }) {
       </Show>
       <div class="ot-dlg-footer">
         <Show when={o.cancelText !== null}>
-          <button type="button" class="ot-dlg-btn is-secondary" onClick={cancel}>{o.cancelText ?? "No"}</button>
+          <Button onClick={cancel}>{o.cancelText ?? "No"}</Button>
         </Show>
-        <button type="button" class={`ot-dlg-btn is-main is-${o.intent ?? "success"}`} data-name="submit-button" onClick={confirm}>
+        <Button tone={o.intent === "neutral" ? "primary" : o.intent ?? "success"} data-name="submit-button" onClick={confirm}>
           {o.mainText ?? "Yes"}
-        </button>
+        </Button>
       </div>
     </Frame>
   );
@@ -257,10 +258,10 @@ function RenameDialog(props: { entry: Extract<Entry, { kind: "rename" }> }) {
         </div>
       </div>
       <div class="ot-dlg-footer">
-        <button type="button" class="ot-dlg-btn is-secondary" onClick={cancel}>Cancel</button>
-        <button type="button" class="ot-dlg-btn is-main is-neutral" data-name="submit-button" aria-disabled={!name()} disabled={!name()} onClick={save}>
+        <Button onClick={cancel}>Cancel</Button>
+        <Button tone="primary" data-name="submit-button" aria-disabled={!name()} disabled={!name()} onClick={save}>
           {o.saveText ?? "Save"}
-        </button>
+        </Button>
       </div>
     </Frame>
   );
@@ -316,12 +317,12 @@ function AskDialog(props: { entry: Extract<Entry, { kind: "ask" }> }) {
       <div class="ot-dlg-footer">
         <Show
           when={o.input}
-          fallback={<button type="button" class="ot-dlg-btn is-main is-neutral" data-name="submit-button" data-i18n-sense="action" onClick={cancel}>Close</button>}
+          fallback={<Button tone="primary" data-name="submit-button" data-i18n-sense="action" onClick={cancel}>Close</Button>}
         >
-          <button type="button" class="ot-dlg-btn is-secondary" onClick={cancel}>Cancel</button>
-          <button type="button" class="ot-dlg-btn is-main is-neutral" data-name="submit-button" aria-disabled={!value().trim()} disabled={!value().trim()} onClick={submit}>
+          <Button onClick={cancel}>Cancel</Button>
+          <Button tone="primary" data-name="submit-button" aria-disabled={!value().trim()} disabled={!value().trim()} onClick={submit}>
             OK
-          </button>
+          </Button>
         </Show>
       </div>
     </Frame>
@@ -345,15 +346,15 @@ function ChoiceDialog(props: { entry: Extract<Entry, { kind: "choice" }> }) {
         <div class="ot-dlg-choices">
           <For each={o.choices}>
             {(c, i) => (
-              <button type="button" class="ot-dlg-btn is-secondary ot-dlg-choice" onClick={() => pick(i())}>
+              <Button onClick={() => pick(i())}>
                 {c.label}
-              </button>
+              </Button>
             )}
           </For>
         </div>
       </div>
       <div class="ot-dlg-footer">
-        <button type="button" class="ot-dlg-btn is-secondary" onClick={cancel}>Cancel</button>
+        <Button onClick={cancel}>Cancel</Button>
       </div>
     </Frame>
   );

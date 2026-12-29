@@ -33,6 +33,7 @@ import { addLocalFolder, syncLocalFolder } from "../../data/local-folders";
 import { TIMEZONES } from "../../data/timezones";
 import { showNotice } from "../../components/Dialogs";
 import { isTauri } from "../shell/window-bridge";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { translatePlural, translateWith } from "../../i18n/translator";
 import { SelectControl } from "../../components/form";
@@ -417,9 +418,9 @@ function ImportSeriesDialog(props: { picked: Picked; onClose: () => void }) {
         <Show
           when={!result()}
           fallback={
-            <button type="button" class="ot-dlg-btn is-main is-neutral" onClick={props.onClose}>
+            <Button tone="primary" onClick={props.onClose}>
               Close
-            </button>
+            </Button>
           }
         >
           <Show when={busy() && !preview}>
@@ -427,19 +428,18 @@ function ImportSeriesDialog(props: { picked: Picked; onClose: () => void }) {
               {translateWith("Importing {0} of {1}…", numberText(done()), numberText(chosen().length))}
             </span>
           </Show>
-          <button type="button" class="ot-dlg-btn is-secondary" onClick={props.onClose}>
+          <Button onClick={props.onClose}>
             Cancel
-          </button>
-          <button
-            type="button"
-            class="ot-dlg-btn is-main is-neutral"
+          </Button>
+          <Button
+            tone="primary"
             data-name="submit-button"
             aria-disabled={!canImport()}
             disabled={!canImport()}
             onClick={() => void submit()}
           >
             {busy() ? "Importing…" : chosen().length === total ? "Import" : translateWith("Import {0} of {1}", chosen().length, total)}
-          </button>
+          </Button>
         </Show>
       </div>
     </Dialog>

@@ -22,6 +22,7 @@ import { tradingUi } from "../../data/trading/trading-ui";
 import { NumberField } from "../../components/form";
 import { Chevron } from "../../components/form/glyphs";
 import { createPopover } from "../../components/popover";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { tickerOf } from "../../data/symbol-name";
 
@@ -254,12 +255,12 @@ function SettingsDialog() {
           )}
         </MenuButton>
         <span class="rs-spacer" />
-        <button type="button" class="ot-dlg-btn is-secondary" onClick={cancel}>
+        <Button onClick={cancel}>
           Cancel
-        </button>
-        <button type="button" class="ot-dlg-btn is-neutral" onClick={ok}>
+        </Button>
+        <Button tone="primary" onClick={ok}>
           Ok
-        </button>
+        </Button>
       </div>
     </Dialog>
   );
