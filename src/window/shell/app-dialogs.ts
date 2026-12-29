@@ -2,8 +2,8 @@
  * Which dialogs, menus and panels of the window are open: the header
  * dropdown, the symbol search (plain, seeded by a typed key, compare mode),
  * the Change interval / Indicators / Chart settings / App settings / alert
- * dialogs, the indicator template name dialog, the right rail's page and the
- * OakScript drawer. Module-level signals (one App per window), so the shell,
+ * dialogs, the indicator template name dialog, the symbol info dialog, the
+ * right rail's page and the OakScript drawer. Module-level signals (one App per window), so the shell,
  * its keyboard shortcuts and its window-event handlers open them the same way.
  */
 import type { ChildStudyParent } from "../../data/app-events";
@@ -80,6 +80,8 @@ const [alertDialog, setAlertDialog] = createSignal<null | OpenAlertDialogDetail>
 const [appSettingsTab, setAppSettingsTab] = createSignal<AppSettingsTabId | null>(null);
 // Indicator templates "Save indicator template…" name dialog.
 const [templateNameDialogOpen, setTemplateNameDialogOpen] = createSignal(false);
+// Main series / compared symbol menu "Symbol info…": the symbol its dialog shows, null = closed.
+const [symbolInfoFor, setSymbolInfoFor] = createSignal<string | null>(null);
 export {
   intervalDialog,
   setIntervalDialog,
@@ -97,6 +99,8 @@ export {
   setAppSettingsTab,
   templateNameDialogOpen,
   setTemplateNameDialogOpen,
+  symbolInfoFor,
+  setSymbolInfoFor,
 };
 
 // App onboarding (AppOnboarding.tsx): open once on the desktop app's first

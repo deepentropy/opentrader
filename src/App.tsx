@@ -1,9 +1,8 @@
 // Registers the saved-template default hook of the shared drawing core
 // before any module reads tool defaults.
 import { track } from "./data/analytics";
-import { ALERTS_AVAILABLE } from "./data/alerts-available";
 import "./window/drawings/templates";
-import { createEffect, createSignal, For, lazy, on, onCleanup, onMount, Show, untrack } from "solid-js";
+import { createSignal, For, lazy, onCleanup, Show, untrack } from "solid-js";
 import { HeaderToolbar } from "./window/header/HeaderToolbar";
 import { HeaderMenu } from "./window/header/HeaderMenu";
 import { HEADER_MENUS } from "./window/header/header-menus/registry";
@@ -26,22 +25,16 @@ import { TabPanel } from "./window/shell/TabPanel";
 import { TabPanelActions } from "./window/shell/TabPanelActions";
 import { KeyboardShortcutsPanel } from "./window/shell/KeyboardShortcutsPanel";
 import { ZoomToast } from "./window/shell/ZoomToast";
-import { startPluginPrompts } from "./window/shell/plugin-prompts";
-import { startPluginListSync } from "./data/plugin-watchlists";
 import { WindowControls } from "./window/shell/WindowControls";
 import { createMaximizedTabs, createTabPanels, railButtonCollapsed, railButtonPressed, screenerDockedAt } from "./window/shell/tab-panels";
 import { AppSettingsDialog } from "./window/header/AppSettingsDialog";
 import { AlertDialog } from "./window/alerts/AlertDialog";
-import { startAlertEngine, onAlertFire } from "./data/alert-engine";
-import { whenAlertLeader } from "./data/alert-backend";
-import { startScreenAlerts } from "./data/screen-alerts";
-import { AlertToasts, type AlertToastData } from "./window/alerts/AlertToast";
+import { AlertToasts } from "./window/alerts/AlertToast";
 import { UpdateRequiredBanner } from "./window/shell/UpdateRequiredBanner";
 import { NewBuildBanner } from "./window/shell/NewBuildBanner";
 import { loadTabTitleParts, onTabTitlePartsChanged, saveTabTitleParts, type TabTitlePartState } from "./window/shell/tab-title";
 import { reopenLabel } from "./window/shell/closed-stack";
-import { initShellBus } from "./window/shell/shell-bus";
-import { currentWindowLabel, initWindowStorageCleanup, isTauri, openScreenerWindow, toggleFullscreen } from "./window/shell/window-bridge";
+import { currentWindowLabel, isTauri, toggleFullscreen } from "./window/shell/window-bridge";
 import { RightRail } from "./window/right-rail/RightRail";
 import { BottomBar } from "./window/bottom-bar/BottomBar";
 import { OakScriptPanel } from "./window/oakscript/OakScriptPanel";
@@ -55,23 +48,12 @@ import { PROPERTIES_INPUT, isStrategyId } from "./window/chart/indicators/strate
 import { ScreenerPanel } from "./window/screener/ScreenerPanel";
 import { AssistantPanel } from "./window/assistant/AssistantPanel";
 import { assistantPanel } from "./data/assistant/panel";
-import { screenerPanel, type ScreenerPlacement } from "./data/screener-store";
-import { SCREENER_PLACE_EVENT } from "./window/screener/ScreenerPanel";
-import { SCREENER_PICK_EVENT } from "./window/screener/ScreenerWindow";
-import { listen } from "@tauri-apps/api/event";
+import { screenerPanel } from "./data/screener-store";
 import { chartTypeAllowed, type ChartTypeId } from "./window/chart/chart-types";
 import { isEconomicSymbol, tickCount, isChartableResolution, isFullSymbol, isIntradayInterval, isIntradayResolution, symbolServesResolution, tickerOf, shownTicker, closedListingOf, toFullSymbol } from "./data/datafeed";
-import { tradeJournal } from "./data/trade-journal";
 import { LayoutNameDialog } from "./window/header/LayoutNameDialog";
-import { DialogHost, showNotice } from "./components/Dialogs";
-import { onListFull } from "./data/watchlist-limit";
-import { warnListFull } from "./window/right-rail/watchlist/list-full";
-import { startLocalFolderSync } from "./data/local-folders";
-import { installDialogDrag } from "./components/dialog-drag";
-import { installCloudSyncPrompts } from "./window/shell/cloud-sync-prompts";
-import { OAKSCRIPT_OPEN_EVENT } from "./window/chart/indicators/user-scripts";
-import * as oakScripts from "./data/oakscript-store";
-import { emitAppEvent, onAppEvent } from "./data/app-events";
+import { DialogHost } from "./components/Dialogs";
+import { emitAppEvent } from "./data/app-events";
 import { setTimezone, timezone } from "./data/chart-timezone";
 import { createAppTheme, createChartThemeSync } from "./window/shell/app-theme";
 import { createAppTabs } from "./window/shell/app-tabs";
@@ -84,18 +66,12 @@ import { createUndoHistory } from "./window/shell/undo-history";
 import { createChartEdits } from "./window/shell/chart-edits";
 import { createChartTools } from "./window/shell/pane-changes";
 import { createHeaderMenus } from "./window/shell/header-menus";
-import { installKeyboardShortcuts } from "./window/shell/keyboard-shortcuts";
-import { installAppRequests } from "./window/shell/app-requests";
-import { installLayoutSources } from "./window/shell/layout-sources";
+import { createAppHosts, installReplayHosts, installWindowHosts } from "./window/shell/app-hosts";
 import { ReplayToolbar } from "./window/replay/ReplayToolbar";
 import { embedConfig } from "./embed/config";
-import { chartLinkOf } from "./data/chart-link";
-import { startDeepLinks, type OpenedLink } from "./data/deep-link";
-import { requestOpenPost } from "./data/community/notifications";
-import { installEmbedHost, openEmbedPopup, seedEmbedWatchlist } from "./embed/host";
+import { openEmbedPopup } from "./embed/host";
 import { EmbedSidePanel } from "./embed/EmbedSidePanel";
-import { replayEnabled, replayToolbarShown, setReplaySessionStore, setReplayTabSource } from "./data/replay";
-import { setDiagnosticsHost } from "./data/diagnostics";
+import { replayEnabled, replayToolbarShown } from "./data/replay";
 import { ReplaySettingsDialog } from "./window/replay/ReplaySettingsDialog";
 import { ReplayEndDialog } from "./window/replay/ReplayEndDialog";
 import { OrderTicket } from "./window/trading/OrderTicket";
@@ -104,13 +80,8 @@ import { TradingToasts } from "./window/trading/TradingToasts";
 import { PluginToasts } from "./window/shell/PluginToasts";
 import { SavedFileToast } from "./window/shell/SavedFileToast";
 import { tradingUi } from "./data/trading/trading-ui";
-import { replayBroker } from "./data/trading/replay-broker";
 import { pluginBroker } from "./data/trading/plugin-broker";
-import { startPluginRefresh } from "./data/plugin-refresh";
 import { createDrawingStore } from "./window/drawings/drawing-store";
-import { createChartBridge } from "./window/right-rail/community/chart-bridge";
-import { setChartBridge } from "./data/community/chart-share";
-import { setNotesChartHost } from "./data/symbol-notes";
 import { selectedDrawingId, selectedDrawingIds, setSelectedDrawingId, toggleSelectedDrawing } from "./window/drawings/drawing-selection";
 import {
   alwaysRemoveLocked,
@@ -145,7 +116,6 @@ import {
   appSettingsTab,
   closeMenu,
   onboardingOpen,
-  openFirstStartOnboarding,
   setOnboardingOpen,
   setShortcutsOpen,
   shortcutsOpen,
@@ -167,12 +137,13 @@ import {
   setOakPanelOpen,
   setSettingsDialogOpen,
   setSettingsDialogTab,
-  setActiveRailTab,
   setSymbolDialogOpen,
+  setSymbolInfoFor,
   setTemplateNameDialogOpen,
   settingsDialogOpen,
   settingsDialogTab,
   symbolDialogOpen,
+  symbolInfoFor,
   symbolSearchSeed,
   templateNameDialogOpen,
 } from "./window/shell/app-dialogs";
@@ -195,7 +166,6 @@ function App() {
     activeTab,
     tabById,
     gridTabIds,
-    patchActive,
     activePaneState,
     setActivePaneIndex,
   } = appTabs;
@@ -203,20 +173,8 @@ function App() {
   // Each tab keeps its panels and its watchlist (see tab-panels.ts).
   const { openScreenerTab } = createTabPanels(appTabs);
 
-  // Reap localStorage for closed detached/new windows: non-main windows clear
-  // themselves on close; the main window sweeps orphans at launch.
-  let disposeStorageCleanup = () => {};
-  onMount(() => {
-    void initWindowStorageCleanup(windowLabel).then((d) => {
-      disposeStorageCleanup = d;
-    });
-  });
-  onCleanup(() => disposeStorageCleanup());
-
-  onCleanup(installDialogDrag());
-  installCloudSyncPrompts();
-  // A watchlist change past the list size limit is refused with this warning (#358).
-  onListFull(warnListFull);
+  // The hosts are listed in app-hosts.ts, in three steps: this one needs the window alone.
+  installWindowHosts(windowLabel);
 
   // Tab-title parts (App Settings → Tabs).
   const [tabTitleParts, setTabTitlePartsRaw] = createSignal<TabTitlePartState[]>(loadTabTitleParts());
@@ -241,38 +199,18 @@ function App() {
   // "Maximize chart", per tab (see tab-panels.ts).
   const { maximized, tabMaximized, toggleMaximize } = createMaximizedTabs(appTabs);
 
-  // Popups of the alerts that fired (in addition to the log + sound), oldest first.
-  const [alertToasts, setAlertToasts] = createSignal<AlertToastData[]>([]);
-
   // Active indicators on the chart — an ordered list of library registry ids
   // (see window/chart/indicators/registry.ts). Per-PANE (each chart cell
   // carries its own studies).
   const indicators = () => activePaneState().indicators;
 
+  // Second step of the hosts: Bar Replay reads the tabs.
+  installReplayHosts(appTabs);
+
   // ── Undo / redo, drawings, chart edits ─────────────────────────────────
   // Undo entries are applied by the chart edits (created below; only called
   // once App is set up).
-  // Each tab has its own Bar Replay; the toolbar shows the shown tab's.
-  setReplayTabSource(activeTabId);
-  // A Bar Replay left with "Save this replay" is kept on its tab (the layout).
-  setReplaySessionStore({
-    load: (tabId) => tabById().get(tabId)?.replaySession ?? null,
-    save: (tabId, s) => {
-      if (tabById().has(tabId)) appTabs.patchTab(tabId, { replaySession: s ?? undefined });
-    },
-    restoreCharts: (s) => {
-      const tab = appTabs.activeTab();
-      const panes = tab.panes.map((p) => {
-        const c = s.charts.find((x) => x.uid === p.id);
-        return c ? { ...p, symbol: c.symbol, interval: c.interval, session: c.session as typeof p.session } : p;
-      });
-      const first = tab.panes.findIndex((p) => p.id === s.charts[0]?.uid);
-      appTabs.patchTab(tab.id, { panes, ...(first >= 0 ? { activePane: first } : {}) });
-    },
-  });
   const undo = createUndoHistory((e, side) => chartEdits.applyUndoEntry(e, side));
-  // Replay trading settings changes are undo steps.
-  replayBroker.setSettingsUndo((paneId, before, after, label) => undo.commit({ kind: "replay-settings", paneId, before, after, label, at: Date.now() }));
   appTabs.migrateBareSymbols();
   appTabs.followCloseOnlyTypes();
   const drawingStore = createDrawingStore(appTabs, undo);
@@ -292,8 +230,8 @@ function App() {
   const { symbol, interval, chartType, session, layout, setSymbol, setInterval, setChartType, setSession, onSymbolPicked } = chart;
   // The OakScript editor in a tab or in a window of its own (#325).
   const editorPlacements = createEditorPlacements({ tabs: appTabs, edits: chartEdits, editorOpen: oakPanelOpen, setEditorOpen: setOakPanelOpen });
-  // Settings > About > Copy diagnostic info and the get_diagnostics agent tool read the tabs and drawings.
-  setDiagnosticsHost({ tabs: appTabs, drawings: drawingStore });
+  // Third step: the hosts that act on the tabs, the charts and the drawings.
+  const hosts = createAppHosts({ windowLabel, embed, tabs: appTabs, undo, drawings: drawingStore, edits: chartEdits, layouts, chart, observeTheme, setThemeSetting });
   const {
     patchStudyInputs,
     addIndicator,
@@ -313,215 +251,13 @@ function App() {
     removeAllIndicators();
   }
 
-  // App onboarding (loaded when shown): once on the desktop app's first start,
-  // in the main window; then from the main menu.
+  // App onboarding (loaded when shown).
   const AppOnboarding = lazy(() => import("./window/shell/AppOnboarding").then((m) => ({ default: m.AppOnboarding })));
-  onMount(() => { if (isTauri() && windowLabel === "main") openFirstStartOnboarding(); });
-
-  // The data plugins changed: each window reads again what depends on them (see data/plugin-refresh.ts).
-  onMount(() => {
-    if (isTauri()) onCleanup(startPluginRefresh());
-  });
-
-  // Plugins' questions to the user (a broker login's code): asked in the main window.
-  onMount(() => {
-    if (isTauri() && windowLabel === "main") onCleanup(startPluginPrompts());
-  });
-  // Data plugins' watchlists (#381): the main window keeps the opened ones up to date.
-  onMount(() => {
-    if (isTauri() && windowLabel === "main") onCleanup(startPluginListSync());
-  });
-
-  // Synced folders of CSV files (#267): the main window keeps them in sync.
-  onMount(() => {
-    if (isTauri() && windowLabel === "main") onCleanup(startLocalFolderSync((text) => showNotice({ title: "Local data", text })));
-  });
-
   // Main series / compared symbol menu "Symbol info…" (loaded on first use).
   const SymbolInfoDialog = lazy(() => import("./window/chart/SymbolInfoDialog").then((m) => ({ default: m.SymbolInfoDialog })));
-  const [symbolInfoFor, setSymbolInfoFor] = createSignal<string | null>(null);
-  onCleanup(onAppEvent("chart-open-symbol-info", (d) => { if (d?.symbol) setSymbolInfoFor(d.symbol); }));
-
-  // Legend "Source code": the script becomes the editor's current one and the
-  // panel opens (an open panel switches to it itself).
-  onCleanup(
-    onAppEvent(OAKSCRIPT_OPEN_EVENT, (d) => {
-      const id = d?.scriptId;
-      if (!id) return;
-      oakScripts.setCurrentScriptId(id);
-      if (!oakPanelOpen()) setOakPanelOpen(true);
-    }),
-  );
-
-  // Trade journal: a trade goes to every chart of the tab.
-  tradeJournal.setNavigator(chart.showTrade);
-  onCleanup(() => tradeJournal.setNavigator(null));
-
-  /** A link the app opens: a Community post (its panel) or a chart (a new tab). */
-  const openLink = (link: OpenedLink) => {
-    if ("chart" in link) return chart.showChartLink(link.chart, true);
-    setActiveRailTab("community");
-    requestOpenPost(link.post, { openChart: true });
-  };
-  if (!embed && !isTauri()) {
-    const link = chartLinkOf(location.search);
-    if (link) chart.showChartLink(link, false);
-  }
-  onMount(() => {
-    if (embed || !isTauri()) return;
-    let stop: (() => void) | null = null;
-    let gone = false;
-    void startDeepLinks(openLink).then(
-      (s) => (gone ? s() : (stop = s)),
-      (e) => console.warn("[deep-link] links not taken", e),
-    );
-    onCleanup(() => {
-      gone = true;
-      stop?.();
-    });
-  });
-
-  // Symbol notes (#301): a note keeps the shown charts; a click on it puts them back.
-  setNotesChartHost(chart.noteCharts);
-  onCleanup(() => setNotesChartHost(null));
-
-  // The order ticket's default symbol; it closes with Bar Replay.
-  createEffect(() => tradingUi.setActiveSymbol(symbol()));
-  // A tab switch only hides it: the tab left keeps its replay.
-  createEffect(
-    on([activeTabId, replayEnabled], ([tab, on], prev) => {
-      // A connected broker plugin keeps it.
-      if (!on && (!prev || prev[0] === tab) && !pluginBroker.status()?.active) tradingUi.closeTicket();
-    }),
-  );
-
-  // The screener in its own window: opening it (the rail button) opens or raises the window; its row picks change
-  // this window's chart (the main window only).
-  createEffect(() => {
-    if (screenerPanel.open() && screenerPanel.placement() === "window") {
-      openScreenerWindow();
-      screenerPanel.setOpen(false);
-    }
-  });
-  if (windowLabel === "main" && isTauri()) {
-    const off = listen<{ ticker: string }>(SCREENER_PICK_EVENT, (e) => onSymbolPicked(e.payload.ticker));
-    const offPlace = listen<{ placement: ScreenerPlacement }>(SCREENER_PLACE_EVENT, (e) => {
-      screenerPanel.setPlacement(e.payload.placement);
-      screenerPanel.setOpen(true);
-    });
-    onCleanup(() => {
-      void off.then((f) => f());
-      void offPlace.then((f) => f());
-    });
-  }
-
-  onMount(() => onCleanup(initShellBus({ stripIndexAt: appTabs.stripIndexAt, insertTab: appTabs.insertTab })));
-
-  // Settings > Coding agents: the agent tool calls the endpoint hands this window (src/agent/), and the AI assistant
-  // panel's.
-  onMount(() => {
-    if (!isTauri()) return;
-    let stop: (() => void) | null = null;
-    let gone = false;
-    void Promise.all([import("./agent/bridge"), import("./data/assistant/session")]).then(([{ createAgentServer, installAgentBridge }, { setAssistantHost }]) => {
-      if (gone) return;
-      const server = createAgentServer({
-        tabs: appTabs,
-        edits: chartEdits,
-        drawings: drawingStore,
-        setSymbol: chart.openSymbol,
-        setInterval,
-        layouts,
-      });
-      // The AI assistant panel runs the same tools in this window.
-      setAssistantHost(server);
-      stop = installAgentBridge(server);
-    });
-    onCleanup(() => {
-      gone = true;
-      stop?.();
-    });
-  });
-
-  // Community: the active chart attached to a post, a shared chart opened on it (#206).
-  onMount(() => {
-    setChartBridge(
-      createChartBridge({
-        tabs: appTabs,
-        drawings: drawingStore,
-        setSymbol: chart.openSymbol,
-        setInterval,
-      }),
-    );
-    onCleanup(() => setChartBridge(null));
-  });
 
   // ── Header dropdowns (see header-menus.ts) ─────────────────────────────
   const menus = createHeaderMenus({ tabs: appTabs, chart, layouts, edits: chartEdits, embedded: !!embed });
-
-  onMount(() => {
-    observeTheme();
-
-    onCleanup(
-      installKeyboardShortcuts({
-        tabs: appTabs,
-        symbol,
-        interval,
-        session,
-        setSession,
-        undo: undo.undo,
-        redo: undo.redo,
-        saveLayout: () => saveActiveLayout(),
-        openLayoutBrowser: () => layouts.setLayoutBrowserOpen(true),
-      }),
-    );
-
-    onCleanup(
-      installAppRequests({
-        tabs: appTabs,
-        activeSettingsDraft: chart.activeSettingsDraft,
-        commitChartSettings: chart.commitChartSettings,
-        removeAllIndicators,
-        setSession,
-      }),
-    );
-    // Chart menus: sources added / applied to the entire layout, pasted
-    // sources, "Move chart".
-    onCleanup(installLayoutSources(appTabs, undo, drawingStore));
-
-    // Start the alert engine and surface fires as a transient toast. ONE
-    // engine per app, not per window: detached chart windows load this same
-    // bundle, and a second engine would duplicate every fire (sound, toast,
-    // OS notification, webhook POST) and race the shared kv fire log. The
-    // backend names the window that runs it (another one takes over when it
-    // is closed). The other windows still read the store for their alert UI.
-    // An embedded chart keeps no alerts (#338), nor does the web version.
-    if (!embed && ALERTS_AVAILABLE)
-      whenAlertLeader(windowLabel, () => {
-        startAlertEngine(windowLabel);
-        startScreenAlerts();
-      });
-    if (embed) {
-      seedEmbedWatchlist(embed);
-      onCleanup(
-        installEmbedHost(embed, {
-          symbol,
-          interval,
-          charts: () => activeTab().panes.map((p) => ({ symbol: p.symbol, interval: p.interval })),
-          setSymbol,
-          setChartSymbols: (list) => patchActive({ panes: activeTab().panes.map((p, i) => (list[i] && list[i] !== p.symbol ? { ...p, symbol: list[i] } : p)) }),
-          setInterval,
-          setChartType,
-          setTheme: setThemeSetting,
-        }),
-      );
-    }
-    let toastSeq = 0;
-    const offFire = onAlertFire((f) => {
-      setAlertToasts((list) => [...list, { id: `${f.time}-${++toastSeq}`, alertId: f.alertId, symbol: f.symbol, message: f.message, time: f.time, sound: f.sound }]);
-    });
-    onCleanup(offFire);
-  });
 
   /** The drawing panel, the chart tabs' and the screens' charts' (`hotkeys`: the one instance that takes them). */
   const AppDrawingToolbar = (p: { collapsed: boolean; hotkeys?: boolean }) => (
@@ -660,7 +396,7 @@ function App() {
           onReopen={() => void appTabs.reopenClosed()}
           themeSetting={themeSetting()}
           onThemeChange={setThemeSetting}
-          onOpenLink={openLink}
+          onOpenLink={hosts.openLink}
         />
         <WindowControls />
       </div>
@@ -1140,9 +876,9 @@ function App() {
       <UpdateRequiredBanner />
       <NewBuildBanner />
       <AlertToasts
-        toasts={alertToasts()}
+        toasts={hosts.alertToasts()}
         autoHide={appearanceFrom(activePaneState().settings).autoHideToasts ?? true}
-        onRemove={(ids) => setAlertToasts((list) => list.filter((t) => !ids.includes(t.id)))}
+        onRemove={hosts.removeAlertToasts}
         onEdit={(editId) => setAlertDialog({ editId })}
         onSymbol={onSymbolPicked}
       />

@@ -3,7 +3,9 @@ import { translateWith } from "../../i18n/translator";
  * Shell requests from the charts and the panels (app events): open the Chart
  * settings / Indicators / alert dialog or a right-rail page, chart templates
  * (save as, apply, remove), clear the indicators, the price-scale menu's
- * settings rows, the session and the time zone. Installed by App on mount.
+ * settings rows, the session and the time zone, installed on mount; a symbol's
+ * info dialog and a script's source in the editor, listened to from the
+ * window's creation (app-hosts.ts installs both).
  */
 import { onAppEvent } from "../../data/app-events";
 import type { SessionId } from "../../data/datafeed";
@@ -13,7 +15,19 @@ import { showConfirm, showRename } from "../../components/Dialogs";
 import { chartTemplateDraft, chartTemplates, removeChartTemplate, saveChartTemplate } from "../header/chart-templates";
 import { patchDraftScales, saveChartSettingsDefaults, SETTINGS_FINGERPRINT, SETTINGS_REV, type Draft } from "../header/chart-settings";
 import type { AppTabs } from "./app-tabs";
-import { setActiveRailTab, setAlertDialog, setIndicatorsDialogOpen, setIndicatorsParent, setSettingsDialogOpen, setSettingsDialogTab } from "./app-dialogs";
+import {
+  oakPanelOpen,
+  setActiveRailTab,
+  setAlertDialog,
+  setIndicatorsDialogOpen,
+  setIndicatorsParent,
+  setOakPanelOpen,
+  setSettingsDialogOpen,
+  setSettingsDialogTab,
+  setSymbolInfoFor,
+} from "./app-dialogs";
+import * as oakScripts from "../../data/oakscript-store";
+import { OAKSCRIPT_OPEN_EVENT } from "../chart/indicators/user-scripts";
 import { alertStore, isScreenRule } from "../../data/alert-store";
 import { openScreenAlertDialog } from "../alerts/screen-alert-dialog";
 
@@ -103,6 +117,25 @@ export function installAppRequests(a: RequestActions): () => void {
     onAppEvent("chart-open-indicators", (d) => {
       setIndicatorsParent(d?.parent ?? null);
       setIndicatorsDialogOpen(true);
+    }),
+  ];
+  return () => offs.forEach((off) => off());
+}
+
+/** Listen to the two requests taken from the window's creation, before its mount. Returns the disposer. */
+export function installOpenRequests(): () => void {
+  const offs = [
+    // Main series / compared symbol menu "Symbol info…".
+    onAppEvent("chart-open-symbol-info", (d) => {
+      if (d?.symbol) setSymbolInfoFor(d.symbol);
+    }),
+    // Legend "Source code": the script becomes the editor's current one and the
+    // panel opens (an open panel switches to it itself).
+    onAppEvent(OAKSCRIPT_OPEN_EVENT, (d) => {
+      const id = d?.scriptId;
+      if (!id) return;
+      oakScripts.setCurrentScriptId(id);
+      if (!oakPanelOpen()) setOakPanelOpen(true);
     }),
   ];
   return () => offs.forEach((off) => off());
