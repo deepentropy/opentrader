@@ -4,6 +4,8 @@
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/tabs.css";
+@import "./styles/title-bar.css";
+@import "./styles/tabs-floating.css";
 @import "./styles/toolbar-button.css";
 @import "./styles/scroll-strip.css";
 @import "./styles/header-toolbar.css";
@@ -22,6 +24,7 @@
 @import "./styles/font-icon-picker.css";
 @import "./styles/goto-dialog.css";
 @import "./styles/layout-name-dialog.css";
+@import "./styles/layout-browser-dialog.css";
 @import "./styles/custom-interval-dialog.css";
 @import "./styles/unsaved-layout-dialog.css";
 @import "./styles/onboarding.css";
@@ -37,6 +40,11 @@
 @import "./styles/right-rail-tabs.css";
 @import "./styles/object-tree-panel.css";
 @import "./styles/watchlist.css";
+@import "./styles/watchlist-lists-menu.css";
+@import "./styles/watchlist-flag-spot.css";
+@import "./styles/watchlist-add-column.css";
+@import "./styles/watchlist-dialogs.css";
+@import "./styles/watchlist-context-menus.css";
 @import "./styles/watchlist-detail.css";
 @import "./styles/symbol-notes.css";
 @import "./styles/bottom-bar.css";
@@ -66,6 +74,11 @@
 @import "./styles/screener.css";
 @import "./styles/replay.css";
 @import "./styles/trading.css";
+@import "./styles/trading-ticket.css";
+@import "./styles/trading-toasts.css";
+@import "./styles/trading-trade-button.css";
+@import "./styles/trading-ticket-menus.css";
+@import "./styles/trading-broker.css";
 @import "./styles/trading-dom.css";
 @import "./styles/replay-trading.css";
 @import "./styles/trading-lines.css";

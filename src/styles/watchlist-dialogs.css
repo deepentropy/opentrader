@@ -1,0 +1,572 @@
+/* ── Watchlist dialogs (Open list…, Add alert…) + toast ─────────────────── */
+.wl-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ot-backdrop);
+}
+.wl-dialog {
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--ot-surface-raised);
+  border: 1px solid var(--ot-line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--ot-shadow-50);
+  color: var(--ot-text);
+  overflow: hidden;
+}
+.wl-dialog--narrow {
+  width: 320px;
+}
+/* List manager — the Watchlists dialog (840×638). */
+.wl-dialog--lists {
+  width: 840px;
+  height: 638px;
+  max-height: calc(100vh - 32px);
+}
+
+/* Body: left sidebar + main list area. */
+.wl-lm-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+  padding: 4px 16px 16px;
+}
+.wl-lm-sidebar {
+  flex-shrink: 0;
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+.wl-lm-tab {
+  height: 40px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ot-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.wl-lm-tab:hover {
+  background-color: var(--ot-surface-hover);
+}
+.wl-lm-tab.active {
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text-max);
+  font-weight: 600;
+}
+
+.wl-lm-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* "Symbols" header, right-aligned over the count column. */
+.wl-lm-colhead {
+  display: flex;
+  justify-content: flex-end;
+  height: 26px;
+  padding-block: 0;
+  padding-inline: 0 88px;
+}
+.wl-lm-colhead-symbols {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ot-text-muted);
+}
+.wl-lm-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.wl-lm-section {
+  padding: 12px 0 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ot-text-muted);
+}
+
+/* Row: star · flag · name · rename · … · count · copy/delete. */
+.wl-lm-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--ot-text);
+  font-size: 14px;
+  cursor: default;
+}
+.wl-lm-row:hover {
+  background-color: var(--ot-surface-hover);
+}
+.wl-lm-row.active {
+  background-color: var(--ot-surface-accent-select);
+}
+/* Favourite star — leftmost; grey + hover-only when off, accent + always on. */
+.wl-lm-star {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--ot-text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+.wl-lm-row:hover .wl-lm-star,
+.wl-lm-row:focus-within .wl-lm-star,
+.wl-lm-star.is-on {
+  opacity: 1;
+}
+/* Favourited star — filled near-white (#f2f2f2), not accent blue. */
+.wl-lm-star.is-on {
+  color: var(--ot-strong);
+}
+/* "Deleted symbols": no star and no marker, the name starts where the
+   marker of the other rows does. */
+.wl-lm-star-plug {
+  flex-shrink: 0;
+  width: 22px;
+}
+.wl-lm-marker {
+  flex-shrink: 0;
+  width: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.wl-lm-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl-lm-spacer {
+  flex: 1 1 auto;
+  min-width: 8px;
+}
+.wl-lm-count {
+  flex-shrink: 0;
+  width: 48px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.wl-lm-actions {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: 56px;
+  justify-content: flex-end;
+}
+/* Row action buttons (rename pencil + copy/delete) — revealed on row hover. */
+.wl-lm-action {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ot-text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+.wl-lm-row:hover .wl-lm-action,
+.wl-lm-row:focus-within .wl-lm-action {
+  opacity: 1;
+}
+.wl-lm-action:hover {
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text);
+}
+.wl-lm-action:disabled {
+  opacity: 0;
+  cursor: default;
+}
+.wl-lm-row:hover .wl-lm-action:disabled {
+  opacity: 0.35;
+}
+.wl-lm-action-danger:hover {
+  color: var(--ot-down);
+}
+.wl-lm-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.wl-lm-confirm .wl-dialog-confirm-text {
+  flex: 1;
+}
+.wl-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ot-line);
+}
+.wl-dialog-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.wl-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--ot-text-muted);
+  border-radius: 4px;
+  cursor: default;
+}
+.wl-dialog-close:hover {
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
+}
+.wl-dialog-search {
+  padding: 10px 14px;
+}
+.wl-dialog-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ot-text);
+  background: var(--ot-surface-base);
+  border: 1px solid var(--ot-line);
+  border-radius: 6px;
+  outline: none;
+}
+.wl-dialog-input:focus {
+  border-color: var(--ot-accent);
+}
+.wl-dialog-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 0 8px;
+}
+.wl-dialog-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: default;
+}
+.wl-dialog-row:hover {
+  background-color: var(--ot-surface-hover);
+}
+.wl-dialog-row.active {
+  background-color: var(--ot-surface-accent-select);
+}
+.wl-dialog-row-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  flex-shrink: 0;
+}
+.wl-dialog-row-marker svg {
+  display: block;
+  width: 13px;
+  height: 12px;
+}
+.wl-dialog-emoji {
+  font-size: 14px;
+  line-height: 1;
+}
+.wl-dialog-initial {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ot-text-muted);
+}
+.wl-dialog-row-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Flexible gap that pushes the count + actions to the right; the rename pencil
+ * stays immediately after the name. */
+.wl-dialog-row-spacer {
+  flex: 1 1 auto;
+  min-width: 8px;
+}
+.wl-dialog-row-count {
+  flex-shrink: 0;
+  width: 60px;
+  text-align: end;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ot-text-muted);
+}
+.wl-dialog-empty {
+  padding: 16px 14px;
+  font-size: 13px;
+  color: var(--ot-text-muted);
+}
+
+/* Column header row — SYMBOLS sits over the count column. */
+.wl-dialog-colhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 26px;
+  padding: 2px 14px;
+  border-bottom: 1px solid var(--ot-line);
+}
+.wl-dialog-colhead .wl-dialog-row-count {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* List-manager section headers (Flagged lists / Created lists). */
+.wl-dialog-section {
+  padding: 10px 14px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ot-text-muted);
+}
+
+/* Per-row action buttons — always visible (grey), brightening on hover. */
+.wl-dialog-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  width: 84px;
+}
+.wl-dialog-action {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ot-text-muted);
+  cursor: pointer;
+}
+.wl-dialog-rename-btn {
+  flex-shrink: 0;
+}
+.wl-dialog-action:hover {
+  background-color: var(--ot-surface-press);
+  color: var(--ot-text);
+}
+.wl-dialog-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.wl-dialog-action-danger:hover {
+  color: var(--ot-down);
+}
+/* A lit favourite star — accent colour. */
+.wl-dialog-action.is-on {
+  color: var(--ot-accent);
+}
+
+/* Inline delete confirmation, shown in place of the row's name + actions. */
+.wl-dialog-confirm-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ot-text);
+}
+.wl-dialog-confirm-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.wl-dialog-confirm-btn {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--ot-line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ot-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.wl-dialog-confirm-btn:hover {
+  background-color: var(--ot-surface-press);
+}
+.wl-dialog-confirm-yes {
+  border-color: var(--ot-down);
+  color: var(--ot-white);
+  background-color: var(--ot-down);
+}
+.wl-dialog-confirm-yes:hover {
+  background-color: #d8303e;
+}
+
+/* List manager rename field: the emoji button, then the name (reference app's input with a start slot). */
+.wl-lm-rename-box {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--ot-accent);
+  border-radius: 6px;
+  background: var(--ot-surface-field);
+}
+.wl-lm-rename-box .ot-emoji-select-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+.wl-lm-rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+/* Drag and drop: the list in flight dims, a 2px line marks where it lands. */
+.wl-lm-row.dragging {
+  opacity: 0.4;
+}
+.wl-lm-row.drop-before {
+  box-shadow: inset 0 2px 0 0 var(--ot-accent);
+}
+.wl-lm-row.drop-after {
+  box-shadow: inset 0 -2px 0 0 var(--ot-accent);
+}
+.wl-dialog-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wl-dialog-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ot-text-muted);
+  line-height: 1.4;
+}
+.wl-dialog-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wl-dialog-field .wl-dialog-input {
+  width: 96px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.wl-dialog-suffix {
+  font-size: 13px;
+  color: var(--ot-text-muted);
+}
+.wl-dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--ot-line);
+}
+.wl-dialog-spacer {
+  flex: 1;
+}
+.wl-dialog-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--ot-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ot-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: default;
+}
+.wl-dialog-btn:hover {
+  background-color: var(--ot-surface-hover);
+}
+.wl-dialog-btn--primary {
+  background-color: var(--ot-accent);
+  border-color: var(--ot-accent);
+  color: var(--ot-white);
+}
+.wl-dialog-btn--primary:hover {
+  filter: brightness(1.08);
+  background-color: var(--ot-accent);
+}
+.wl-dialog-btn--danger {
+  border-color: transparent;
+  color: var(--ot-down);
+}
+.wl-dialog-btn--danger:hover {
+  background-color: var(--ot-tint-red-12);
+}
+
+/* Transient toast — share confirmation / alert firing. */
+.watchlist-toast {
+  position: fixed;
+  inset-inline-end: 16px;
+  bottom: 16px;
+  z-index: 210;
+  max-width: 300px;
+  padding: 10px 14px;
+  background-color: var(--ot-surface-raised);
+  border: 1px solid var(--ot-line);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px var(--ot-shadow-45);
+  color: var(--ot-text);
+  font-size: 13px;
+  line-height: 1.4;
+}

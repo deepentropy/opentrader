@@ -1,0 +1,758 @@
+/* ─── "Trade with your broker" ─── */
+/* The layer over the whole window: it centres the dialog, dims what is behind it, and a press on it closes. */
+.trd-dialog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--trd-dialog-backdrop);
+}
+.trd-dialog-close {
+  position: absolute;
+  top: 9px;
+  inset-inline-end: 9px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ot-text);
+  cursor: pointer;
+}
+.trd-dialog-close:hover {
+  background: var(--ot-surface-hover);
+}
+/* Frosted glass: the window shows blurred through it, unless the system asks for less transparency. */
+.trd-select-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: min(1168px, calc(100vw - 48px));
+  max-height: min(780px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  padding: 36px 0 24px;
+  background: var(--trd-dialog-glass);
+  backdrop-filter: blur(15px) saturate(75%);
+  border: 1px solid var(--trd-dialog-border);
+  border-radius: 12px;
+  box-shadow: var(--trd-dialog-shadow);
+  font-family: var(--trd-font);
+  color: var(--ot-text);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .trd-select-dialog {
+    background: var(--ot-surface-raised);
+    backdrop-filter: none;
+  }
+}
+.trd-select-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 0 72px;
+  margin-bottom: 12px;
+}
+.trd-select-title {
+  margin: 0;
+  font: 600 20px/24px var(--trd-font);
+}
+.trd-select-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 68px;
+  margin-top: 20px;
+  overflow-y: auto;
+  min-height: 160px;
+}
+.trd-select-empty {
+  color: var(--ot-text-muted);
+  font-size: 14px;
+  padding: 24px 4px;
+}
+.trd-broker-card {
+  width: 164px;
+  height: 152px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 8px 16px;
+  border: 1px solid var(--ot-line-rule);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ot-text);
+  font-family: var(--trd-font);
+  cursor: pointer;
+}
+.trd-broker-card:hover {
+  background: var(--ot-surface-hover);
+  border-color: var(--ot-surface-hover);
+}
+.trd-broker-card .trd-broker-mark {
+  margin-bottom: 16px;
+}
+.trd-broker-card-name {
+  font: 400 14px/18px var(--trd-font);
+  margin-bottom: 4px;
+}
+.trd-broker-card-note {
+  font: 400 11px/14px var(--trd-font);
+  color: var(--ot-text-muted);
+}
+
+/* DEMO / LIVE of the connected broker account (Trade button, account manager). */
+.trd-account-kind {
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(41, 98, 255, 0.18);
+  color: #5b9cf6;
+  font: 600 10px/16px var(--trd-font);
+  letter-spacing: 0.4px;
+}
+.trd-account-kind.is-live {
+  background: rgba(242, 54, 69, 0.18);
+  color: var(--trd-neg);
+}
+.trd-account-kind.is-off {
+  opacity: 0.55;
+}
+.trd-broker-card-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--ot-white);
+  font-weight: 700;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  margin-bottom: 16px;
+  font-size: 18px;
+  background: #2962ff;
+}
+.trd-broker-card.is-active {
+  border-color: #2962ff;
+}
+.trd-select-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 72px 0;
+  color: var(--ot-text-muted);
+  font: 400 13px/18px var(--trd-font);
+}
+.trd-select-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--trd-link);
+  font: inherit;
+  cursor: pointer;
+}
+.trd-select-link:hover {
+  text-decoration: underline;
+}
+
+/* Account manager of a broker plugin (#315) */
+.trd-am {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* The account bar: a rounded strip as wide as the panel, or around the account alone while the values are hidden. */
+.trd-am-header {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: calc(100% - 30px);
+  min-height: 42px;
+  margin: 16px 0 0;
+  margin-inline: 16px 14px;
+  padding: 4px;
+  border-radius: 88px;
+  background: var(--ot-surface-thin);
+}
+.trd-am-header.is-expanded {
+  align-self: stretch;
+  max-width: none;
+}
+.trd-account-btn {
+  display: inline-flex;
+  flex-shrink: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 34px;
+  padding-inline: 15px 11px;
+  border: 1px solid transparent;
+  border-radius: 17px;
+  background: var(--ot-surface-base);
+  box-shadow: 0 0 6px var(--ot-surface-well);
+  color: var(--ot-text);
+  font: 400 14px/18px var(--trd-font);
+  white-space: nowrap;
+}
+.trd-account-btn.is-static {
+  padding-inline: 15px;
+  cursor: default;
+}
+.trd-account-btn:not(.is-static):hover {
+  background: var(--ot-surface-hover);
+}
+.trd-account-btn.is-open {
+  background: var(--ot-surface-press);
+}
+.trd-account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trd-account-balance {
+  flex: 0 0 auto;
+  padding-inline-start: 4px;
+  font-weight: 500;
+  font-feature-settings: "tnum", "lnum";
+}
+.trd-account-ccy {
+  font: 500 10px/14px var(--trd-font);
+}
+.trd-account-caret {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-inline-start: 4px;
+}
+.trd-am-summary {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-inline-end: 6px;
+}
+.trd-am-header.is-expanded .trd-am-summary {
+  flex: 1 1 0;
+}
+/* The values scroll sideways when the panel is narrow. */
+.trd-am-fields {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 24px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.trd-am-field {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+.trd-am-field-title {
+  font: 400 13px/18px var(--trd-font);
+  color: var(--ot-text);
+  white-space: nowrap;
+}
+/* A value with an explanation on hover: a dotted underline. */
+.trd-am-field-title.is-hint {
+  text-decoration: underline dotted var(--ot-text-off);
+  text-underline-offset: 3px;
+  outline: none;
+}
+.trd-am-field-title.is-hint:hover {
+  text-decoration-color: var(--ot-text);
+}
+.trd-am-field-value {
+  font: 600 13px/18px var(--trd-font);
+  white-space: nowrap;
+  font-feature-settings: "tnum", "lnum";
+}
+.trd-am-eye {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ot-text);
+}
+.trd-am-eye:hover {
+  background: var(--ot-surface-press);
+}
+.trd-am .is-pos {
+  color: var(--trd-pos);
+}
+.trd-am .is-neg {
+  color: var(--trd-neg);
+}
+.trd-am-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 16px 0;
+  padding-inline: 13px 16px;
+}
+.trd-pill {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ot-surface-hover);
+  color: var(--ot-text);
+  font: 400 14px/18px var(--trd-font);
+  white-space: nowrap;
+}
+.trd-pill:hover {
+  background: var(--ot-surface-press);
+}
+.trd-pill.is-selected {
+  background: var(--ot-surface-contrast);
+  color: var(--ot-text-on-strong);
+}
+.trd-pill-count {
+  color: var(--ot-text-muted);
+}
+.trd-am-filters {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0 16px;
+}
+.trd-filter {
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ot-text);
+  font: 400 13px/18px var(--trd-font);
+}
+.trd-filter:hover {
+  background: var(--ot-surface-hover);
+}
+.trd-filter.is-selected {
+  background: var(--ot-surface-hover);
+  font-weight: 600;
+}
+.trd-am-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.trd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px/18px var(--trd-font);
+  font-feature-settings: "tnum", "lnum";
+}
+.trd-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 36px;
+  padding: 0 16px;
+  background: var(--ot-surface-base);
+  box-shadow: inset 0 -1px var(--ot-line-rule);
+  color: var(--ot-text-muted);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+.trd-table th:not(.trd-actions-col):hover {
+  color: var(--ot-text);
+}
+.trd-th-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.trd-sort-arrow.is-up {
+  transform: rotate(180deg);
+}
+/* Where a dragged header lands. */
+.trd-table th.is-drop {
+  box-shadow: inset 0 -1px var(--ot-line-rule), inset 2px 0 var(--trd-buy);
+}
+/* The Symbol column stays in view when the table scrolls sideways. */
+.trd-table th.is-fixed,
+.trd-table td.is-fixed {
+  position: sticky;
+  inset-inline-start: 0;
+}
+.trd-table th.is-fixed {
+  z-index: 2;
+}
+.trd-table td.is-fixed {
+  z-index: 1;
+  background: var(--ot-surface-base);
+}
+.trd-table th.trd-actions-col {
+  padding-inline: 4px 12px;
+  text-align: end;
+}
+.trd-col-setup.is-open {
+  background: var(--ot-surface-press);
+}
+.trd-col-item {
+  gap: 12px;
+}
+.trd-menu-point {
+  position: fixed;
+  width: 0;
+  height: 0;
+}
+.trd-am-download {
+  width: 28px;
+  height: 28px;
+  margin-inline-start: auto;
+}
+.trd-partial-close {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+.trd-export {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.trd-table td {
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ot-surface-hover);
+  color: var(--ot-text);
+  white-space: nowrap;
+}
+.trd-table .is-num {
+  text-align: right;
+}
+.trd-table tbody tr:hover td {
+  background: var(--ot-surface-hover);
+}
+.trd-table tbody tr.is-muted td {
+  color: var(--ot-text-muted);
+}
+.trd-actions-col {
+  width: 1%;
+}
+.trd-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 0 4px;
+}
+.trd-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ot-text);
+}
+.trd-row-btn:hover {
+  background: var(--ot-surface-press);
+}
+.trd-symbol-pill {
+  display: inline-block;
+  min-width: 56px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--ot-surface-hover);
+  font: 600 12px/16px var(--trd-font);
+  text-transform: uppercase;
+  text-align: center;
+}
+.trd-table tbody tr:hover .trd-symbol-pill,
+.trd-symbol-pill.is-chart {
+  background: var(--trd-buy);
+  color: var(--ot-white);
+}
+.trd-buy {
+  color: var(--trd-buy);
+}
+.trd-sell {
+  color: var(--trd-sell);
+}
+.trd-status-working,
+.trd-status-placing {
+  color: var(--trd-buy);
+}
+.trd-status-filled {
+  color: var(--trd-pos);
+}
+.trd-status-cancelled {
+  color: #ff9800;
+}
+.trd-status-rejected {
+  color: var(--trd-sell);
+}
+.trd-status-inactive {
+  color: var(--ot-text-muted);
+}
+.trd-notice-error {
+  color: var(--trd-sell);
+}
+.trd-notice-warning {
+  color: #ff9800;
+}
+.trd-notice-info {
+  color: var(--trd-pos);
+}
+.trd-notice-text {
+  white-space: normal;
+}
+.trd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 320px;
+  margin: 0 auto;
+  padding: 40px 0;
+  text-align: center;
+}
+.trd-empty-title {
+  font: 600 16px/24px var(--trd-font);
+}
+.trd-empty-text {
+  font: 400 14px/18px var(--trd-font);
+  color: var(--ot-text-muted);
+}
+
+/* A field picked from a list (the time in force, the broker's own fields, #346 / #349): the value in a box with a
+   caret at its end, as the reference's read-only select. */
+.trd-tk-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  cursor: pointer;
+  text-align: start;
+}
+.trd-tk-select.is-open {
+  border-color: var(--trd-buy);
+}
+.trd-tk-select:disabled {
+  cursor: default;
+  color: var(--ot-text-muted);
+}
+.trd-tk-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trd-tk-select svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ot-text-muted);
+}
+/* Extra settings: its fields 16 px apart (reference). */
+.trd-tk-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+
+/* A broker's yes / no ticket field ("Outside RTH"): its box and label (#139). */
+.trd-tk-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ot-text);
+  font: 400 14px/18px var(--trd-font);
+  text-align: start;
+}
+
+/* Order confirmation (#139): label / value rows, 13px/18px, 4 px apart (reference info tables). */
+.trd-tk-info-head {
+  color: var(--ot-text);
+  font: 600 13px/18px var(--trd-font);
+}
+.trd-tk-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 400 13px/18px var(--trd-font);
+}
+.trd-tk-info-title {
+  color: var(--ot-text-muted);
+}
+.trd-tk-info-value {
+  color: var(--ot-text);
+  text-align: end;
+  font-feature-settings: "tnum", "lnum";
+}
+.trd-tk-info-value small {
+  font-size: 9px;
+  text-transform: uppercase;
+}
+.trd-tk-info-value.is-buy {
+  color: var(--trd-buy);
+}
+.trd-tk-info-value.is-sell {
+  color: var(--trd-sell);
+}
+
+/* The broker's errors and warnings, then the tables. */
+.trd-tk-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 16px 0;
+}
+.trd-tk-confirm-loading {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+}
+.trd-tk-confirm .trd-tk-info-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trd-tk-informer {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font: 400 13px/18px var(--trd-font);
+  color: var(--ot-text);
+}
+.trd-tk-informer.is-warning {
+  background: color-mix(in srgb, var(--ot-orange-500) 15%, transparent);
+}
+.trd-tk-informer.is-danger {
+  background: color-mix(in srgb, var(--ot-red-400) 15%, transparent);
+}
+
+/* Exit levels (#330, reference): totals, then each level ("Level 1  50.00%" in grey 13px, its "TP 1 @ x  SL 1 @ y"
+ * button with TP green and SL orange), "Add level" as a blue text button. */
+.trd-tk-levels,
+.trd-tk-levels-page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trd-tk-levels-page {
+  padding: 8px 16px 0;
+}
+.trd-tk-levels-symbol {
+  color: var(--ot-text);
+  font: 600 14px/18px var(--trd-font);
+}
+.trd-tk-levels-summary {
+  color: var(--ot-text-muted);
+  font: 400 14px/18px var(--trd-font);
+}
+.trd-tk-level-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trd-tk-level-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 23px;
+  color: var(--ot-text-muted);
+  font: 400 13px/18px var(--trd-font);
+}
+.trd-tk-level {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.trd-tk-level-btn {
+  flex: 1;
+  display: flex;
+  gap: 16px;
+  min-height: 27px;
+  padding: 0 10px;
+  border: 1px solid var(--trd-input-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ot-text);
+  font: 400 14px/16px var(--trd-font);
+  text-align: start;
+  align-items: center;
+}
+.trd-tk-level-btn:hover {
+  background: var(--trd-idle-bg);
+}
+.trd-tk-level-leg {
+  white-space: nowrap;
+}
+.trd-tk-level-leg .is-tp {
+  color: #089981;
+}
+.trd-tk-level-leg .is-sl {
+  color: #ff9800;
+}
+.trd-tk-level-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 8px;
+}
+.trd-tk-level-fields .trd-tk-box .trd-tk-input {
+  flex: 1 1 0;
+  width: 0;
+}
+.trd-tk-level-fields .trd-tk-hint {
+  margin-inline-start: auto;
+}
+.trd-tk-level-del {
+  width: 27px;
+  height: 27px;
+}
+.trd-tk-add-level {
+  align-self: flex-start;
+  margin: 4px 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--trd-buy);
+  font: 400 14px/18px var(--trd-font);
+}
+.trd-tk-add-level:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.trd-tk-add-level:disabled {
+  color: var(--ot-text-muted);
+}
+
+/* A broker page with several tables (#384): each under its title. */
+.trd-am-table-title {
+  margin: 0;
+  padding: 12px 12px 4px;
+  font: 600 14px/18px var(--trd-font);
+  color: var(--ot-text);
+}

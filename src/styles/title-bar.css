@@ -1,0 +1,238 @@
+/* The title bar beside the tabs: main menu, data delay notice, plan badge and sign-in, update button, window controls. */
+/* Main-menu cluster between the tabs and window controls. The button is the
+ * meatballs main-menu trigger. */
+.tab-panel-actions {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+/* Market data delay notice, left of the New window button. */
+.data-delay-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin: 0 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background-color: var(--ot-orange-50);
+  color: var(--ot-orange-800);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: default;
+}
+html.theme-dark .data-delay-badge {
+  background-color: rgba(255, 152, 0, 0.16);
+  color: var(--ot-orange-400);
+}
+/* Paid tier (#252): the badge opens the real-time data dialog. */
+.data-delay-badge.is-button {
+  -webkit-app-region: no-drag;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+.data-delay-badge.is-realtime {
+  background-color: rgba(8, 153, 129, 0.12);
+  color: var(--ot-teal-500);
+}
+html.theme-dark .data-delay-badge.is-realtime {
+  background-color: rgba(8, 153, 129, 0.2);
+  color: var(--ot-teal-400);
+}
+.plan-payment {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* The provider's form is light, whatever the app's theme. */
+.plan-payment-frame {
+  width: 100%;
+  height: min(560px, calc(100vh - 320px));
+  min-height: 280px;
+  border: none;
+  border-radius: 6px;
+  background: #fff;
+  color-scheme: light;
+}
+.plan-payment-note {
+  font-size: 13px;
+}
+.plan-link {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.plan-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.plan-beta p {
+  margin: 0 0 6px;
+}
+.plan-beta-lead {
+  color: var(--ot-text);
+}
+.plan-beta-free {
+  font-weight: 600;
+  color: var(--ot-teal-500);
+}
+html.theme-dark .plan-beta-free {
+  color: var(--ot-teal-400);
+}
+.plan-beta-later {
+  color: var(--ot-text-dim);
+  font-size: 13px;
+}
+.plan-signin-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 1px solid var(--ot-gray-650);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plan-signin-logo {
+  position: absolute;
+  inset-inline-start: 12px;
+}
+.plan-signin-button:hover {
+  background-color: var(--ot-gray-800);
+}
+.action-button {
+  -webkit-app-region: no-drag;
+  width: 50px;
+  height: 35px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ot-text-muted);
+  margin: 0;
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  outline: none;
+  cursor: default;
+}
+.action-button:hover,
+.action-button.opened {
+  background-color: var(--ot-surface-hover);
+  color: var(--ot-text);
+}
+/* Update downloaded: the reference app's green "Update the app" button (ui-lib button,
+ * primary green xsmall, main-menu glyph as end slot) in place of the
+ * main-menu button. Measured on the reference app 3.4.1: 28px high, radius 6, padding 0 7. */
+.main-menu-update-app-button,
+.get-desktop-app-button {
+  -webkit-app-region: no-drag;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  margin-block: 0;
+  margin-inline: 0 4px;
+  padding: 0 7px;
+  border: 1px solid var(--ot-surface-good);
+  border-radius: 6px;
+  background-color: var(--ot-surface-good);
+  color: var(--ot-text-on-accent);
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  outline: none;
+  cursor: default;
+}
+.main-menu-update-app-button:hover,
+.main-menu-update-app-button.opened,
+.get-desktop-app-button:hover {
+  border-color: var(--ot-surface-good-hover);
+  background-color: var(--ot-surface-good-hover);
+}
+.main-menu-update-app-button:active,
+.get-desktop-app-button:active {
+  border-color: var(--ot-surface-good-press);
+  background-color: var(--ot-surface-good-press);
+}
+
+/* Web version: the same green button, a link to the desktop app download. */
+.get-desktop-app-button {
+  margin-block: 0;
+  margin-inline: 0 8px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Window controls — minimize / maximize / close at the right edge of the
+ * merged title-bar/tab-strip. Frameless window only (rendered just in Tauri). */
+.window-controls {
+  -webkit-app-region: no-drag;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: stretch;
+  flex-shrink: 0;
+  margin-inline-start: 4px;
+}
+.window-control {
+  -webkit-app-region: no-drag;
+  width: 46px;
+  height: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--ot-text);
+  cursor: default;
+  padding: 0;
+}
+.window-control svg { stroke-width: 1px; }
+.window-control:hover {
+  background-color: var(--ot-surface-soft);
+}
+.window-control-close:hover {
+  background-color: #e81123;
+  color: var(--ot-white);
+}
+
+.create-new-tab-button {
+  -webkit-app-region: none;
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--ot-text-muted);
+  cursor: default;
+}
+.create-new-tab-button:hover {
+  background-color: var(--ot-surface-hover);
+}
+
+.tab.dragging {
+  z-index: 5;
+  cursor: grabbing;
+}
+.tabs:has(.tab.dragging) {
+  user-select: none;
+  -webkit-user-select: none;
+}

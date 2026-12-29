@@ -1,0 +1,62 @@
+/* ─── Header "Trade" button (replay) ─── */
+.trd-trade-btn {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-block: 0;
+  margin-inline: 4px 6px;
+}
+.trd-trade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding-block: 0;
+  padding-inline: 4px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--trd-trade-bg);
+  color: var(--ot-text);
+  font: 400 14px/18px var(--trd-font);
+  white-space: nowrap;
+}
+.trd-trade-pill:hover,
+.trd-trade-pill[aria-pressed="true"] {
+  background: var(--trd-trade-hover);
+}
+.trd-trade-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--trd-buy);
+  color: var(--ot-white);
+}
+.trd-trade-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ot-text);
+}
+.trd-trade-chevron:hover,
+.trd-trade-chevron.is-open {
+  background: var(--ot-surface-hover);
+}
+.trd-trade-chevron.is-open svg {
+  transform: rotate(180deg);
+}
+
+/* Protect position: trade and tick values in a box under the exits. */
+.trd-tk-values {
+  margin: 4px 16px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--trd-values-bg);
+}

@@ -1,0 +1,173 @@
+/* What floats over the tab strip: the tear-off preview, the tab's right-click menu, the link widget, the "+" menu. */
+/* Floating tear-off preview while a tab is dragged below the header band. */
+.tab-detach-ghost {
+  position: fixed;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  background-color: var(--ot-surface-base);
+  border: 1px solid var(--ot-surface-chip);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px var(--ot-shadow-35);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 9999;
+  color: var(--ot-text);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tab-detach-ghost-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-detach-ghost .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Tab right-click context menu ──────────────────────────────────────── */
+.tab-context-menu {
+  min-width: 220px;
+  padding: 4px 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tab-menu-list { display: flex; flex-direction: column; }
+.tab-menu-separator {
+  height: 1px;
+  margin: 4px 0;
+  background-color: var(--ot-surface-mark);
+  opacity: 0.5;
+}
+.tab-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 12px;
+  cursor: default;
+  color: var(--ot-text);
+  font-size: 13px;
+}
+.tab-menu-item:hover {
+  background-color: var(--ot-surface-hover);
+}
+.tab-menu-item-icon {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ot-text-muted);
+}
+.tab-menu-item-title { flex: 1; white-space: nowrap; }
+.tab-menu-item-hotkey {
+  color: var(--ot-text-muted);
+  font-size: 11px;
+  flex-shrink: 0;
+  padding-inline-start: 16px;
+}
+
+/* ── Tab syncing (colour link) widget ──────────────────────────────────── */
+.tab-menu-section-label {
+  margin: 4px 14px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ot-text-muted);
+}
+.linking-color-picker {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  margin: 0;
+  list-style: none;
+}
+.linking-color-picker li { display: flex; }
+.linking-color-button {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  color: var(--ot-white);
+  border-radius: 50%;
+  cursor: default;
+}
+.linking-color-button::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background-color: inherit;
+  border-radius: 50%;
+  transform-origin: center;
+  transition: transform 150ms ease-in;
+}
+.linking-color-button:hover::before { transform: scale(1.222); }
+.linking-color-button-icon {
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ot-white);
+}
+.switch-view {
+  display: inline-flex;
+  align-items: center;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: var(--ot-surface-press);
+  position: relative;
+  transition: background-color 120ms ease-out;
+  margin-inline-start: 12px;
+  flex-shrink: 0;
+}
+.switch-view .switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--ot-white);
+  transition: transform 120ms ease-out;
+}
+.switch-view.checked { background-color: var(--ot-blue-500); }
+.switch-view.checked .switch-thumb { transform: translateX(12px); }
+
+/* The "+" menu: the kinds of tab. */
+.create-new-tab-button.opened {
+  background-color: var(--ot-surface-hover);
+}
+.new-tab-menu {
+  position: fixed;
+  z-index: 1000;
+  width: 240px;
+}
+.new-tab-menu-beta {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  background-color: var(--ot-orange-500);
+  color: #131722;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}

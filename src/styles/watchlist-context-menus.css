@@ -1,0 +1,111 @@
+/* ── Context menus (right-click) ──
+ * Symbol-row menu: 252px wide, 32px rows, an INLINE row of 7 flag-colour
+ * buttons (28×28) under "Flag/Unflag", and an "Add … to watchlist" submenu.
+ * Shell/rows reuse the shared `.ot-popover` + `.ot-menu-item`. */
+.watchlist-ctx-menu {
+  min-width: 252px;
+  /* At least this wide; a longer translation widens it. */
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+.watchlist-ctx-menu--section {
+  width: 160px;
+}
+.watchlist-ctx-menu .ot-menu-item {
+  padding-inline-end: 12px;
+}
+.watchlist-ctx-menu .ot-menu-item__icon svg {
+  width: 16px;
+  height: 16px;
+}
+/* Trailing submenu chevron (the shared menuArrow points down; rotate it to
+ * point right like a submenu indicator). */
+.ot-menu-item__submenu-arrow {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+}
+.ot-menu-item__submenu-arrow svg {
+  width: 11px;
+  height: 11px;
+  transform: rotate(-90deg);
+}
+
+/* Inline flag-colour row — 7 buttons of 28×28 starting at the label column
+ * (the 36px icon gutter stays empty). */
+.watchlist-ctx-flag-row {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-inline-start: 36px;
+}
+.watchlist-ctx-flag-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: default;
+}
+.watchlist-ctx-flag-swatch:hover {
+  background-color: var(--ot-surface-hover);
+}
+.watchlist-ctx-flag-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.watchlist-ctx-flag-swatch.selected .watchlist-ctx-flag-dot {
+  box-shadow: 0 0 0 2px var(--ot-surface-raised), 0 0 0 3.5px currentColor;
+}
+
+/* "Add … to watchlist" submenu — touches its row (no gap, so slow hover
+ * crossings never fire pointerleave) and flips to the left edge when the
+ * right side would leave the viewport (default layout: always). */
+.watchlist-ctx-submenu {
+  position: relative;
+}
+.watchlist-ctx-lists {
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  width: 252px;
+  z-index: 1001;
+}
+.watchlist-ctx-lists.opens-left {
+  left: auto;
+  right: 100%;
+}
+/* A list row of the submenu: an 18px check box at 12px, the name at 38px.
+ * The box is filled when the list holds the symbols (a dash when it holds
+ * only some of the selected ones). */
+.watchlist-ctx-lists {
+  width: max-content;
+  min-width: 200px;
+  max-width: 320px;
+}
+.watchlist-ctx-menu .watchlist-ctx-list-row {
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  padding-inline-start: 12px;
+}
+.watchlist-ctx-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ot-strong);
+  border-radius: 3px;
+}
+.watchlist-ctx-check.is-checked {
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-surface-hover);
+}

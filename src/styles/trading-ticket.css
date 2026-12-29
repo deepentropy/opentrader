@@ -1,0 +1,377 @@
+/* ─── Order ticket ─── */
+.trd-ticket {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 4px solid var(--ot-surface-base); /* physical: the ticket stays left of the rail (#290) */
+  background: var(--ot-chart-bg);
+  color: var(--trd-text-secondary);
+  font-family: var(--trd-font);
+}
+.trd-ticket-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 7px;
+  cursor: ew-resize;
+  z-index: 2;
+}
+.trd-tk-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+.trd-tk-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--trd-buy);
+  color: var(--ot-white);
+}
+.trd-tk-title {
+  font: 600 14px/18px var(--trd-font);
+  color: var(--ot-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trd-tk-spacer {
+  flex: 1;
+}
+.trd-tk-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.trd-tk-sides {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  padding: 8px 16px 0;
+}
+.trd-tk-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 42px;
+  padding: 5px 10px;
+  border: 0;
+  background: var(--trd-side-bg);
+  color: var(--ot-text);
+  font-family: var(--trd-font);
+  font-feature-settings: "tnum", "lnum";
+}
+.trd-tk-side:hover:not(:disabled) {
+  background: var(--trd-side-hover);
+}
+.trd-tk-side.is-sell {
+  border-start-start-radius: 8px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  border-end-start-radius: 8px;
+  align-items: flex-start;
+}
+.trd-tk-side.is-buy {
+  border-start-start-radius: 0;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+  border-end-start-radius: 0;
+  align-items: flex-end;
+}
+.trd-tk-side.is-sell.is-selected {
+  background: var(--trd-sell-selected-bg);
+  color: var(--trd-sell-selected-text);
+}
+.trd-tk-side.is-buy.is-selected {
+  background: var(--trd-buy-selected-bg);
+  color: var(--trd-buy-selected-text);
+}
+.trd-tk-side-title {
+  font: 600 14px/18px var(--trd-font);
+}
+.trd-tk-side-price {
+  font: 400 16px/24px var(--trd-font);
+}
+.trd-tk-spread {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--ot-surface-base);
+  color: var(--ot-text);
+  font: 400 11px/16px var(--trd-font);
+  text-align: center;
+}
+.trd-tk-types {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 16px 16px 0;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--trd-divider);
+}
+.trd-tk-type {
+  height: 32px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ot-text-muted);
+  font: 400 13px/18px var(--trd-font);
+  white-space: nowrap;
+}
+.trd-tk-type:hover:not(:disabled) {
+  color: var(--ot-text);
+}
+.trd-tk-type.is-selected {
+  color: var(--ot-text);
+  border-bottom-color: var(--ot-text);
+}
+.trd-tk-type:disabled {
+  opacity: 0.4;
+}
+.trd-tk-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 12px;
+}
+.trd-tk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.trd-tk-label {
+  font: 400 14px/18px var(--trd-font);
+  color: var(--ot-text-muted);
+}
+.trd-tk-input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--trd-input-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ot-text);
+  font: 400 14px/18px var(--trd-font);
+  font-feature-settings: "tnum", "lnum";
+  outline: 0;
+  min-width: 0;
+}
+.trd-tk-input:focus {
+  border-color: var(--trd-buy);
+}
+.trd-tk-section {
+  padding: 4px 16px 8px;
+}
+.trd-tk-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ot-text);
+  font: 600 14px/18px var(--trd-font);
+}
+.trd-tk-exit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.trd-tk-exit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.trd-tk-exit.is-disabled .trd-tk-box {
+  background: var(--trd-disabled-bg);
+  border-color: var(--trd-disabled-border);
+}
+.trd-tk-exit.is-disabled .trd-tk-input,
+.trd-tk-exit.is-disabled .trd-tk-hint {
+  color: var(--trd-disabled-text);
+}
+/* Input with a hint at its right ("Ask − 12", "75 ticks", "⌀ USD risk"). */
+.trd-tk-box {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border: 1px solid var(--trd-input-border);
+  border-radius: 8px;
+}
+.trd-tk-box:focus-within {
+  border-color: var(--trd-buy);
+}
+.trd-tk-box .trd-tk-input {
+  flex: 1;
+  height: 32px;
+  border: 0;
+}
+.trd-tk-hint {
+  flex-shrink: 0;
+  padding: 0 10px;
+  color: var(--ot-text-muted);
+  font: 400 13px/18px var(--trd-font);
+  font-feature-settings: "tnum", "lnum";
+  white-space: nowrap;
+}
+.trd-tk-hint small,
+.trd-tk-row-value small {
+  font-size: 11px;
+}
+.trd-tk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  font: 400 14px/18px var(--trd-font);
+  color: var(--ot-text-muted);
+}
+.trd-tk-row-value {
+  color: var(--ot-text);
+  font-weight: 600;
+  font-feature-settings: "tnum", "lnum";
+}
+/* Off replay: "Launch replay to start". */
+.trd-tk-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px;
+  text-align: center;
+}
+.trd-tk-empty-title {
+  color: var(--ot-text);
+  font: 600 18px/24px var(--trd-font);
+}
+.trd-tk-empty-text {
+  color: var(--ot-text-muted);
+  font: 400 14px/20px var(--trd-font);
+}
+.trd-switch {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--trd-switch-off);
+  flex-shrink: 0;
+}
+.trd-switch.is-on {
+  background: var(--trd-switch-on);
+}
+.trd-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--trd-switch-knob);
+  transition: transform 0.15s;
+}
+.trd-switch.is-on .trd-switch-knob {
+  transform: translateX(16px);
+}
+.trd-tk-footer {
+  flex-shrink: 0;
+  padding: 24px 16px 16px;
+}
+.trd-tk-error {
+  margin-bottom: 8px;
+  color: var(--ot-red-400);
+  font: 400 13px/18px var(--trd-font);
+}
+.trd-tk-place {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: var(--trd-idle-bg);
+  color: var(--ot-white);
+  font-family: var(--trd-font);
+}
+.trd-tk-place.is-buy {
+  background: var(--trd-buy);
+}
+.trd-tk-place.is-buy:hover:not(:disabled) {
+  background: var(--trd-buy-hover);
+}
+.trd-tk-place.is-sell {
+  background: var(--trd-sell);
+}
+.trd-tk-place.is-sell:hover:not(:disabled) {
+  background: var(--trd-sell-hover);
+}
+.trd-tk-place.is-idle {
+  background: var(--trd-idle-bg);
+  color: var(--trd-idle-text);
+}
+.trd-tk-place.is-idle:hover {
+  background: var(--trd-idle-hover);
+}
+.trd-tk-place:disabled {
+  opacity: 0.6;
+}
+.trd-tk-place-title {
+  font: 600 16px/24px var(--trd-font);
+}
+.trd-tk-place-sub {
+  font: 400 13px/18px var(--trd-font);
+  font-feature-settings: "tnum", "lnum";
+}
+.trd-tk-edit-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trd-tk-edit-btns .trd-tk-place {
+  min-height: 40px;
+}
+.trd-tk-place.is-idle .trd-tk-place-title {
+  color: var(--ot-text-muted);
+}
+.trd-tk-discard {
+  min-height: 40px;
+  border: 1px solid var(--trd-input-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ot-text);
+  font: 600 16px/24px var(--trd-font);
+}
+.trd-tk-discard:hover {
+  background: var(--trd-idle-bg);
+}
+/* Modify mode: "Buy Limit 1 @ 690.00" under the title. */
+.trd-tk-sub {
+  padding: 0 16px 12px;
+  color: var(--ot-text);
+  font: 400 14px/18px var(--trd-font);
+}
+.trd-tk-inputs.is-editing {
+  padding-top: 8px;
+}
