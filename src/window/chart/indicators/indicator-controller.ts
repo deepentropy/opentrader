@@ -30,22 +30,13 @@ import type { TpoBlockHit } from '../profiles/tpo-primitive';
 import { intervalSeconds } from '../../../backtester/magnifier';
 import type { BackgroundAt } from '../selection-markers';
 import { isVisibleOnInterval } from 'lightweight-charts-drawing/core/types';
-import { MAIN_SOURCE_ID } from '../object-tree-sources';
-import { paneRanks } from './pane-order';
-import {
-  MAIN_PANE_GROUP,
-  cloneIndicatorOptions,
-  defaultIndicatorOptions,
-  precisionDigits,
-  reviveIndicatorOptions,
-  statusLineInputs,
-  type IndicatorOptions,
-  type StudyScale,
-} from './indicator-options';
+import { precisionDigits, statusLineInputs, type IndicatorOptions, type StudyScale } from './indicator-options';
 import type { StudyFormat } from "../../../data/study-format";
 import { type ScaleKey, type ScaleUse } from "../scales/scale-layout";
 import { PaneAllocator } from './pane-allocator';
+import { PaneMoves, type SeriesMove } from './pane-moves';
 import { StudyScales } from './study-scales';
+import { StudySettings, type SavedStudySettings, type StudySettingsSnapshot } from './study-settings';
 import { alignToBars, parentsOf, parseSourceRef, sourceInputIds, SOURCES_KEY, VISIBLE_RANGE_KEY, type SourceSpec } from "./study-sources";
 
 /** Quiet time after a scroll or zoom before the studies that read the visible range calculate again. */
@@ -80,9 +71,7 @@ type Instance = {
   ownScale: boolean;
 };
 
-/** The series left its pane (chart drag): the studies drawn over it stayed
- *  there in pane group `group` (their options changed: saved by the chart). */
-export type SeriesMove = { from: number; group: string | null; ids: string[] };
+export type { SeriesMove };
 
 /** One row of the on-chart studies legend. */
 export type IndicatorLegendRow = {
@@ -166,32 +155,16 @@ export class IndicatorController {
   private readonly panes: PaneAllocator;
   /** Which scale each study is on (study-scales.ts). */
   private readonly scales: StudyScales;
-  /** Pane group of the study pane the main series shares (chart drag onto
-   *  that pane); null = the series has a pane of its own. */
-  private seriesGroup: string | null = null;
-  /** Studies whose plots are toggled off via the legend eye. */
-  private hidden = new Set<string>();
-  /** Per-study input overrides (legend gear → Settings). Merged over the
-   *  registry `defaultInputs` at render time. Kept keyed by id even while a study
-   *  is synced out (Hide-indicators removes the layers) so the tweaks return when
-   *  it's re-added. */
-  private inputs = new Map<string, Record<string, unknown>>();
-  /** Per-study plot style overrides (legend gear → Settings → Style). Same
-   *  lifetime rules as {@link inputs}. */
-  private styles = new Map<string, IndicatorStyleOverrides>();
+  /** Where the studies are drawn and how they and the series move between panes (pane-moves.ts). */
+  private readonly moves: PaneMoves;
+  /** Each study's inputs, styles, options and eye (study-settings.ts). */
+  private readonly settings = new StudySettings();
   /** Scales → "Indicators and financials": last-value axis labels on the study
    *  plot series. Default ON (the row ships "Value"). */
   private lastValueVisible = true;
   private nameLabelsVisible = false;
-  /** Per-study Style-tab options + Visibility tab. Same lifetime rules as
-   *  {@link inputs}. */
-  private options = new Map<string, IndicatorOptions>();
   /** Chart interval, for the studies' Visibility tab. */
   private interval: string | undefined;
-  /** Stacked panes order (study and pane-owner ids, top to bottom); ids not
-   *  listed follow, studies before pane owners. */
-  private paneOrder: string[] = [];
-  private lastIds: string[] = [];
 
   /** Chart context of the studies (timeframe, session...). */
   private scriptChart: StudyChart | undefined;
@@ -278,7 +251,12 @@ export class IndicatorController {
     this.chart = chart;
     this.host = host;
     this.panes = new PaneAllocator(chart, this.instances, () => this.host.mainPaneMoved());
-    this.scales = new StudyScales(chart, host, this.instances, this.options, this.panes);
+    this.scales = new StudyScales(chart, host, this.instances, this.settings.options, this.panes);
+    this.moves = new PaneMoves(chart, this.instances, this.panes, this.settings, {
+      scaleIds: () => this.host.scaleIds(),
+      mainPaneMoved: () => this.host.mainPaneMoved(),
+      redrawLeftBehind: (left) => this.redrawLeftBehind(left),
+    });
     chart.timeScale().subscribeVisibleTimeRangeChange(this.onVisibleRange);
     this.otherSymbols = new OtherSymbolBars((keys, live) => this.onSymbolsMoved(keys, live), `ind:${host.chartId}`);
   }
@@ -402,7 +380,7 @@ export class IndicatorController {
 
     // Remove studies no longer wanted (pane owners are not studies).
     for (const [id, inst] of [...this.instances]) {
-      if (!inst.owner && !desired.has(id)) { this.remove(id); this.hidden.delete(id); }
+      if (!inst.owner && !desired.has(id)) { this.remove(id); this.settings.setHidden(id, false); }
     }
 
     // Add newly-wanted studies (in list order, so pane stacking is stable).
@@ -410,96 +388,44 @@ export class IndicatorController {
       if (this.instances.has(id)) continue;
       this.add(id);
     }
-    this.lastIds = ids;
-    this.orderPanes(ids);
+    this.moves.orderFor(ids);
   }
 
 
   /** Persisted stacking order (pane controls move up / down; add order of
    *  study panes and compared symbols in "New pane"). */
   setPaneOrder(order: string[]): void {
-    this.paneOrder = order;
-    this.orderPanes(this.lastIds);
+    this.moves.setPaneOrder(order);
   }
 
   /** Re-apply the stacking order (panes drawn after the last sync). */
   applyPaneOrder(): void {
-    this.orderPanes(this.lastIds);
+    this.moves.applyPaneOrder();
   }
 
   /** Pane ids, top to bottom (pane index order): the stacked studies and
    *  pane owners, and `_series` for the price pane when the series has a
    *  pane of its own. */
   stackedOrder(extra: [string, number][] = []): string[] {
-    return this.orderByPane(extra, (i) => i);
+    return this.moves.stackedOrder(extra);
   }
 
   /** The pane order once panes `a` and `b` are swapped (pane controls: move pane up / down): the chart swaps them
    *  when the order is saved. */
   stackedOrderAfterSwap(a: number, b: number): string[] {
-    return this.orderByPane([], (i) => (i === a ? b : i === b ? a : i));
-  }
-
-  /** Pane ids sorted by the pane index `at` gives each pane. */
-  private orderByPane(extra: [string, number][], at: (paneIndex: number) => number): string[] {
-    const list: [string, number][] = [...this.instances].filter(([, inst]) => !inst.overlay).map(([id, inst]) => [id, at(inst.paneIndex)]);
-    // Panes about to be taken (a compared symbol staying where the series was).
-    list.push(...extra.filter(([id]) => !this.instances.has(id)));
-    if (!this.seriesShares()) list.push([MAIN_SOURCE_ID, at(this.panes.mainPane)]);
-    return list.sort((a, b) => a[1] - b[1]).map(([id]) => id);
+    return this.moves.stackedOrderAfterSwap(a, b);
   }
 
   /** The pane order with `id` (a study moved to a new pane) right below the
    *  price pane. */
   orderBelowPricePane(id: string): string[] {
-    return this.orderNextToPricePane(id, false);
+    return this.moves.orderNextToPricePane(id, false);
   }
 
   /** The pane order with `id` (a study moved to a new pane, "Move to ▸ New
    *  pane above") right above the price pane. */
   orderAbovePricePane(id: string): string[] {
-    return this.orderNextToPricePane(id, true);
-  }
-
-  private orderNextToPricePane(id: string, above: boolean): string[] {
-    const list: [string, number][] = [...this.instances].filter(([k, inst]) => k !== id && !inst.overlay).map(([k, inst]) => [k, inst.paneIndex]);
-    if (!this.seriesShares()) list.push([MAIN_SOURCE_ID, this.panes.mainPane]);
-    list.sort((a, b) => a[1] - b[1]);
-    const at = above ? list.findIndex(([, i]) => i >= this.panes.mainPane) : list.findIndex(([, i]) => i > this.panes.mainPane);
-    const ids = list.map(([k]) => k);
-    ids.splice(at < 0 ? ids.length : at, 0, id);
-    return ids;
-  }
-
-  /** Panes in list order (the order a fresh load gives): a study put back in
-   *  the middle of the list (undo of a removal) opens at the bottom, then
-   *  moves up to its place. The price pane is first unless the saved order
-   *  places it. Panes not drawn yet are left. */
-  private orderPanes(ids: string[]): void {
-    // The persisted order first; the others follow (the price pane, the
-    // studies in list order, then the other pane owners in add order).
-    const rest = [
-      ...(this.seriesShares() ? [] : [MAIN_SOURCE_ID]),
-      ...ids.filter((id) => {
-        const inst = this.instances.get(id);
-        return !!inst && !inst.overlay && !inst.owner;
-      }),
-      ...[...this.instances].filter(([, inst]) => !!inst.owner).map(([id]) => id),
-    ];
-    const order = paneRanks(rest, this.paneOrder);
-    // One entry per pane: the first of the ids sharing it.
-    const groups = new Set<string | null>();
-    const stacked = order.filter((id) => {
-      const g = id === MAIN_SOURCE_ID ? MAIN_PANE_GROUP : this.instances.get(id)!.group;
-      if (groups.has(g)) return false;
-      groups.add(g);
-      return true;
-    });
-    const n = this.chart.panes().length;
-    stacked.forEach((id, want) => {
-      const cur = id === MAIN_SOURCE_ID ? this.panes.mainPane : this.instances.get(id)!.paneIndex;
-      if (cur !== want && cur < n && want < n) this.swapPanes(cur, want);
-    });
+    return this.moves.orderNextToPricePane(id, true);
   }
 
   /** Toggle the studies' last-value axis labels (Settings → Scales →
@@ -550,7 +476,7 @@ export class IndicatorController {
 
   /** The study's options (defaults when never edited). */
   getOptions(id: string): IndicatorOptions {
-    return cloneIndicatorOptions(this.options.get(id) ?? defaultIndicatorOptions());
+    return this.settings.getOptions(id);
   }
 
   /** The chart symbol, interval, session or background changed: the chart context of every study.
@@ -610,7 +536,7 @@ export class IndicatorController {
       const entry = getIndicatorEntry(id);
       if (entry) {
         const det = this.scales.detached(id, inst);
-        inst.layer.setDetachedScale(det?.id ?? null, det?.axis ?? false, !!this.options.get(id)?.scale);
+        inst.layer.setDetachedScale(det?.id ?? null, det?.axis ?? false, !!this.settings.options.get(id)?.scale);
       }
       inst.layer.redraw();
     }
@@ -641,23 +567,23 @@ export class IndicatorController {
   }
 
   private onInterval(id: string): boolean {
-    return isVisibleOnInterval(this.options.get(id)?.visibility, this.interval);
+    return isVisibleOnInterval(this.settings.options.get(id)?.visibility, this.interval);
   }
 
   /** Drawn on the chart: not eye-hidden and on its intervals (strategy trade marks follow it). */
   isDrawn(id: string): boolean {
-    return !this.hidden.has(id) && this.onInterval(id);
+    return !this.settings.isHidden(id) && this.onInterval(id);
   }
 
   /** Draw one study with its options: not drawn when eye-hidden or off its
    *  intervals. */
   private renderOne(id: string, inst: Instance, entry: IndicatorRegistryEntry, bars: Bar[], live = false): void {
-    const o = this.options.get(id) ?? defaultIndicatorOptions();
+    const o = this.settings.optionsOf(id);
     inst.layer.setPlotOptions({ labelsOnScale: o.labelsOnScale, precision: precisionDigits(o.precision) });
     const det = this.scales.detached(id, inst);
     inst.layer.setDetachedScale(det?.id ?? null, det?.axis ?? false, !!o.scale);
-    const drawn = !this.hidden.has(id) && this.onInterval(id);
-    const inputs = this.effectiveInputs(id, entry);
+    const drawn = !this.settings.isHidden(id) && this.onInterval(id);
+    const inputs = this.settings.effectiveInputs(id, entry);
     // Bars that came since the window was made (a page of history before the debounced recalculation): its window.
     if (!live && bars !== this.drawWindowBars && bars === this.host.bars()) this.updateDrawWindow();
     inst.layer.setDrawWindow(this.drawWindow, false);
@@ -665,7 +591,7 @@ export class IndicatorController {
     this.ensureSources(id, entry, inputs);
     // Not drawn: nothing shows its values (legend, data window, export), so it does not calculate, except a strategy
     // (its report) — a study reading it calculates it when it reads it.
-    inst.layer.render(entry, bars, inputs, drawn, this.styles.get(id) ?? {}, live, drawn || isStrategyId(id));
+    inst.layer.render(entry, bars, inputs, drawn, this.settings.stylesOf(id), live, drawn || isStrategyId(id));
     if (!inst.overlay) this.scales.paneDefaults(inst.paneIndex);
     if (!live) this.host.seriesChanged();
     this.renderDependents(id, bars, live);
@@ -692,7 +618,7 @@ export class IndicatorController {
   /** A study's inputs with the description of the other sources its source inputs read (an alert on it calculates them
    *  first), and the bars in view when it reads them. */
   inputsWithSources(id: string, entry: IndicatorRegistryEntry, seen: ReadonlySet<string> = new Set()): Record<string, unknown> {
-    const inputs = this.effectiveInputs(id, entry);
+    const inputs = this.settings.effectiveInputs(id, entry);
     const specs: Record<string, SourceSpec> = {};
     for (const sid of sourceInputIds(entry)) {
       const v = inputs[sid];
@@ -720,7 +646,7 @@ export class IndicatorController {
       const pe = p && !p.owner && !seen.has(pid) ? getIndicatorEntry(pid) : undefined;
       if (!p || !pe) continue;
       seen.add(pid);
-      this.ensureSources(pid, pe, this.effectiveInputs(pid, pe), seen);
+      this.ensureSources(pid, pe, this.settings.effectiveInputs(pid, pe), seen);
       p.layer.ensureResult();
     }
   }
@@ -730,7 +656,7 @@ export class IndicatorController {
     for (const [cid, ci] of this.instances) {
       if (ci.owner || cid === id) continue;
       const e = getIndicatorEntry(cid);
-      if (e && parentsOf(e, this.effectiveInputs(cid, e)).includes(id)) out.push(cid);
+      if (e && parentsOf(e, this.settings.effectiveInputs(cid, e)).includes(id)) out.push(cid);
     }
     return out;
   }
@@ -746,7 +672,7 @@ export class IndicatorController {
   /** Sources a study reads (other studies, compared symbols). */
   parentsOfStudy(id: string): string[] {
     const e = getIndicatorEntry(id);
-    return e && this.instances.has(id) ? parentsOf(e, this.effectiveInputs(id, e)) : [];
+    return e && this.instances.has(id) ? parentsOf(e, this.settings.effectiveInputs(id, e)) : [];
   }
   private renderingChildren = new Set<string>();
   /** The studies built on `id` calculate again (its values changed). */
@@ -785,7 +711,7 @@ export class IndicatorController {
   /** Store the scale given to a study (its options to save), no redraw. */
   setScaleKey(id: string, key: StudyScale): IndicatorOptions | null {
     if (!this.instances.has(id)) return null;
-    this.options.set(id, { ...cloneIndicatorOptions(this.options.get(id) ?? defaultIndicatorOptions()), scale: key });
+    this.settings.setScale(id, key);
     return this.getOptions(id);
   }
 
@@ -806,7 +732,7 @@ export class IndicatorController {
     const bars = this.host.bars();
     for (const [id, inst] of this.instances) {
       const entry = getIndicatorEntry(id);
-      if (!inst.owner && entry && this.options.get(id)?.scale) this.renderOne(id, inst, entry, bars);
+      if (!inst.owner && entry && this.settings.options.get(id)?.scale) this.renderOne(id, inst, entry, bars);
     }
   }
 
@@ -817,18 +743,11 @@ export class IndicatorController {
   }
 
 
-  /** Registry defaults merged with any user input overrides for `id`. A copy either way: the Settings dialog edits
-   *  what it is given, which must never be the registry's defaults (every chart's next study would take them). */
-  private effectiveInputs(id: string, entry: IndicatorRegistryEntry): Record<string, unknown> {
-    const override = this.inputs.get(id);
-    return override ? { ...entry.defaultInputs, ...override } : { ...entry.defaultInputs };
-  }
-
   /** A study's current per-plot style overrides (empty = registry defaults),
    *  for seeding the Settings → Style tab. Null when the study isn't active. */
   getStyles(id: string): IndicatorStyleOverrides | null {
     if (!this.instances.has(id)) return null;
-    return this.styles.get(id) ?? {};
+    return this.settings.stylesOf(id);
   }
 
   /** A study's plots as its chart draws them (a script's plot colours of its run on this symbol), for the Style tab.
@@ -843,28 +762,19 @@ export class IndicatorController {
   getInputs(id: string): Record<string, unknown> | null {
     const entry = getIndicatorEntry(id);
     if (!entry || !this.instances.has(id)) return null;
-    return this.effectiveInputs(id, entry);
+    return this.settings.effectiveInputs(id, entry);
   }
 
   /** The study's stored inputs, styles and options (a restore point for settings previewed on the chart). */
-  settingsSnapshot(id: string): { inputs?: Record<string, unknown>; styles?: IndicatorStyleOverrides; options?: IndicatorOptions } {
-    const inputs = this.inputs.get(id);
-    const styles = this.styles.get(id);
-    const options = this.options.get(id);
-    return {
-      inputs: inputs && { ...inputs },
-      styles: styles && JSON.parse(JSON.stringify(styles)),
-      options: options && cloneIndicatorOptions(options),
-    };
+  settingsSnapshot(id: string): StudySettingsSnapshot {
+    return this.settings.snapshot(id);
   }
 
   /** Put back a settingsSnapshot() and redraw the study (Settings dialog → Cancel after a preview). */
-  restoreSettings(id: string, snap: ReturnType<IndicatorController["settingsSnapshot"]>): void {
+  restoreSettings(id: string, snap: StudySettingsSnapshot): void {
     const inst = this.instances.get(id);
     const entry = getIndicatorEntry(id);
-    if (snap.inputs) this.inputs.set(id, { ...snap.inputs }); else this.inputs.delete(id);
-    if (snap.styles) this.styles.set(id, { ...snap.styles }); else this.styles.delete(id);
-    if (snap.options) this.options.set(id, cloneIndicatorOptions(snap.options)); else this.options.delete(id);
+    this.settings.restore(id, snap);
     if (inst && entry) this.renderOne(id, inst, entry, this.host.bars());
   }
 
@@ -875,9 +785,7 @@ export class IndicatorController {
     const inst = this.instances.get(id);
     const entry = getIndicatorEntry(id);
     if (!inst || !entry) return;
-    this.inputs.set(id, { ...inputs });
-    this.styles.set(id, { ...styles });
-    if (options) this.options.set(id, cloneIndicatorOptions(options));
+    this.settings.preview(id, inputs, styles, options);
     this.keepView(() => this.renderOne(id, inst, entry, this.host.bars()));
   }
 
@@ -886,7 +794,7 @@ export class IndicatorController {
    *  them the moment `sync()` adds its layer. Does not render on its own; only
    *  touches the ids present in `map`. Idempotent — safe to call before every
    *  sync. */
-  seedSettings(map: Record<string, { inputs?: Record<string, unknown>; styles?: IndicatorStyleOverrides; options?: unknown; hidden?: boolean }>): void {
+  seedSettings(map: Record<string, SavedStudySettings>): void {
     for (const id in map) {
       const s = map[id];
       const inst = this.instances.get(id);
@@ -895,53 +803,25 @@ export class IndicatorController {
       // A study already drawn whose saved settings changed from elsewhere
       // (applied to the entire layout, an undo) is drawn again with them, in
       // its new pane when its pane changed.
-      const before = drawn ? this.settingsKey(id) : '';
-      const paneBefore = drawn ? this.placementKey(id) : '';
-      if (s?.inputs) this.inputs.set(id, { ...s.inputs });
-      if (s?.styles) this.styles.set(id, { ...s.styles });
-      if (s?.options) this.options.set(id, reviveIndicatorOptions(s.options));
-      const eye = !!s?.hidden !== this.hidden.has(id);
-      if (eye) {
-        if (s?.hidden) this.hidden.add(id); else this.hidden.delete(id);
-      }
+      const before = drawn ? this.settings.settingsKey(id) : '';
+      const paneBefore = drawn ? this.settings.placementKey(id) : '';
+      const eye = this.settings.seed(id, s);
       if (!drawn) continue;
-      if (this.placementKey(id) !== paneBefore) this.refresh(id);
-      else if (eye || this.settingsKey(id) !== before) this.keepView(() => this.renderOne(id, inst!, entry!, this.host.bars()));
+      if (this.settings.placementKey(id) !== paneBefore) this.refresh(id);
+      else if (eye || this.settings.settingsKey(id) !== before) this.keepView(() => this.renderOne(id, inst!, entry!, this.host.bars()));
     }
     // A drawn study whose saved settings are gone (an undo back to before it had any) takes its default place:
     // its own pane / the price pane and its default scale.
     for (const [id, inst] of this.instances) {
-      if (inst.owner || id in map) continue;
-      const o = this.options.get(id);
-      if (!o || (o.paneGroup === undefined && !o.ownPane && o.scale === undefined)) continue;
-      const paneBefore = this.placementKey(id);
-      const next = cloneIndicatorOptions(o);
-      delete next.paneGroup;
-      delete next.scale;
-      next.ownPane = false;
-      this.options.set(id, next);
-      if (this.placementKey(id) !== paneBefore) this.refresh(id);
+      if (inst.owner || id in map || !this.settings.hasPlace(id)) continue;
+      const paneBefore = this.settings.placementKey(id);
+      this.settings.clearPlace(id);
+      if (this.settings.placementKey(id) !== paneBefore) this.refresh(id);
       else {
         const entry = getIndicatorEntry(id);
         if (entry) this.renderOne(id, inst, entry, this.host.bars());
       }
     }
-  }
-
-  /** Inputs, styles and options of a study as one comparable text. */
-  private settingsKey(id: string): string {
-    const sorted = (v: unknown): unknown =>
-      v && typeof v === 'object' && !Array.isArray(v)
-        ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])]))
-        : v;
-    const o = this.options.get(id);
-    return JSON.stringify(sorted({ i: this.inputs.get(id) ?? {}, s: this.styles.get(id) ?? {}, o: o ? reviveIndicatorOptions(o) : null }));
-  }
-
-  /** The pane a study's options give it (price pane, own pane, a group). */
-  private placementKey(id: string): string {
-    const o = this.options.get(id);
-    return `${o?.paneGroup ?? ''}|${o?.ownPane ? 1 : 0}`;
   }
 
   /** Studies legend rows (one per active study) with values at `time` (or the
@@ -950,24 +830,24 @@ export class IndicatorController {
     const rows: IndicatorLegendRow[] = [];
     for (const [id, inst] of this.instances) {
       if (inst.owner) continue;
-      const o = this.options.get(id) ?? defaultIndicatorOptions();
+      const o = this.settings.optionsOf(id);
       const entry = getIndicatorEntry(id);
       const offInterval = !this.onInterval(id);
       rows.push({
         id,
         title: inst.layer.title,
         // Legend: a study off its intervals shows as hidden.
-        hidden: this.hidden.has(id) || offInterval,
+        hidden: this.settings.isHidden(id) || offInterval,
         plots: inst.layer.legendPlots(time, true),
         pane: inst.paneIndex,
-        inputs: entry ? statusLineInputs(entry, this.effectiveInputs(id, entry), ' ', (v) => this.host.sourceText(v)) : '',
+        inputs: entry ? statusLineInputs(entry, this.settings.effectiveInputs(id, entry), ' ', (v) => this.host.sourceText(v)) : '',
         inputValues: entry ? this.inputsWithSources(id, entry) : undefined,
         showValues: o.valuesInStatusLine,
         showInputs: o.inputsInStatusLine,
         precision: precisionDigits(o.precision),
         format: (entry as { format?: StudyFormat } | undefined)?.format ?? null,
         offInterval,
-        eyeHidden: this.hidden.has(id),
+        eyeHidden: this.settings.isHidden(id),
         error: inst.layer.studyError(),
         loading: inst.layer.studyLoading(),
       });
@@ -991,7 +871,7 @@ export class IndicatorController {
   exportColumns(): { title: string; values: Map<number, number> }[] {
     const out: { title: string; values: Map<number, number> }[] = [];
     for (const [id, inst] of this.instances) {
-      if (inst.owner || this.hidden.has(id) || !this.onInterval(id)) continue;
+      if (inst.owner || this.settings.isHidden(id) || !this.onInterval(id)) continue;
       out.push(...inst.layer.exportPlots());
     }
     return out;
@@ -1004,7 +884,7 @@ export class IndicatorController {
   overlayValuesAt(time?: number): number[] {
     const out: number[] = [];
     for (const [id, inst] of this.instances) {
-      if (inst.owner || !inst.overlay || inst.ownScale || this.hidden.has(id)) continue;
+      if (inst.owner || !inst.overlay || inst.ownScale || this.settings.isHidden(id)) continue;
       for (const p of inst.layer.legendPlots(time)) out.push(p.value);
     }
     return out;
@@ -1035,23 +915,13 @@ export class IndicatorController {
   /** "Move to" is available for a study drawn over the price series (the
    *  price pane holds the series and it: more than one source). */
   canMoveToNewPane(id: string): boolean {
-    const inst = this.instances.get(id);
-    return !!inst && !inst.owner && inst.overlay;
+    return this.moves.canMoveToNewPane(id);
   }
 
   /** Options of an overlay study moved to a new pane (the caller saves them with the pane in the stacking order;
    *  the study is drawn there from the saved options), or null when it cannot move. */
   newPaneOptions(id: string): IndicatorOptions | null {
-    if (!this.canMoveToNewPane(id)) return null;
-    const options = { ...(this.options.get(id) ?? defaultIndicatorOptions()), ownPane: true };
-    delete options.paneGroup;
-    // A scale belongs to its pane: the new pane gives it one.
-    delete options.scale;
-    // Other studies may still use its id as their pane group (they joined
-    // its former pane): a group of its own then.
-    const own = this.ownGroup(id);
-    if (own !== id) options.paneGroup = own;
-    return cloneIndicatorOptions(options);
+    return this.moves.newPaneOptions(id);
   }
 
   /** Studies of stacked pane `paneIndex` (not the ones drawn over the
@@ -1064,25 +934,7 @@ export class IndicatorController {
    *  chart drag dropped on the time axis, "Move to ▸ New pane"); the caller places the pane and saves the options.
    *  Null when it is alone in its pane. */
   unmergeOptions(id: string): IndicatorOptions | null {
-    const inst = this.instances.get(id);
-    if (!inst || inst.owner) return null;
-    if (inst.overlay) return this.newPaneOptions(id);
-    // Alone in its pane: nothing to leave (the series counts as a mate).
-    if (this.idsInPane(inst.paneIndex).length < 2 && inst.paneIndex !== this.panes.mainPane) return null;
-    // A group of its own: the studies left behind keep the pane's group.
-    const options = { ...(this.options.get(id) ?? defaultIndicatorOptions()), ownPane: false, paneGroup: this.ownGroup(id, true) };
-    delete options.scale;
-    return cloneIndicatorOptions(options);
-  }
-
-  /** A pane group no other study uses: the study's id when free (and not
-   *  `fresh`), else `<id>~own`, `<id>~own2`, ... */
-  private ownGroup(id: string, fresh = false): string {
-    const used = new Set([...this.instances].filter(([k]) => k !== id).map(([, i]) => i.group));
-    if (!fresh && !used.has(id)) return id;
-    let g = `${id}~own`;
-    for (let n = 2; used.has(g); n++) g = `${id}~own${n}`;
-    return g;
+    return this.moves.unmergeOptions(id);
   }
 
   /** Pane a study is drawn in, or null. */
@@ -1095,36 +947,19 @@ export class IndicatorController {
    *  chart drag): drawn there from the saved options, next to what the pane holds; its former pane closes when it
    *  was alone in it. Null when it cannot move. */
   paneOptions(id: string, paneIndex: number): IndicatorOptions | null {
-    const inst = this.instances.get(id);
     const entry = getIndicatorEntry(id);
-    if (!inst || inst.owner || !entry || this.paneOf(id) === paneIndex) return null;
-    const options = { ...(this.options.get(id) ?? defaultIndicatorOptions()), ownPane: false };
-    delete options.paneGroup;
-    delete options.scale;
-    if (paneIndex === this.panes.mainPane) {
-      if (!entry.overlay) options.paneGroup = MAIN_PANE_GROUP;
-    } else {
-      const mate = [...this.instances.values()].find((i) => !i.overlay && i.paneIndex === paneIndex);
-      if (!mate?.group) return null;
-      options.paneGroup = mate.group;
-    }
-    return cloneIndicatorOptions(options);
+    return entry ? this.moves.paneOptions(id, paneIndex, entry.overlay) : null;
   }
 
   /** The stacking order once study `id` is drawn in pane `paneIndex` with `options` (a move saved before it is
    *  drawn): it comes after what that pane holds, over the series it is not in the order. */
   stackedOrderAfterMove(id: string, paneIndex: number, options: IndicatorOptions): string[] {
-    const entry = getIndicatorEntry(id);
-    const overlay = options.paneGroup === MAIN_PANE_GROUP || (!options.paneGroup && !!entry?.overlay && !options.ownPane);
-    const list: [string, number][] = [...this.instances].filter(([k, inst]) => k !== id && !inst.overlay).map(([k, inst]) => [k, inst.paneIndex]);
-    if (!overlay) list.push([id, paneIndex]);
-    if (!list.some(([, i]) => i === this.panes.mainPane)) list.push([MAIN_SOURCE_ID, this.panes.mainPane]);
-    return list.sort((a, b) => a[1] - b[1]).map(([k]) => k);
+    return this.moves.stackedOrderAfterMove(id, paneIndex, options, !!getIndicatorEntry(id)?.overlay);
   }
 
   /** Hidden with its eye. */
   isHidden(id: string): boolean {
-    return this.hidden.has(id);
+    return this.settings.isHidden(id);
   }
 
   /** Study drawing the series `s` (pane owners excluded), or null. */
@@ -1169,30 +1004,11 @@ export class IndicatorController {
   claimPaneFor(id: string, owner: PaneOwner, joinGroup?: string): number {
     const existing = this.instances.get(id);
     if (existing?.owner) return existing.paneIndex;
-    // The pane of a group it joins ("Move to ▸ Existing pane"), else studies
-    // already in its group (they stayed with it in the pane the series left),
-    // or the pane kept for it there: that pane.
-    const joined = joinGroup ? [...this.instances.entries()].find(([k, i]) => k !== id && !i.overlay && i.group === joinGroup)?.[1] : undefined;
-    const group = joined ? joinGroup! : id;
-    const mate = joined ?? [...this.instances.values()].find((i) => !i.overlay && i.group === id);
-    const reserved = this.panes.unreserve(id);
-    let paneIndex: number;
-    // The series was dropped into its pane: the series' pane.
-    if (id === this.seriesGroup) {
-      paneIndex = this.panes.mainPane;
-      this.instances.set(id, { layer: null as unknown as IndicatorLayer, owner, paneIndex, overlay: false, ownScale: false, group: id });
-      // After the caller has its layer (the hook redraws the compared symbols).
-      queueMicrotask(() => this.host.mainPaneMoved());
-      return paneIndex;
-    }
-    if (mate) paneIndex = mate.paneIndex;
-    else if (reserved && this.chart.panes().includes(reserved)) {
-      paneIndex = this.chart.panes().indexOf(reserved);
-      reserved.setPreserveEmptyPane(false);
-      this.panes.markUsed(paneIndex);
-    } else paneIndex = this.panes.claim();
-    this.instances.set(id, { layer: null as unknown as IndicatorLayer, owner, paneIndex, overlay: false, ownScale: false, group });
-    return paneIndex;
+    const place = this.moves.ownerPlace(id, joinGroup);
+    this.instances.set(id, { layer: null as unknown as IndicatorLayer, owner, paneIndex: place.paneIndex, overlay: false, ownScale: false, group: place.group });
+    // After the caller has its layer (the hook redraws the compared symbols).
+    if (place.withSeries) queueMicrotask(() => this.host.mainPaneMoved());
+    return place.paneIndex;
   }
 
   /** Remove a pane owner: its series goes, its pane closes, the panes below
@@ -1210,7 +1026,7 @@ export class IndicatorController {
     const out: number[] = [];
     for (const [sid, inst] of this.instances) {
       const fs = this.seriesOf(inst);
-      if (inst.overlay || this.hidden.has(sid) || !fs || !inPane.has(fs)) continue;
+      if (inst.overlay || this.settings.isHidden(sid) || !fs || !inPane.has(fs)) continue;
       for (const p of this.plotsOf(inst, time)) out.push(p.value);
     }
     return out;
@@ -1243,7 +1059,7 @@ export class IndicatorController {
    *  own pane. Kept while the group's studies are off the chart ("Hide
    *  indicators"): they come back to the series' pane. */
   seriesPaneGroup(): string | null {
-    return this.seriesGroup;
+    return this.moves.seriesGroup;
   }
 
   /** The series shares its pane with stacked studies (or pane owners). */
@@ -1254,34 +1070,19 @@ export class IndicatorController {
   /** The study pane group the series was dropped into has no study on the
    *  chart any more (removed): the saved place can be dropped. */
   seriesGroupGone(): boolean {
-    return this.seriesGroup !== null && ![...this.instances.values()].some((i) => i.group === this.seriesGroup);
+    return this.moves.seriesGroupGone();
   }
-
-
 
   /** The saved place of the series (a chart load): the pane group of the
    *  study pane it shares, null = its own pane. Studies of that group added
    *  later open in the series' pane. */
   setSeriesGroup(group: string | null): void {
-    if (group === this.seriesGroup) return;
-    if (group === null) {
-      if (this.seriesShares()) this.unmergeSeriesToNewPane();
-      else this.seriesGroup = null;
-      return;
-    }
-    const members = [...this.instances.values()].filter((i) => !i.overlay && i.group === group);
-    // Drawn in another pane: the series moves into theirs.
-    if (members.length && members[0].paneIndex !== this.panes.mainPane) {
-      this.mergeSeriesInto(members[0].paneIndex, group);
-      return;
-    }
-    this.seriesGroup = group;
+    this.moves.setSeriesGroup(group);
   }
 
   /** The main series can join stacked pane `paneIndex` (chart drag onto it). */
   canMergeSeriesTo(paneIndex: number): boolean {
-    if (paneIndex === this.panes.mainPane || paneIndex < 0 || paneIndex >= this.chart.panes().length) return false;
-    return [...this.instances.values()].some((i) => !i.overlay && i.paneIndex === paneIndex && i.group !== null);
+    return this.moves.canMergeSeriesTo(paneIndex);
   }
 
   /** The main series dropped on study pane `paneIndex` (chart drag,
@@ -1291,41 +1092,14 @@ export class IndicatorController {
    *  form there, e.g. a compared symbol staying too); that pane closes when
    *  nothing is left in it. Null when it cannot move. */
   mergeSeriesToPane(paneIndex: number, stay?: string): SeriesMove | null {
-    if (!this.canMergeSeriesTo(paneIndex)) return null;
-    const lead = [...this.instances.values()].find((i) => !i.overlay && i.paneIndex === paneIndex)!;
-    return this.mergeSeriesInto(paneIndex, lead.group!, stay);
+    return this.moves.mergeSeriesToPane(paneIndex, stay);
   }
 
   /** The series shares its pane (studies drawn over it, the studies of the
    *  pane it was dropped into, or `others` = compared symbols over it): a
    *  drop on the time axis takes it to a new pane at the bottom. */
   seriesPaneShared(others = false): boolean {
-    return others || this.seriesShares() || [...this.instances.values()].some((i) => i.overlay);
-  }
-
-  private mergeSeriesInto(paneIndex: number, group: string, stay?: string): SeriesMove {
-    const panes = this.chart.panes();
-    const from = panes[this.panes.mainPane];
-    // The former pane stays while the series leaves (indices kept), then
-    // closes when left empty.
-    const kept = from?.preserveEmptyPane() ?? false;
-    from?.setPreserveEmptyPane(true);
-    const left = this.leaveStudiesBehind(stay);
-    this.seriesGroup = group;
-    this.panes.mainPane = paneIndex;
-    this.panes.resetUsed();
-    this.redrawLeftBehind(left);
-    this.host.mainPaneMoved();
-    if (from) {
-      from.setPreserveEmptyPane(kept);
-      const at = this.chart.panes().indexOf(from);
-      if (stay && !left.ids.length && at >= 0) this.panes.reserve(stay, from);
-      else if (at >= 0 && from.getSeries().length === 0) {
-        try { this.chart.removePane(at); } catch { /* race with teardown */ }
-        this.panes.reindex(panes);
-      }
-    }
-    return left;
+    return this.moves.seriesPaneShared(others);
   }
 
   /** The series out of its shared pane into a new pane at the bottom (chart
@@ -1333,45 +1107,7 @@ export class IndicatorController {
    *  (`stay` as for {@link mergeSeriesToPane}). Null when it has the pane to
    *  itself. */
   unmergeSeriesToNewPane(stay?: string): SeriesMove | null {
-    if (!this.seriesPaneShared(!!stay)) return null;
-    const from = this.chart.panes()[this.panes.mainPane];
-    const left = this.leaveStudiesBehind(stay);
-    this.seriesGroup = null;
-    // A pane of its own, below the others (and below panes not drawn yet).
-    const n = this.chart.panes().length;
-    let at = n;
-    for (const i of this.instances.values()) if (!i.overlay) at = Math.max(at, i.paneIndex + 1);
-    while (this.chart.panes().length <= at) this.chart.addPane(true);
-    this.panes.mainPane = at;
-    this.panes.resetUsed();
-    this.redrawLeftBehind(left);
-    if (stay && !left.ids.length && from) this.panes.reserve(stay, from);
-    this.host.mainPaneMoved();
-    // Kept while empty only until the series is there.
-    for (const p of this.chart.panes().slice(n)) p.setPreserveEmptyPane(false);
-    return left;
-  }
-
-  /** The studies drawn over the series stay in its pane as the studies of a
-   *  pane of their own (group `stay`, else the first of them leads; price
-   *  studies share its scale). Their options change (saved by the chart). */
-  private leaveStudiesBehind(stay?: string): SeriesMove {
-    const ids = [...this.instances].filter(([, i]) => i.overlay && !i.owner).map(([id]) => id);
-    const from = this.panes.mainPane;
-    if (!ids.length) return { from, group: stay ?? null, ids };
-    // In a study pane the series shares, they join that pane's studies.
-    const shared = [...this.instances.values()].find((i) => !i.overlay && i.paneIndex === from)?.group ?? null;
-    const group = shared ?? stay ?? this.ownGroup(ids[0]);
-    for (const id of ids) {
-      const inst = this.instances.get(id)!;
-      const options = { ...(this.options.get(id) ?? defaultIndicatorOptions()), ownPane: false, paneGroup: group };
-      delete options.scale;
-      this.options.set(id, cloneIndicatorOptions(options));
-      inst.overlay = false;
-      inst.group = group;
-      inst.layer.setPricePane(false, () => this.host.scaleIds());
-    }
-    return { from, group, ids };
+    return this.moves.unmergeSeriesToNewPane(stay);
   }
 
   /** The studies left in the series' former pane are drawn again there (now
@@ -1389,8 +1125,8 @@ export class IndicatorController {
   toggleHidden(id: string): boolean {
     const inst = this.instances.get(id);
     if (!inst) return false;
-    const nowHidden = !this.hidden.has(id);
-    if (nowHidden) this.hidden.add(id); else this.hidden.delete(id);
+    const nowHidden = !this.settings.isHidden(id);
+    this.settings.setHidden(id, nowHidden);
     const entry = getIndicatorEntry(id);
     if (entry) this.keepView(() => this.renderOne(id, inst, entry, this.host.bars()));
     return nowHidden;
@@ -1439,14 +1175,7 @@ export class IndicatorController {
   private addLayer(id: string): void {
     const entry = getIndicatorEntry(id);
     if (!entry) return;
-    // An overlay moved to its own pane ("Move to") is drawn like a pane
-    // study; a study moved to another pane (Object tree drag) joins it.
-    const o = this.options.get(id);
-    const overlay = o?.paneGroup === MAIN_PANE_GROUP || (!o?.paneGroup && entry.overlay && !o?.ownPane);
-    const group = overlay ? null : o?.paneGroup ?? id;
-    const mate = overlay ? undefined : [...this.instances.values()].find((i) => !i.overlay && i.group === group);
-    // The pane the series shares: its studies join the series' pane.
-    const paneIndex = overlay || group === this.seriesGroup ? this.panes.mainPane : mate ? mate.paneIndex : this.panes.claim();
+    const { overlay, group, paneIndex } = this.moves.studyPlace(id, entry.overlay);
     const layer = new IndicatorLayer(this.chart, paneIndex, this.host.chartId, id);
     layer.setLastValueVisible(this.lastValueVisible);
     layer.setNameLabelsVisible(this.nameLabelsVisible);
@@ -1479,7 +1208,7 @@ export class IndicatorController {
     const layers = new Set<IndicatorLayer>();
     for (const [id, inst] of this.instances) {
       const entry = inst.owner ? undefined : getIndicatorEntry(id);
-      if (entry && this.isDrawn(id) && inst.layer.startLiveJob(entry, bars, this.effectiveInputs(id, entry), this.styles.get(id) ?? {})) layers.add(inst.layer);
+      if (entry && this.isDrawn(id) && inst.layer.startLiveJob(entry, bars, this.settings.effectiveInputs(id, entry), this.settings.stylesOf(id))) layers.add(inst.layer);
     }
     if (!layers.size) {
       paint();
