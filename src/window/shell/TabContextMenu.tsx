@@ -9,6 +9,7 @@
  */
 import { onMount, For, Show, createSignal } from "solid-js";
 import { createPopover } from "../../components/popover";
+import { Menu, MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 import { menuLeftAt } from "../../components/reading-direction";
 import { Icon, type IconName, IconSvg } from "../../components/Icon";
 import { LINK_PALETTE, type LinkChannel, type LinkColor, type TabLinkingState } from "./tab-linking";
@@ -122,56 +123,56 @@ export function TabContextMenu(props: Props) {
   ];
 
   return (
-    <div
+    <Menu
       ref={(el) => { root = el; popover(el); }}
-      class="ot-popover tab-context-menu"
+      class="tab-context-menu"
       role="menu"
       style={{ position: "fixed", left: `${pos().left}px`, top: `${pos().top}px`, "z-index": 9000 }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div class="tab-menu-list">
-        <For each={rows()}>
-          {(row) => (
-            <Show
-              when={row.kind === "item" ? row : null}
-              fallback={
-                row.kind === "section" ? (
-                  <div class="tab-menu-section-label">{(row as { label: string }).label}</div>
-                ) : (
-                  <div class="tab-menu-separator" />
-                )
-              }
-            >
-              {(item) => (
-                <div
-                  class="tab-menu-item"
-                  role="menuitem"
-                  onClick={() => { item().onClick(); props.onClose(); }}
-                >
-                  <span class="tab-menu-item-icon">
-                    <Show when={item().icon}>
-                      {(ic) => <Icon name={ic()} size={item().iconSize === null ? undefined : (item().iconSize ?? 18)} />}
-                    </Show>
-                  </span>
-                  <span class="tab-menu-item-title">{item().label}</span>
-                  <span class="tab-menu-item-hotkey">{item().hotkey ?? ""}</span>
-                </div>
-              )}
-            </Show>
-          )}
-        </For>
-
-        <Show when={a.isChart}>
-          <LinkingSection
-            state={props.linking}
-            onColorClick={(color) =>
-              props.linking()?.color === color ? props.onUnlink(id) : props.onLink(id, color)
+      <For each={rows()}>
+        {(row) => (
+          <Show
+            when={row.kind === "item" ? row : null}
+            fallback={
+              row.kind === "section" ? (
+                <MenuTitle>{(row as { label: string }).label}</MenuTitle>
+              ) : (
+                <MenuSeparator />
+              )
             }
-            onChannelToggle={(ch) => props.onToggleChannel(id, ch)}
-          />
-        </Show>
-      </div>
-    </div>
+          >
+            {(item) => (
+              <MenuItem
+                as="div"
+                role="menuitem"
+                // Every row keeps the icon's place: the labels start on one line.
+                iconSpace
+                icon={
+                  <Show when={item().icon}>
+                    {(ic) => <Icon name={ic()} size={item().iconSize === null ? undefined : (item().iconSize ?? 18)} />}
+                  </Show>
+                }
+                shortcut={item().hotkey}
+                onClick={() => { item().onClick(); props.onClose(); }}
+              >
+                {item().label}
+              </MenuItem>
+            )}
+          </Show>
+        )}
+      </For>
+
+      <Show when={a.isChart}>
+        <LinkingSection
+          state={props.linking}
+          onColorClick={(color) =>
+            props.linking()?.color === color ? props.onUnlink(id) : props.onLink(id, color)
+          }
+          onChannelToggle={(ch) => props.onToggleChannel(id, ch)}
+        />
+      </Show>
+    </Menu>
   );
 }
 
@@ -228,18 +229,21 @@ function LinkingSection(props: {
             {(ch) => {
               const checked = () => st().channels[ch.key];
               return (
-                <div
-                  class="tab-menu-item linking-channel-switch"
+                <MenuItem
+                  as="div"
+                  class="linking-channel-switch"
                   role="menuitemcheckbox"
                   aria-checked={checked()}
+                  iconSpace
+                  trailing={
+                    <span class={"switch-view" + (checked() ? " checked" : "")} role="switch" aria-checked={checked()}>
+                      <span class="switch-thumb" />
+                    </span>
+                  }
                   onClick={() => props.onChannelToggle(ch.key)}
                 >
-                  <span class="tab-menu-item-icon" />
-                  <span class="tab-menu-item-title">{ch.label}</span>
-                  <span class={"switch-view" + (checked() ? " checked" : "")} role="switch" aria-checked={checked()}>
-                    <span class="switch-thumb" />
-                  </span>
-                </div>
+                  {ch.label}
+                </MenuItem>
               );
             }}
           </For>

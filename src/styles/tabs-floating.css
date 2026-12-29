@@ -35,56 +35,11 @@
 /* ── Tab right-click context menu ──────────────────────────────────────── */
 .tab-context-menu {
   min-width: 220px;
-  padding: 4px 0;
   user-select: none;
   -webkit-user-select: none;
 }
-.tab-menu-list { display: flex; flex-direction: column; }
-.tab-menu-separator {
-  height: 1px;
-  margin: 4px 0;
-  background-color: var(--ot-surface-mark);
-  opacity: 0.5;
-}
-.tab-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 30px;
-  padding: 0 12px;
-  cursor: default;
-  color: var(--ot-text);
-  font-size: 13px;
-}
-.tab-menu-item:hover {
-  background-color: var(--ot-surface-hover);
-}
-.tab-menu-item-icon {
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--ot-text-muted);
-}
-.tab-menu-item-title { flex: 1; white-space: nowrap; }
-.tab-menu-item-hotkey {
-  color: var(--ot-text-muted);
-  font-size: 11px;
-  flex-shrink: 0;
-  padding-inline-start: 16px;
-}
 
 /* ── Tab syncing (colour link) widget ──────────────────────────────────── */
-.tab-menu-section-label {
-  margin: 4px 14px 2px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--ot-text-muted);
-}
 .linking-color-picker {
   display: flex;
   flex-direction: row;
