@@ -501,6 +501,7 @@
 .ad-menu--inline .ad-menu-btn:hover, .ad-menu--inline .ad-menu-btn[aria-expanded="true"] { background: var(--ot-surface-hover); }
 .ad-chevron { flex: none; color: var(--ot-text-muted); }
 .ad-chevron.is-open { transform: rotate(180deg); }
+/* The lists are the app's rounded Menu (components/Menu.tsx), kept inside their field: these rules place them. */
 .ad-menu-list {
   position: absolute;
   z-index: 5;
@@ -510,40 +511,38 @@
   max-height: 320px;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 6px;
-  border-radius: 8px;
-  background: var(--ot-surface-raised);
-  box-shadow: 0 2px 8px var(--ot-shadow-45), 0 0 0 1px var(--ot-line);
 }
 .ad-menu--inline .ad-menu-list { inset-inline-start: -8px; min-width: 200px; width: max-content; max-width: 290px; }
-.ad-option {
+/* A list is no wider than its field: a long name or description goes on to the next line instead of being cut. */
+.ad-menu-list :is(.ot-menu-item__label, .ot-menu-item__desc) { white-space: normal; }
+.ad-option-icon { flex: none; }
+.ad-menu-btn > .ad-option-icon { margin-inline-end: 4px; }
+/* The text at the end of a row (a date, the chart's interval). */
+.ad-option-right { font-size: 12px; line-height: 16px; color: var(--ot-text-muted); }
+.ot-menu-item--current .ad-option-right { color: inherit; }
+/* Sound rows: a play button at the end; the group title above them. */
+.ad-option-play { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-inline-end: -4px; border-radius: 4px; color: var(--ot-text-muted); }
+.ad-option-play:hover { color: inherit; }
+.ad-option-group { padding: 6px 8px 4px; font-size: 11px; line-height: 16px; text-transform: uppercase; color: var(--ot-text-muted); }
+/* "Show more": a row of its own under a line, with its chevron at the end. */
+.ad-option-more {
   all: unset;
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
   width: 100%;
   min-height: 32px;
+  margin-top: 6px;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-top: 1px solid var(--ot-line);
+  color: var(--ot-text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
   cursor: default;
 }
-.ad-option:hover { background: var(--ot-surface-hover); }
-.ad-option.is-selected { background: var(--ot-surface-contrast); color: var(--ot-text-inverse); }
-.ad-option[disabled] { opacity: 0.4; }
-.ad-option-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ad-option-icon { flex: none; }
-.ad-option > .ad-option-icon { margin-inline-end: -8px; }
-.ad-menu-btn > .ad-option-icon { margin-inline-end: 4px; }
-.ad-option-desc, .ad-option-right { font-size: 12px; line-height: 16px; color: var(--ot-text-muted); }
-.ad-option.is-selected .ad-option-desc, .ad-option.is-selected .ad-option-right { color: inherit; }
-.ad-option-right { flex: none; }
-/* Sound rows: a play button at the end; the group title above them. */
-.ad-option-play { flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-block: -3px; margin-inline: 0 -4px; border-radius: 4px; color: var(--ot-text-muted); }
-.ad-option-play:hover { color: inherit; }
-.ad-option-group { padding: 6px 8px 4px; font-size: 11px; line-height: 16px; text-transform: uppercase; color: var(--ot-text-muted); }
-.ad-option-sep { height: 1px; margin: 6px 0; background: var(--ot-line); }
-.ad-option-more { margin-top: 6px; border-top: 1px solid var(--ot-line); border-radius: 0; color: var(--ot-text-muted); font-size: 11px; text-transform: uppercase; justify-content: space-between; }
+.ad-option-more:hover { background: var(--ot-surface-hover); }
 
 /* Text rows opening a sub-view */
 .ad-link {
@@ -593,6 +592,7 @@
 .ad-small-btn:hover { background: var(--ot-surface-hover); border-color: var(--ot-surface-hover); }
 .ad-small-btn:active { background: var(--ot-surface-press); border-color: var(--ot-surface-press); }
 .ad-ph { position: relative; }
+/* The placeholders: the app's rounded Menu, over the button. */
 .ad-ph-menu {
   position: absolute;
   z-index: 5;
@@ -602,29 +602,30 @@
   max-height: 420px;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--ot-surface-raised);
-  box-shadow: 0 2px 4px var(--ot-shade);
 }
-.ad-ph-title, .ad-ph-item {
+/* The title of a group, which folds it (here and in the Interval list). */
+.ad-ph-title {
   all: unset;
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  gap: 4px;
   width: 100%;
+  min-height: 24px;
+  padding-block: 3px;
+  padding-inline: 8px 4px;
   border-radius: 6px;
+  color: var(--ot-text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  text-transform: uppercase;
   cursor: default;
 }
-.ad-ph-title { gap: 4px; min-height: 24px; padding-block: 3px; padding-inline: 8px 4px; color: var(--ot-text-muted); font-size: 11px; line-height: 16px; text-transform: uppercase; }
 .ad-ph-title-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ad-ph-title svg { flex: none; }
-.ad-ph-item { min-height: 32px; padding: 7px 8px; font-size: 14px; line-height: 18px; }
-.ad-ph-title:hover, .ad-ph-item:hover { background: var(--ot-surface-hover); }
-.ad-ph-item:active { background: var(--ot-surface-press); }
-.ad-ph-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ad-ph-item-value { flex: none; padding-inline-start: 24px; color: var(--ot-text-muted); font-size: 12px; line-height: 16px; }
-.ad-ph-divider { height: 1px; margin: 6px 0; background: var(--ot-line-rule); }
+.ad-ph-title:hover { background: var(--ot-surface-hover); }
+/* The placeholder itself, 24 px after its title at least. */
+.ad-ph-item-value { padding-inline-start: 8px; color: var(--ot-text-muted); font-size: 12px; line-height: 16px; }
 .ad-hint { font-size: 12px; color: var(--ot-text-muted); }
 /* Interval row: a 6 px rounded button ("Same as chart" + the chart's
    interval at the right), its list as wide as the button, under it. */
@@ -641,14 +642,9 @@
   inset-inline: 0;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--ot-surface-raised);
-  box-shadow: 0 2px 4px var(--ot-shade);
 }
 /* The rows keep their width when the list scrolls (the scroll bar sits over the padding). */
 .ad-iv-rows { margin-inline-end: calc(-1 * var(--ad-iv-scrollbar, 0px)); }
-.ad-iv-menu .ad-option { padding: 7px 8px; font-size: 14px; line-height: 18px; }
 
 .ad-footer {
   display: flex;

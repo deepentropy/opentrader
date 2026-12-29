@@ -12,6 +12,7 @@ import { compareIntervals, longIntervalLabel } from "../../chart/interval-favori
 import { createPopover } from "../../../components/popover";
 import { IconSvg } from "../../../components/Icon";
 import { Button } from "../../../components/Button";
+import { Menu, MenuItem, MenuSeparator } from "../../../components/Menu";
 import { openPlaceholderGroups, saveOpenPlaceholderGroups } from "../alert-form";
 
 export type MenuOption = { value: string; label: string; desc?: string; right?: string; disabled?: boolean; icon?: string; /** A play button at the end of the row (sound preview). */ play?: () => void; /** A line above the row (a new group). */ sep?: boolean };
@@ -27,33 +28,32 @@ export function AdMenu(props: { variant: "box" | "inline"; value: string; option
   const current = () => props.options.find((o) => o.value === props.value);
   const locked = () => !!props.lockSingle && props.options.length <= 1;
   const cut = () => (props.more !== undefined && !all() && props.options.findIndex((o) => o.value === props.value) < props.more ? props.more : props.options.length);
-  const menuIcon = (name: string) => (
-    <IconSvg name={name} class="ad-option-icon" />
-  );
   const row = (o: MenuOption) => (
     <>
-    <Show when={o.sep}><div class="ad-option-sep" role="separator" /></Show>
-    <button
-      type="button"
+    <Show when={o.sep}><MenuSeparator role="separator" /></Show>
+    <MenuItem
       role="option"
       aria-selected={o.value === props.value}
       disabled={o.disabled}
-      class="ad-option"
-      classList={{ "is-selected": o.value === props.value, "has-desc": !!o.desc }}
+      icon={o.icon ? <IconSvg name={o.icon} /> : undefined}
+      description={o.desc}
+      trailing={
+        o.right || o.play ? (
+          <>
+            <Show when={o.right}><span class="ad-option-right">{o.right}</span></Show>
+            <Show when={o.play}>
+              <span class="ad-option-play" role="button" title="Play" onClick={(e) => { e.stopPropagation(); o.play!(); }}>
+                <IconSvg name="ui-play-circle-18" />
+              </span>
+            </Show>
+          </>
+        ) : undefined
+      }
+      selected={o.value === props.value}
       onClick={() => { props.onPick(o.value); setOpen(false); }}
     >
-      <Show when={o.icon}>{menuIcon(o.icon!)}</Show>
-      <span class="ad-option-main">
-        <span class="ad-option-label">{o.label}</span>
-        <Show when={o.desc}><span class="ad-option-desc">{o.desc}</span></Show>
-      </span>
-      <Show when={o.right}><span class="ad-option-right">{o.right}</span></Show>
-      <Show when={o.play}>
-        <span class="ad-option-play" role="button" title="Play" onClick={(e) => { e.stopPropagation(); o.play!(); }}>
-          <IconSvg name="ui-play-circle-18" />
-        </span>
-      </Show>
-    </button>
+      {o.label}
+    </MenuItem>
     </>
   );
   return (
@@ -66,21 +66,21 @@ export function AdMenu(props: { variant: "box" | "inline"; value: string; option
         aria-disabled={locked() || undefined}
         onClick={() => { if (locked()) return; setAll(false); setOpen(!open()); }}
       >
-        <Show when={current()?.icon}>{menuIcon(current()!.icon!)}</Show>
+        <Show when={current()?.icon}><IconSvg name={current()!.icon!} class="ad-option-icon" /></Show>
         <span class="ad-menu-value">{current()?.label ?? props.placeholder ?? ""}</span>
         <IconSvg name="ui-caret-down-18-s" class={open() ? "ad-chevron is-open" : "ad-chevron"} />
       </button>
       <Show when={open()}>
-        <div class="ad-menu-list" role="listbox">
+        <Menu look="rounded" class="ad-menu-list" role="listbox">
           <Show when={props.group}><div class="ad-option-group">{props.group}</div></Show>
           <For each={props.options.slice(0, cut())}>{row}</For>
           <Show when={cut() < props.options.length}>
-            <button type="button" class="ad-option ad-option-more" onClick={() => setAll(true)}>
-              <span class="ad-option-label">Show more</span>
+            <button type="button" class="ad-option-more" onClick={() => setAll(true)}>
+              <span>Show more</span>
               <IconSvg name="ui-caret-down-18-s" class="ad-chevron" />
             </button>
           </Show>
-        </div>
+        </Menu>
       </Show>
     </div>
   );
@@ -140,14 +140,19 @@ export function AdIntervalMenu(props: { value: string; origin: string; chart?: s
         <IconSvg name="ui-caret-down-18-s" class={open() ? "ad-chevron is-open" : "ad-chevron"} />
       </button>
       <Show when={open()}>
-        <div class="ad-iv-menu" role="listbox" style={{ "max-height": `${maxHeight()}px` }} ref={list}>
+        <Menu look="rounded" class="ad-iv-menu" role="listbox" style={{ "max-height": `${maxHeight()}px` }} ref={list}>
           <div class="ad-iv-rows">
           <Show when={props.chart}>
-            <button type="button" role="option" aria-selected={same()} class="ad-option" classList={{ "is-selected": same() }} onClick={() => pick(props.chart!, "same-as-chart")}>
-              <span class="ad-option-main"><span class="ad-option-label">Same as chart</span></span>
-              <span class="ad-option-right">{longIntervalLabel(props.chart!)}</span>
-            </button>
-            <div class="ad-ph-divider" role="separator" />
+            <MenuItem
+              role="option"
+              aria-selected={same()}
+              trailing={<span class="ad-option-right">{longIntervalLabel(props.chart!)}</span>}
+              selected={same()}
+              onClick={() => pick(props.chart!, "same-as-chart")}
+            >
+              Same as chart
+            </MenuItem>
+            <MenuSeparator role="separator" />
           </Show>
           <For each={groups()}>
             {(g, i) => (
@@ -161,19 +166,19 @@ export function AdIntervalMenu(props: { value: string; origin: string; chart?: s
                     {(id) => {
                       const selected = () => props.value === id && props.origin === g.id;
                       return (
-                        <button type="button" role="option" aria-selected={selected()} class="ad-option" classList={{ "is-selected": selected() }} disabled={!isSupportedResolution(id)} onClick={() => pick(id, g.id)}>
-                          <span class="ad-option-main"><span class="ad-option-label">{longIntervalLabel(id)}</span></span>
-                        </button>
+                        <MenuItem role="option" aria-selected={selected()} selected={selected()} disabled={!isSupportedResolution(id)} onClick={() => pick(id, g.id)}>
+                          {longIntervalLabel(id)}
+                        </MenuItem>
                       );
                     }}
                   </For>
                 </Show>
-                <Show when={i() < groups().length - 1}><div class="ad-ph-divider" role="separator" /></Show>
+                <Show when={i() < groups().length - 1}><MenuSeparator role="separator" /></Show>
               </>
             )}
           </For>
           </div>
-        </div>
+        </Menu>
       </Show>
     </div>
   );
@@ -198,11 +203,11 @@ export function AdPlaceholders(props: { groups: PlaceholderGroup[]; onPick: (val
         Add placeholder
       </Button>
       <Show when={open()}>
-        <div class="ad-ph-menu" role="menu" data-name="alert-placeholders-menu">
+        <Menu look="rounded" class="ad-ph-menu" role="menu" data-name="alert-placeholders-menu">
           <For each={props.groups.filter((g) => g.items.length)}>
             {(g, i) => (
               <>
-                <Show when={i() > 0}><div class="ad-ph-divider" role="separator" /></Show>
+                <Show when={i() > 0}><MenuSeparator role="separator" /></Show>
                 <button type="button" class="ad-ph-title" role="group" aria-expanded={!!expanded()[g.id]} onClick={() => toggle(g.id)}>
                   <span class="ad-ph-title-text">{g.title}</span>
                   <IconSvg name={expanded()[g.id] ? "ui-caret-up-18-xs" : "ui-caret-down-18-xs"} />
@@ -210,17 +215,16 @@ export function AdPlaceholders(props: { groups: PlaceholderGroup[]; onPick: (val
                 <Show when={expanded()[g.id]}>
                   <For each={g.items}>
                     {(it) => (
-                      <button type="button" class="ad-ph-item" role="option" onClick={() => { props.onPick(it.value); setOpen(false); }}>
-                        <span class="ad-ph-item-title">{it.title}</span>
-                        <span class="ad-ph-item-value">{it.value}</span>
-                      </button>
+                      <MenuItem role="option" trailing={<span class="ad-ph-item-value">{it.value}</span>} onClick={() => { props.onPick(it.value); setOpen(false); }}>
+                        {it.title}
+                      </MenuItem>
                     )}
                   </For>
                 </Show>
               </>
             )}
           </For>
-        </div>
+        </Menu>
       </Show>
     </div>
   );
