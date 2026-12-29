@@ -155,9 +155,9 @@ function App() {
   const { theme, themeSetting, setThemeSetting, observeTheme } = createAppTheme();
 
   // ── Multi-tab shell ───────────────────────────────────────────────────
-  // The active tab's fields back the accessor/setter pairs below, so the
-  // rest of App reads `symbol()`/`interval()`/… of the focused pane (see
-  // app-tabs.ts).
+  // The active tab's fields back the chart tools created below, so the rest
+  // of App reads `symbol()`/`interval()`/… of the focused pane (see
+  // app-tabs.ts, pane-changes.ts).
   const windowLabel = currentWindowLabel();
   const appTabs = createAppTabs(windowLabel);
   const {
