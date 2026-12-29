@@ -82,6 +82,8 @@
 
 /* Template menu — Apply default / Save as… / saved templates (hover ✕). */
 .settings-template-menu { min-width: 180px; }
+/* A long template name is cut in a row of the shared Menu. */
+.settings-template-menu .ot-menu-item__label { max-width: 220px; }
 .settings-popup-sep {
   height: 1px;
   margin: 4px 0;

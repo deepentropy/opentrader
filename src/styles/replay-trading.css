@@ -124,6 +124,12 @@
 }
 .rs-spacer { flex: 1; }
 .rs-defaults { padding-inline-end: 4px; }
+/* The chart's currency after "Same as chart", in a row of the menu. */
+.rs-menu-tag {
+  color: var(--ot-text-muted);
+  font-size: 12px;
+}
+.ot-menu-item--current .rs-menu-tag { color: inherit; }
 .rs-more {
   all: unset;
   box-sizing: border-box;

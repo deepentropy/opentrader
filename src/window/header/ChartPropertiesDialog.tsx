@@ -48,6 +48,7 @@ import { tradingPrefs } from "../../data/trading/trading-prefs";
 import { FeatureCardIcon } from "./FeatureCard";
 import { CheckBox, ColorControl, MultiCheckSelect, NumberField, SelectControl } from "../../components/form";
 import { Chevron } from "../../components/form/glyphs";
+import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
@@ -500,37 +501,46 @@ function TemplateMenu(props: {
     showConfirm({ text: translateWith("Do you really want to delete Chart Template '{0}' ?", name), onConfirm: () => onRemove(name) });
   };
   return (
-    <div
+    <Menu
       ref={popover}
+      look="rounded"
       class="cp3-menu settings-template-menu"
       style={{ left: `${props.anchor.left}px`, bottom: `${window.innerHeight - props.anchor.top + 4}px` }}
       role="menu"
     >
-      <div role="menuitem" class="cp3-menu-item" data-qa-id="series-theme-manager-apply-defaults" onClick={() => { props.onApplyDefault(); props.onClose(); }}>
-        <span class="cp3-menu-title">Apply defaults</span>
-      </div>
-      <div role="menuitem" class="cp3-menu-item" data-qa-id="series-theme-manager-save-as" onClick={saveAs}>
-        <span class="cp3-menu-title">Save as…</span>
-      </div>
+      <MenuItem as="div" role="menuitem" data-qa-id="series-theme-manager-apply-defaults" onClick={() => { props.onApplyDefault(); props.onClose(); }}>
+        Apply defaults
+      </MenuItem>
+      <MenuItem as="div" role="menuitem" data-qa-id="series-theme-manager-save-as" onClick={saveAs}>
+        Save as…
+      </MenuItem>
       <Show when={props.templates.length > 0}>
-        <div class="settings-popup-sep" role="separator" />
+        <MenuSeparator role="separator" />
         <For each={props.templates}>
           {(t) => (
-            <div role="menuitem" class="cp3-menu-item settings-template-item" data-series-theme-item-theme-name={t.name} onClick={() => { props.onApply(t); props.onClose(); }}>
-              <span class="cp3-menu-title settings-template-item-name">{t.name}</span>
-              <button
-                type="button"
-                class="settings-template-remove"
-                aria-label="Remove"
-                title="Remove"
-                onClick={(e) => { e.stopPropagation(); remove(t.name); }}
-              >
-                <IconSvg name="ui-trash-18" />
-              </button>
-            </div>
+            <MenuItem
+              as="div"
+              role="menuitem"
+              class="settings-template-item"
+              data-series-theme-item-theme-name={t.name}
+              trailing={
+                <button
+                  type="button"
+                  class="settings-template-remove"
+                  aria-label="Remove"
+                  title="Remove"
+                  onClick={(e) => { e.stopPropagation(); remove(t.name); }}
+                >
+                  <IconSvg name="ui-trash-18" />
+                </button>
+              }
+              onClick={() => { props.onApply(t); props.onClose(); }}
+            >
+              {t.name}
+            </MenuItem>
           )}
         </For>
       </Show>
-    </div>
+    </Menu>
   );
 }

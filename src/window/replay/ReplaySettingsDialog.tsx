@@ -21,6 +21,7 @@ import { replayBroker } from "../../data/trading/replay-broker";
 import { tradingUi } from "../../data/trading/trading-ui";
 import { NumberField } from "../../components/form";
 import { Chevron } from "../../components/form/glyphs";
+import { Menu, MenuItem } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
@@ -77,9 +78,9 @@ function MenuButton(props: { display: string; width?: number; class?: string; la
           });
           return (
             <Portal>
-              <div ref={(el) => { menu = el; popover(el); }} class="cp3-menu rs-menu" role="listbox" style={{ left: `${r.left}px`, top: `${top()}px`, "min-width": `${r.width}px` }}>
+              <Menu ref={(el) => { menu = el; popover(el); }} look="rounded" class="cp3-menu rs-menu" role="listbox" style={{ left: `${r.left}px`, top: `${top()}px`, "min-width": `${r.width}px` }}>
                 {props.children(close)}
-              </div>
+              </Menu>
             </Portal>
           );
         }}
@@ -90,12 +91,16 @@ function MenuButton(props: { display: string; width?: number; class?: string; la
 
 function Item(props: { title: string; tag?: string; selected?: boolean; onClick: () => void }) {
   return (
-    <div role="option" aria-selected={!!props.selected} class={`cp3-menu-item${props.selected ? " is-selected" : ""}`} onClick={() => props.onClick()}>
-      <span class="cp3-menu-title">{props.title}</span>
-      <Show when={props.tag}>
-        <span class="cp3-menu-tag">{props.tag}</span>
-      </Show>
-    </div>
+    <MenuItem
+      as="div"
+      role="option"
+      aria-selected={!!props.selected}
+      selected={props.selected}
+      trailing={props.tag ? <span class="rs-menu-tag">{props.tag}</span> : undefined}
+      onClick={() => props.onClick()}
+    >
+      {props.title}
+    </MenuItem>
   );
 }
 
