@@ -89,16 +89,6 @@
   margin: 4px 0;
   background: var(--ot-surface-hover);
 }
-.settings-template-item {
-  justify-content: space-between;
-  padding-block: 0;
-  padding-inline: 12px 8px;
-}
-.settings-template-item-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 220px;
-}
 /* Remove button: 22 px, r4, trash icon grey, hover #4A4A4A + #DBDBDB; shown
    while the row is hovered. */
 .settings-template-remove {
