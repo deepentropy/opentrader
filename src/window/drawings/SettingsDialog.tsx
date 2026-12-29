@@ -118,7 +118,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
       // open nested popover (colour panel / Stats checklist) each own their
       // own Escape dismissal — defer to them and only close the bare dialog.
       if (templatesOpen()) { setTemplatesOpen(false); return; }
-      if (document.querySelector(".dlg-color-panel, .drawing-settings-multiselect-menu")) return;
+      if (document.querySelector(".dlg-color-panel, .drawing-settings-multiselect-menu, .drawing-settings-end-menu")) return;
       props.onClose();
     },
   });

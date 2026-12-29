@@ -723,29 +723,18 @@
 }
 /* The right end's icon is the left one flipped. */
 .drawing-settings-end-btn svg.is-mirrored,
-.drawing-settings-end-option svg.is-mirrored {
+.drawing-settings-end-menu svg.is-mirrored {
   transform: scaleX(-1);
 }
+/* The list of ends, widths or styles (components/Menu.tsx): positioned fixed inline (JS anchors it under the
+   button) so the scrolling dialog body can't clip it. */
 .drawing-settings-end-menu {
-  padding: 4px 0;
+  position: fixed;
+  z-index: 260;
 }
-.drawing-settings-end-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding-block: 0;
-  padding-inline: 8px 12px;
-  background: transparent;
-  color: var(--ot-text);
-  border: 0;
-  font-size: 14px;
-  cursor: pointer;
-}
-.drawing-settings-end-option:hover,
-.drawing-settings-end-option.selected {
-  background: var(--ot-surface-press);
+/* A row that is only a drawn line: the line in the middle of the row, not on the text's baseline. */
+.drawing-settings-glyph-option svg {
+  display: block;
 }
 /* The end selects follow the colour / thickness button directly. */
 .drawing-settings-row-inputs:has(.drawing-settings-end-btn) .drawing-settings-color-thickness {

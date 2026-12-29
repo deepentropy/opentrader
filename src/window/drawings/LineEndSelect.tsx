@@ -5,6 +5,7 @@
  * the icons mirrored.
  */
 import { createSignal, For, Show } from "solid-js";
+import { Menu, MenuItem } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { iconBody } from "../chart/inline-icon";
 
@@ -46,22 +47,21 @@ export function LineEndSelect(props: { side: "left" | "right"; value: 0 | 1; onC
         <EndIcon value={props.value} mirrored={mirrored()} />
       </button>
       <Show when={open()}>
-        <div ref={menu} class="drawing-settings-multiselect-menu drawing-settings-end-menu" role="listbox" style={{ left: `${pos().left}px`, top: `${pos().top}px` }}>
+        <Menu ref={menu} textSize={14} class="drawing-settings-end-menu" role="listbox" style={{ left: `${pos().left}px`, top: `${pos().top}px` }}>
           <For each={END_OPTIONS}>
             {([v, label]) => (
-              <button
-                type="button"
+              <MenuItem
                 role="option"
                 aria-selected={props.value === v}
-                class={"drawing-settings-end-option" + (props.value === v ? " selected" : "")}
+                icon={<EndIcon value={v} mirrored={mirrored()} />}
+                selected={props.value === v}
                 onClick={() => { props.onChange(v); setOpen(false); }}
               >
-                <EndIcon value={v} mirrored={mirrored()} />
-                <span>{label}</span>
-              </button>
+                {label}
+              </MenuItem>
             )}
           </For>
-        </div>
+        </Menu>
       </Show>
     </>
   );
@@ -108,21 +108,21 @@ export function LineGlyphSelect<T extends string | number>(props: {
         {glyph(props.value, len())}
       </button>
       <Show when={open()}>
-        <div ref={menu} class="drawing-settings-multiselect-menu drawing-settings-end-menu" role="listbox" style={{ left: `${pos().left}px`, top: `${pos().top}px` }}>
+        <Menu ref={menu} textSize={14} class="drawing-settings-end-menu" role="listbox" style={{ left: `${pos().left}px`, top: `${pos().top}px` }}>
           <For each={props.options}>
             {(v) => (
-              <button
-                type="button"
+              <MenuItem
                 role="option"
                 aria-selected={props.value === v}
-                class={"drawing-settings-end-option" + (props.value === v ? " selected" : "")}
+                class="drawing-settings-glyph-option"
+                selected={props.value === v}
                 onClick={() => { props.onChange(v); setOpen(false); }}
               >
                 {glyph(v, 52)}
-              </button>
+              </MenuItem>
             )}
           </For>
-        </div>
+        </Menu>
       </Show>
     </>
   );
