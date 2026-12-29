@@ -6,8 +6,7 @@ import "./window/drawings/templates";
 import { createEffect, createSignal, For, lazy, on, onCleanup, onMount, Show, untrack } from "solid-js";
 import { HeaderToolbar } from "./window/header/HeaderToolbar";
 import { HeaderMenu } from "./window/header/HeaderMenu";
-import { buildIntervalMenu } from "./window/chart/custom-intervals";
-import { HEADER_MENUS, type HeaderMenuDef } from "./window/header/header-menus/registry";
+import { HEADER_MENUS } from "./window/header/header-menus/registry";
 import { SymbolSearchDialog } from "./window/header/SymbolSearchDialog";
 import { ChangeIntervalDialog } from "./window/chart/ChangeIntervalDialog";
 import { IndicatorsDialog } from "./window/header/IndicatorsDialog";
@@ -60,7 +59,7 @@ import { screenerPanel, type ScreenerPlacement } from "./data/screener-store";
 import { SCREENER_PLACE_EVENT } from "./window/screener/ScreenerPanel";
 import { SCREENER_PICK_EVENT } from "./window/screener/ScreenerWindow";
 import { listen } from "@tauri-apps/api/event";
-import { CHART_TYPE_IDS, chartTypeAllowed, type ChartTypeId } from "./window/chart/chart-types";
+import { chartTypeAllowed, type ChartTypeId } from "./window/chart/chart-types";
 import { isEconomicSymbol, tickCount, isChartableResolution, isFullSymbol, isIntradayInterval, isIntradayResolution, symbolServesResolution, tickerOf, shownTicker, closedListingOf, toFullSymbol } from "./data/datafeed";
 import { tradeJournal } from "./data/trade-journal";
 import { LayoutNameDialog } from "./window/header/LayoutNameDialog";
@@ -70,11 +69,8 @@ import { warnListFull } from "./window/right-rail/watchlist/list-full";
 import { startLocalFolderSync } from "./data/local-folders";
 import { installDialogDrag } from "./components/dialog-drag";
 import { installCloudSyncPrompts } from "./window/shell/cloud-sync-prompts";
-import { buildFavoriteIndicatorsMenu } from "./data/indicator-favorites";
 import { OAKSCRIPT_OPEN_EVENT } from "./window/chart/indicators/user-scripts";
 import * as oakScripts from "./data/oakscript-store";
-import { APPLY_TEMPLATE_PREFIX, buildIndicatorTemplatesMenu, SAVE_TEMPLATE_ROW_ID } from "./data/indicator-template-store";
-import { buildSaveLoadMenu, layoutAutosave } from "./data/layout-store";
 import { emitAppEvent, onAppEvent } from "./data/app-events";
 import { setTimezone, timezone } from "./data/chart-timezone";
 import { createAppTheme, createChartThemeSync } from "./window/shell/app-theme";
@@ -87,6 +83,7 @@ import { LayoutNamingDialog, SavedLayoutDialogs } from "./window/shell/SavedLayo
 import { createUndoHistory } from "./window/shell/undo-history";
 import { createChartEdits } from "./window/shell/chart-edits";
 import { createChartTools } from "./window/shell/pane-changes";
+import { createHeaderMenus } from "./window/shell/header-menus";
 import { installKeyboardShortcuts } from "./window/shell/keyboard-shortcuts";
 import { installAppRequests } from "./window/shell/app-requests";
 import { installLayoutSources } from "./window/shell/layout-sources";
@@ -114,7 +111,6 @@ import { createDrawingStore } from "./window/drawings/drawing-store";
 import { createChartBridge } from "./window/right-rail/community/chart-bridge";
 import { setChartBridge } from "./data/community/chart-share";
 import { setNotesChartHost } from "./data/symbol-notes";
-import { requestShare } from "./data/community/share";
 import { selectedDrawingId, selectedDrawingIds, setSelectedDrawingId, toggleSelectedDrawing } from "./window/drawings/drawing-selection";
 import {
   alwaysRemoveLocked,
@@ -293,7 +289,7 @@ function App() {
   const chartEdits = createChartEdits(appTabs, undo, drawingStore);
   // The chart in focus as the window reads it, and what a change of it does (see pane-changes.ts).
   const chart = createChartTools({ tabs: appTabs, undo, edits: chartEdits, broadcastLink });
-  const { symbol, interval, chartType, session, layout, setSymbol, setInterval, setChartType, setSession, setLayout, onSymbolPicked } = chart;
+  const { symbol, interval, chartType, session, layout, setSymbol, setInterval, setChartType, setSession, onSymbolPicked } = chart;
   // The OakScript editor in a tab or in a window of its own (#325).
   const editorPlacements = createEditorPlacements({ tabs: appTabs, edits: chartEdits, editorOpen: oakPanelOpen, setEditorOpen: setOakPanelOpen });
   // Settings > About > Copy diagnostic info and the get_diagnostics agent tool read the tabs and drawings.
@@ -460,76 +456,8 @@ function App() {
     onCleanup(() => setChartBridge(null));
   });
 
-  // ── Header dropdowns ───────────────────────────────────────────────────
-  /** Snapshot menu rows (the link and tweet rows are cloud actions, not offered). "Open in new tab" opens the PNG
-   *  in the OS default viewer (temp file via the open_snapshot command). */
-  const snapshotRows: Record<string, () => void> = {
-    "save-chart-image": () => emitAppEvent("chart-snapshot", { action: "download" }),
-    "copy-chart-image": () => emitAppEvent("chart-snapshot", { action: "copy" }),
-    "open-image-in-new-tab": () => emitAppEvent("chart-snapshot", { action: "open" }),
-    "share-to-community": () => requestShare({ attach: true }),
-    "snapshot-to-community": () => requestShare({ snapshotOnly: true }),
-  };
-
-  /** Each header dropdown in one place: its rows when they come from live state (otherwise the registry entry), the
-   *  row shown as the current choice, and what picking a row does. A menu missing here only shows its rows. */
-  const headerMenus: Record<string, { build?: () => HeaderMenuDef; selected?: () => string | undefined; onSelect?: (rowId: string) => void }> = {
-    "chart-interval": { build: buildIntervalMenu, selected: interval, onSelect: setInterval },
-    candles: {
-      selected: chartType,
-      onSelect: (rowId) => {
-        if (CHART_TYPE_IDS.has(rowId as ChartTypeId)) setChartType(rowId as ChartTypeId);
-      },
-    },
-    "layout-setup": { selected: () => variantIdForLayout(layout()), onSelect: (rowId) => setLayout(layoutFromVariantId(rowId)) },
-    "save-load-menu": {
-      // Built from the live autosave state and the saved-layouts list.
-      build: () =>
-        buildSaveLoadMenu({
-          activeId: activeTab().savedLayoutId,
-          autosave: layoutAutosave(),
-          dirty: layoutDirty(),
-          summaryOf: layouts.summaryOfLayout,
-        }),
-      onSelect: (rowId) => layouts.onManageLayoutsSelect(rowId),
-    },
-    "take-a-snapshot": {
-      // An embedded chart has no community to share to.
-      build: embed
-        ? () => {
-            const def = HEADER_MENUS["take-a-snapshot"];
-            return { ...def, sections: def.sections.map((s) => ({ ...s, items: s.items.filter((i) => !i.id.includes("community")) })).filter((s) => s.items.length) };
-          }
-        : undefined,
-      onSelect: (rowId) => snapshotRows[rowId]?.(),
-    },
-    // A favourite row adds that study to the focused pane (one more instance when it is already on the chart).
-    "show-favorite-indicators": { build: buildFavoriteIndicatorsMenu, onSelect: (rowId) => addIndicator(rowId) },
-    "indicator-templates": {
-      build: buildIndicatorTemplatesMenu,
-      onSelect: (rowId) => {
-        if (rowId === SAVE_TEMPLATE_ROW_ID) setTemplateNameDialogOpen(true);
-        else if (rowId.startsWith(APPLY_TEMPLATE_PREFIX)) applyIndicatorTemplate(rowId.slice(APPLY_TEMPLATE_PREFIX.length));
-      },
-    },
-  };
-
-  function onMenuSelect(rowId: string) {
-    const id = openMenu();
-    if (id) headerMenus[id]?.onSelect?.(rowId);
-  }
-
-  /** Rows of the open dropdown. */
-  function currentMenuDef(): HeaderMenuDef | undefined {
-    const id = openMenu();
-    if (!id) return undefined;
-    return headerMenus[id]?.build?.() ?? HEADER_MENUS[id];
-  }
-
-  function selectedRowForOpenMenu(): string | undefined {
-    const id = openMenu();
-    return id ? headerMenus[id]?.selected?.() : undefined;
-  }
+  // ── Header dropdowns (see header-menus.ts) ─────────────────────────────
+  const menus = createHeaderMenus({ tabs: appTabs, chart, layouts, edits: chartEdits, embedded: !!embed });
 
   onMount(() => {
     observeTheme();
@@ -1069,15 +997,15 @@ function App() {
         <AssistantPanel ticker={tickerOf(symbol())} />
       </Show>
       </div>
-      <Show when={openMenu() && currentMenuDef() && anchorRect()}>
+      <Show when={openMenu() && menus.openDef() && anchorRect()}>
         <HeaderMenu
-          menu={currentMenuDef()!}
+          menu={menus.openDef()!}
           menuId={openMenu()!}
           anchor={anchorRect()!}
-          selectedRowId={selectedRowForOpenMenu()}
+          selectedRowId={menus.selectedRow()}
           intervalAvailable={chart.intervalAvailable}
           chartTypeAvailable={(id) => chart.chartTypeAvailable(id as ChartTypeId)}
-          onSelect={onMenuSelect}
+          onSelect={menus.select}
           onClose={closeMenu}
         />
       </Show>
