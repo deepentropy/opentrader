@@ -3,7 +3,7 @@
 import { track } from "./data/analytics";
 import { ALERTS_AVAILABLE } from "./data/alerts-available";
 import "./window/drawings/templates";
-import { batch, createEffect, createSignal, For, lazy, on, onCleanup, onMount, Show, untrack } from "solid-js";
+import { createEffect, createSignal, For, lazy, on, onCleanup, onMount, Show, untrack } from "solid-js";
 import { HeaderToolbar } from "./window/header/HeaderToolbar";
 import { HeaderMenu } from "./window/header/HeaderMenu";
 import { buildIntervalMenu } from "./window/chart/custom-intervals";
@@ -13,14 +13,12 @@ import { ChangeIntervalDialog } from "./window/chart/ChangeIntervalDialog";
 import { IndicatorsDialog } from "./window/header/IndicatorsDialog";
 import { ConfirmInputsHost } from "./window/chart/ConfirmInputsHost";
 import { confirmInputsOf } from "./window/chart/confirm-inputs";
-import { getIndicatorEntry, loadIndicatorLibrary } from "./window/chart/indicators/registry";
+import { getIndicatorEntry } from "./window/chart/indicators/registry";
 import { ChartPropertiesDialog } from "./window/header/ChartPropertiesDialog";
-import { appearanceFrom, cloneDraft, saveChartSettingsDefaults, seedDraft, SETTINGS_FINGERPRINT, SETTINGS_REV, type Draft } from "./window/header/chart-settings";
-import { activeChartProbe } from "./window/chart/active-chart";
+import { appearanceFrom } from "./window/header/chart-settings";
 import { openCreateAlertOnSelection } from "./window/shell/create-alert";
-import { findTimezone } from "./data/timezones";
 import { ChartGrid } from "./window/chart/ChartGrid";
-import { LAYOUT_SPECS, layoutFromVariantId, variantIdForLayout, type LayoutId } from "./window/chart/layouts";
+import { layoutFromVariantId, variantIdForLayout } from "./window/chart/layouts";
 import { DrawingToolbar } from "./window/drawings/DrawingToolbar";
 import { drawingPanelVisible, toggleDrawingPanel } from "./data/drawing-panel";
 import { EdgeToggle } from "./components/EdgeToggle";
@@ -32,9 +30,7 @@ import { ZoomToast } from "./window/shell/ZoomToast";
 import { startPluginPrompts } from "./window/shell/plugin-prompts";
 import { startPluginListSync } from "./data/plugin-watchlists";
 import { WindowControls } from "./window/shell/WindowControls";
-import { reconcilePanes } from "./window/shell/tabs";
 import { createMaximizedTabs, createTabPanels, railButtonCollapsed, railButtonPressed, screenerDockedAt } from "./window/shell/tab-panels";
-import { recordRecentSymbol } from "./data/recent-symbols";
 import { AppSettingsDialog } from "./window/header/AppSettingsDialog";
 import { AlertDialog } from "./window/alerts/AlertDialog";
 import { startAlertEngine, onAlertFire } from "./data/alert-engine";
@@ -64,11 +60,9 @@ import { screenerPanel, type ScreenerPlacement } from "./data/screener-store";
 import { SCREENER_PLACE_EVENT } from "./window/screener/ScreenerPanel";
 import { SCREENER_PICK_EVENT } from "./window/screener/ScreenerWindow";
 import { listen } from "@tauri-apps/api/event";
-import { CHART_TYPE_IDS, chartTypeAllowed, rememberSingleValueType, type ChartTypeId } from "./window/chart/chart-types";
-import { isAdjusted, setAdjusted, isEconomicSymbol, tickCount, isChartableResolution, isFullSymbol, isIntradayInterval, isIntradayResolution, symbolServesResolution, tickerOf, shownTicker, closedListingOf, toFullSymbol, type SessionId } from "./data/datafeed";
-import { displayTimeZone } from "./data/session";
+import { CHART_TYPE_IDS, chartTypeAllowed, type ChartTypeId } from "./window/chart/chart-types";
+import { isEconomicSymbol, tickCount, isChartableResolution, isFullSymbol, isIntradayInterval, isIntradayResolution, symbolServesResolution, tickerOf, shownTicker, closedListingOf, toFullSymbol } from "./data/datafeed";
 import { tradeJournal } from "./data/trade-journal";
-import { chartFrame } from "./data/trade-journal-calc";
 import { LayoutNameDialog } from "./window/header/LayoutNameDialog";
 import { DialogHost, showNotice } from "./components/Dialogs";
 import { onListFull } from "./data/watchlist-limit";
@@ -81,7 +75,7 @@ import { OAKSCRIPT_OPEN_EVENT } from "./window/chart/indicators/user-scripts";
 import * as oakScripts from "./data/oakscript-store";
 import { APPLY_TEMPLATE_PREFIX, buildIndicatorTemplatesMenu, SAVE_TEMPLATE_ROW_ID } from "./data/indicator-template-store";
 import { buildSaveLoadMenu, layoutAutosave } from "./data/layout-store";
-import { emitAppEvent, onAppEvent, type AppEvents } from "./data/app-events";
+import { emitAppEvent, onAppEvent } from "./data/app-events";
 import { setTimezone, timezone } from "./data/chart-timezone";
 import { createAppTheme, createChartThemeSync } from "./window/shell/app-theme";
 import { createAppTabs } from "./window/shell/app-tabs";
@@ -90,14 +84,15 @@ import { ScreenTabView } from "./window/screens/ScreenTabView";
 import type { ScreenCharts } from "./window/screens/screen-charts";
 import { createSavedLayouts } from "./window/shell/saved-layouts";
 import { LayoutNamingDialog, SavedLayoutDialogs } from "./window/shell/SavedLayoutDialogs";
-import { createUndoHistory, type PaneFields } from "./window/shell/undo-history";
+import { createUndoHistory } from "./window/shell/undo-history";
 import { createChartEdits } from "./window/shell/chart-edits";
+import { createChartTools } from "./window/shell/pane-changes";
 import { installKeyboardShortcuts } from "./window/shell/keyboard-shortcuts";
 import { installAppRequests } from "./window/shell/app-requests";
 import { installLayoutSources } from "./window/shell/layout-sources";
 import { ReplayToolbar } from "./window/replay/ReplayToolbar";
 import { embedConfig } from "./embed/config";
-import { chartLinkOf, type ChartLink } from "./data/chart-link";
+import { chartLinkOf } from "./data/chart-link";
 import { startDeepLinks, type OpenedLink } from "./data/deep-link";
 import { requestOpenPost } from "./data/community/notifications";
 import { installEmbedHost, openEmbedPopup, seedEmbedWatchlist } from "./embed/host";
@@ -159,7 +154,6 @@ import {
   setShortcutsOpen,
   shortcutsOpen,
   compareDialogOpen,
-  compareTarget,
   indicatorsDialogOpen,
   indicatorsParent,
   intervalDialog,
@@ -167,7 +161,6 @@ import {
   onRailTabSelect,
   openMenu,
   openMenuAt,
-  openSymbolSearch,
   setAlertDialog,
   setAppSettingsTab,
   setCompareDialogOpen,
@@ -207,12 +200,8 @@ function App() {
     tabById,
     gridTabIds,
     patchActive,
-    patchActivePane,
-    patchAllPanes,
-    patchSyncGroupPanes,
     activePaneState,
     setActivePaneIndex,
-    layoutSync,
   } = appTabs;
 
   // Each tab keeps its panels and its watchlist (see tab-panels.ts).
@@ -241,64 +230,8 @@ function App() {
   // ── App theme and chart theme ──────────────────────────────────────────
   createChartThemeSync(theme, appTabs);
 
-  const interval = () => activePaneState().interval;
-
   // ── Tab syncing (colour link) ──────────────────────────────────────────
   const { broadcastLink, pushLinkSymbol, linkTab, unlinkTab, toggleLinkChannel } = createTabLinkSync(appTabs, windowLabel);
-
-  // Symbol / interval honour the Sync-in-layout toggles: when on, the change
-  // mirrors to every pane of the layout instead of just the focused one. Either
-  // way the change then propagates to colour-linked tabs.
-  /** A symbol, interval or chart type change of the active tab's charts, as one undo step (the reference app):
-   *  the charts `change` set, before and after. */
-  const undoablePaneChange = (field: "symbol" | "interval" | "chartType", label: string, change: () => void) => {
-    const tab = activeTab();
-    const was = new Map(tab.panes.map((p) => [p.id, p[field]]));
-    change();
-    const before: Record<string, PaneFields> = {};
-    const after: Record<string, PaneFields> = {};
-    for (const p of tabById().get(tab.id)?.panes ?? []) {
-      if (!was.has(p.id) || was.get(p.id) === p[field]) continue;
-      before[p.id] = { [field]: was.get(p.id) };
-      after[p.id] = { [field]: p[field] };
-    }
-    if (Object.keys(after).length) undo.record({ kind: "pane-fields", tabId: tab.id, before, after, label, at: Date.now() });
-  };
-  const setInterval = (v: string) => {
-    // Source-level gate: ignore intervals the datafeed can't serve (ticks,
-    // ranges, too large a multiplier). The picker greys these out and
-    // getBars rejects them too; this stops the remaining paths — keyboard
-    // digit-entry, a stale persisted favourite — from ever applying an
-    // unservable id.
-    if (!isChartableResolution(v)) return;
-    undoablePaneChange("interval", "change resolution", () => {
-      if (layoutSync().interval) patchSyncGroupPanes({ interval: v });
-      else patchActivePane({ interval: v });
-    });
-    broadcastLink("interval", v);
-  };
-  const symbol = () => activePaneState().symbol;
-  const setSymbol = (v: string) => {
-    undoablePaneChange("symbol", "change symbol", () => {
-      if (layoutSync().symbol) patchSyncGroupPanes({ symbol: v });
-      else patchActivePane({ symbol: v });
-    });
-    broadcastLink("symbol", v);
-  };
-
-  const chartType = () => activePaneState().chartType;
-  const setChartType = (v: ChartTypeId) => {
-    // A type picked on a close-only symbol is the one such symbols take next.
-    if (isEconomicSymbol(activePaneState().symbol)) rememberSingleValueType(v);
-    undoablePaneChange("chartType", "change series style", () => patchActivePane({ chartType: v }));
-  };
-  // Bottom-bar RTH/ETH session — per focused pane (not a layout-sync
-  // channel), so it only ever patches the active pane.
-  const session = () => activePaneState().session;
-  const setSession = (v: SessionId) => patchActivePane({ session: v });
-  const layout = () => activeTab().layout;
-  // Switching layout grows/shrinks the pane set to the template's cell count.
-  const setLayout = (v: LayoutId) => patchActive(reconcilePanes(activeTab(), v));
 
   // ── Saved chart layouts ("Manage layouts" header dropdown) ───────────────
   // The drawing store is created below (its effects run after the autosave
@@ -312,46 +245,6 @@ function App() {
   // "Maximize chart", per tab (see tab-panels.ts).
   const { maximized, tabMaximized, toggleMaximize } = createMaximizedTabs(appTabs);
 
-  /** The active chart's Chart Settings as a draft (the Settings dialog seed). */
-  function activeSettingsDraft() {
-    return seedDraft(activePaneState().settings, {
-      timezone: timezone().label,
-      adjusted: isAdjusted(),
-      session: session(),
-      scaleRatio: activeChartProbe()?.scaleRatio(),
-    });
-  }
-  /** Commit Chart Settings to the active chart or every chart (Settings
-   *  dialog Ok / Apply to all, chart template applied from the chart menu). */
-  function commitChartSettings(draft: Draft, scope: "active" | "all") {
-    // Symbol → Timezone drives the app-wide display timezone (one
-    // axis timezone for the whole app, same signal as the bottom bar).
-    const appearance = appearanceFrom(draft);
-    const tzLabel = appearance.timezone;
-    if (tzLabel && tzLabel !== timezone().label) {
-      const tz = findTimezone(tzLabel);
-      if (tz) setTimezone({ label: tz.label, iana: tz.iana });
-    }
-    // Symbol → "Adjust data for dividends" is the SAME app-wide flag
-    // as the bottom-bar ADJ toggle — one feature,
-    // two surfaces. Apply + refetch + let the button re-read.
-    if (appearance.adjustDividends !== undefined && appearance.adjustDividends !== isAdjusted()) {
-      setAdjusted(appearance.adjustDividends);
-      emitAppEvent("chart-reload-data");
-      emitAppEvent("adjusted-changed");
-    }
-    // Symbol → Session is the pane's RTH/ETH session (same state as
-    // the bottom-bar session menu).
-    const ses = appearance.session === "Extended" ? "ETH" : "RTH";
-    if (ses !== session()) setSession(ses);
-    (scope === "all" ? patchAllPanes : patchActivePane)({
-      settings: cloneDraft(draft),
-      settingsFp: SETTINGS_FINGERPRINT,
-      settingsRev: SETTINGS_REV,
-    });
-    // Chart settings edits are saved as the defaults of new charts.
-    saveChartSettingsDefaults(draft);
-  }
   // Popups of the alerts that fired (in addition to the log + sound), oldest first.
   const [alertToasts, setAlertToasts] = createSignal<AlertToastData[]>([]);
 
@@ -398,6 +291,9 @@ function App() {
     moveDrawingToDisplayIndex,
   } = drawingStore;
   const chartEdits = createChartEdits(appTabs, undo, drawingStore);
+  // The chart in focus as the window reads it, and what a change of it does (see pane-changes.ts).
+  const chart = createChartTools({ tabs: appTabs, undo, edits: chartEdits, broadcastLink });
+  const { symbol, interval, chartType, session, layout, setSymbol, setInterval, setChartType, setSession, setLayout, onSymbolPicked } = chart;
   // The OakScript editor in a tab or in a window of its own (#325).
   const editorPlacements = createEditorPlacements({ tabs: appTabs, edits: chartEdits, editorOpen: oakPanelOpen, setEditorOpen: setOakPanelOpen });
   // Settings > About > Copy diagnostic info and the get_diagnostics agent tool read the tabs and drawings.
@@ -413,7 +309,6 @@ function App() {
     addCompare,
     addCompareFromList,
     removeCompare,
-    patchCompare,
     compareAdded,
     compareRecent,
   } = chartEdits;
@@ -462,86 +357,19 @@ function App() {
     }),
   );
 
-  /** The focused pane's full name "EXCHANGE:TICKER" (the pane symbol itself
-   *  once saved bare tickers are migrated, see app-tabs.ts). */
-  const activeFullSymbol = (): string | undefined => {
-    const s = symbol();
-    return s && isFullSymbol(s) ? s : undefined;
-  };
-
-  // Trade journal: a trade goes to every chart of the tab (its symbol; the
-  // interval that fits it, when asked, on the active chart), then each chart
-  // frames it at its own interval once its bars are in.
-  tradeJournal.setNavigator((r) => {
-    batch(() => {
-      if (activeTab().panes.some((p) => p.symbol !== r.symbol)) {
-        undoablePaneChange("symbol", "change symbol", () => patchAllPanes({ symbol: r.symbol }));
-        broadcastLink("symbol", r.symbol);
-      }
-      if (r.interval && r.interval !== interval() && symbolServesResolution(r.symbol, r.interval)) setInterval(r.interval);
-    });
-    const tab = activeTab();
-    tab.panes.forEach((p, i) => {
-      const { from, to } = chartFrame(r, p.interval);
-      // Bar Replay and the caller's wait belong to the active chart.
-      const own = i === tab.activePane ? { replayAt: r.replayAt, done: r.onFramed } : {};
-      emitAppEvent("chart-show-range", { from, to, paneIndex: i, series: `${p.symbol}|${p.interval}`, ...own });
-    });
-  });
+  // Trade journal: a trade goes to every chart of the tab.
+  tradeJournal.setNavigator(chart.showTrade);
   onCleanup(() => tradeJournal.setNavigator(null));
 
-  // Chart links (#350): the symbol and interval of a link on every chart of the shown tab (the web version opened on
-  // `/chart/?symbol=…`, the reference site's way), or of a new tab (a link the desktop app opens, as the reference
-  // app does). A symbol not found is still shown (its chart says so); an interval the symbol has not is left out.
-  const showChartLink = (link: ChartLink, newTab: boolean) => {
-    void toFullSymbol(link.symbol)
-      .catch(() => link.symbol)
-      .then((full) => {
-        const iv = link.interval && symbolServesResolution(full, link.interval) ? link.interval : undefined;
-        batch(() => {
-          if (newTab || !activeTab().isChart) appTabs.newTab();
-          patchAllPanes({ symbol: full, ...(iv ? { interval: iv } : {}) });
-        });
-        broadcastLink("symbol", full);
-        if (iv) broadcastLink("interval", iv);
-        if (link.study) void addLinkStudy(link.study, link.inputs ?? {});
-      });
-  };
-  /** "Open chart" of a screen tab (Scalping Desk, Themes, Stock Screener): the symbol on this window's first chart tab, shown; on a
-   *  new tab when the window has none. */
-  const openSymbolInChartTab = (full: string) => {
-    batch(() => {
-      const chart = appTabs.tabs().find((t) => t.isChart && !t.lab);
-      if (chart) appTabs.activateTab(chart.id);
-      else appTabs.newTab();
-      setSymbol(full);
-    });
-  };
-  /** The strategy a link adds (a community backtest's "Open in OpenTrader"), its inputs given by id or title, at
-   *  once: no confirm points, as the settings are given. */
-  const addLinkStudy = async (typeId: string, inputs: NonNullable<ChartLink["inputs"]>) => {
-    await loadIndicatorLibrary();
-    const entry = getIndicatorEntry(typeId);
-    if (!entry) return;
-    const config = (entry.inputConfig ?? []) as { id: string; title?: string }[];
-    const added = addIndicator(typeId, undefined, { confirm: false });
-    const values = Object.fromEntries(
-      Object.entries(inputs).flatMap(([k, v]) => {
-        const c = config.find((x) => x.id === k) ?? config.find((x) => x.title === k);
-        return c ? [[c.id, v]] : [];
-      }),
-    );
-    if (added && Object.keys(values).length) patchStudyInputs(activeTab().id, activeTab().activePane, added, values);
-  };
   /** A link the app opens: a Community post (its panel) or a chart (a new tab). */
   const openLink = (link: OpenedLink) => {
-    if ("chart" in link) return showChartLink(link.chart, true);
+    if ("chart" in link) return chart.showChartLink(link.chart, true);
     setActiveRailTab("community");
     requestOpenPost(link.post, { openChart: true });
   };
   if (!embed && !isTauri()) {
     const link = chartLinkOf(location.search);
-    if (link) showChartLink(link, false);
+    if (link) chart.showChartLink(link, false);
   }
   onMount(() => {
     if (embed || !isTauri()) return;
@@ -557,46 +385,8 @@ function App() {
     });
   });
 
-  // Symbol notes (#301): a note keeps the shown charts; a click on it puts them back, each chart framed on its span
-  // once its data is in (the charts a larger template adds listen from their first frame).
-  setNotesChartHost({
-    view: () => {
-      const tab = activeTab();
-      if (!tab.isChart) return null;
-      const q: AppEvents["chart-view-query"] = { ranges: {} };
-      emitAppEvent("chart-view-query", q);
-      return {
-        layout: tab.layout,
-        activePane: tab.activePane,
-        panes: tab.panes.map((p, i) => ({ symbol: p.symbol, interval: p.interval, ...q.ranges[i] })),
-      };
-    },
-    show: (view) => {
-      if (!(view.layout in LAYOUT_SPECS)) return;
-      batch(() => {
-        const r = reconcilePanes(activeTab(), view.layout as LayoutId);
-        const panes = r.panes.map((p, i) => {
-          const v = view.panes[i];
-          if (!v) return p;
-          const next = { ...p, symbol: v.symbol, interval: symbolServesResolution(v.symbol, v.interval) ? v.interval : p.interval };
-          // The chart's own last view would frame it after its data loads: the note's span does.
-          if (v.from !== undefined) {
-            delete next.visibleLogicalRange;
-            delete next.initialScale;
-          }
-          return next;
-        });
-        patchActive({ ...r, panes, activePane: Math.min(view.activePane, panes.length - 1) });
-      });
-      setTimeout(() => {
-        view.panes.forEach((v, i) => {
-          const p = activeTab().panes[i];
-          if (p && v.from !== undefined && v.to !== undefined)
-            emitAppEvent("chart-show-range", { from: v.from, to: v.to, paneIndex: i, series: `${p.symbol}|${p.interval}` });
-        });
-      }, 0);
-    },
-  });
+  // Symbol notes (#301): a note keeps the shown charts; a click on it puts them back.
+  setNotesChartHost(chart.noteCharts);
   onCleanup(() => setNotesChartHost(null));
 
   // The order ticket's default symbol; it closes with Bar Replay.
@@ -629,26 +419,6 @@ function App() {
     });
   }
 
-  /** A picked symbol: the full name "EXCHANGE:TICKER" from the search dialog,
-   *  the watchlist and the static catalog; a bare ticker (screener rows) gets
-   *  its primary listing first. */
-  function onSymbolPicked(picked: string) {
-    const target = compareTarget();
-    setCompareTarget(null);
-    setSymbolDialogOpen(false);
-    const apply = (full: string) => {
-      if (target) {
-        recordRecentSymbol("compare", full);
-        patchCompare(target.tabId, target.paneIndex, target.id, { symbol: full });
-      } else {
-        recordRecentSymbol("search", full);
-        setSymbol(full);
-      }
-    };
-    if (isFullSymbol(picked)) apply(picked.toUpperCase());
-    else void toFullSymbol(picked).then(apply, (e) => console.warn(`[symbol] ${picked}: ${e}`));
-  }
-
   onMount(() => onCleanup(initShellBus({ stripIndexAt: appTabs.stripIndexAt, insertTab: appTabs.insertTab })));
 
   // Settings > Coding agents: the agent tool calls the endpoint hands this window (src/agent/), and the AI assistant
@@ -663,10 +433,7 @@ function App() {
         tabs: appTabs,
         edits: chartEdits,
         drawings: drawingStore,
-        setSymbol: (full) => {
-          recordRecentSymbol("search", full);
-          setSymbol(full);
-        },
+        setSymbol: chart.openSymbol,
         setInterval,
         layouts,
       });
@@ -686,10 +453,7 @@ function App() {
       createChartBridge({
         tabs: appTabs,
         drawings: drawingStore,
-        setSymbol: (full) => {
-          recordRecentSymbol("search", full);
-          setSymbol(full);
-        },
+        setSymbol: chart.openSymbol,
         setInterval,
       }),
     );
@@ -787,8 +551,8 @@ function App() {
     onCleanup(
       installAppRequests({
         tabs: appTabs,
-        activeSettingsDraft,
-        commitChartSettings,
+        activeSettingsDraft: chart.activeSettingsDraft,
+        commitChartSettings: chart.commitChartSettings,
         removeAllIndicators,
         setSession,
       }),
@@ -889,13 +653,10 @@ function App() {
       get selectedDrawingIds() { return selectedDrawingIds(); },
       setSelectedDrawingId,
       toggleSelectedDrawing,
-      onChangeSymbol: () => openSymbolSearch(null),
-      onChangeInterval: () => setIntervalDialog({ initVal: interval(), selectOnInit: true }),
+      onChangeSymbol: chart.changeSymbol,
+      onChangeInterval: chart.changeInterval,
       onSetInterval: setInterval,
-      onChangeCompareSymbol: (tabId, paneIndex, id) => {
-        setCompareTarget({ tabId, paneIndex, id });
-        openSymbolSearch(null);
-      },
+      onChangeCompareSymbol: chart.changeCompareSymbol,
     },
     Toolbar: (p) => {
       // The layout picker is the window's own: its templates are those of a chart tab, for the window's charts.
@@ -912,10 +673,7 @@ function App() {
             onIntervalChange={setInterval}
             intervalAvailable={(id) => symbolServesResolution(p.pane.symbol, id)}
             onMenuOpen={(id, anchor) => (id === "layout-setup" ? setLayoutMenu((open) => (open ? null : anchor)) : openMenuAt(id, anchor))}
-            onOpenIndicators={() => {
-              setIndicatorsParent(null);
-              setIndicatorsDialogOpen(true);
-            }}
+            onOpenIndicators={chart.openIndicators}
           />
           <Show when={layoutMenu()}>
             {(anchor) => (
@@ -991,7 +749,7 @@ function App() {
         theme={theme()}
         onChange={(screen) => appTabs.patchScreen(activeTabId(), screen)}
         onLinkSymbol={pushLinkSymbol}
-        onOpenChart={openSymbolInChartTab}
+        onOpenChart={chart.openSymbolInChartTab}
         charts={screenCharts}
       />
       <div
@@ -1023,16 +781,13 @@ function App() {
         interval={interval()}
         chartType={chartType()}
         onChartTypeChange={setChartType}
-        chartTypeAvailable={(id) => chartTypeAllowed(id, isEconomicSymbol(symbol()), tickCount(interval()))}
+        chartTypeAvailable={chart.chartTypeAvailable}
         layout={layout()}
         onIntervalChange={setInterval}
-        intervalAvailable={(id) => symbolServesResolution(symbol(), id)}
+        intervalAvailable={chart.intervalAvailable}
         onMenuOpen={openMenuAt}
-        onSymbolSearch={() => openSymbolSearch(null)}
-        onOpenIndicators={() => {
-          setIndicatorsParent(null);
-          setIndicatorsDialogOpen(true);
-        }}
+        onSymbolSearch={chart.changeSymbol}
+        onOpenIndicators={chart.openIndicators}
         onToggleFullscreen={() => void toggleFullscreen()}
         onOpenSettings={() => setSettingsDialogOpen(true)}
         onOpenAppSettings={(tab) => setAppSettingsTab(tab)}
@@ -1150,18 +905,11 @@ function App() {
               timeZoneLabel={timezone().label}
               chartEdits={chartEdits}
               drawingStore={drawingStore}
-              onChangeCompareSymbol={(i, id) => {
-                setCompareTarget({ tabId, paneIndex: i, id });
-                openSymbolSearch(null);
-              }}
+              onChangeCompareSymbol={(i, id) => chart.changeCompareSymbol(tabId, i, id)}
               linkSyncVisible={tab().panes.length > 1 && (tab().sync.symbol || tab().sync.interval)}
-              onChangeInterval={() => setIntervalDialog({ initVal: interval(), selectOnInit: true })}
+              onChangeInterval={chart.changeInterval}
               onSetInterval={setInterval}
-              onChangeSymbol={() => {
-                // The press focused this pane (ChartGrid capture): the search
-                // changes its symbol, like the header symbol button.
-                openSymbolSearch(null);
-              }}
+              onChangeSymbol={chart.changeSymbol}
               indicatorsHidden={indicatorsHidden()}
               indicatorsLocked={indicatorsLocked()}
               armedTool={armedTool()}
@@ -1198,7 +946,7 @@ function App() {
                   split={lab().range ? lab().split : undefined}
                   onSplit={(split) => appTabs.patchTab(activeTab().id, { lab: { ...lab(), split } })}
                   intraday={isIntradayInterval(interval())}
-                  timeZone={displayTimeZone(timezone().label, timezone().iana, symbol())}
+                  timeZone={chart.timeZone()}
                 />
               </LabSide>
             )}
@@ -1230,7 +978,7 @@ function App() {
             session={session()}
             onSessionChange={setSession}
             timezoneLabel={timezone().label}
-            timezoneIana={displayTimeZone(timezone().label, timezone().iana, symbol())}
+            timezoneIana={chart.timeZone()}
             onTimezoneChange={(e) => setTimezone({ label: e.label, iana: e.iana })}
             maximized={maximized()}
             onToggleMaximize={toggleMaximize}
@@ -1264,7 +1012,7 @@ function App() {
             onAddStrategy={() => emitAppEvent("chart-open-indicators")}
             onShowOnChart={(time) => emitAppEvent("chart-link-time", { time })}
             onSymbol={setSymbol}
-            timeZone={{ label: timezone().label, iana: displayTimeZone(timezone().label, timezone().iana, symbol()) }}
+            timeZone={{ label: timezone().label, iana: chart.timeZone() }}
           />
         </div>
         {/* activeSymbol is the pane's symbol as it is, full name or bare ticker: the watchlist and its details
@@ -1297,7 +1045,7 @@ function App() {
           onSymbolSelect={onSymbolPicked}
           onAddCompare={addCompareFromList}
           interval={interval()}
-          timeZone={displayTimeZone(timezone().label, timezone().iana, symbol())}
+          timeZone={chart.timeZone()}
           onIntervalSelect={setInterval}
           drawings={drawings()}
           selectedDrawingId={selectedDrawingId()}
@@ -1327,8 +1075,8 @@ function App() {
           menuId={openMenu()!}
           anchor={anchorRect()!}
           selectedRowId={selectedRowForOpenMenu()}
-          intervalAvailable={(id) => symbolServesResolution(symbol(), id)}
-          chartTypeAvailable={(id) => chartTypeAllowed(id as ChartTypeId, isEconomicSymbol(symbol()), tickCount(interval()))}
+          intervalAvailable={chart.intervalAvailable}
+          chartTypeAvailable={(id) => chart.chartTypeAvailable(id as ChartTypeId)}
           onSelect={onMenuSelect}
           onClose={closeMenu}
         />
@@ -1369,7 +1117,7 @@ function App() {
       </Show>
       <Show when={symbolDialogOpen()}>
         <SymbolSearchDialog
-          activeSymbol={activeFullSymbol()}
+          activeSymbol={chart.activeFullSymbol()}
           seedQuery={symbolSearchSeed()}
           onSelect={onSymbolPicked}
           onClose={() => { setSymbolDialogOpen(false); setCompareTarget(null); }}
@@ -1412,12 +1160,12 @@ function App() {
             setSettingsDialogTab(undefined);
           }}
           initialTab={settingsDialogTab()}
-          seed={activeSettingsDraft()}
+          seed={chart.activeSettingsDraft()}
           chartType={chartType()}
           intraday={isIntradayResolution(interval())}
           symbol={symbol()}
           interval={interval()}
-          onCommit={commitChartSettings}
+          onCommit={chart.commitChartSettings}
         />
       </Show>
       <Show when={appSettingsTab()}>
