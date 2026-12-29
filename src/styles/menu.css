@@ -1,0 +1,114 @@
+/*
+ * `.ot-menu` — a menu drawn by components/Menu.tsx: the `.ot-popover` shell (popover.css) and `.ot-menu-item` rows
+ * (menu-item.css), with what those two leave out. Every rule here is under `.ot-menu` or on a class only Menu.tsx
+ * writes: the menus that use the shell and the rows directly keep the look they have.
+ *
+ * Loaded after popover.css and menu-item.css, which it completes, and before the stylesheets of the areas: a menu's
+ * own class (its width, its place, a row of its own) wins without raising its weight.
+ */
+
+/* ── Rows ──
+ * The 28 px icon cell and the label, then one column for each thing after the label (shortcut, trailing content,
+ * submenu chevron). 32 px at least, the height a row with an icon cell has. */
+.ot-menu .ot-menu-item {
+  grid-template-columns: 28px 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  min-height: 32px;
+}
+/* A row without the icon cell starts at the menu's text margin. */
+.ot-menu .ot-menu-item--plain {
+  grid-template-columns: 1fr;
+  padding-inline-start: 12px;
+}
+.ot-menu--rows36 .ot-menu-item {
+  min-height: 36px;
+}
+.ot-menu--text14 .ot-menu-item {
+  font-size: 14px;
+}
+/* A row with a second line under its label. After the heights: it is taller than both. */
+.ot-menu .ot-menu-item--two-line {
+  min-height: 48px;
+}
+.ot-menu-item--danger {
+  color: var(--ot-bad-text);
+}
+
+/* Label over a second, smaller line. */
+.ot-menu-item__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ot-menu-item__desc {
+  overflow: hidden;
+  color: var(--ot-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* After the label: the caller's content, then the chevron of a row that opens another menu. */
+.ot-menu-item__end {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 12px;
+}
+.ot-menu-item__chevron {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 8px;
+  color: var(--ot-text-quiet);
+}
+
+/* ── Rounded look: the rows are pills 6 px inside the menu, the chosen one inverted (lists and selects) ── */
+.ot-menu--rounded {
+  padding: 6px;
+  border-radius: 10px;
+}
+/* Row: 4 px | 28 px icon | 4 px label 4 px | trailing | 4 px. */
+.ot-menu--rounded .ot-menu-item {
+  gap: 0;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.ot-menu--rounded .ot-menu-item > :is(.ot-menu-item__label, .ot-menu-item__text) {
+  padding-inline: 4px;
+}
+.ot-menu--rounded .ot-menu-item__hotkey {
+  padding-inline: 24px 4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.ot-menu--rounded .ot-menu-item__end {
+  margin-inline-start: 8px;
+  padding-inline: 4px;
+}
+.ot-menu--rounded .ot-menu-item__chevron {
+  margin-inline: 4px;
+}
+/* As heavy as the shared rule of a row under the mouse: the chosen row stays inverted there. */
+.ot-menu--rounded .ot-menu-item--current,
+.ot-menu--rounded .ot-menu-item--current:hover:not(.ot-menu-item--disabled) {
+  background-color: var(--ot-surface-contrast);
+  color: var(--ot-text-inverse);
+}
+.ot-menu--rounded .ot-menu-item--current :is(.ot-menu-item__hotkey, .ot-menu-item__desc, .ot-menu-item__chevron) {
+  color: inherit;
+}
+/* The line runs across the rows' width; the title is written as it is, at the rows' text margin. */
+.ot-menu--rounded .ot-popover__divider {
+  margin: 6px 0;
+}
+.ot-menu--rounded .ot-popover__section-title {
+  padding: 4px 8px;
+  color: var(--ot-text-muted);
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: normal;
+  text-transform: none;
+}
