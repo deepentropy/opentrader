@@ -13,6 +13,27 @@
     <meta property="og:title" content="OpenTrader Community" />
     <meta property="og:description" content="Discussions per ticker and per theme: stocks, options, penny stocks, crypto. Free and open source." />
     <meta property="og:type" content="website" />
+    <!-- While a new version is being deployed, a page of the former one can arrive after its script and styles are gone:
+         it would stay blank. It loads again, a few times at most. -->
+    <script>
+      (function () {
+        var KEY = "ot:community:reloads", failed = false;
+        addEventListener("error", function (e) {
+          var src = e.target && (e.target.src || e.target.href);
+          if (failed || !src || !/\/assets\/index-[^/]*\.(js|css)$/.test(src)) return;
+          failed = true;
+          try {
+            var n = Number(sessionStorage.getItem(KEY)) || 0;
+            if (n >= 5) return;
+            sessionStorage.setItem(KEY, String(n + 1));
+            setTimeout(function () { location.reload(); }, 1000 * (n + 1));
+          } catch (_) { /* no storage: no count, so no reload */ }
+        }, true);
+        addEventListener("load", function () {
+          if (!failed) try { sessionStorage.removeItem(KEY); } catch (_) { /* no storage */ }
+        });
+      })();
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/app-icon-32.png" />
   </head>
   <body>
