@@ -16,7 +16,7 @@
  * changes only when the archive is extended (about once a month), so it is
  * revalidated with its ETag at most once per day.
  */
-use crate::data::gateway::{self, ApiError, NO_TOKEN};
+use crate::data::gateway::{self, NO_TOKEN};
 use crate::data::market_rest::{self, revalidate, Candle, DayMemo, Revalidated, Split};
 use crate::data::{ny, trading_calendar};
 use anyhow::{anyhow, Context, Result};
@@ -119,7 +119,7 @@ async fn load(ticker: &str) -> Result<Arc<Option<Archive>>> {
     let fetched: Result<Option<Archive>> = async {
         #[cfg(debug_assertions)]
         if gateway::test_outage("OPENTRADER_TEST_ARCHIVE_DOWN_SECS") {
-            return Err(ApiError::transport("daily archive", "request failed: test outage").into());
+            return Err(gateway::ApiError::transport("daily archive", "request failed: test outage").into());
         }
         // Transport and server errors keep their gateway code, so a load that
         // could not reach the server is asked again by the app.

@@ -16,7 +16,6 @@
  * `Authorization: Bearer <token>`, or as the first stream message.
  */
 use reqwest::StatusCode;
-use crate::sync::LockExt;
 use std::fmt;
 use std::time::Duration;
 
@@ -290,6 +289,7 @@ impl ApiError {
 /// `OPENTRADER_TEST_SYMBOL_HISTORY_DOWN_SECS`).
 #[cfg(debug_assertions)]
 pub fn test_outage(var: &'static str) -> bool {
+    use crate::sync::LockExt;
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};
     use std::time::Instant;
