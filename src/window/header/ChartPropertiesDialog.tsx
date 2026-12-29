@@ -49,6 +49,7 @@ import { FeatureCardIcon } from "./FeatureCard";
 import { CheckBox, ColorControl, MultiCheckSelect, NumberField, SelectControl } from "../../components/form";
 import { Chevron } from "../../components/form/glyphs";
 import { createPopover } from "../../components/popover";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { IconSvg } from "../../components/Icon";
 
@@ -440,9 +441,9 @@ export function ChartPropertiesDialog(props: Props) {
           onClick={() => (tplAnchor() ? setTplAnchor(null) : setTplAnchor(anchorOf(tplBtn!)))}
         >Template <span class="cp3-select-caret"><Chevron /></span></button>
         <div class="cp3-footer-actions">
-          <button type="button" class="cp3-btn" onClick={applyAll}>Apply to all</button>
-          <button type="button" class="cp3-btn" onClick={() => props.onClose()}>Cancel</button>
-          <button type="button" class="cp3-btn is-primary" data-qa-id="submit-button" onClick={ok}>Ok</button>
+          <Button tone="outline" textSize={14} onClick={applyAll}>Apply to all</Button>
+          <Button tone="outline" textSize={14} onClick={() => props.onClose()}>Cancel</Button>
+          <Button tone="primary" textSize={14} data-qa-id="submit-button" onClick={ok}>Ok</Button>
         </div>
       </footer>
 
