@@ -2,7 +2,7 @@
  * OakScriptMenu — the dropdown opened from the script-name button in the
  * OakScript drawer header: actions, a
  * "Recently used" script list with the current one highlighted, then open/
- * import/export. Same .ot-popover / .ot-menu-item idiom as WatchlistMenu;
+ * import/export. The app's Menu (components/Menu.tsx);
  * opens above the button (the drawer hugs the window bottom), below it when
  * a tall drawer leaves more room there (popover.ts).
  *
@@ -12,9 +12,8 @@
  * stored script, as the reference's does.
  */
 import { For, Show } from "solid-js";
-import { Portal } from "solid-js/web";
 import type { OakScriptMeta } from "../../data/oakscript-store";
-import { createPopover } from "../../components/popover";
+import { MenuItem, MenuPopover, MenuSeparator, MenuTitle } from "../../components/Menu";
 
 type Props = {
   /** The script name button the menu opens from. */
@@ -41,20 +40,13 @@ type Props = {
 };
 
 export function OakScriptMenu(props: Props) {
-  // The script name button toggles the menu itself.
-  const popover = createPopover(() => props.anchor, {
-    onClose: () => props.onClose(),
-    placement: { side: "above", gap: 6 },
-    insideSelector: ".oak-panel__name-btn",
-    escape: "pass",
-    on: { target: "window", capture: false },
-  });
-
   const item = (label: string, action: () => void, opts: { danger?: boolean; disabled?: boolean; hotkey?: string } = {}) => (
-    <button
-      type="button"
+    // The empty icon cell keeps the labels of this menu in one column.
+    <MenuItem
       role="menuitem"
-      class={`ot-menu-item${opts.danger ? " oak-script-menu__danger" : ""}${opts.disabled ? " ot-menu-item--disabled" : ""}`}
+      iconSpace
+      shortcut={opts.hotkey}
+      danger={opts.danger}
       disabled={opts.disabled}
       aria-disabled={opts.disabled}
       onClick={() => {
@@ -63,51 +55,57 @@ export function OakScriptMenu(props: Props) {
         props.onClose();
       }}
     >
-      {/* .ot-menu-item is a 28px|1fr|auto grid — keep the icon cell even
-          when empty so the label lands in the text column. */}
-      <span class="ot-menu-item__icon" aria-hidden="true" />
-      <span class="ot-menu-item__label">{label}</span>
-      <Show when={opts.hotkey}><span class="ot-menu-item__hotkey" data-no-translate>{opts.hotkey}</span></Show>
-    </button>
+      {label}
+    </MenuItem>
   );
 
   return (
-    <Portal>
-      <div ref={popover} class="ot-popover oak-script-menu" role="menu" aria-label="Script menu">
-        {item("Make a copy…", props.onCopy)}
-        {item("Rename…", props.onRename, { disabled: props.readOnly })}
-        <Show when={props.onShare}>{item("Share to Community…", props.onShare!)}</Show>
-        <Show when={props.onUpdatePost}>{item("Update post on Community…", props.onUpdatePost!)}</Show>
-        <div class="ot-popover__divider" />
-        {item("Create new indicator", props.onCreateNew)}
-        {item("Built-in…", props.onBuiltin)}
-        <div class="ot-popover__divider" />
-        <Show when={props.scriptsList.length > 0}>
-          <div class="oak-script-menu__section">Recently used</div>
-          <For each={props.scriptsList}>
-            {(s) => (
-              <button
-                type="button"
-                role="menuitem"
-                class={`ot-menu-item${s.id === props.currentId ? " ot-menu-item--current" : ""}`}
-                onClick={() => {
-                  props.onSelect(s.id);
-                  props.onClose();
-                }}
-              >
-                <span class="ot-menu-item__icon" aria-hidden="true" />
-                <span class="ot-menu-item__label">{s.name}</span>
-              </button>
-            )}
-          </For>
-          <div class="ot-popover__divider" />
-        </Show>
-        {item("Open script…", props.onOpen, { hotkey: "Ctrl + O" })}
-        {item("Export script…", props.onExport)}
-        {item("Import script…", props.onImport)}
-        <div class="ot-popover__divider" />
-        {item("Delete script", props.onDelete, { danger: true, disabled: props.readOnly })}
-      </div>
-    </Portal>
+    <MenuPopover
+      anchor={() => props.anchor}
+      onClose={() => props.onClose()}
+      // The script name button toggles the menu itself.
+      popoverOptions={{
+        placement: { side: "above", gap: 6 },
+        insideSelector: ".oak-panel__name-btn",
+        escape: "pass",
+        on: { target: "window", capture: false },
+      }}
+      class="oak-script-menu"
+      role="menu"
+      aria-label="Script menu"
+    >
+      {item("Make a copy…", props.onCopy)}
+      {item("Rename…", props.onRename, { disabled: props.readOnly })}
+      <Show when={props.onShare}>{item("Share to Community…", props.onShare!)}</Show>
+      <Show when={props.onUpdatePost}>{item("Update post on Community…", props.onUpdatePost!)}</Show>
+      <MenuSeparator />
+      {item("Create new indicator", props.onCreateNew)}
+      {item("Built-in…", props.onBuiltin)}
+      <MenuSeparator />
+      <Show when={props.scriptsList.length > 0}>
+        <MenuTitle>Recently used</MenuTitle>
+        <For each={props.scriptsList}>
+          {(s) => (
+            <MenuItem
+              role="menuitem"
+              iconSpace
+              selected={s.id === props.currentId}
+              onClick={() => {
+                props.onSelect(s.id);
+                props.onClose();
+              }}
+            >
+              {s.name}
+            </MenuItem>
+          )}
+        </For>
+        <MenuSeparator />
+      </Show>
+      {item("Open script…", props.onOpen, { hotkey: "Ctrl + O" })}
+      {item("Export script…", props.onExport)}
+      {item("Import script…", props.onImport)}
+      <MenuSeparator />
+      {item("Delete script", props.onDelete, { danger: true, disabled: props.readOnly })}
+    </MenuPopover>
   );
 }

@@ -10,11 +10,10 @@
  * The reference's line under the name is "Version: n (date)": scripts here keep no versions, so it holds the date.
  */
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
-import { Portal } from "solid-js/web";
 import { Dialog } from "../../components/Dialog";
 import { Icon, IconSvg } from "../../components/Icon";
+import { MenuItem, MenuPopover } from "../../components/Menu";
 import { Tooltip } from "../../components/Tooltip";
-import { createPopover } from "../../components/popover";
 import * as scripts from "../../data/oakscript-store";
 import { isFavoriteIndicator, toggleFavoriteIndicator } from "../../data/indicator-favorites";
 import { userIndicatorId } from "../chart/indicators/user-scripts";
@@ -163,25 +162,28 @@ export function OpenScriptDialog(props: Props) {
 }
 
 function SortMenu(props: { anchor: HTMLElement; sort: OpenScriptSort; onPick: (s: OpenScriptSort) => void; onClose: () => void }) {
-  const popover = createPopover(() => props.anchor, { onClose: () => props.onClose(), placement: { gap: 4 } });
   return (
-    <Portal>
-      <div ref={popover} class="ot-popover oak-open-dlg__sort-menu" role="menu" aria-label="Sort by script name, date changed">
-        <For each={OPEN_SCRIPT_SORTS}>
-          {(s) => (
-            <button
-              type="button"
-              role="menuitemradio"
-              aria-checked={s.id === props.sort}
-              class={`ot-menu-item${s.id === props.sort ? " ot-menu-item--current" : ""}`}
-              onClick={() => props.onPick(s.id)}
-            >
-              <span class="ot-menu-item__icon">{SORT_ICON(s.id.endsWith("asc"))}</span>
-              <span class="ot-menu-item__label">{s.label}</span>
-            </button>
-          )}
-        </For>
-      </div>
-    </Portal>
+    <MenuPopover
+      anchor={() => props.anchor}
+      onClose={() => props.onClose()}
+      popoverOptions={{ placement: { gap: 4 } }}
+      class="oak-open-dlg__sort-menu"
+      role="menu"
+      aria-label="Sort by script name, date changed"
+    >
+      <For each={OPEN_SCRIPT_SORTS}>
+        {(s) => (
+          <MenuItem
+            role="menuitemradio"
+            aria-checked={s.id === props.sort}
+            icon={SORT_ICON(s.id.endsWith("asc"))}
+            selected={s.id === props.sort}
+            onClick={() => props.onPick(s.id)}
+          >
+            {s.label}
+          </MenuItem>
+        )}
+      </For>
+    </MenuPopover>
   );
 }

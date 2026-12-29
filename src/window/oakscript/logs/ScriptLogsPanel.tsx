@@ -10,13 +10,12 @@
  * messages the filters show.
  */
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
-import { Portal } from "solid-js/web";
 import type { LogEntry, LogLevel } from "oakscriptjs/script";
 import { Icon, IconSvg } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
+import { MenuItem, MenuPopover, MenuSeparator, MenuTitle } from "../../../components/Menu";
 import { PanelHeader } from "../../../components/PanelHeader";
 import { Tooltip } from "../../../components/Tooltip";
-import { createPopover } from "../../../components/popover";
 import { CheckMarkBox } from "../../../components/form";
 import { emitAppEvent, onAppEvent } from "../../../data/app-events";
 import * as scripts from "../../../data/oakscript-store";
@@ -257,33 +256,32 @@ function LogsMenu(props: {
   onDownload: () => void;
   onClose: () => void;
 }) {
-  const popover = createPopover(() => props.anchor, {
-    onClose: () => props.onClose(),
-    placement: { side: "below", gap: 4, align: "end" },
-    on: { target: "window", capture: false },
-  });
   return (
-    <Portal>
-      <div ref={popover} class="ot-popover oak-logs-menu" role="menu" aria-label="Logs menu">
-        <div class="oak-script-menu__section">Filter levels</div>
-        <For each={LEVELS}>
-          {(l) => (
-            <button type="button" role="menuitemcheckbox" aria-checked={props.levels[l.level]} class="ot-menu-item" onClick={() => props.onLevel(l.level)}>
-              <span class="ot-menu-item__icon" aria-hidden="true">
-                <CheckMarkBox checked={props.levels[l.level]} variant="menu" />
-              </span>
-              <span class="ot-menu-item__label">{l.label}</span>
-            </button>
-          )}
-        </For>
-        <div class="ot-popover__divider" />
-        <button type="button" role="menuitem" class="ot-menu-item" onClick={() => { props.onDownload(); props.onClose(); }}>
-          <span class="ot-menu-item__icon" aria-hidden="true">
-            <Icon name="st-trades-download-csv" size={20} />
-          </span>
-          <span class="ot-menu-item__label">Download logs</span>
-        </button>
-      </div>
-    </Portal>
+    <MenuPopover
+      anchor={() => props.anchor}
+      onClose={() => props.onClose()}
+      popoverOptions={{ placement: { side: "below", gap: 4, align: "end" }, on: { target: "window", capture: false } }}
+      class="oak-logs-menu"
+      role="menu"
+      aria-label="Logs menu"
+    >
+      <MenuTitle>Filter levels</MenuTitle>
+      <For each={LEVELS}>
+        {(l) => (
+          <MenuItem
+            role="menuitemcheckbox"
+            aria-checked={props.levels[l.level]}
+            icon={<CheckMarkBox checked={props.levels[l.level]} variant="menu" />}
+            onClick={() => props.onLevel(l.level)}
+          >
+            {l.label}
+          </MenuItem>
+        )}
+      </For>
+      <MenuSeparator />
+      <MenuItem role="menuitem" icon={<Icon name="st-trades-download-csv" size={20} />} onClick={() => { props.onDownload(); props.onClose(); }}>
+        Download logs
+      </MenuItem>
+    </MenuPopover>
   );
 }

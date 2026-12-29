@@ -13,10 +13,7 @@
   max-width: calc(100vw - 16px);
 }
 
-/* The switch sits at the row's end (the header-menu switch look). */
-.oak-more-menu__switch-row {
-  grid-template-columns: 28px 1fr auto;
-}
+/* The switch at the row's end (the header-menu switch look). */
 .oak-more-menu__switch-row .header-menu-switch {
   flex: 0 0 auto;
   width: 32px;
@@ -476,20 +473,9 @@ html.theme-light .oak-diff-zone--modified .oak-diff-zone__header { background: v
 html.theme-light .oak-diff-zone--modified .oak-diff-zone__action:hover::before { background: var(--ot-blue-200); }
 
 /* ── More menu: Release notes and Help (#325) ──────────────────────────── */
-.oak-more-menu__link-row {
-  grid-template-columns: 28px 1fr auto;
-}
 .oak-more-menu__trail {
   display: inline-flex;
   color: var(--ot-text-muted);
-}
-.oak-more-menu__chevron {
-  padding-inline: 4px;
-  font-size: 16px;
-  color: var(--ot-text-muted);
-}
-[dir="rtl"] .oak-more-menu__chevron {
-  transform: scaleX(-1);
 }
 /* The red dot of release notes not read yet (on the row, and on the ⋯ button). */
 .oak-more-menu__new-dot,

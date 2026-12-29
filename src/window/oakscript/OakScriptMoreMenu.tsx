@@ -10,6 +10,7 @@ import { createPopover } from "../../components/popover";
 import { fitToWindow } from "../../components/menu-fit";
 import { SwitchMark } from "../../components/form";
 import { Icon } from "../../components/Icon";
+import { Menu, MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 import type { DetachMode } from "./detached-editor";
 import { HELP_SECTIONS, RELEASE_NOTES_URL, openHelpLink, releaseNotesNew, releaseNotesOpened } from "./help-links";
 
@@ -59,60 +60,62 @@ export function OakScriptMoreMenu(props: Props) {
     closeTimer = window.setTimeout(() => setHelpRow(null), 250);
   };
 
+  /** The mark of a row that opens a page in the browser. */
+  const externalLinkMark = () => (
+    <span class="oak-more-menu__trail" aria-hidden="true">
+      <Icon name="oak-external-link" size={18} />
+    </span>
+  );
   const item = (label: string, action: () => void, icon?: string, qa?: string) => (
-    <button
-      type="button"
+    <MenuItem
       role="menuitem"
-      class="ot-menu-item"
       data-qa-id={qa}
+      icon={icon ? <Icon name={icon} size={28} /> : undefined}
+      iconSpace
       onMouseEnter={() => hideHelpSoon()}
       onClick={() => {
         action();
         props.onClose();
       }}
     >
-      <span class="ot-menu-item__icon" aria-hidden="true">
-        <Show when={icon}>{(name) => <Icon name={name()} size={28} />}</Show>
-      </span>
-      <span class="ot-menu-item__label">{label}</span>
-    </button>
+      {label}
+    </MenuItem>
   );
   return (
     <Portal>
-      <div ref={popover} class="ot-popover oak-more-menu" role="menu" aria-label="More">
+      <Menu ref={popover} class="oak-more-menu" role="menu" aria-label="More">
         {item("Editor settings…", props.onEditorSettings)}
         <Show when={props.openEditor.length > 0}>
-          <div class="ot-popover__divider" />
-          <div class="oak-script-menu__section">Open editor</div>
+          <MenuSeparator />
+          <MenuTitle>Open editor</MenuTitle>
           <For each={props.openEditor}>
             {(where) => item(OPEN_EDITOR_ITEMS[where].label, () => props.onOpenEditor(where), OPEN_EDITOR_ITEMS[where].icon, OPEN_EDITOR_ITEMS[where].qa)}
           </For>
         </Show>
-        <div class="ot-popover__divider" />
-        <div class="oak-script-menu__section">Developer tools</div>
+        <MenuSeparator />
+        <MenuTitle>Developer tools</MenuTitle>
         <Show when={props.profiler !== null}>
-          <button
-            type="button"
+          <MenuItem
             role="menuitemcheckbox"
             aria-checked={!!props.profiler}
-            class="ot-menu-item oak-more-menu__switch-row"
+            class="oak-more-menu__switch-row"
             data-qa-id="oakscript-profiler-mode"
+            iconSpace
+            trailing={<SwitchMark on={!!props.profiler} variant="header" />}
             onMouseEnter={() => hideHelpSoon()}
             onClick={() => props.onProfiler()}
           >
-            <span class="ot-menu-item__icon" aria-hidden="true" />
-            <span class="ot-menu-item__label">Profiler mode</span>
-            <SwitchMark on={!!props.profiler} variant="header" />
-          </button>
+            Profiler mode
+          </MenuItem>
         </Show>
         {item("Logs", props.onLogs)}
         {item("Command palette", props.onCommandPalette)}
-        <div class="ot-popover__divider" />
-        <button
-          type="button"
+        <MenuSeparator />
+        <MenuItem
           role="menuitem"
-          class="ot-menu-item oak-more-menu__link-row"
           data-qa-id="oakscript-release-notes"
+          iconSpace
+          trailing={externalLinkMark()}
           onMouseEnter={() => hideHelpSoon()}
           onClick={() => {
             releaseNotesOpened();
@@ -120,37 +123,29 @@ export function OakScriptMoreMenu(props: Props) {
             props.onClose();
           }}
         >
-          <span class="ot-menu-item__icon" aria-hidden="true" />
-          <span class="ot-menu-item__label">
-            Release notes
-            <Show when={releaseNotesNew()}>
-              <span class="oak-more-menu__new-dot" aria-hidden="true" />
-            </Show>
-          </span>
-          <span class="oak-more-menu__trail" aria-hidden="true">
-            <Icon name="oak-external-link" size={18} />
-          </span>
-        </button>
-        <button
-          type="button"
+          Release notes
+          <Show when={releaseNotesNew()}>
+            <span class="oak-more-menu__new-dot" aria-hidden="true" />
+          </Show>
+        </MenuItem>
+        <MenuItem
           role="menuitem"
           aria-haspopup="menu"
           aria-expanded={helpRow() !== null}
-          class="ot-menu-item oak-more-menu__link-row"
-          classList={{ "ot-menu-item--current": helpRow() !== null }}
           data-qa-id="oakscript-help"
+          iconSpace
+          submenu
+          selected={helpRow() !== null}
           onMouseEnter={(e) => showHelp(e.currentTarget)}
           onMouseLeave={() => hideHelpSoon()}
           onClick={(e) => showHelp(e.currentTarget)}
         >
-          <span class="ot-menu-item__icon" aria-hidden="true" />
-          <span class="ot-menu-item__label">Help</span>
-          <span class="oak-more-menu__chevron" aria-hidden="true">›</span>
-        </button>
-      </div>
+          Help
+        </MenuItem>
+      </Menu>
       <Show when={helpRow()}>
         {(row) => (
-          <div
+          <Menu
             ref={(el) =>
               queueMicrotask(() => {
                 const r = row().getBoundingClientRect();
@@ -158,7 +153,7 @@ export function OakScriptMoreMenu(props: Props) {
                 fitToWindow(el, r.left, r.top - 4, true);
               })
             }
-            class="ot-popover oak-more-menu oak-more-submenu"
+            class="oak-more-menu oak-more-submenu"
             role="menu"
             aria-label="Help"
             data-qa-id="oakscript-help-menu"
@@ -169,37 +164,29 @@ export function OakScriptMoreMenu(props: Props) {
               {(section, i) => (
                 <>
                   <Show when={i() > 0}>
-                    <div class="ot-popover__divider" />
+                    <MenuSeparator />
                   </Show>
-                  <div class="oak-script-menu__section">{section.title}</div>
+                  <MenuTitle>{section.title}</MenuTitle>
                   <For each={section.items.filter((x) => x.url || props.onShortcuts)}>
                     {(link) => (
-                      <button
-                        type="button"
+                      <MenuItem
                         role="menuitem"
-                        class="ot-menu-item oak-more-menu__link-row"
+                        icon={<Icon name={link.icon} size={28} />}
+                        trailing={link.url ? externalLinkMark() : undefined}
                         onClick={() => {
                           if (link.url) openHelpLink(link.url);
                           else props.onShortcuts?.();
                           props.onClose();
                         }}
                       >
-                        <span class="ot-menu-item__icon" aria-hidden="true">
-                          <Icon name={link.icon} size={28} />
-                        </span>
-                        <span class="ot-menu-item__label">{link.label}</span>
-                        <Show when={link.url}>
-                          <span class="oak-more-menu__trail" aria-hidden="true">
-                            <Icon name="oak-external-link" size={18} />
-                          </span>
-                        </Show>
-                      </button>
+                        {link.label}
+                      </MenuItem>
                     )}
                   </For>
                 </>
               )}
             </For>
-          </div>
+          </Menu>
         )}
       </Show>
     </Portal>

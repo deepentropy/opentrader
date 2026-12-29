@@ -72,19 +72,6 @@
   overflow-y: auto;
 }
 
-.oak-script-menu__section {
-  padding: 6px 12px 2px;
-  font-size: 11px;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--ot-text-quiet);
-  user-select: none;
-}
-
-.oak-script-menu__danger .ot-menu-item__label {
-  color: var(--ot-red-500);
-}
-
 .oak-panel__rename-input {
   height: 24px;
   padding: 0 6px;
