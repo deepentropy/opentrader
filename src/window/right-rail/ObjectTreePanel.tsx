@@ -413,28 +413,30 @@ export function ObjectTreePanel(props: Props) {
             left ("SMA (9, close)"). */}
         <span class="object-tree-row-label ot-value" data-no-translate>{s.title}</span>
         <span class="object-tree-row-actions">
-          <button
-            type="button"
-            data-name="hide"
-            aria-label={s.hidden ? "Show" : "Hide"}
-            aria-pressed={s.hidden}
-            class="object-tree-row-action"
-            title={s.hidden ? "Show" : "Hide"}
-            onClick={(e) => { e.stopPropagation(); requestToggleSourceHidden(s.id); }}
-          >
-            <Icon name={s.hidden ? "draw-hide" : "draw-show"} size={18} />
-          </button>
-          <Show when={s.kind !== "series"}>
+          <Tooltip text={s.hidden ? "Show" : "Hide"} side="bottom">
             <button
               type="button"
-              data-name="remove"
-              aria-label="Remove"
+              data-name="hide"
+              aria-label={s.hidden ? "Show" : "Hide"}
+              aria-pressed={s.hidden}
               class="object-tree-row-action"
-              title="Remove"
-              onClick={(e) => { e.stopPropagation(); requestRemoveSource(s.id); }}
+              onClick={(e) => { e.stopPropagation(); requestToggleSourceHidden(s.id); }}
             >
-              <Icon name="draw-trash" size={18} />
+              <Icon name={s.hidden ? "draw-hide" : "draw-show"} size={18} />
             </button>
+          </Tooltip>
+          <Show when={s.kind !== "series"}>
+            <Tooltip text="Remove" side="bottom">
+              <button
+                type="button"
+                data-name="remove"
+                aria-label="Remove"
+                class="object-tree-row-action"
+                onClick={(e) => { e.stopPropagation(); requestRemoveSource(s.id); }}
+              >
+                <Icon name="draw-trash" size={18} />
+              </button>
+            </Tooltip>
           </Show>
         </span>
       </div>
@@ -476,15 +478,16 @@ export function ObjectTreePanel(props: Props) {
                           <Icon name="ot-header-group" size={18} />
                         </span>
                         <span class="object-tree-group-label">{g()}</span>
-                        <button
-                          type="button"
-                          class="object-tree-group-ungroup"
-                          title="Ungroup"
-                          aria-label={`Ungroup ${g()}`}
-                          onClick={() => ungroup(g())}
-                        >
-                          Ungroup
-                        </button>
+                        <Tooltip text="Ungroup" side="bottom">
+                          <button
+                            type="button"
+                            class="object-tree-group-ungroup"
+                            aria-label={`Ungroup ${g()}`}
+                            onClick={() => ungroup(g())}
+                          >
+                            Ungroup
+                          </button>
+                        </Tooltip>
                       </div>
                     )}
                   </Show>
@@ -549,47 +552,50 @@ export function ObjectTreePanel(props: Props) {
                       />
                     </Show>
                     <span class="object-tree-row-actions">
-                      <button
-                        type="button"
-                        data-name="lock"
-                        aria-label={d.locked ? "Unlock" : "Lock"}
-                        aria-pressed={!!d.locked}
-                        class="object-tree-row-action"
-                        title={d.locked ? "Unlock" : "Lock"}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleLocked(d);
-                        }}
-                      >
-                        <Icon name="draw-lock" size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        data-name="hide"
-                        aria-label={d.hidden ? "Show" : "Hide"}
-                        aria-pressed={!!d.hidden}
-                        class="object-tree-row-action"
-                        title={d.hidden ? "Show" : "Hide"}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleHidden(d);
-                        }}
-                      >
-                        <Icon name={d.hidden ? "draw-hide" : "draw-show"} size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        data-name="remove"
-                        aria-label="Remove"
-                        class="object-tree-row-action"
-                        title="Remove"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          props.onRemove(d.id);
-                        }}
-                      >
-                        <Icon name="draw-trash" size={18} />
-                      </button>
+                      <Tooltip text={d.locked ? "Unlock" : "Lock"} side="bottom">
+                        <button
+                          type="button"
+                          data-name="lock"
+                          aria-label={d.locked ? "Unlock" : "Lock"}
+                          aria-pressed={!!d.locked}
+                          class="object-tree-row-action"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleLocked(d);
+                          }}
+                        >
+                          <Icon name="draw-lock" size={18} />
+                        </button>
+                      </Tooltip>
+                      <Tooltip text={d.hidden ? "Show" : "Hide"} side="bottom">
+                        <button
+                          type="button"
+                          data-name="hide"
+                          aria-label={d.hidden ? "Show" : "Hide"}
+                          aria-pressed={!!d.hidden}
+                          class="object-tree-row-action"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleHidden(d);
+                          }}
+                        >
+                          <Icon name={d.hidden ? "draw-hide" : "draw-show"} size={18} />
+                        </button>
+                      </Tooltip>
+                      <Tooltip text="Remove" side="bottom">
+                        <button
+                          type="button"
+                          data-name="remove"
+                          aria-label="Remove"
+                          class="object-tree-row-action"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            props.onRemove(d.id);
+                          }}
+                        >
+                          <Icon name="draw-trash" size={18} />
+                        </button>
+                      </Tooltip>
                     </span>
                   </div>
                   </>

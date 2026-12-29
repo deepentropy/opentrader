@@ -17,6 +17,7 @@ import { EmojiImage } from "../../components/emoji-images";
 import { Menu, MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 import { isDeletedList, watchlistStore, type WatchList } from "../../data/watchlist-store";
 import { createPopover } from "../../components/popover";
+import { Tooltip } from "../../components/Tooltip";
 
 type Props = {
   /** All saved lists + which one is active (drives the "Recently used" group). */
@@ -138,30 +139,31 @@ export function WatchlistMenu(props: Props) {
                   >
                     <ListTitle flag={t.flag} emoji={t.emoji} name={t.name} />
                     <Show when={!isDeletedList(t.id)}>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      class={`watchlist-menu-star${t.favorite ? " is-on" : ""}`}
-                      title={t.favorite ? "Remove from favorites" : "Add to favorites"}
-                      aria-label={t.favorite ? "Remove from favorites" : "Add to favorites"}
-                      aria-pressed={t.favorite}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        watchlistStore.toggleFavorite(t.id);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
+                    <Tooltip text={t.favorite ? "Remove from favorites" : "Add to favorites"} side="top">
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        class={`watchlist-menu-star${t.favorite ? " is-on" : ""}`}
+                        aria-label={t.favorite ? "Remove from favorites" : "Add to favorites"}
+                        aria-pressed={t.favorite}
+                        onClick={(e) => {
                           e.stopPropagation();
                           watchlistStore.toggleFavorite(t.id);
-                        }
-                      }}
-                    >
-                      <Icon
-                        name={t.favorite ? "draw-remove-from-favorites" : "draw-add-to-favorites"}
-                        size={18}
-                      />
-                    </span>
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            watchlistStore.toggleFavorite(t.id);
+                          }
+                        }}
+                      >
+                        <Icon
+                          name={t.favorite ? "draw-remove-from-favorites" : "draw-add-to-favorites"}
+                          size={18}
+                        />
+                      </span>
+                    </Tooltip>
                     </Show>
                   </button>
                 )}

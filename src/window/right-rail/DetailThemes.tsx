@@ -8,6 +8,7 @@
  */
 import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { Tooltip } from "../../components/Tooltip";
 import { toFullSymbol } from "../../data/datafeed";
 import { loadThemeDetail, loadThemes, relation, type Share, type Themes, type ThemeStock } from "../../data/themes";
 import { titleCase } from "../../data/title-case";
@@ -124,14 +125,15 @@ export function DetailThemes(props: { ticker: string }) {
           )}
         </For>
         <Show when={open() || folded() > 0}>
-          <button
-            type="button"
-            class="watchlist-detail-theme-more"
-            title={open() ? "Show less" : "Show more"}
-            onClick={() => setOpenFor(open() ? null : props.ticker)}
-          >
-            <span data-no-translate>{open() ? "−" : `+${folded()}`}</span>
-          </button>
+          <Tooltip text={open() ? "Show less" : "Show more"} side="top">
+            <button
+              type="button"
+              class="watchlist-detail-theme-more"
+              onClick={() => setOpenFor(open() ? null : props.ticker)}
+            >
+              <span data-no-translate>{open() ? "−" : `+${folded()}`}</span>
+            </button>
+          </Tooltip>
         </Show>
       </section>
     </Show>
@@ -220,9 +222,11 @@ function Moves(props: { themes: Themes; stock: ThemeStock; onPickSymbol?: (fullT
             )}
           </For>
           <Show when={all().length > MOVES_SHOWN}>
-            <button type="button" class="watchlist-detail-theme-more" title={open() ? "Show less" : "Show more"} onClick={() => setOpen(!open())}>
-              <span data-no-translate>{open() ? "−" : `+${all().length - MOVES_SHOWN}`}</span>
-            </button>
+            <Tooltip text={open() ? "Show less" : "Show more"} side="top">
+              <button type="button" class="watchlist-detail-theme-more" onClick={() => setOpen(!open())}>
+                <span data-no-translate>{open() ? "−" : `+${all().length - MOVES_SHOWN}`}</span>
+              </button>
+            </Tooltip>
           </Show>
         </Show>
       </section>

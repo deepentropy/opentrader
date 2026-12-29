@@ -13,6 +13,7 @@ import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { SelectControl } from "../../components/form";
+import { Tooltip } from "../../components/Tooltip";
 import { CATEGORIES, COLUMNS, defaultRef, isOffered, visibleParams, type Category, type ColumnDef, type ColumnRef } from "../../data/screener-catalog";
 import { screenerClose, screenerFields, screenerOpen, onScreenerUpdate } from "../../data/screener-api";
 import { INTRADAY_MAX_SYMBOLS, SCRIPT_INTERVALS, declaredColumns, intradayMinutes, type ScriptInterval } from "../../data/script-screen";
@@ -146,18 +147,19 @@ export function AddColumnDialog(props: Props) {
             <div class="indicators-metric-actions">
               <For each={param().options}>
                 {(o) => (
-                  <button
-                    type="button"
-                    class="indicators-metric-period"
-                    classList={{ "is-added": isAddedMetric(refFor(o.value)) }}
-                    title={o.label}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      addMetric(refFor(o.value));
-                    }}
-                  >
-                    {o.short}
-                  </button>
+                  <Tooltip text={o.label} side="top">
+                    <button
+                      type="button"
+                      class="indicators-metric-period"
+                      classList={{ "is-added": isAddedMetric(refFor(o.value)) }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        addMetric(refFor(o.value));
+                      }}
+                    >
+                      {o.short}
+                    </button>
+                  </Tooltip>
                 )}
               </For>
             </div>

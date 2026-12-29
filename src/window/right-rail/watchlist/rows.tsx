@@ -12,6 +12,7 @@ import { emitAppEvent } from "../../../data/app-events";
 import { isUnknownSymbol } from "../../../data/unknown-symbols";
 import { closedListingOf } from "../../../data/symbol-name";
 import { ClosedBadge } from "../../../components/ClosedBadge";
+import { Tooltip } from "../../../components/Tooltip";
 import { type WatchlistCx } from "./context";
 import type { JSX } from "solid-js";
 
@@ -109,17 +110,18 @@ export function createRows(cx: WatchlistCx): RowsApi {
         />
       </Show>
       <Show when={!isCollapsed(g.name) && !cx.locked()}>
-        <button
-          type="button"
-          class="watchlist-group-delete"
-          aria-label="Delete section"
-          title="Delete section"
-          onClick={(e) => {
-            e.stopPropagation();
-            removeFromButton(sectionId(g.name));
-          }}
-          innerHTML={WL_ICONS.trash}
-        />
+        <Tooltip text="Delete section" side="bottom">
+          <button
+            type="button"
+            class="watchlist-group-delete"
+            aria-label="Delete section"
+            onClick={(e) => {
+              e.stopPropagation();
+              removeFromButton(sectionId(g.name));
+            }}
+            innerHTML={WL_ICONS.trash}
+          />
+        </Tooltip>
       </Show>
     </div>
   );
@@ -127,17 +129,18 @@ export function createRows(cx: WatchlistCx): RowsApi {
   // Remove-from-list trash — hidden until the row is hovered. Stops
   // propagation so removing doesn't also select.
   const removeButton = (onRemove: () => void) => cx.locked() ? null : (
-    <button
-      type="button"
-      class="watchlist-row-remove"
-      aria-label="Remove from list"
-      title="Remove from list"
-      innerHTML={WL_ICONS.trash}
-      onClick={(e) => {
-        e.stopPropagation();
-        onRemove();
-      }}
-    />
+    <Tooltip text="Remove from list" side="bottom">
+      <button
+        type="button"
+        class="watchlist-row-remove"
+        aria-label="Remove from list"
+        innerHTML={WL_ICONS.trash}
+        onClick={(e) => {
+          e.stopPropagation();
+          onRemove();
+        }}
+      />
+    </Tooltip>
   );
 
   // One table-view symbol row (dynamic column grid).

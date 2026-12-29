@@ -6,6 +6,7 @@
 import { createEffect, createResource, createSignal, For, on, Show, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Button } from "../../../components/Button";
+import { Tooltip } from "../../../components/Tooltip";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { chartBridge } from "../../../data/community/chart-share";
 import {
@@ -57,9 +58,11 @@ function SymbolLogo(props: { symbol: string; url?: string | null }) {
 function NotesHeader(props: { title: string; logo?: JSX.Element; onBack: () => void; end?: JSX.Element; name: string }) {
   return (
     <header class="notes-header" data-name={props.name}>
-      <button type="button" class="notes-icon-btn notes-back ot-flip-rtl" aria-label="Back" title="Back" onClick={() => props.onBack()}>
-        {BACK_ICON()}
-      </button>
+      <Tooltip text="Back" side="bottom">
+        <button type="button" class="notes-icon-btn notes-back ot-flip-rtl" aria-label="Back" onClick={() => props.onBack()}>
+          {BACK_ICON()}
+        </button>
+      </Tooltip>
       {props.logo}
       <span class="notes-header-title">{props.title}</span>
       {props.end}
@@ -203,9 +206,11 @@ export function SymbolNotesPage(props: {
         logo={<SymbolLogo symbol={props.symbol} url={props.logoUrl} />}
         onBack={props.onBack}
         end={
-          <button type="button" class="notes-icon-btn notes-header-end" aria-label="All notes" title="All notes" data-name="details-all-notes-button" onClick={() => props.onAllNotes()}>
-            {LIST_ICON()}
-          </button>
+          <Tooltip text="All notes" side="bottom">
+            <button type="button" class="notes-icon-btn notes-header-end" aria-label="All notes" data-name="details-all-notes-button" onClick={() => props.onAllNotes()}>
+              {LIST_ICON()}
+            </button>
+          </Tooltip>
         }
       />
       <div class="notes-items" classList={{ "is-empty": notes().length === 0 }} ref={list}>
@@ -288,17 +293,18 @@ export function SymbolNotesPage(props: {
               {(u) => (
                 <div class="notes-draft-snapshot">
                   <img src={u()} alt="Chart preview" />
-                  <button
-                    type="button"
-                    class="notes-draft-remove"
-                    title="Remove snapshot"
-                    aria-label="Remove snapshot"
-                    data-name="remove-chart-snapshot"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => setDraft((d) => ({ ...d, snapshot: null }))}
-                  >
-                    {CLOSE_ICON()}
-                  </button>
+                  <Tooltip text="Remove snapshot" side="top">
+                    <button
+                      type="button"
+                      class="notes-draft-remove"
+                      aria-label="Remove snapshot"
+                      data-name="remove-chart-snapshot"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setDraft((d) => ({ ...d, snapshot: null }))}
+                    >
+                      {CLOSE_ICON()}
+                    </button>
+                  </Tooltip>
                 </div>
               )}
             </Show>

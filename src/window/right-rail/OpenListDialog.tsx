@@ -28,6 +28,7 @@ import { isColorListId, isDeletedList, isPluginList, watchlistStore, type WatchL
 import { itemCount, listRows, openPluginList, pluginWatchlists } from "../../data/plugin-watchlists";
 import { promptCopyWatchlist } from "./watchlist-prompts";
 import { Dialog } from "../../components/Dialog";
+import { Tooltip } from "../../components/Tooltip";
 import { translateWith } from "../../i18n/translator";
 
 type Props = {
@@ -163,16 +164,17 @@ export function OpenListDialog(props: Props) {
           </span>
         }>
           <Show when={!isDeletedList(l.id)} fallback={<span class="wl-lm-star-plug" />}>
-          <button
-            type="button"
-            class={`wl-lm-star${l.favorite ? " is-on" : ""}`}
-            title={l.favorite ? "Remove from favorites" : "Add to favorites"}
-            aria-label={l.favorite ? "Remove from favorites" : "Add to favorites"}
-            aria-pressed={l.favorite}
-            onClick={(e) => { e.stopPropagation(); watchlistStore.toggleFavorite(l.id); }}
-          >
-            <Icon name={l.favorite ? "draw-remove-from-favorites" : "draw-add-to-favorites"} size={16} />
-          </button>
+          <Tooltip text={l.favorite ? "Remove from favorites" : "Add to favorites"} side="top">
+            <button
+              type="button"
+              class={`wl-lm-star${l.favorite ? " is-on" : ""}`}
+              aria-label={l.favorite ? "Remove from favorites" : "Add to favorites"}
+              aria-pressed={l.favorite}
+              onClick={(e) => { e.stopPropagation(); watchlistStore.toggleFavorite(l.id); }}
+            >
+              <Icon name={l.favorite ? "draw-remove-from-favorites" : "draw-add-to-favorites"} size={16} />
+            </button>
+          </Tooltip>
           <Show when={editingId() !== l.id || l.flag}>
             <span class="wl-lm-marker"><Marker list={l} /></span>
           </Show>
@@ -210,9 +212,11 @@ export function OpenListDialog(props: Props) {
             </span>
           </Show>
           <Show when={editingId() !== l.id && !isDeletedList(l.id) && !isPluginList(l)}>
-            <button type="button" class="wl-lm-action wl-lm-rename" title="Rename" aria-label="Rename" onClick={(e) => { e.stopPropagation(); startRename(l); }}>
-              <Icon name="menu-manage-layouts-rename" size={16} />
-            </button>
+            <Tooltip text="Rename" side="top">
+              <button type="button" class="wl-lm-action wl-lm-rename" aria-label="Rename" onClick={(e) => { e.stopPropagation(); startRename(l); }}>
+                <Icon name="menu-manage-layouts-rename" size={16} />
+              </button>
+            </Tooltip>
           </Show>
           <Show when={l.unsent}>
             <span class="wl-lm-note" title="The plugin no longer sends this list. It is shown as it was.">Not sent</span>
@@ -221,13 +225,17 @@ export function OpenListDialog(props: Props) {
           <Show when={editingId() !== l.id}><span class="wl-lm-spacer" /></Show>
           <span class="wl-lm-count">{count(l)}</span>
           <span class="wl-lm-actions" onClick={(e) => e.stopPropagation()}>
-            <button type="button" class="wl-lm-action" title="Make a copy" aria-label="Make a copy" onClick={() => promptCopyWatchlist(`${l.name} copy`, (name) => watchlistStore.copyList(l.id, name))}>
-              <Icon name="wl-copy" size={16} />
-            </button>
-            <Show when={!isColorList(l) && !isDeletedList(l.id)}>
-              <button type="button" class="wl-lm-action wl-lm-action-danger" title="Delete" aria-label="Delete" disabled={props.lists.length <= 1} onClick={() => setConfirmingId(l.id)}>
-                <Icon name="draw-trash" size={16} />
+            <Tooltip text="Make a copy" side="top">
+              <button type="button" class="wl-lm-action" aria-label="Make a copy" onClick={() => promptCopyWatchlist(`${l.name} copy`, (name) => watchlistStore.copyList(l.id, name))}>
+                <Icon name="wl-copy" size={16} />
               </button>
+            </Tooltip>
+            <Show when={!isColorList(l) && !isDeletedList(l.id)}>
+              <Tooltip text="Delete" side="top">
+                <button type="button" class="wl-lm-action wl-lm-action-danger" aria-label="Delete" disabled={props.lists.length <= 1} onClick={() => setConfirmingId(l.id)}>
+                  <Icon name="draw-trash" size={16} />
+                </button>
+              </Tooltip>
             </Show>
           </span>
         </Show>
@@ -309,19 +317,20 @@ export function OpenListDialog(props: Props) {
                             <span class="wl-lm-spacer" />
                             <span class="wl-lm-count">{itemCount(l)}</span>
                             <span class="wl-lm-actions" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                class="wl-lm-action"
-                                title="Make a copy"
-                                aria-label="Make a copy"
-                                onClick={() => promptCopyWatchlist(`${l.name} copy`, (name) => {
-                                  const { groups, extras } = listRows(l);
-                                  watchlistStore.importList(name, groups, extras);
-                                  props.onClose();
-                                })}
-                              >
-                                <Icon name="wl-copy" size={16} />
-                              </button>
+                              <Tooltip text="Make a copy" side="top">
+                                <button
+                                  type="button"
+                                  class="wl-lm-action"
+                                  aria-label="Make a copy"
+                                  onClick={() => promptCopyWatchlist(`${l.name} copy`, (name) => {
+                                    const { groups, extras } = listRows(l);
+                                    watchlistStore.importList(name, groups, extras);
+                                    props.onClose();
+                                  })}
+                                >
+                                  <Icon name="wl-copy" size={16} />
+                                </button>
+                              </Tooltip>
                             </span>
                           </div>
                         );
