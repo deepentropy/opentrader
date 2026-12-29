@@ -307,16 +307,6 @@
   color: var(--ot-text);
 }
 .st-exec-head .ot-popover__section-title { border: 0; margin: 0; }
-.st-exec-reset {
-  all: unset;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 14px;
-  line-height: 18px;
-  color: var(--ot-text);
-  cursor: default;
-}
-.st-exec-reset:hover { background: var(--ot-surface-hover); }
 .st-exec-check {
   display: inline-flex;
   width: 28px;

@@ -7,6 +7,7 @@
  * Not built: Add alert, the testing period choices other than the chart range.
  */
 import { For, Show, createSignal } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { Popover, PopItem, PopSectionTitle } from "../../components/PopoverMenu";
@@ -221,16 +222,17 @@ export function ReportToolbar(props: Props) {
         <Popover anchor={execRef} onClose={() => setOpen(null)} width={286} class="st-pill-popover">
           <div class="st-exec-head">
             <PopSectionTitle title="Script execution" />
-            <button
-              type="button"
-              class="st-exec-reset"
+            <Button
+              size={28}
+              textSize={14}
+              tone="ghost"
               onClick={() => {
                 const d = { ...DEFAULT_PROPERTIES, ...props.defaults };
                 props.onPatchProperties({ calcOnOrderFills: d.calcOnOrderFills, calcOnEveryHistoryTick: d.calcOnEveryHistoryTick, calcOnEveryTick: d.calcOnEveryTick });
               }}
             >
               Reset
-            </button>
+            </Button>
           </div>
           <For each={executions()}>
             {(o) => (
