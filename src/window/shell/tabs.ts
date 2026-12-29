@@ -254,7 +254,7 @@ export type TabChart = {
   layoutStep?: LayoutStep;
   /** Bar Replay left with "Save this replay": continued on the next open. */
   replaySession?: SavedReplay;
-  /** The panels the tab shows (see app-dialogs `showPanels`). Absent = a new tab's. */
+  /** The panels the tab shows (see tab-panels.ts `showPanels`). Absent = a new tab's. */
   panels?: TabPanels;
   /** Id of the watchlist the tab shows. Absent = a new tab's: the one shown when it opened. */
   watchlist?: string;

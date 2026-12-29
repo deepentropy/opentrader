@@ -3,7 +3,7 @@
 import { track } from "./data/analytics";
 import { ALERTS_AVAILABLE } from "./data/alerts-available";
 import "./window/drawings/templates";
-import { batch, createEffect, createMemo, createSignal, For, lazy, on, onCleanup, onMount, Show, untrack } from "solid-js";
+import { batch, createEffect, createSignal, For, lazy, on, onCleanup, onMount, Show, untrack } from "solid-js";
 import { HeaderToolbar } from "./window/header/HeaderToolbar";
 import { HeaderMenu } from "./window/header/HeaderMenu";
 import { buildIntervalMenu } from "./window/chart/custom-intervals";
@@ -31,9 +31,9 @@ import { KeyboardShortcutsPanel } from "./window/shell/KeyboardShortcutsPanel";
 import { ZoomToast } from "./window/shell/ZoomToast";
 import { startPluginPrompts } from "./window/shell/plugin-prompts";
 import { startPluginListSync } from "./data/plugin-watchlists";
-import { watchlistStore } from "./data/watchlist-store";
 import { WindowControls } from "./window/shell/WindowControls";
-import { DEFAULT_PANELS, reconcilePanes } from "./window/shell/tabs";
+import { reconcilePanes } from "./window/shell/tabs";
+import { createMaximizedTabs, createTabPanels, railButtonCollapsed, railButtonPressed, screenerDockedAt } from "./window/shell/tab-panels";
 import { recordRecentSymbol } from "./data/recent-symbols";
 import { AppSettingsDialog } from "./window/header/AppSettingsDialog";
 import { AlertDialog } from "./window/alerts/AlertDialog";
@@ -182,8 +182,6 @@ import {
   setSymbolDialogOpen,
   setTemplateNameDialogOpen,
   settingsDialogOpen,
-  showPanels,
-  shownPanels,
   settingsDialogTab,
   symbolDialogOpen,
   symbolSearchSeed,
@@ -217,34 +215,8 @@ function App() {
     layoutSync,
   } = appTabs;
 
-  // Panels are per tab (the reference app): the shown ones are kept in the active tab, a tab switch shows the next
-  // tab's (a new tab's: the watchlist only). A tab saved before has none: the panels stay as they were.
-  const startPanels = activeTab().panels;
-  if (startPanels) showPanels(startPanels);
-  createEffect(() => {
-    const p = shownPanels();
-    untrack(() => {
-      const t = activeTab();
-      if (JSON.stringify(t.panels) !== JSON.stringify(p)) appTabs.patchTab(t.id, { panels: p });
-    });
-  });
-  createEffect(on(activeTabId, (id) => showPanels(tabById().get(id)?.panels ?? DEFAULT_PANELS), { defer: true }));
-
-  // The shown watchlist is per tab too (the reference app, #387): kept in the active tab, a tab switch shows the next
-  // tab's. A new tab, or one saved before, keeps the list shown when it opens.
-  const startList = activeTab().watchlist;
-  if (startList) watchlistStore.setActive(startList);
-  createEffect(() => {
-    const id = watchlistStore.activeId();
-    untrack(() => {
-      const t = activeTab();
-      if (id && t.watchlist !== id) appTabs.patchTab(t.id, { watchlist: id });
-    });
-  });
-  createEffect(on(activeTabId, (id) => {
-    const list = tabById().get(id)?.watchlist;
-    if (list) watchlistStore.setActive(list);
-  }, { defer: true }));
+  // Each tab keeps its panels and its watchlist (see tab-panels.ts).
+  const { openScreenerTab } = createTabPanels(appTabs);
 
   // Reap localStorage for closed detached/new windows: non-main windows clear
   // themselves on close; the main window sweeps orphans at launch.
@@ -337,36 +309,8 @@ function App() {
   });
   const { layoutDirty, layoutName, saveActiveLayout, requestOpenLayout } = layouts;
 
-  // "Maximize chart": enlarge the focused pane over the rest of the layout
-  // (bottom-bar layoutFullscreen / Alt+Enter). Each tab keeps its own, as the
-  // reference's tabs do (#420): leaving a tab and coming back finds the chart
-  // still maximized. Like the reference it lives for the session only (not saved
-  // with the layout) and a layout change in that tab ends it.
-  const [maximizedTabs, setMaximizedTabs] = createSignal<ReadonlySet<string>>(new Set());
-  const maximized = () => maximizedTabs().has(activeTabId());
-  const setTabMaximized = (tabId: string, on: boolean) =>
-    setMaximizedTabs((s) => {
-      if (s.has(tabId) === on) return s;
-      const next = new Set(s);
-      if (on) next.add(tabId);
-      else next.delete(tabId);
-      return next;
-    });
-  // Keyed on the layout id per tab, not on tabs(): every tab patch (focusing a
-  // pane, a scroll anchor, a symbol) would otherwise un-maximize.
-  const tabLayouts = createMemo(
-    () => new Map(tabs().map((t) => [t.id, t.layout] as const)),
-    undefined,
-    { equals: (a, b) => a.size === b.size && [...a].every(([id, l]) => b.get(id) === l) },
-  );
-  createEffect(
-    on(tabLayouts, (now, before) => {
-      for (const id of maximizedTabs()) {
-        if (!now.has(id) || (before && before.get(id) !== now.get(id))) setTabMaximized(id, false);
-      }
-    }),
-  );
-  const toggleMaximize = () => setTabMaximized(activeTabId(), !maximized());
+  // "Maximize chart", per tab (see tab-panels.ts).
+  const { maximized, tabMaximized, toggleMaximize } = createMaximizedTabs(appTabs);
 
   /** The active chart's Chart Settings as a draft (the Settings dialog seed). */
   function activeSettingsDraft() {
@@ -562,11 +506,6 @@ function App() {
         if (iv) broadcastLink("interval", iv);
         if (link.study) void addLinkStudy(link.study, link.inputs ?? {});
       });
-  };
-  /** The screener panel's "Open in a tab": the panel closes, the window's screener tab shows the screener. */
-  const openScreenerTab = () => {
-    screenerPanel.setOpen(false);
-    appTabs.newScreenTab("screener");
   };
   /** "Open chart" of a screen tab (Scalping Desk, Themes, Stock Screener): the symbol on this window's first chart tab, shown; on a
    *  new tab when the window has none. */
@@ -1065,7 +1004,7 @@ function App() {
           "min-height": 0,
           "min-width": 0,
           overflow: "hidden",
-          display: screenerPanel.open() && screenerPanel.placement() === "right" && screenerPanel.fullscreen() ? "none" : undefined,
+          display: screenerDockedAt("right") && screenerPanel.fullscreen() ? "none" : undefined,
         }}
       >
       <Show when={!embed?.hideTopToolbar}>
@@ -1202,7 +1141,7 @@ function App() {
               activePane={tab().activePane}
               setActivePane={setActivePaneIndex}
               onCompareSymbols={addCompareFromList}
-              maximized={maximizedTabs().has(tabId)}
+              maximized={tabMaximized(tabId)}
               onToggleMaximize={toggleMaximize}
               sizes={tab().layoutSizes?.[tab().layout]}
               onSizes={(sizes) => changeLayoutSizes(tabId, sizes)}
@@ -1277,7 +1216,7 @@ function App() {
             />
           </Show>
           {/* The screener placed in the bottom panel (its title menu, Placement). */}
-          <Show when={screenerPanel.open() && screenerPanel.placement() === "bottom"}>
+          <Show when={screenerDockedAt("bottom")}>
             <ScreenerPanel windowLabel={windowLabel} onSymbolPicked={onSymbolPicked} dock="bottom" onOpenInTab={openScreenerTab} />
           </Show>
           {/* Bar Replay toolbar, above the bottom bar while replay is on. */}
@@ -1367,18 +1306,14 @@ function App() {
           removeDrawing={removeDrawing}
           moveDrawing={moveDrawingToDisplayIndex}
           cloneDrawing={cloneDrawing}
-          pressedTab={(id) =>
-            (id === "screener-dialog-button" && screenerPanel.open()) ||
-            (id === "trade-journal-button" && tradeJournal.open()) ||
-            (id === "assistant-button" && assistantPanel.open())
-          }
-          collapsedTab={(id) => (id === "screener-dialog-button" && screenerPanel.collapsed()) || (id === "assistant-button" && assistantPanel.collapsed())}
+          pressedTab={railButtonPressed}
+          collapsedTab={railButtonCollapsed}
           onOpenAlertSettings={() => setAppSettingsTab("alerts")}
         />
         </Show>
       </div>
       </div>
-      <Show when={screenerPanel.open() && screenerPanel.placement() === "right"}>
+      <Show when={screenerDockedAt("right")}>
         <ScreenerPanel windowLabel={windowLabel} onSymbolPicked={onSymbolPicked} onOpenInTab={openScreenerTab} />
       </Show>
       {/* AI assistant (desktop: its requests go through Rust). */}
