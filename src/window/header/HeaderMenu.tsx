@@ -13,6 +13,7 @@ import { Portal } from "solid-js/web";
 import { Tooltip } from "../../components/Tooltip";
 import { Icon, IconSvg } from "../../components/Icon";
 import { SwitchMark } from "../../components/form";
+import { Menu, MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 import { favoriteIntervals, toggleFavoriteInterval } from "../chart/interval-favorites";
 import { favoriteChartTypes, toggleFavoriteChartType } from "../chart/chart-type-favorites";
 import { CHART_TYPE_IDS, type ChartTypeId } from "../chart/chart-types";
@@ -112,15 +113,19 @@ export function HeaderMenu(props: Props) {
     on: { target: "document", capture: false },
   });
   onCleanup(() => setLastAddedInterval(null));
+  // The interval menu is a list to choose from: rows as pills, the chosen one inverted. The others are flat.
+  const isIntervalMenu = () => props.menuId === "chart-interval";
 
   return (
     <Portal mount={document.body}>
-      <div
+      <Menu
         ref={(el) => {
           menuEl = el;
           popover(el);
         }}
-        class="ot-popover header-menu"
+        look={isIntervalMenu() ? "rounded" : undefined}
+        rowHeight={isIntervalMenu() ? undefined : 36}
+        class="header-menu"
         data-menu-id={props.menuId}
         role="menu"
         style={{
@@ -146,10 +151,10 @@ export function HeaderMenu(props: Props) {
             return (
             <>
               <Show when={si() > 0 && (!section.header || fold())}>
-                <div class="header-menu-divider" role="separator" />
+                <MenuSeparator role="separator" />
               </Show>
               <Show when={section.header && !fold()}>
-                <div class="header-menu-section-title">{section.header}</div>
+                <MenuTitle>{section.header}</MenuTitle>
               </Show>
               <Show when={fold()}>
                 {(f) => (
@@ -239,24 +244,12 @@ export function HeaderMenu(props: Props) {
                     else if (isTemplateRow()) toggleFavoriteIndicatorTemplate(templateId());
                     else if (isLayoutRow()) toggleFavoriteLayout(layoutId());
                   };
-                  const cls = () =>
-                    [
-                      "header-menu-row",
-                      isChecked() ? "is-checked" : "",
-                      isFav() ? "is-favorited" : "",
-                      hasVariants ? "has-variants" : "",
-                      disabled() ? "is-disabled" : "",
-                      isCustomRow() ? "is-removable" : "",
-                      signaling() ? "is-signaling" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ");
                   if (hasVariants) {
                     // Rows with tile-variants (layout-setup picker): label
                     // on the left, mini-tile buttons on the right. The row
                     // itself isn't clickable; each variant tile is.
                     return (
-                      <div class={cls()} data-name={row.id} role="presentation">
+                      <div class="header-menu-row has-variants" data-name={row.id} role="presentation">
                         <span class="header-menu-label">{row.label}</span>
                         <div class="header-menu-variants">
                           <For each={row.variants!}>
@@ -292,21 +285,74 @@ export function HeaderMenu(props: Props) {
                       </div>
                     );
                   }
+                  // What follows the label: a custom interval's Remove, the star, a template's Remove.
+                  const hasEnd = () => isCustomRow() || favoritable() || isTemplateRow();
                   return (
-                    <button
+                    <MenuItem
                       ref={(el) => {
                         // The just-added custom row scrolls into view.
                         createEffect(() => {
                           if (signaling()) el.scrollIntoView({ block: "nearest" });
                         });
                       }}
-                      type="button"
                       role="menuitem"
                       data-name={row.id}
                       aria-selected={isChecked() || undefined}
                       aria-disabled={disabled() || undefined}
                       disabled={disabled() && !isCustomRow()}
-                      class={cls()}
+                      class="header-menu-row"
+                      classList={{ "is-favorited": isFav(), "is-signaling": signaling() }}
+                      icon={row.iconName ? <Icon name={row.iconName} size={iconSize()} /> : undefined}
+                      // The interval rows are text alone; in the other menus every row keeps the icon's place, so the
+                      // labels start on one line.
+                      iconSpace={!isIntervalMenu()}
+                      shortcut={row.hotkey ?? undefined}
+                      selected={isChecked()}
+                      trailing={
+                        hasEnd() ? (
+                          <>
+                            <Show when={isCustomRow()}>
+                              <Tooltip text="Remove" side="bottom">
+                                <span
+                                  class="header-menu-star"
+                                  role="button"
+                                  aria-label="Remove"
+                                  data-name="remove-interval-button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeCustomInterval(row.id);
+                                  }}
+                                >
+                                  <IconSvg name="ui-x-14-9" />
+                                </span>
+                              </Tooltip>
+                            </Show>
+                            <Show when={favoritable()}>
+                              <Show when={!isFavIndicatorRow()} fallback={star()}>
+                                <Tooltip text={starTip()} side="bottom">
+                                  {star()}
+                                </Tooltip>
+                              </Show>
+                            </Show>
+                            <Show when={isTemplateRow()}>
+                              <Tooltip text="Remove" side="bottom">
+                                <span
+                                  class="header-menu-star"
+                                  role="button"
+                                  aria-label="Remove"
+                                  onClick={(e) => {
+                                    // Delete without closing (hover Remove).
+                                    e.stopPropagation();
+                                    removeIndicatorTemplate(templateId());
+                                  }}
+                                >
+                                  <IconSvg name="ui-x-14-9" />
+                                </span>
+                              </Tooltip>
+                            </Show>
+                          </>
+                        ) : undefined
+                      }
                       onClick={() => {
                         if (disabled()) return;
                         if (isAddIntervalRow()) {
@@ -317,55 +363,8 @@ export function HeaderMenu(props: Props) {
                         props.onClose();
                       }}
                     >
-                      <span class="header-menu-icon">
-                        <Show when={row.iconName}>
-                          <Icon name={row.iconName!} size={iconSize()} />
-                        </Show>
-                      </span>
                       <span class={`header-menu-label${isTemplateRow() ? "" : " apply-overflow-tooltip"}`}>{row.label}</span>
-                      <Show when={row.hotkey}>
-                        <span class="header-menu-hotkey" data-no-translate>{row.hotkey}</span>
-                      </Show>
-                      <Show when={isCustomRow()}>
-                        <Tooltip text="Remove" side="bottom">
-                          <span
-                            class="header-menu-star header-menu-remove"
-                            role="button"
-                            aria-label="Remove"
-                            data-name="remove-interval-button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeCustomInterval(row.id);
-                            }}
-                          >
-                            <IconSvg name="ui-x-14-9" />
-                          </span>
-                        </Tooltip>
-                      </Show>
-                      <Show when={favoritable()}>
-                        <Show when={!isFavIndicatorRow()} fallback={star()}>
-                          <Tooltip text={starTip()} side="bottom">
-                            {star()}
-                          </Tooltip>
-                        </Show>
-                      </Show>
-                      <Show when={isTemplateRow()}>
-                        <Tooltip text="Remove" side="bottom">
-                          <span
-                            class="header-menu-star"
-                            role="button"
-                            aria-label="Remove"
-                            onClick={(e) => {
-                              // Delete without closing (hover Remove).
-                              e.stopPropagation();
-                              removeIndicatorTemplate(templateId());
-                            }}
-                          >
-                            <IconSvg name="ui-x-14-9" />
-                          </span>
-                        </Tooltip>
-                      </Show>
-                    </button>
+                    </MenuItem>
                   );
                 }}
               </For>
@@ -395,33 +394,35 @@ export function HeaderMenu(props: Props) {
             every pane of the active multi-chart layout. Clicking flips the
             switch without closing the menu. */}
         <Show when={props.menuId === "layout-setup" && props.layoutSync !== false}>
-          <div class="header-menu-divider" role="separator" />
+          <MenuSeparator role="separator" />
           {/* Sentence-case "Sync in layout" title. */}
-          <div class="header-menu-section-title is-sync-title">Sync in layout</div>
+          <div class="header-menu-sync-title">Sync in layout</div>
           <For each={LAYOUT_SYNC_ITEMS}>
             {(item) => (
-              <button
-                type="button"
+              <MenuItem
                 role="menuitemcheckbox"
                 data-name={`sync-${item.key}`}
                 aria-checked={layoutSync()[item.key]}
-                class="header-menu-row is-toggle"
+                trailing={<SwitchMark variant="header" on={layoutSync()[item.key]} />}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleLayoutSync(item.key);
                 }}
               >
-                <span class="header-menu-label">{item.label}</span>
-                {/* Info icon (ⓘ) carrying the per-toggle tooltip. */}
-                <span class="header-menu-sync-info" title={item.tip} aria-label={item.tip}>
-                  <IconSvg name="ui-info-fill-16" />
+                <span class="header-menu-sync-label">
+                  {item.label}
+                  {/* Info icon (ⓘ) carrying the per-toggle tooltip. */}
+                  <Tooltip text={item.tip} side="bottom">
+                    <span class="header-menu-sync-info" aria-label={item.tip}>
+                      <IconSvg name="ui-info-fill-16" />
+                    </span>
+                  </Tooltip>
                 </span>
-                <SwitchMark variant="header" on={layoutSync()[item.key]} />
-              </button>
+              </MenuItem>
             )}
           </For>
         </Show>
-      </div>
+      </Menu>
     </Portal>
   );
 }

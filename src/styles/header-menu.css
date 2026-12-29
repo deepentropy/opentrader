@@ -2,8 +2,8 @@
  * Header-toolbar dropdown menu styling — applies to <HeaderMenu>.
  */
 
-/* Shell (bg / radius / shadow / padding / font / color) comes from the
- * shared `.ot-popover` class; we only own positioning + size constraints. */
+/* Shell and rows come from the shared Menu (components/Menu.tsx: flat with 36 px rows, the interval menu rounded);
+ * we only own positioning + size constraints, and the rows of our own (layout tiles, fold titles, sync title). */
 .header-menu {
   position: fixed;
   z-index: 1000;
@@ -13,28 +13,21 @@
   font-size: 13px;
 }
 
-
-
-
-
-/* "Sync in layout" title — sentence case (not the uppercase section title). */
-.header-menu-section-title.is-sync-title {
-  text-transform: none;
+/* "Sync in layout" title — sentence case (not the uppercase section title), at the rows' text margin. */
+.header-menu-sync-title {
+  padding: 8px 12px 4px;
   font-size: 13px;
-  letter-spacing: normal;
   color: var(--ot-text);
-  padding: 8px 10px 4px;
 }
 
-/* Toggle row (the "Sync in layout" switches) — label + info-icon grouped on the
- * left, a pill switch pushed to the right; clicking flips it without closing. */
-.header-menu-row.is-toggle {
+/* Toggle row (the "Sync in layout" switches) — label + info-icon grouped at the start, a pill switch at the end;
+ * clicking flips it without closing. */
+.header-menu-sync-label {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
-.header-menu-row.is-toggle .header-menu-label {
-  flex: 0 0 auto;
-}
-.header-menu-row.is-toggle .header-menu-sync-info {
+.header-menu-sync-info {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
@@ -43,8 +36,7 @@
   justify-content: center;
   color: var(--ot-text-gray);
 }
-.header-menu-row.is-toggle .header-menu-switch {
-  margin-inline-start: auto;
+.header-menu .header-menu-switch {
   flex: 0 0 auto;
   width: 32px;
   height: 18px;
@@ -53,7 +45,7 @@
   position: relative;
   transition: background 0.12s ease;
 }
-.header-menu-row.is-toggle .header-menu-switch::after {
+.header-menu .header-menu-switch::after {
   content: "";
   position: absolute;
   top: 2px;
@@ -64,65 +56,12 @@
   background: #d1d4dc;
   transition: transform 0.12s ease;
 }
-.header-menu-row.is-toggle .header-menu-switch.is-on {
+.header-menu .header-menu-switch.is-on {
   background: var(--ot-accent);
 }
-.header-menu-row.is-toggle .header-menu-switch.is-on::after {
+.header-menu .header-menu-switch.is-on::after {
   transform: translateX(14px);
   background: var(--ot-white);
-}
-
-.header-menu-section-title {
-  padding: 8px 10px 4px;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ot-text-gray);
-}
-
-/* Hairline between rowgroups (Ticks / Seconds / Minutes / Hours / …). */
-.header-menu-divider {
-  height: 1px;
-  margin: 4px 8px;
-  background: var(--ot-line-faint);
-}
-
-.header-menu-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: inherit;
-  font-size: 13px;
-  text-align: start;
-  cursor: default;
-  -webkit-app-region: no-drag;
-}
-
-.header-menu-row:hover {
-  background: var(--ot-surface-hover);
-  color: var(--ot-text-hover);
-}
-
-/* Selected: a subtle gray inset on the currently-active value
- * (the "Candles" chart type, the "1D" interval, etc.) — NOT the blue
- * focus colour, which would be too loud.  Falls back to a neutral 8%
- * white when the popup-element-hover token isn't defined. */
-.header-menu-row.is-checked {
-  background: var(--ot-surface-hover);
-}
-
-/* Disabled row (e.g. "Save layout" when there are no unsaved changes) —
- * greyed and non-interactive, no hover highlight. */
-.header-menu-row.is-disabled {
-  opacity: 0.4;
-  cursor: default;
-  pointer-events: none;
 }
 
 /* Favorite star: filled & visible when favorited; hidden until hover for
@@ -148,28 +87,22 @@
 .header-menu-row.is-favorited .header-menu-star {
   color: var(--ot-text-hover);
 }
-
-/* Each fixed cell has its width too: WebKit sizes a menu from a cell's content, not its flex basis (the chart
- * menu's rows ran out of it). */
-.header-menu-row .header-menu-icon {
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* On the inverted pill of the chosen interval the star takes the pill's text colour. As heavy as the rule above. */
+.ot-menu--rounded .ot-menu-item--current .header-menu-star {
   color: inherit;
+}
+
+/* The label is its own box, cut with an ellipsis: the overflow tooltip (apply-overflow-tooltip) reads that box. */
+.header-menu-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Chart-style picker: these rows are "large" — the bar / candle /
  * renko silhouettes are bigger than the action-row icons in other menus. */
 .header-menu[data-menu-id="candles"] .header-menu-row {
   min-height: 40px;
-}
-.header-menu[data-menu-id="candles"] .header-menu-row .header-menu-icon {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
 }
 
 /* Layout-setup picker: each row holds 1–10 layout-tile variants.  Tiles
@@ -179,11 +112,11 @@
 .header-menu[data-menu-id="layout-setup"] {
   padding: 8px;
 }
-.header-menu[data-menu-id="layout-setup"] .header-menu-row.has-variants {
-  min-height: 0;
-  padding: 0;
-  background: transparent;
+/* Not a row of the menu: only its tiles take the click. */
+.header-menu-row.has-variants {
+  display: flex;
   align-items: center;
+  gap: 10px;
 }
 .header-menu[data-menu-id="layout-setup"] .header-menu-row.has-variants .header-menu-label {
   flex: 0 0 22px;
@@ -232,64 +165,18 @@
   color: var(--ot-text-hover);
 }
 
-.header-menu-row .header-menu-label {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.header-menu-row .header-menu-hotkey {
-  flex: 0 0 auto;
-  color: var(--ot-text-hint);
-  font-size: 12px;
-  padding-inline-start: 16px;
-}
-
-/* ── Interval menu (reference measures, 01/10/2026) ──────────────────────
- * The menu is as wide as its widest row (at least 140 px of rows), with
- * 6 px padding and the scrollbar outside the rows. Rows 32 px, 6 px corner
- * radius, 2/4 px padding, 14 px text 8 px from the row edge; the star (and
- * a custom row's Remove) is a 24 px button 6 px from the right edge; the
- * "Add custom interval…" icon is 28 px with the text 4 px after it.
- * Dividers: a 1 px line with 6 px above and below. */
+/* ── Interval menu ────────────────────────────────────────────────────────
+ * The shared rounded Menu, as wide as its widest row (at least 140 px of rows), the scrollbar outside the rows.
+ * The star (and a custom row's Remove) is a 24 px button at the end of the row. */
 .header-menu[data-menu-id="chart-interval"] {
   width: max-content;
   min-width: 152px;
-  padding: 6px;
   scrollbar-gutter: stable;
-}
-.header-menu[data-menu-id="chart-interval"] .header-menu-row {
-  gap: 0;
-  min-height: 32px;
-  height: 32px;
-  padding: 2px 4px;
-  border-radius: 6px;
-  font-size: 14px;
-}
-.header-menu[data-menu-id="chart-interval"] .header-menu-row .header-menu-icon {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-}
-.header-menu[data-menu-id="chart-interval"] .header-menu-row .header-menu-icon:empty {
-  display: none;
-}
-.header-menu[data-menu-id="chart-interval"] .header-menu-row .header-menu-label {
-  padding: 0 4px;
-  line-height: 18px;
 }
 .header-menu[data-menu-id="chart-interval"] .header-menu-star {
   flex: 0 0 24px;
   width: 24px;
   height: 24px;
-  margin-inline-end: 2px;
-}
-.header-menu[data-menu-id="chart-interval"] .header-menu-remove {
-  margin-inline-end: 0;
-}
-.header-menu[data-menu-id="chart-interval"] .header-menu-divider {
-  margin: 6px 0;
 }
 /* Section title rows (reference: 24 px, radius 6, 11 px uppercase text with
  * 0.4 px spacing 8 px from the edge, an 18 px chevron 8 px from the right:

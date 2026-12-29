@@ -61,14 +61,6 @@
   to { background-color: var(--ot-surface-hover); }
 }
 
-/* A greyed custom row (a range) keeps its Remove button usable. */
-.header-menu-row.is-disabled.is-removable {
-  pointer-events: auto;
-}
-.header-menu-row.is-disabled.is-removable:hover {
-  background: transparent;
-}
-
 /* "Download chart data" dialog (DownloadChartDataDialog): description, then
  * rows of a title over a full-width select (reference: rows 16 px apart,
  * 4 px title gap, 16/24 px description). */
