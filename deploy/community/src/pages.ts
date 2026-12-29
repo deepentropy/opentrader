@@ -15,7 +15,8 @@ import { BOT } from "./bot";
 import { utcDate } from "../../../src/community-shared/dates";
 import { postIdOf, postPath } from "../../../src/community-shared/post-path";
 import { ANNOUNCEMENTS, BACKTESTS, GENERAL, SUGGESTIONS } from "../../../src/community-shared/contract";
-import { THEME_RE, TICKER_RE, escapeHtml } from "./util";
+import { pagePath, sitePage, type SitePage } from "../../../src/community-shared/site-routes";
+import { escapeHtml } from "./util";
 
 const SITE = "OpenTrader Community";
 const DEFAULT_DESCRIPTION = "Discussions per ticker and per theme: stocks, options, penny stocks, crypto. Free and open source.";
@@ -61,10 +62,12 @@ export async function page(env: Env, request: Request, url: URL): Promise<Respon
     if (p.redirect && p.redirect !== path) return Response.redirect(`${env.PUBLIC_URL}${p.redirect}${url.search}`, p.moving ? 302 : 301);
     return render(env, url, p, path);
   }
-  const moved = canonicalPath(parts);
-  if (moved === null) return null;
+  // Any other page: one address each (tickers in capitals, no trailing slash, former communities on their successor).
+  const at = sitePage(parts, "strict");
+  if (!at) return null;
+  const moved = pagePath(at);
   if (moved !== path) return Response.redirect(`${env.PUBLIC_URL}${moved}${url.search}`, 301);
-  const p = await pageFor(env, parts);
+  const p = await pageFor(env, at);
   if (p.redirect) return Response.redirect(`${env.PUBLIC_URL}${p.redirect}${url.search}`, 301);
   return render(env, url, p, moved);
 }
@@ -82,55 +85,6 @@ export async function notFound(env: Env, url: URL): Promise<Response> {
 
 /** A file of the website (the script, styles, pictures, the sign-in page): served as is. */
 export const isFile = (path: string) => path.startsWith("/assets/") || /\.(html|js|css|png|ico|svg|txt|xml|json|webmanifest|woff2?)$/i.test(path);
-
-/**
- * The one address of a website page (tickers in capitals, no trailing slash,
- * former communities on their successor), or null when it isn't a page.
- */
-export function canonicalPath(parts: string[]): string | null {
-  const [a, b, c, ...rest] = parts;
-  if (rest.length) return null;
-  const enc = (s: string) => encodeURIComponent(s);
-  switch (a) {
-    case undefined:
-      return "/";
-    case "t": {
-      const t = b?.toUpperCase();
-      if (!t || !TICKER_RE.test(t) || (c !== undefined && c !== "about")) return null;
-      return `/t/${enc(t)}${c ? "/about" : ""}`;
-    }
-    case "c":
-      if (!b || !THEME_RE.test(b) || (c !== undefined && c !== "about")) return null;
-      if (b === "suggestions" && !c) return "/suggestions";
-      if (b === "backtests" && !c) return "/backtests";
-      if (b === "announcements" && !c) return "/announcements";
-      // Former theme communities: General took them in.
-      return `/c/general${c ? "/about" : ""}`;
-    case "p":
-      // A post's edit page (its author's); the post's own address is postPath's.
-      return b && c === "edit" ? `/p/${enc(b)}/edit` : null;
-    case "u":
-      return b && c === undefined ? `/u/${enc(b)}` : null;
-    case "suggestions":
-      return c === undefined && (b === undefined || b === "new") ? `/suggestions${b ? "/new" : ""}` : null;
-    case "backtests":
-    case "announcements":
-      return b === undefined ? `/${a}` : null;
-    case "following":
-      return b === undefined ? "/" : null;
-    case "search":
-    case "tickers":
-    case "submit":
-    case "notifications":
-    case "account":
-    case "mod":
-    case "contact":
-    case "signin":
-      return b === undefined ? `/${a}` : null;
-    default:
-      return null;
-  }
-}
 
 async function render(env: Env, url: URL, p: Page, path?: string): Promise<Response> {
   const shell = await env.ASSETS!.fetch(new Request(new URL("/", url)));
@@ -167,29 +121,44 @@ const LIST_SELECT = `SELECT p.id, p.title, p.body, p.created_at, p.comment_count
 
 type ListRow = { id: string; title: string; body: string; created_at: number; comment_count: number; author: string | null; community_id: string; community: string };
 
-const UTILITY: Record<string, string> = {
+/** The pages about the reader's own visit: a title, nothing to index. */
+const UTILITY = {
   search: "Search",
   submit: "New post",
   notifications: "Notifications",
   account: "Account",
-  mod: "Moderation queue",
+  queue: "Moderation queue",
   contact: "Contact and reports",
   signin: "Sign in",
 };
 
-async function pageFor(env: Env, parts: string[]): Promise<Page> {
-  const [a, b, c] = parts;
-  if (a === undefined) return home(env);
-  if (c === "about") return { title: `About ${a === "t" ? `$${b.toUpperCase()}` : "General"} · ${SITE}`, noindex: true };
-  if (a === "suggestions") return b === "new" ? { title: `Suggest a feature · ${SITE}`, noindex: true } : suggestions(env);
-  if (a === "tickers") return tickers(env);
-  if (a === "backtests") return community(env, BACKTESTS, "/backtests");
-  if (a === "announcements") return community(env, ANNOUNCEMENTS, "/announcements");
-  if (a === "p") return { title: `Edit post · ${SITE}`, noindex: true };
-  if (a === "u") return member(env, b);
-  if (a === "t") return ticker(env, b.toUpperCase());
-  if (a === "c") return community(env, GENERAL, "/c/general");
-  return { title: `${UTILITY[a]} · ${SITE}`, noindex: true };
+async function pageFor(env: Env, at: SitePage): Promise<Page> {
+  switch (at.page) {
+    case "home":
+      return home(env);
+    case "about":
+      return { title: `About ${at.community.startsWith("t:") ? `$${at.community.slice(2)}` : "General"} · ${SITE}`, noindex: true };
+    case "suggest":
+      return { title: `Suggest a feature · ${SITE}`, noindex: true };
+    case "suggestions":
+      return suggestions(env);
+    case "tickers":
+      return tickers(env);
+    case "backtests":
+      return community(env, BACKTESTS, "/backtests");
+    case "announcements":
+      return community(env, ANNOUNCEMENTS, "/announcements");
+    case "edit":
+      return { title: `Edit post · ${SITE}`, noindex: true };
+    case "user":
+      return member(env, at.name);
+    case "ticker":
+      return ticker(env, at.ticker);
+    case "general":
+      return community(env, GENERAL, "/c/general");
+    default:
+      return { title: `${UTILITY[at.page]} · ${SITE}`, noindex: true };
+  }
 }
 
 function nav(): string {

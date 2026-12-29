@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { canonicalPath, isFile } from "../src/pages";
+import { isFile } from "../src/pages";
 import { postIdOf, postPath, postSlug } from "../../../src/community-shared/post-path";
+import { pagePath, sitePage } from "../../../src/community-shared/site-routes";
 
-const at = (path: string) => canonicalPath(path.split("/").filter(Boolean));
+/** The one address of the page at `path`, as the server reads it; null: not a page. */
+const at = (path: string) => {
+  const page = sitePage(path.split("/").filter(Boolean), "strict");
+  return page && pagePath(page);
+};
 
-describe("canonicalPath", () => {
+describe("a page's one address", () => {
   it("keeps the website's own addresses", () => {
     for (const p of ["/", "/t/AAPL", "/t/BRK.B", "/t/AAPL/about", "/c/general", "/c/general/about", "/p/b7b82f2kg6/edit", "/u/Begood", "/suggestions", "/suggestions/new", "/tickers", "/search", "/contact"]) {
       expect(at(p)).toBe(p);

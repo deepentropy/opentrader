@@ -1,8 +1,8 @@
 /*
  * The website's addresses, each with what its two readers make of it: the script (src/community-site/router.ts,
- * `parseRoute`) and the server answering a browser (deploy/community/src/pages.ts, `page`). The two tests that use
- * this list (src/community-site/__tests__/router.test.ts and deploy/community/test/site-routes.test.ts) hold each
- * of them to it.
+ * `parseRoute`) and the server answering a browser (deploy/community/src/pages.ts, `page`). Both read the pages
+ * from one table (../site-routes.ts); the two tests that use this list (src/community-site/__tests__/router.test.ts
+ * and deploy/community/test/site-routes.test.ts) hold each of them to what it answered before they shared it.
  *
  * The server is the strict one: an address is a page in its one form, or in a form it redirects to it; anything else
  * is no page of the website (the API's address, or "not found"). The script runs after the server answered, and

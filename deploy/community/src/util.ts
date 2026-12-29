@@ -3,7 +3,7 @@
  * ranking/validation rules (pure, unit-tested in test/rules.test.ts).
  */
 
-import { TEXT_LIMITS } from "../../../src/community-shared/contract";
+import { TEXT_LIMITS, THEME_RE, TICKER_RE } from "../../../src/community-shared/contract";
 
 export class HttpError extends Error {
   /** `extra`: more fields of the error answer (e.g. `check: true`). */
@@ -79,9 +79,6 @@ export function nameFromProfile(raw: string): string {
   if (name.length < 3) name = (name + "_trader").slice(0, 20);
   return name;
 }
-
-export const TICKER_RE = /^[A-Z0-9][A-Z0-9.\-]{0,14}$/;
-export const THEME_RE = /^[a-z0-9][a-z0-9-]{1,40}$/;
 
 /** A community id: `t:AAPL` (any ticker, made on first use) or `c:penny-stocks` (themes). */
 export function parseCommunityId(id: string): { kind: "ticker" | "theme"; key: string } | null {

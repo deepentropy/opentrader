@@ -40,6 +40,10 @@ export type NoticeKind = "reply" | "removed" | "banned" | "proposal" | "idea" | 
 
 export type CommunityKind = "ticker" | "theme";
 
+/** A community's id: "t:" and a ticker in capitals, or "c:" and a theme's slug. */
+export const TICKER_RE = /^[A-Z0-9][A-Z0-9.\-]{0,14}$/;
+export const THEME_RE = /^[a-z0-9][a-z0-9-]{1,40}$/;
+
 // ── Communities with a page of their own ────────────────────────────────
 
 /** General: the posts about no one ticker. */

@@ -15,70 +15,40 @@
  *
  * Addresses of the former communities (/c/options, /following) land on
  * General and on the home page (the server redirects them); any other
- * address is "not found".
+ * address is "not found". The pages' addresses are written once for the
+ * server and for here (community-shared/site-routes.ts), read loosely here:
+ * the server has answered the address before this script runs.
  */
 import { createSignal } from "solid-js";
 import { postIdOf } from "../community-shared/post-path";
+import { sitePage, type SitePage } from "../community-shared/site-routes";
 import { checkVersion, outdated } from "./new-version";
 
+/** A page of the website (site-routes.ts) with what its address asks for, a post, or "not found". */
 export type Route =
-  | { page: "home" }
-  | { page: "ticker"; ticker: string }
-  | { page: "general" }
-  | { page: "backtests" }
-  | { page: "announcements" }
-  | { page: "about"; community: string }
+  | Exclude<SitePage, { page: "submit" | "search" | "signin" }>
   | { page: "post"; id: string }
-  | { page: "edit"; id: string }
   | { page: "submit"; to: string | null; type: string | null }
   | { page: "search"; q: string }
-  | { page: "user"; name: string }
-  | { page: "tickers" }
-  | { page: "suggestions" }
-  | { page: "suggest" }
-  | { page: "notifications" }
-  | { page: "account" }
-  | { page: "queue" }
-  | { page: "contact" }
   | { page: "signin"; next: string }
   | { page: "notfound" };
 
 export function parseRoute(path: string, search: string): Route {
   const q = new URLSearchParams(search);
   const parts = path.split("/").filter(Boolean).map((p) => decodeURIComponent(p));
-  const [a, b, c] = parts;
   const post = postIdOf(parts);
   if (post) return { page: "post", id: post };
-  if (a === "t" && b) return c === "about" ? { page: "about", community: `t:${b.toUpperCase()}` } : { page: "ticker", ticker: b.toUpperCase() };
-  if (a === "c") return c === "about" ? { page: "about", community: "c:general" } : b === "backtests" || b === "announcements" ? { page: b } : { page: "general" };
-  switch (a) {
-    case undefined:
-    case "following":
-      return { page: "home" };
-    case "p":
-      return b && c === "edit" && parts.length === 3 ? { page: "edit", id: b } : { page: "notfound" };
-    case "u":
-      return b ? { page: "user", name: b } : { page: "notfound" };
+  const at = sitePage(parts, "loose");
+  if (!at) return { page: "notfound" };
+  switch (at.page) {
     case "submit":
       return { page: "submit", to: q.get("to"), type: q.get("type") };
     case "search":
       return { page: "search", q: q.get("q") ?? "" };
-    case "suggestions":
-      return b === "new" ? { page: "suggest" } : { page: "suggestions" };
-    case "backtests":
-    case "announcements":
-      return { page: a };
-    case "tickers":
-    case "notifications":
-    case "account":
-    case "contact":
-      return { page: a };
-    case "mod":
-      return { page: "queue" };
     case "signin":
       return { page: "signin", next: q.get("next") || "/" };
     default:
-      return { page: "notfound" };
+      return at;
   }
 }
 

@@ -12,6 +12,7 @@ import type {
   PostThread, PostType, Profile, ProfileReply, QueueItem, Ratings, Reason, ReplyKind, ReportReason, SearchView, SharedChart, Snapshot, Sort, SuggestionStatus,
   SuggestionsView, SyncRead, SyncWrite, TickerRow, TickerView,
 } from "../../community-shared/contract";
+import { TICKER_RE } from "../../community-shared/contract";
 
 /** The community server; VITE_COMMUNITY_URL points a dev build at a local one. */
 export const COMMUNITY_URL = ((import.meta.env.VITE_COMMUNITY_URL as string | undefined) ?? "https://community.opentrader.markets").replace(/\/+$/, "");
@@ -92,7 +93,7 @@ export function imageUrl(path: string): string {
 /** `t:AAPL` for a chart symbol (`NASDAQ:AAPL`, `AAPL`), or null when it can't be a community. */
 export function tickerCommunityId(ticker: string): string | null {
   const t = ticker.trim().toUpperCase();
-  return /^[A-Z0-9][A-Z0-9.\-]{0,14}$/.test(t) ? `t:${t}` : null;
+  return TICKER_RE.test(t) ? `t:${t}` : null;
 }
 
 const attachBody = (a?: ChartAttachment | null) =>
