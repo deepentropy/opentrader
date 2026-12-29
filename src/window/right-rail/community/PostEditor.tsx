@@ -9,18 +9,12 @@ import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { showConfirm } from "../../../components/Dialogs";
-import { api, imageUrl, type Post } from "../../../data/community/api";
+import { TEXT_LIMITS, api, chartEditable, imageUrl, type Post } from "../../../data/community/api";
 import { blobToBase64, chartBridge, type ChartCapture } from "../../../data/community/chart-share";
 import { shortIntervalLabel } from "../../chart/interval-favorites";
 import { ErrorBanner, MarkdownBody, errorText, growToText, keepGrownToText } from "../../../community-shared/parts";
 import { numberText } from "../../../i18n/format";
 import { translatePlural, translateWith } from "../../../i18n/translator";
-
-/** The server's limit on a post's text (deploy/community/src/util.ts LIMITS.bodyMax). */
-const BODY_MAX = 20_000;
-
-/** A post whose chart its author may change: an idea keeps its own, like its levels; a backtest's come with it. */
-const chartEditable = (p: Post) => p.type !== "idea" && p.type !== "backtest" && p.type !== "suggestion";
 
 /** `body`: the text to start from (the post's own by default); `script`: the name of the editor's script whose code
  *  that text holds. */
@@ -38,7 +32,7 @@ export function PostEditor(props: { post: Post; body?: string; script?: string; 
 
   const chartChanged = () => chart() === "remove" || (chart() === "replace" && !!captured());
   const dirty = createMemo(() => body().trim() !== p.body.trim() || chartChanged());
-  const tooLong = () => body().length > BODY_MAX;
+  const tooLong = () => body().length > TEXT_LIMITS.bodyMax;
 
   /** The active chart, taken now: its picture replaces the post's. */
   const takeChart = async () => {
@@ -104,7 +98,7 @@ export function PostEditor(props: { post: Post; body?: string; script?: string; 
         </Show>
         <div class="cm-edit-tabs">
           <SegmentedControl items={[{ id: "write" as const, label: "Write" }, { id: "preview" as const, label: "Preview" }]} value={mode()} onChange={setMode} ariaLabel="Editor" />
-          <span class={"cm-muted cm-hint" + (tooLong() ? " is-over" : "")} data-no-translate>{numberText(body().length)} / {numberText(BODY_MAX)}</span>
+          <span class={"cm-muted cm-hint" + (tooLong() ? " is-over" : "")} data-no-translate>{numberText(body().length)} / {numberText(TEXT_LIMITS.bodyMax)}</span>
         </div>
         <Show
           when={mode() === "write"}
@@ -125,7 +119,7 @@ export function PostEditor(props: { post: Post; body?: string; script?: string; 
           />
         </Show>
         <div class="cm-muted cm-hint">Markdown: **bold**, *italic*, [link](https://…), - lists, &gt; quotes, code between ``` lines.</div>
-        <Show when={tooLong()}><ErrorBanner text={translateWith("The text is longer than {0} characters.", numberText(BODY_MAX))} /></Show>
+        <Show when={tooLong()}><ErrorBanner text={translateWith("The text is longer than {0} characters.", numberText(TEXT_LIMITS.bodyMax))} /></Show>
 
         <Show when={chartEditable(p)} fallback={<Show when={p.image_url}><img class="cm-chart-img" src={imageUrl(p.image_url!)} alt="Shared chart" /></Show>}>
           <label class="cm-label">Chart</label>

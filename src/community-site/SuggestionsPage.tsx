@@ -8,7 +8,7 @@
  * its status, its GitHub issue and the administrators' tools.
  */
 import { For, Show, createEffect, createResource, createSignal, on, onCleanup } from "solid-js";
-import { SUGGESTIONS, api, type Post, type SuggestionFilter, type SuggestionsView } from "../data/community/api";
+import { SUGGESTIONS, TEXT_LIMITS, api, type Post, type SuggestionFilter, type SuggestionsView } from "../data/community/api";
 import { BellButton } from "./Bell";
 import { withPostingCheck } from "../data/community/posting-check";
 import { me, ready } from "../data/community/session";
@@ -287,7 +287,7 @@ export function SuggestCompose() {
         <h1 class="cs-post-title">Suggest a feature</h1>
         <div class="cs-field">
           <label for="sg-title">What would you like OpenTrader to do?</label>
-          <input id="sg-title" class="cs-input is-strong" maxlength={300} placeholder="e.g. Import bars from a folder of CSV files" value={title()} onInput={(e) => onTitle(e.currentTarget.value)} />
+          <input id="sg-title" class="cs-input is-strong" maxlength={TEXT_LIMITS.titleMax} placeholder="e.g. Import bars from a folder of CSV files" value={title()} onInput={(e) => onTitle(e.currentTarget.value)} />
         </div>
         <Show when={(similar() ?? []).length}>
           <div class="cs-sg-similar">

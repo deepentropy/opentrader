@@ -10,7 +10,7 @@
 import type {
   Bar, Comment, Community, CommunityBan, ContactKind, ContactMessage, Direction, EntryRule, HomeView, LogEntry, Me, Notice, Post, PostDetail, PostList,
   PostThread, PostType, Profile, ProfileReply, QueueItem, Ratings, Reason, ReplyKind, ReportReason, SearchView, SharedChart, Snapshot, Sort, SuggestionStatus,
-  SuggestionsView, TickerRow, TickerView,
+  SuggestionsView, SyncRead, SyncWrite, TickerRow, TickerView,
 } from "../../community-shared/contract";
 
 /** The community server; VITE_COMMUNITY_URL points a dev build at a local one. */
@@ -20,17 +20,9 @@ export const COMMUNITY_URL = ((import.meta.env.VITE_COMMUNITY_URL as string | un
  *  self-hosted build). The web version is a demo of the charts: none of them. */
 export const COMMUNITY_ENABLED = import.meta.env.MODE !== "web" && import.meta.env.VITE_COMMUNITY_ENABLED !== "0";
 
-/** General: the posts about no one ticker. */
-export const GENERAL = "c:general";
-/** Members' feature suggestions (their own page on the website). */
-export const SUGGESTIONS = "c:suggestions";
-/** Strategy scripts backtested on many stocks, posted by the project (their own page on the website). */
-export const BACKTESTS = "c:backtests";
-/** The project's news: new features and releases (their own page on the website). */
-export const ANNOUNCEMENTS = "c:announcements";
-
-// The server's answers, typed once for the server and its clients.
+// The server's answers and words, declared once for the server and its clients.
 export type * from "../../community-shared/contract";
+export { ANNOUNCEMENTS, BACKTESTS, GENERAL, SUGGESTIONS, TEXT_LIMITS, chartEditable } from "../../community-shared/contract";
 
 /** A chart attached to a new post or reply: its state and picture (base64), or a snapshot sent from the app. */
 export type ChartAttachment = { chart: SharedChart; image: string; imageType: string } | { snapshotId: string };
@@ -192,9 +184,9 @@ export const api = {
   unread: () => request<{ unread: number; sync_rev?: number; sync_epoch?: number }>("GET", "/me/unread"),
   /** Account sync (data/cloud-sync): the keys written after revision `since`, a batch of changes, the copy deleted. */
   syncRead: (since: number) =>
-    request<{ rev: number; epoch: number; more: boolean; items: { key: string; rev: number; value: string | null }[] }>("GET", `/sync?since=${since}`),
+    request<SyncRead>("GET", `/sync?since=${since}`),
   syncWrite: (body: { since: number; epoch: number; changes: { key: string; value: string | null }[] }) =>
-    request<{ rev: number; epoch: number; caught_up: boolean }>("POST", "/sync", body),
+    request<SyncWrite>("POST", "/sync", body),
   syncWipe: () => request<{ rev: number; epoch: number }>("DELETE", "/sync"),
   notifications: () => request<{ notifications: Notice[] }>("GET", "/me/notifications"),
   markRead: () => request<{ ok: true }>("POST", "/me/notifications/read"),

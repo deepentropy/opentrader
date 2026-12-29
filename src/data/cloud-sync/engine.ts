@@ -10,14 +10,12 @@
  * The first sync of a computer has no base. The user picks what happens to what it already has: combined with the
  * account's, replaced by it, or kept and sent in its place.
  */
+import type { SyncRead, SyncWrite } from "../../community-shared/contract";
 import { addsToCloud, combineRaw, fromCloud, isSynced, toCloud } from "./keys";
 
 /** The saved keys, read and written: `put` is the account's value put in place (kv.applyFromSync). */
 export type SyncStore = { keys(): string[]; get(key: string): string | null; put(key: string, value: string | null): void };
 
-export type SyncItem = { key: string; rev: number; value: string | null };
-export type SyncRead = { rev: number; epoch: number; items: SyncItem[]; more: boolean };
-export type SyncWrite = { rev: number; epoch: number; caught_up: boolean };
 export type SyncChange = { key: string; value: string | null };
 
 export type SyncTransport = {

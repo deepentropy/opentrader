@@ -13,6 +13,7 @@
  */
 import type { Env } from "./env";
 import type { User } from "./auth";
+import type { SyncItem, SyncRead, SyncWrite } from "../../../src/community-shared/contract";
 import { HttpError, json, newId, now } from "./util";
 
 export const SYNC_LIMITS = {
@@ -35,10 +36,6 @@ export const SYNC_LIMITS = {
 export const MAX_SYNC_BODY = 10_000_000;
 
 const KEY_MAX = 300;
-
-export type SyncItem = { key: string; rev: number; value: string | null };
-export type SyncRead = { rev: number; epoch: number; items: SyncItem[]; more: boolean };
-export type SyncWrite = { rev: number; epoch: number; caught_up: boolean };
 
 function requireUser(user: User | null): User {
   if (!user) throw new HttpError(401, "Sign in to sync.");

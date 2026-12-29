@@ -3,12 +3,12 @@
  * search, a post with its replies, and open a post in the Community panel. Read only: what is posted there is written
  * by its members.
  */
-import { api, tickerCommunityId, type Comment, type Post, type PostType, type Sort } from "../data/community/api";
+import { POST_TYPES } from "../community-shared/contract";
+import { api, tickerCommunityId, type Comment, type Post, type Sort } from "../data/community/api";
 import { requestOpenPost } from "../data/community/notifications";
 import { setActiveRailTab } from "../window/shell/app-dialogs";
 import { AgentError, type AgentTool } from "./mcp";
 
-const TYPES: PostType[] = ["idea", "analysis", "question", "postmortem"];
 const day = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 
 function postView(p: Post) {
@@ -55,14 +55,14 @@ export function createCommunityTools(): AgentTool[] {
         properties: {
           symbol: { type: "string" },
           query: { type: "string" },
-          type: { type: "string", enum: TYPES },
+          type: { type: "string", enum: POST_TYPES },
           sort: { type: "string", enum: ["useful", "new"] },
         },
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
       run: async (args) => {
-        const type = args.type === undefined ? null : TYPES.find((t) => t === args.type);
-        if (type === undefined) throw new AgentError(`"type": one of ${TYPES.join(", ")}.`);
+        const type = args.type === undefined ? null : POST_TYPES.find((t) => t === args.type);
+        if (type === undefined) throw new AgentError(`"type": one of ${POST_TYPES.join(", ")}.`);
         const sort: Sort = args.sort === "new" ? "new" : "useful";
         if (typeof args.query === "string" && args.query.trim()) {
           const r = await api.search(args.query.trim(), { types: type ? [type] : [], outcomes: [], posted: "any", minUseful: 0 });

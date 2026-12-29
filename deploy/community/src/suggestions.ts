@@ -12,12 +12,12 @@
  */
 import { Env } from "./env";
 import { User } from "./auth";
-import { SUGGESTION_STATUSES, type SuggestionStatus, type SuggestionsView } from "../../../src/community-shared/contract";
+import { SUGGESTIONS, SUGGESTION_STATUSES, type SuggestionStatus, type SuggestionsView } from "../../../src/community-shared/contract";
 import { POST_SELECT, createComment, createPost, getPost, postRow, postsOut, requireUser, writer } from "./api";
 import { notBannedIn } from "./members";
 import { notifyStatement } from "./notify";
 import { postPath } from "../../../src/community-shared/post-path";
-import { GITHUB_REPO, HttpError, LIMITS, SUGGESTIONS, hmacHex, hotRank, json, newId, now, str, timingSafeEqual } from "./util";
+import { GITHUB_REPO, HttpError, LIMITS, hmacHex, hotRank, json, newId, now, str, timingSafeEqual } from "./util";
 
 /** A database row: the columns its query selects (the answers sent are typed by the API contract). */
 type Row = Record<string, any>;

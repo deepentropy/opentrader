@@ -9,7 +9,7 @@ import { Env } from "./env";
 import { BOT } from "./bot";
 import { User } from "./auth";
 import {
-  CONTACT_KINDS, POST_TYPES, REASONS, REPLY_KINDS, REPORT_REASONS,
+  ANNOUNCEMENTS, BACKTESTS, CONTACT_KINDS, GENERAL, POST_TYPES, REASONS, REPLY_KINDS, REPORT_REASONS, SUGGESTIONS,
   type Comment, type Community, type CommunityRef, type Backtest, type Idea, type Me, type Post, type PostDetail, type PostList, type PostType, type Ratings, type Reason, type RecordTotals, type SharedChart,
   type Suggestion, type SuggestionStatus,
 } from "../../../src/community-shared/contract";
@@ -23,7 +23,7 @@ import { takeSnapshot } from "./snapshots";
 import { belled, bellNotices, mailAdmins, mailAlertsOf } from "./bells";
 import { cancelForDeletedAccount } from "./billing";
 import { deleteAll as deleteAllSynced } from "./sync";
-import { ANNOUNCEMENTS, BACKTESTS, GITHUB_REPO, HttpError, LIMITS, NAME_RE, SUGGESTIONS, hotRank, json, newId, now, parseCommunityId, senderHash, sha256Hex, str } from "./util";
+import { GITHUB_REPO, HttpError, LIMITS, NAME_RE, hotRank, json, newId, now, parseCommunityId, senderHash, sha256Hex, str } from "./util";
 
 /** A database row: the columns its query selects (the answers sent are typed by the API contract). */
 type Row = Record<string, any>;
@@ -62,9 +62,6 @@ function text(v: unknown, field: string, min: number, max: number): string {
 }
 
 // ── Communities ─────────────────────────────────────────────────────────
-
-/** Where posts go: a US stock or ETF ticker, or General. */
-export const GENERAL = "c:general";
 
 function communityOut(row: Row, followed: boolean, mod: boolean, rung = false): Community {
   return {

@@ -16,7 +16,8 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import { utcDate } from "../../../src/community-shared/dates";
-import { ANNOUNCEMENTS, BACKTESTS, HttpError, SUGGESTIONS, hotRank, json, newId, now } from "./util";
+import { ANNOUNCEMENTS, BACKTESTS, SUGGESTIONS } from "../../../src/community-shared/contract";
+import { HttpError, hotRank, json, newId, now } from "./util";
 
 /** UTC days since 1970. */
 const today = (at = now()) => Math.floor(at / 86_400);

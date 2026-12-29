@@ -3,6 +3,8 @@
  * ranking/validation rules (pure, unit-tested in test/rules.test.ts).
  */
 
+import { TEXT_LIMITS } from "../../../src/community-shared/contract";
+
 export class HttpError extends Error {
   /** `extra`: more fields of the error answer (e.g. `check: true`). */
   constructor(public status: number, message: string, public extra: Record<string, unknown> = {}) {
@@ -91,22 +93,12 @@ export function parseCommunityId(id: string): { kind: "ticker" | "theme"; key: s
   return null;
 }
 
-/** Members' feature suggestions (suggestions.ts): kept out of the market feeds and search. */
-export const SUGGESTIONS = "c:suggestions";
-/** Strategy scripts backtested on many stocks (backtests.ts): posted by the project through the posting API only. */
-export const BACKTESTS = "c:backtests";
-/** The project's news (new features, releases): posted by the administrators and the project's accounts only. */
-export const ANNOUNCEMENTS = "c:announcements";
 /** The project whose GitHub issues track the suggestions. */
 export const GITHUB_REPO = "deepentropy/opentrader";
 
 export const LIMITS = {
-  titleMin: 3,
-  titleMax: 300,
-  bodyMax: 20_000,
-  commentMax: 10_000,
-  reportDetailsMax: 1_000,
-  reasonMax: 500,
+  // The text lengths are the forms' too.
+  ...TEXT_LIMITS,
   pageSize: 25,
   commentsPerPost: 1_000,
   /** Accounts younger than a day. */

@@ -9,11 +9,11 @@
  */
 import { Env } from "./env";
 import { User } from "./auth";
-import { POST_TYPES, type HomeView, type PostList, type Profile, type RecordTotals, type SearchView, type TickerView } from "../../../src/community-shared/contract";
+import { GENERAL, POST_TYPES, SUGGESTIONS, type HomeView, type PostList, type Profile, type RecordTotals, type SearchView, type TickerView } from "../../../src/community-shared/contract";
 import { POST_SELECT, findCommunity, ideaOut, order, postsOut, requireUser } from "./api";
 import { belled } from "./bells";
 import { RECORD_COLUMNS, dailyBars, nyTime, quotes, recordOf, recordsOf, reference, round2 } from "./ideas";
-import { HttpError, SUGGESTIONS, json, now, parseCommunityId, str } from "./util";
+import { HttpError, json, now, parseCommunityId, str } from "./util";
 
 /** A database row: the columns its query selects (the answers sent are typed by the API contract). */
 type Row = Record<string, any>;
@@ -261,7 +261,7 @@ export async function search(env: Env, user: User | null, url: URL): Promise<Res
   }
   if (q.ticker) {
     where.push("p.community_id = ?");
-    binds.push(q.ticker === "GENERAL" ? "c:general" : `t:${q.ticker}`);
+    binds.push(q.ticker === "GENERAL" ? GENERAL : `t:${q.ticker}`);
   }
   if (q.author) {
     where.push("u.name_key = ?");

@@ -5,7 +5,7 @@
  * and chart stay as they were posted. Right: what changes, Save / Cancel.
  */
 import { Show, createMemo, createResource, createSignal, onCleanup } from "solid-js";
-import { api, imageUrl, type Post } from "../data/community/api";
+import { TEXT_LIMITS, api, chartEditable, imageUrl, type Post } from "../data/community/api";
 import { me } from "../data/community/session";
 import { showConfirm } from "../components/Dialogs";
 import { ErrorBanner, MarkdownBody, errorText, growToText, keepGrownToText } from "../community-shared/parts";
@@ -13,13 +13,7 @@ import { SNAPSHOT_HOWTO, SnapshotPicker } from "./SnapshotPicker";
 import { go, navigate } from "./router";
 import { Pills, TYPE_LABEL, communityHref, postHref, signInPath, tfLong, tickerName } from "./ui";
 
-/** The server's limit on a post's text (deploy/community/src/util.ts LIMITS.bodyMax). */
-const BODY_MAX = 20_000;
-
 type ChartChoice = "keep" | "remove" | "replace";
-
-/** A post whose chart its author may change: an idea keeps its own, like its levels; a backtest's come with it. */
-const chartEditable = (p: Post) => p.type !== "idea" && p.type !== "backtest" && p.type !== "suggestion";
 
 export function EditPost(props: { id: string }) {
   const [data] = createResource(() => [props.id, me()?.user.name ?? ""] as const, ([id]) => api.post(id));
@@ -60,7 +54,7 @@ function Editor(props: { post: Post }) {
 
   const chartChanged = () => chart() === "remove" || (chart() === "replace" && !!snap());
   const dirty = createMemo(() => body().trim() !== p.body.trim() || chartChanged());
-  const tooLong = () => body().length > BODY_MAX;
+  const tooLong = () => body().length > TEXT_LIMITS.bodyMax;
 
   // Leaving the page with unsaved changes asks first, like closing the tab.
   const beforeUnload = (e: BeforeUnloadEvent) => {
@@ -122,7 +116,7 @@ function Editor(props: { post: Post }) {
         <div class="cs-edit-body">
           <div class="cs-step-row">
             <Pills items={[{ id: "write", label: "Write" }, { id: "preview", label: "Preview" }]} value={mode()} onChange={setMode} label="Editor" />
-            <span class={"cs-fog cs-small" + (tooLong() ? " cs-missing" : "")}>{body().length.toLocaleString()} / {BODY_MAX.toLocaleString()}</span>
+            <span class={"cs-fog cs-small" + (tooLong() ? " cs-missing" : "")}>{body().length.toLocaleString()} / {TEXT_LIMITS.bodyMax.toLocaleString()}</span>
           </div>
           <Show
             when={mode() === "write"}
@@ -187,7 +181,7 @@ function Editor(props: { post: Post }) {
           </Show>
         </div>
         <ErrorBanner text={error()} />
-        <Show when={tooLong()}><div class="cs-warn">The text is longer than {BODY_MAX.toLocaleString()} characters.</div></Show>
+        <Show when={tooLong()}><div class="cs-warn">The text is longer than {TEXT_LIMITS.bodyMax.toLocaleString()} characters.</div></Show>
         <div class="cs-col">
           <button type="button" class="cs-btn is-primary is-big" disabled={busy() || !dirty() || tooLong()} onClick={() => void save()}>Save changes</button>
           <button type="button" class="cs-btn is-full" onClick={cancel}>Cancel</button>

@@ -13,7 +13,7 @@ import { tickerOf } from "../../../data/symbol-name";
 import { plainText } from "../../../data/community/markdown";
 import { ideaState, price } from "../../../data/community/format";
 import { chartBridge } from "../../../data/community/chart-share";
-import type { Direction, EntryRule } from "../../../data/community/api";
+import { TEXT_LIMITS, type Direction, type EntryRule } from "../../../data/community/api";
 import type { IdeaLevels as Levels } from "../../../community-shared/idea-rules";
 import { asIdea, deletePrivateIdea, levelsEditable, privateIdea, settlePrivateIdeas, updatePrivateIdea, type PrivateIdea } from "../../../data/community/private-ideas";
 import { Age, ErrorBanner, IdeaLevels, MarkdownBody, errorText } from "../../../community-shared/parts";
@@ -208,13 +208,13 @@ function PrivateIdeaEditor(props: { idea: PrivateIdea; onDone: () => void }) {
   return (
     <div class="cm-composer">
       <label class="cm-label">Title</label>
-      <input class="cm-input" maxLength={300} value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />
+      <input class="cm-input" maxLength={TEXT_LIMITS.titleMax} value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />
       <Show when={editable} fallback={<IdeaLevels idea={asIdea(i)} levels="triggered" />}>
         <LevelsForm f={f} label="Levels" />
         <div class="cm-muted cm-hint">Changing the levels starts the idea again from today's price.</div>
       </Show>
       <label class="cm-label">Thesis, trigger and risk</label>
-      <textarea class="cm-textarea is-tall" maxLength={20000} value={body()} onInput={(e) => setBody(e.currentTarget.value)} />
+      <textarea class="cm-textarea is-tall" maxLength={TEXT_LIMITS.bodyMax} value={body()} onInput={(e) => setBody(e.currentTarget.value)} />
       <ErrorBanner text={err()} />
       <div class="cm-form-actions">
         <button type="button" class="cm-btn" onClick={props.onDone}>Cancel</button>

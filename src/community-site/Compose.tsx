@@ -6,7 +6,7 @@
  * this device as it is written.
  */
 import { For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup } from "solid-js";
-import { GENERAL, api, tickerCommunityId, type Direction, type PostType } from "../data/community/api";
+import { GENERAL, TEXT_LIMITS, api, tickerCommunityId, type Direction, type PostType } from "../data/community/api";
 import { me } from "../data/community/session";
 import { withPostingCheck } from "../data/community/posting-check";
 import * as kv from "../data/kv";
@@ -199,7 +199,7 @@ export function Compose(props: { to: string | null; type: string | null }) {
                 <input class="cs-input is-strong" value={d().ticker} placeholder={isIdea() ? "NVDA" : "NVDA or General"} maxLength={16} onInput={(e) => set("ticker", e.currentTarget.value.toUpperCase().replace(/^GENERAL$/, "General"))} />
               </Field>
               <Field label="Title — state the setup, not the hype">
-                <input class="cs-input" value={d().title} maxLength={300} onInput={(e) => set("title", e.currentTarget.value)} />
+                <input class="cs-input" value={d().title} maxLength={TEXT_LIMITS.titleMax} onInput={(e) => set("title", e.currentTarget.value)} />
               </Field>
             </div>
 
@@ -236,7 +236,7 @@ export function Compose(props: { to: string | null; type: string | null }) {
             </Show>
 
             <Field label={isIdea() ? `${n(3)} · Thesis, trigger and risk` : `${n(3)} · ${d().type === "question" ? "Your question in detail" : "Text"}`}>
-              <textarea class="cs-textarea is-tall" maxLength={20000} value={d().body} onInput={(e) => set("body", e.currentTarget.value)} />
+              <textarea class="cs-textarea is-tall" maxLength={TEXT_LIMITS.bodyMax} value={d().body} onInput={(e) => set("body", e.currentTarget.value)} />
             </Field>
             <p class="cs-note">Formatting: **bold**, *italic*, [link](https://…), lists with -, quotes with &gt;. $NVDA becomes a link to its page.</p>
 

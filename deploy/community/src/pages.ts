@@ -14,7 +14,8 @@ import { Env } from "./env";
 import { BOT } from "./bot";
 import { utcDate } from "../../../src/community-shared/dates";
 import { postIdOf, postPath } from "../../../src/community-shared/post-path";
-import { ANNOUNCEMENTS, BACKTESTS, SUGGESTIONS, THEME_RE, TICKER_RE, escapeHtml } from "./util";
+import { ANNOUNCEMENTS, BACKTESTS, GENERAL, SUGGESTIONS } from "../../../src/community-shared/contract";
+import { THEME_RE, TICKER_RE, escapeHtml } from "./util";
 
 const SITE = "OpenTrader Community";
 const DEFAULT_DESCRIPTION = "Discussions per ticker and per theme: stocks, options, penny stocks, crypto. Free and open source.";
@@ -187,7 +188,7 @@ async function pageFor(env: Env, parts: string[]): Promise<Page> {
   if (a === "p") return { title: `Edit post · ${SITE}`, noindex: true };
   if (a === "u") return member(env, b);
   if (a === "t") return ticker(env, b.toUpperCase());
-  if (a === "c") return community(env, "c:general", "/c/general");
+  if (a === "c") return community(env, GENERAL, "/c/general");
   return { title: `${UTILITY[a]} · ${SITE}`, noindex: true };
 }
 

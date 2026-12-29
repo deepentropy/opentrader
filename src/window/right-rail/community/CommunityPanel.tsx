@@ -23,7 +23,7 @@ import { SegmentedControl } from "../../../components/SegmentedControl";
 import { tickerOf } from "../../../data/symbol-name";
 import * as kv from "../../../data/kv";
 import { plainText } from "../../../data/community/markdown";
-import { GENERAL, api, imageUrl, tickerCommunityId, type Post, type PostType, type Sort } from "../../../data/community/api";
+import { GENERAL, TEXT_LIMITS, api, imageUrl, tickerCommunityId, type Post, type PostType, type Sort } from "../../../data/community/api";
 import { TYPE_LABEL, TYPES } from "../../../data/community/format";
 import { blobToBase64, chartBridge, type ChartCapture } from "../../../data/community/chart-share";
 import { shortIntervalLabel } from "../../chart/interval-favorites";
@@ -681,7 +681,7 @@ export function CommunityPanel(props: Props) {
             />
           </Show>
           <label class="cm-label">Title</label>
-          <input class="cm-input" maxLength={300} placeholder={isIdea() ? "State the setup, not the hype" : ""} value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />
+          <input class="cm-input" maxLength={TEXT_LIMITS.titleMax} placeholder={isIdea() ? "State the setup, not the hype" : ""} value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />
           <Show when={isIdea()}>
             <Show when={!privately() && target() === GENERAL}><div class="cm-muted cm-hint">An idea is on a ticker: pick one above.</div></Show>
             <LevelsForm f={f} label={privately() ? "Levels" : "Levels, locked once posted"} />
@@ -701,7 +701,7 @@ export function CommunityPanel(props: Props) {
             <div class="cm-muted cm-hint">From journal, self-reported: the post says so, and it never counts in your track record. Your notes stay in the journal.</div>
           </Show>
           <label class="cm-label">{isIdea() ? "Thesis, trigger and risk" : journal ? "Your text, under the trades" : "Text"}</label>
-          <textarea class="cm-textarea is-tall" maxLength={20000} value={body()} onInput={(e) => setBody(e.currentTarget.value)} />
+          <textarea class="cm-textarea is-tall" maxLength={TEXT_LIMITS.bodyMax} value={body()} onInput={(e) => setBody(e.currentTarget.value)} />
           <div class="cm-muted cm-hint">Markdown: **bold**, *italic*, [link](https://…), - lists, &gt; quotes.</div>
           <Show when={chartBridge()}>
             <label class="cm-radio cm-attach">

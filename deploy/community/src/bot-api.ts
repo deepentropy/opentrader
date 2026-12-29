@@ -11,7 +11,8 @@ import { User } from "./auth";
 import { BOT } from "./bot";
 import { createComment, createPost, deleteComment, deletePost, editComment, editPost } from "./api";
 import { editBacktest, parseBacktest, putFile } from "./backtests";
-import { ANNOUNCEMENTS, HttpError, SUGGESTIONS, sha256Hex, timingSafeEqual } from "./util";
+import { ANNOUNCEMENTS, SUGGESTIONS } from "../../../src/community-shared/contract";
+import { HttpError, sha256Hex, timingSafeEqual } from "./util";
 
 /** The account a request that carries the key writes as: the bot, or `as` when API_AUTHORS lists it. */
 export async function botUser(env: Env, request: Request, as?: unknown): Promise<User> {

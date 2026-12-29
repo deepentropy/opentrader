@@ -1,8 +1,8 @@
 /*
  * The community API's contract: what the server (deploy/community) answers and
  * accepts, typed once for the server, the app's Community panel and the
- * website. The server's bundle imports this file too, so it holds types and
- * plain lists only: no app or browser code.
+ * website. The server's bundle imports this file too, so it holds types,
+ * plain values and rules on them only: no app or browser code.
  */
 
 // ── Words ───────────────────────────────────────────────────────────────
@@ -39,6 +39,29 @@ export type ContactKind = (typeof CONTACT_KINDS)[number];
 export type NoticeKind = "reply" | "removed" | "banned" | "proposal" | "idea" | "status" | "post";
 
 export type CommunityKind = "ticker" | "theme";
+
+// ── Communities with a page of their own ────────────────────────────────
+
+/** General: the posts about no one ticker. */
+export const GENERAL = "c:general";
+/** Members' feature suggestions: kept out of the market feeds and search. */
+export const SUGGESTIONS = "c:suggestions";
+/** Strategy scripts backtested on many stocks: posted by the project through the posting API only. */
+export const BACKTESTS = "c:backtests";
+/** The project's news (new features, releases): posted by the administrators and the project's accounts only. */
+export const ANNOUNCEMENTS = "c:announcements";
+
+// ── Limits ──────────────────────────────────────────────────────────────
+
+/** The lengths the server accepts, in characters: the forms stop at the same ones. */
+export const TEXT_LIMITS = {
+  titleMin: 3,
+  titleMax: 300,
+  bodyMax: 20_000,
+  commentMax: 10_000,
+  reportDetailsMax: 1_000,
+  reasonMax: 500,
+} as const;
 
 // ── Shapes ──────────────────────────────────────────────────────────────
 
@@ -232,6 +255,9 @@ export type Comment = {
 
 export type Ratings = { reasons: Partial<Record<Reason, number>>; mine: Reason[] };
 
+/** A post whose chart its author may change: an idea keeps its own, like its levels; a backtest's come with it. */
+export const chartEditable = (post: Pick<Post, "type">): boolean => post.type !== "idea" && post.type !== "backtest" && post.type !== "suggestion";
+
 /** A post with its replies (the client builds the tree) and the viewer's ratings. */
 export type PostThread = { post: Post; comments: Comment[]; ratings: Ratings };
 /** GET /posts/:id; supported: a suggestion the viewer supports. */
@@ -351,3 +377,12 @@ export type Notice = {
 /** A line of a community's public moderation log. */
 export type LogEntry = { action: string; target_type: string; reason: string; created_at: number; post_id: string | null; post_title: string | null };
 export type CommunityBan = { name: string; until: number; reason: string; created_at: number };
+
+// ── Account sync (/sync) ────────────────────────────────────────────────
+
+/** A saved key of the app at a revision of the account's copy; value null: removed. */
+export type SyncItem = { key: string; rev: number; value: string | null };
+/** The keys written after a revision; more: the answer was cut, read again from `rev`. */
+export type SyncRead = { rev: number; epoch: number; items: SyncItem[]; more: boolean };
+/** A write's result; caught_up: nothing else was written since the revision the writer had read. */
+export type SyncWrite = { rev: number; epoch: number; caught_up: boolean };
