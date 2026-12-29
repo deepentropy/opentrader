@@ -17,7 +17,7 @@ import { translateWith } from '../i18n/translator';
 import { SentRuns } from './live-runs';
 import backtestWorkerUrl from './worker?worker&url';
 import type { BacktestError, BacktestOutput, BacktestRequest, BacktestResponse } from './worker-types';
-import { startWorker, type AppWorker } from '../data/worker-start';
+import { WorkerPool, type PoolSlot, type WorkerEnded } from '../data/worker-pool';
 
 export type { BacktestError };
 
@@ -29,19 +29,30 @@ export class BacktestFailed extends Error {
   }
 }
 
-type Pending = {
-  channel: string;
-  resolve: (output: BacktestOutput | null) => void;
-  reject: (err: BacktestFailed) => void;
-  timer: ReturnType<typeof setTimeout>;
-  /** A live request: posts it again with all the bars (the worker no longer had the ones it counted on). */
-  resend?: () => void;
-};
+/** What a run is told when the worker ended under it. */
+function endedMessage(end: WorkerEnded): string {
+  if (end.why === 'crash') return 'The backtest worker crashed.';
+  if (end.why === 'stopped') return 'The backtest was stopped.';
+  if (end.culprit) return translateWith('Timed out after {0}s.', RUN_TIMEOUT_MS / 1000);
+  return `The backtest did not finish within ${RUN_TIMEOUT_MS / 1000}s and was stopped.`;
+}
+
+/** The request a channel waits for: a newer run of the channel takes its place. */
+type Running = { slot: PoolSlot<BacktestResponse, undefined>; id: number; resolve: (output: null) => void };
 
 export class BacktestClient {
-  private worker: AppWorker | null = null;
-  private pending = new Map<number, Pending>();
-  private seq = 0;
+  /** One worker. What was sent to it is forgotten with it: the next one is sent the series and the bars whole. */
+  private readonly pool = new WorkerPool<BacktestRequest, BacktestResponse>({
+    url: backtestWorkerUrl,
+    where: 'backtest',
+    size: 1,
+    ended: () => {
+      this.sent.clear();
+      this.live.clear();
+    },
+  });
+  /** By channel. */
+  private running = new Map<string, Running>();
   /** Latest run ticket per channel: a run still fetching magnifier data when a newer one starts resolves null. */
   private tickets = new Map<string, number>();
   private ticket = 0;
@@ -49,42 +60,6 @@ export class BacktestClient {
   private sent = new Map<string, number>();
   /** Bars and drawn outputs of the live runs, by channel. */
   private live = new SentRuns();
-
-  private ensureWorker(): AppWorker {
-    if (this.worker) return this.worker;
-    const onmessage = (e: MessageEvent<BacktestResponse>) => {
-      const p = this.pending.get(e.data.id);
-      if (!p) return; // superseded or timed out
-      this.pending.delete(e.data.id);
-      clearTimeout(p.timer);
-      const res = e.data;
-      if (res.ok) {
-        if (!res.live) p.resolve({ report: res.report, visuals: res.visuals });
-        else p.resolve({ report: res.report, visuals: this.live.received(p.channel, res.visuals, res.live), fullRunReason: res.live.fullRunReason });
-      } else if ('resend' in res && p.resend) {
-        p.resend();
-      } else {
-        this.live.forget(p.channel);
-        p.reject(new BacktestFailed(res.error));
-      }
-    };
-    const worker = startWorker(backtestWorkerUrl, 'backtest', { message: onmessage, crash: () => this.restart('The backtest worker crashed.') });
-    this.worker = worker;
-    return worker;
-  }
-
-  private restart(reason: string): void {
-    this.worker?.terminate();
-    this.worker = null;
-    this.sent.clear();
-    this.live.clear();
-    const failed = [...this.pending.values()];
-    this.pending.clear();
-    for (const p of failed) {
-      clearTimeout(p.timer);
-      p.reject(new BacktestFailed({ message: reason }));
-    }
-  }
 
   /**
    * Run a backtest. `channel` identifies the consumer (e.g. a chart id): a
@@ -104,28 +79,44 @@ export class BacktestClient {
 
   /** Stop the worker; the runs in flight fail. */
   dispose(): void {
-    this.restart('The backtest was stopped.');
+    this.pool.stop();
   }
 
   private post(channel: string, req: Omit<BacktestRequest, 'id' | 'live'>, live: boolean): Promise<BacktestOutput | null> {
-    for (const [id, p] of this.pending) {
-      if (p.channel !== channel) continue;
-      this.pending.delete(id);
-      clearTimeout(p.timer);
-      p.resolve(null);
+    const older = this.running.get(channel);
+    if (older) {
+      this.running.delete(channel);
+      this.pool.abandon(older.slot, older.id);
+      older.resolve(null);
     }
     return new Promise((resolve, reject) => {
       const send = (whole: boolean) => {
-        const worker = this.ensureWorker();
-        const id = ++this.seq;
+        const slot = this.pool.slot(0);
+        const id = this.pool.nextId();
         const sent = live ? this.live.request(channel, req.bars, whole) : null;
-        const timer = setTimeout(() => {
-          this.pending.delete(id);
-          this.restart(`The backtest did not finish within ${RUN_TIMEOUT_MS / 1000}s and was stopped.`);
-          reject(new BacktestFailed({ message: translateWith('Timed out after {0}s.', RUN_TIMEOUT_MS / 1000) }));
-        }, RUN_TIMEOUT_MS);
-        this.pending.set(id, { channel, resolve, reject, timer, resend: sent && !whole ? () => send(true) : undefined });
-        worker.postMessage({ id, ...req, ...(sent ? { bars: sent.bars, live: sent.live } : {}) } satisfies BacktestRequest);
+        this.running.set(channel, { slot, id, resolve });
+        this.pool.request(
+          slot,
+          { id, ...req, ...(sent ? { bars: sent.bars, live: sent.live } : {}) },
+          RUN_TIMEOUT_MS,
+          (res) => {
+            this.running.delete(channel);
+            if (res.ok) {
+              if (!res.live) resolve({ report: res.report, visuals: res.visuals });
+              else resolve({ report: res.report, visuals: this.live.received(channel, res.visuals, res.live), fullRunReason: res.live.fullRunReason });
+            } else if ('resend' in res && sent && !whole) {
+              // A live request: posted again with all the bars (the worker no longer had the ones it counted on).
+              send(true);
+            } else {
+              this.live.forget(channel);
+              reject(new BacktestFailed(res.error));
+            }
+          },
+          (end) => {
+            this.running.delete(channel);
+            reject(new BacktestFailed({ message: endedMessage(end) }));
+          },
+        );
         if (req.intrabars?.bars) this.sent.set(req.intrabars.key, req.intrabars.version);
       };
       send(false);
