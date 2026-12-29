@@ -49,6 +49,10 @@ export function trackGeneration(o: {
   calls: { name: string; arguments: string }[];
   latencySec: number;
   firstTokenSec?: number;
+  /** Why the server ended the answer ("stop", "length"). */
+  finish?: string;
+  /** Asked again after a blank answer, the prompt read anew. */
+  retry?: boolean;
   error?: string;
 }): void {
   track("$ai_generation", {
@@ -69,6 +73,8 @@ export function trackGeneration(o: {
     $ai_temperature: 0,
     $ai_stop_reason: o.error ? "error" : o.calls.length ? "tool_use" : "stop",
     $ai_is_error: !!o.error,
+    ...(o.finish ? { finish: o.finish } : {}),
+    ...(o.retry ? { retry: true } : {}),
     ...(o.error ? { $ai_error: o.error } : {}),
   });
 }

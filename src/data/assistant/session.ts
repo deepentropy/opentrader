@@ -14,10 +14,11 @@ import type { AgentServerDef, AgentTool, ToolResult } from "../../agent/mcp";
 import { AgentError } from "../../agent/mcp";
 import * as kv from "../kv";
 import { attachmentLine } from "./attachments";
+import { CHAT_ROOM, fitMessages, shortResult, type WireMessage } from "./fit";
 import { localInfo } from "./local";
 import { modelVersion, promptFor } from "./prompts";
 import { newTraceId, trackFeedback, trackGeneration, trackToolSpan, trackTrace } from "./telemetry";
-import { applyEvent, finishedCalls, newTurn, shownText, StreamError, textToolCalls, type ToolCall, type Turn } from "./stream";
+import { applyEvent, finishedCalls, newTurn, shownText, textToolCalls, type ToolCall, type Turn } from "./stream";
 
 export type ToolStep = {
   id: string;
@@ -262,10 +263,9 @@ export function warmUp(): void {
   );
 }
 
-/** The chat as the model reads it. */
-function wireMessages(c: Chat) {
-  // The short tool list the installed fine-tune was trained with (./prompts.ts).
-  const out: unknown[] = [{ role: "system", content: promptFor(modelVersion()).text }];
+/** The chat as the model reads it, its oldest parts left out past `room` tokens (./fit.ts). */
+function wireMessages(c: Chat, room: number): WireMessage[] {
+  const out: WireMessage[] = [];
   for (const m of c.messages) {
     if (m.role === "user") {
       // The model reads an attached file as a line with its name and id (the tools read it by id).
@@ -283,43 +283,72 @@ function wireMessages(c: Chat) {
       out.push({ role: "tool", tool_call_id: t.id, content: t.result ?? (t.status === "denied" ? "The user did not allow it." : "Stopped.") });
     }
   }
-  return out;
+  // The short tool list the installed fine-tune was trained with (./prompts.ts).
+  return [{ role: "system", content: promptFor(modelVersion()).text }, ...fitMessages(out, room)];
 }
 
 /** Where an answer's steps go in the statistics. */
 type Trace = { trace: string; chat: string };
 
+type Reply = { turn: Turn; span: string };
+
+/** The model's next turn. A chat longer than its context (./fit.ts estimates the length) is asked again with less of
+ *  it. A blank answer is asked again once, the prompt read anew: the work kept from earlier requests may be the cause. */
+async function ask(c: Chat, t: Trace): Promise<Reply> {
+  let room = CHAT_ROOM;
+  let reply: Reply | undefined;
+  for (let tries = 0; !reply; tries++) {
+    try {
+      reply = await request(c, t, { room });
+    } catch (e) {
+      if (stopped || tries === 2 || !(e instanceof Error) || !/exceeds the available context size/.test(e.message)) throw e;
+      room = Math.floor(room * 0.6);
+    }
+  }
+  const blank = !reply.turn.content.trim() && !reply.turn.toolCalls.length;
+  return blank && !stopped ? request(c, t, { room, retry: true }) : reply;
+}
+
 /** One request to the model; the turn grows in the chat's last message while it streams. Returns the turn and its
- *  span (the parent of the actions it asks for). */
-async function ask(c: Chat, t: Trace): Promise<{ turn: Turn; span: string }> {
+ *  span (the parent of the actions it asks for). `retry`: without the prompt work kept from earlier requests. */
+async function request(c: Chat, t: Trace, o: { room: number; retry?: boolean }): Promise<Reply> {
   // The short tool list is in the system text (no schemas sent); the model writes its calls in its text.
-  const request = ++requestSeq;
-  current = request;
+  const id = ++requestSeq;
+  current = id;
   let turn = newTurn();
   const span = newTraceId();
   const started = performance.now();
   let firstToken: number | undefined;
+  // An error the server sends midway. Kept, not thrown: nothing catches what is thrown in the channel's callback.
+  let failed: string | undefined;
   const channel = new Channel<string>();
   channel.onmessage = (data) => {
+    if (failed !== undefined) return;
     firstToken ??= performance.now();
-    turn = applyEvent(turn, data);
+    try {
+      turn = applyEvent(turn, data);
+    } catch (e) {
+      failed = e instanceof Error ? e.message : String(e);
+      return;
+    }
     editLast((m) => {
       m.text = shownText(turn.content);
       if (turn.reasoning) m.reasoning = turn.reasoning;
     });
   };
   // Temperature 0: the model was trained and measured that way; sampling makes it pick other routes each time.
-  const messages = wireMessages(c);
-  const body = { messages, stream: true, temperature: 0 };
+  const messages = wireMessages(c, o.room);
+  const body = { messages, stream: true, temperature: 0, ...(o.retry ? { cache_prompt: false } : {}) };
   let r: Awaited<ReturnType<typeof commands.assistantChat>>;
   try {
-    r = await commands.assistantChat(request, JSON.stringify(body), channel);
+    r = await commands.assistantChat(id, JSON.stringify(body), channel);
   } catch (e) {
     r = { status: "error", error: e instanceof Error ? e.message : String(e) };
   }
   current = null;
+  if (r.status === "ok" && failed !== undefined) r = { status: "error", error: failed };
   if (r.status === "ok" && !turn.toolCalls.length) {
-    const { text, calls } = textToolCalls(turn.content, `call${request}`);
+    const { text, calls } = textToolCalls(turn.content, `call${id}`);
     turn = { ...turn, content: text, toolCalls: calls };
     editLast((m) => (m.text = text));
   }
@@ -331,6 +360,8 @@ async function ask(c: Chat, t: Trace): Promise<{ turn: Turn; span: string }> {
     calls: turn.toolCalls,
     latencySec: (performance.now() - started) / 1000,
     ...(firstToken !== undefined ? { firstTokenSec: (firstToken - started) / 1000 } : {}),
+    ...(turn.finish ? { finish: turn.finish } : {}),
+    ...(o.retry ? { retry: true } : {}),
     ...(r.status === "error" ? { error: r.error } : {}),
   });
   if (r.status === "error") throw new Error(r.error);
@@ -374,7 +405,7 @@ async function runStep(tools: AgentTool[], call: ToolCall, stepId: string): Prom
   }
   setStep({ status: "running" });
   try {
-    const { text, image } = resultOf(await tool.run(args));
+    const { text, image } = resultOf(shortResult(tool.name, await tool.run(args)));
     setStep({ status: "done", result: cut(text), ...(image ? { image } : {}) });
   } catch (e) {
     if (!(e instanceof AgentError)) console.warn(`[assistant] ${tool.name} failed`, e);
@@ -447,7 +478,7 @@ export async function send(text: string, files: AttachedFile[] = []): Promise<vo
       }
     }
   } catch (e) {
-    const msg = e instanceof StreamError || e instanceof Error ? e.message : String(e);
+    const msg = e instanceof Error ? e.message : String(e);
     edit((c) => {
       const last = c.messages[c.messages.length - 1];
       if (last?.role === "assistant") last.error = msg;

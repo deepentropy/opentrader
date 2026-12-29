@@ -26,6 +26,8 @@ use tokio::io::AsyncWriteExt;
 use tokio::sync::oneshot;
 
 static CLIENT: SharedClient = SharedClient::new(|b| b.connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(60)));
+/// The model server's client (CLIENT, for the downloads, goes through the user's proxy).
+static SERVER_CLIENT: SharedClient = SharedClient::local(|b| b.connect_timeout(Duration::from_secs(20)));
 
 #[derive(Clone, Copy)]
 struct Asset {
@@ -566,7 +568,7 @@ fn free_port() -> Result<u16, String> {
 }
 
 async fn healthy(port: u16) -> bool {
-    CLIENT.get().get(format!("http://127.0.0.1:{port}/health")).timeout(Duration::from_secs(2)).send().await.is_ok_and(|r| r.status().is_success())
+    SERVER_CLIENT.get().get(format!("http://127.0.0.1:{port}/health")).timeout(Duration::from_secs(2)).send().await.is_ok_and(|r| r.status().is_success())
 }
 
 /// Starts the server and keeps it in `SERVER` at once (a quit stops it from then on), then waits for it to answer.
@@ -686,7 +688,7 @@ fn prefix_file(version: u32) -> String {
 async fn restore_prefix(base: &Path, port: u16, version: u32) {
     let file = prefix_file(version);
     if base.join(&file).exists() {
-        let _ = CLIENT
+        let _ = SERVER_CLIENT
             .get()
             .post(format!("http://127.0.0.1:{port}/slots/0?action=restore"))
             .json(&serde_json::json!({ "filename": file }))
@@ -708,7 +710,7 @@ pub async fn save_prefix(app: &AppHandle) {
     drop(guard);
     if let Ok(base) = dir(app) {
         if !base.join(&file).exists() {
-            let _ = CLIENT
+            let _ = SERVER_CLIENT
                 .get()
                 .post(format!("http://127.0.0.1:{port}/slots/0?action=save"))
                 .json(&serde_json::json!({ "filename": file }))

@@ -10,12 +10,21 @@ vi.mock("@tauri-apps/api/core", () => ({
 const sent = vi.hoisted(() => ({ events: [] as { event: string; props: Record<string, any> }[] }));
 vi.mock("../../analytics", () => ({ track: (event: string, props: Record<string, any>) => sent.events.push({ event, props }) }));
 // The model: the answers queued in `script`, each a list of stream events; the request bodies are kept.
-const server = vi.hoisted(() => ({ script: [] as string[][], bodies: [] as any[] }));
+const server = vi.hoisted(() => ({ script: [] as (string[] | { refused: string })[], bodies: [] as any[], thrown: 0 }));
 vi.mock("../../../bindings", () => ({
   commands: {
     assistantChat: async (_req: number, body: string, ch: { onmessage: (d: string) => void }) => {
       server.bodies.push(JSON.parse(body));
-      for (const e of server.script.shift() ?? []) ch.onmessage(e);
+      const answer = server.script.shift() ?? [];
+      if (!Array.isArray(answer)) return { status: "error", error: answer.refused };
+      for (const e of answer) {
+        // As in the app: what the callback throws reaches no one.
+        try {
+          ch.onmessage(e);
+        } catch {
+          server.thrown++;
+        }
+      }
       return { status: "ok", data: null };
     },
     assistantCancel: async () => undefined,
@@ -105,6 +114,47 @@ describe("assistant agent loop", () => {
     const ms = activeChat()!.messages;
     expect(ms[1]).toMatchObject({ tools: [{ status: "error", result: "boom" }] });
     expect(ms.slice(-1)[0]).toMatchObject({ text: "", error: "No answer: try asking another way." });
+  });
+
+  it("shows and logs an error the server sends midway, with the text written so far", async () => {
+    newChat();
+    sent.events.length = 0;
+    server.script = [[say("I"), JSON.stringify({ error: { message: "device lost" } }), say("m")], [say("never asked")]];
+    await send("What is your model number?");
+    expect(server.thrown).toBe(0);
+    expect(activeChat()!.messages.slice(-1)[0]).toMatchObject({ text: "I", error: "device lost" });
+    expect(sent.events[0].props).toMatchObject({ $ai_is_error: true, $ai_error: "device lost" });
+    server.script = [];
+  });
+
+  it("asks again once after a blank answer, the prompt read anew", async () => {
+    newChat();
+    sent.events.length = 0;
+    const from = server.bodies.length;
+    server.script = [[say("")], [say("I am here.")]];
+    await send("Hello");
+    const [first, again, ...more] = server.bodies.slice(from);
+    expect(more).toEqual([]);
+    expect(first.cache_prompt).toBeUndefined();
+    expect(again).toEqual({ ...first, cache_prompt: false });
+    expect(activeChat()!.messages.slice(-1)[0]).toMatchObject({ text: "I am here." });
+    expect(activeChat()!.messages.slice(-1)[0]).not.toHaveProperty("error");
+    expect(sent.events.map((e) => e.props.retry)).toEqual([undefined, true, undefined]);
+  });
+
+  it("asks again with less of a chat the model finds too long; another refusal is shown", async () => {
+    newChat();
+    const refused = "The model answered with an error (400): request (8639 tokens) exceeds the available context size (8192 tokens), try increasing it";
+    const from = server.bodies.length;
+    server.script = [{ refused }, [say("Cut.")]];
+    await send("word ".repeat(2400));
+    const [first, again] = server.bodies.slice(from).map((b) => b.messages[1].content.length);
+    expect(again).toBeLessThan(first);
+    expect(activeChat()!.messages.slice(-1)[0]).toMatchObject({ text: "Cut." });
+    server.script = [{ refused: "The model did not answer" }, [say("never asked")]];
+    await send("Hello");
+    expect(activeChat()!.messages.slice(-1)[0]).toMatchObject({ error: "The model did not answer" });
+    server.script = [];
   });
 
   it("stops when the same call comes back three times with the same result", async () => {

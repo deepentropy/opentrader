@@ -125,12 +125,19 @@ pub fn proxy_changes() -> watch::Receiver<u64> {
 /// changes (a clone shares the connection pool).
 pub struct SharedClient {
     configure: fn(ClientBuilder) -> ClientBuilder,
+    /// For a server the app runs on this computer: no proxy, neither the user's nor the system's.
+    local: bool,
     slot: RwLock<Option<(u64, Client)>>,
 }
 
 impl SharedClient {
     pub const fn new(configure: fn(ClientBuilder) -> ClientBuilder) -> Self {
-        Self { configure, slot: RwLock::new(None) }
+        Self { configure, local: false, slot: RwLock::new(None) }
+    }
+
+    /// For a server the app runs on this computer: a proxy elsewhere can't reach it.
+    pub const fn local(configure: fn(ClientBuilder) -> ClientBuilder) -> Self {
+        Self { configure, local: true, slot: RwLock::new(None) }
     }
 
     pub fn get(&self) -> Client {
@@ -141,7 +148,9 @@ impl SharedClient {
             }
         }
         let mut builder = (self.configure)(Client::builder());
-        if let Some(url) = proxy_url() {
+        if self.local {
+            builder = builder.no_proxy();
+        } else if let Some(url) = proxy_url() {
             builder = builder.proxy(Proxy::all(url.as_str()).expect("proxy checked by set_proxy"));
         }
         let client = builder.build().expect("build reqwest client");
@@ -449,6 +458,7 @@ pub(crate) mod tests {
     async fn the_shared_client_and_streams_follow_the_setting() {
         let _turn = PROXY_IN_USE.lock().await;
         static CLIENT: SharedClient = SharedClient::new(|b| b);
+        static LOCAL: SharedClient = SharedClient::local(|b| b.timeout(Duration::from_millis(300)));
         let (proxy, mut seen) = http_proxy(None).await;
         let server = echo_server().await;
         let mut changes = proxy_changes();
@@ -460,6 +470,10 @@ pub(crate) mod tests {
         // A plain http URL through the proxy is sent to the proxy.
         let _ = CLIENT.get().get(format!("http://127.0.0.1:{server}/ping")).send().await;
         assert!(seen.recv().await.unwrap().contains(&format!("127.0.0.1:{server}/ping")));
+
+        // A client for this computer's servers goes straight to them (this one gives no HTTP answer).
+        let _ = LOCAL.get().get(format!("http://127.0.0.1:{server}/ping")).send().await;
+        assert!(seen.try_recv().is_err());
 
         let mut ws = connect_ws(&format!("ws://127.0.0.1:{server}/")).await.unwrap();
         assert!(seen.recv().await.unwrap().starts_with("CONNECT "));

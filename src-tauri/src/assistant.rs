@@ -13,7 +13,7 @@ use tauri::ipc::Channel;
 use tauri::AppHandle;
 use tokio::sync::oneshot;
 
-static CLIENT: SharedClient = SharedClient::new(|b| b.connect_timeout(Duration::from_secs(15)).read_timeout(Duration::from_secs(300)));
+static CLIENT: SharedClient = SharedClient::local(|b| b.connect_timeout(Duration::from_secs(15)).read_timeout(Duration::from_secs(300)));
 /// A chat: the label of its window and its number there (each window counts its own from 1).
 type Chat = (String, u32);
 /// The chats under way: their stop, and which `Running` put it there.
