@@ -11,6 +11,7 @@
  * lazily.
  */
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { ThemePicker } from "../header/AppSettingsDialog";
 import type { ThemeSetting } from "./app-theme";
@@ -128,13 +129,13 @@ export function AppOnboarding(props: Props) {
             </div>
           </div>
           <Show when={stage() > 0}>
-            <button type="button" class="onboarding-navigation-button onboarding-btn is-gray prev" onClick={prev}>
+            <Button class="onboarding-navigation-button prev" onClick={prev}>
               Prev
-            </button>
+            </Button>
           </Show>
-          <button type="button" class="onboarding-navigation-button onboarding-btn is-primary next" onClick={next}>
+          <Button tone="primary" class="onboarding-navigation-button next" onClick={next}>
             {last() ? "Got it" : "Next"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

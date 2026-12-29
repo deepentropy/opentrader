@@ -58,56 +58,6 @@
   margin-top: 16px;
 }
 
-.unsaved-layout-btn {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 34px;
-  padding: 0 11px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  font: inherit;
-  font-size: 16px;
-  line-height: 24px;
-  cursor: default;
-  outline: none;
-}
-.unsaved-layout-btn:focus-visible {
-  outline: 2px solid var(--ot-blue-500);
-  outline-offset: 2px;
-}
-/* black primary: #F2F2F2 fill, dark text; hover #DBDBDB. */
-.unsaved-layout-btn.is-primary {
-  background-color: var(--ot-surface-contrast);
-  border-color: var(--ot-strong);
-  color: var(--ot-text-inverse);
-}
-.unsaved-layout-btn.is-primary:hover {
-  background-color: var(--ot-surface-contrast-soft);
-  border-color: var(--ot-text);
-}
-/* black secondary: white outline; hover fills #F2F2F2 with dark text. */
-.unsaved-layout-btn.is-stroke {
-  border-color: var(--ot-line-strong);
-  color: var(--ot-text-max);
-}
-.unsaved-layout-btn.is-stroke:hover {
-  background-color: var(--ot-surface-contrast);
-  border-color: var(--ot-strong);
-  color: var(--ot-text-inverse);
-}
-/* gray secondary: #4A4A4A outline; hover fills #2E2E2E. */
-.unsaved-layout-btn.is-gray {
-  border-color: var(--ot-line-rule);
-  color: var(--ot-text-max);
-}
-.unsaved-layout-btn.is-gray:hover {
-  background-color: var(--ot-surface-hover);
-  border-color: var(--ot-line-faint);
-}
-
 .unsaved-layout-close {
   all: unset;
   position: relative;

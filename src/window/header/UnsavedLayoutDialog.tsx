@@ -8,6 +8,7 @@
  * Save = save then switch, Don't save = switch, Cancel / close / Esc = stay.
  */
 import { Portal } from "solid-js/web";
+import { Button } from "../../components/Button";
 import { createDialogKeys } from "../../components/Dialog";
 import { IconSvg } from "../../components/Icon";
 
@@ -32,15 +33,15 @@ export function UnsavedLayoutDialog(props: Props) {
               You'll lose unsaved changes in a chart layout if you switch to another without saving.
             </div>
             <div class="unsaved-layout-footer">
-              <button type="button" class="unsaved-layout-btn is-gray" data-name="cancel" onClick={() => props.onCancel()}>
+              <Button data-name="cancel" onClick={() => props.onCancel()}>
                 Cancel
-              </button>
-              <button type="button" class="unsaved-layout-btn is-stroke" data-name="dontSave" onClick={() => props.onDontSave()}>
+              </Button>
+              <Button tone="outline" data-name="dontSave" onClick={() => props.onDontSave()}>
                 Don't save
-              </button>
-              <button type="button" class="unsaved-layout-btn is-primary" data-name="save" onClick={() => props.onSave()}>
+              </Button>
+              <Button tone="primary" data-name="save" onClick={() => props.onSave()}>
                 Save
-              </button>
+              </Button>
             </div>
           </div>
           <button type="button" class="unsaved-layout-close" data-name="close" aria-label="Close" onClick={() => props.onCancel()}>
