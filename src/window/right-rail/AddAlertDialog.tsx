@@ -6,6 +6,7 @@
  */
 import { createSignal, onMount, Show } from "solid-js";
 import { confirmDeleteAlert } from "../alerts/confirm-delete-alert";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { translateWith } from "../../i18n/translator";
 
@@ -64,9 +65,10 @@ export function AddAlertDialog(props: Props) {
       </div>
       <footer class="wl-dialog-footer">
         <Show when={props.initial != null}>
-          <button
-            type="button"
-            class="wl-dialog-btn wl-dialog-btn--danger"
+          <Button
+            size={32}
+            tone="ghost"
+            class="wl-dialog-remove"
             onClick={() =>
               confirmDeleteAlert(props.listName, () => {
                 props.onRemove();
@@ -75,11 +77,11 @@ export function AddAlertDialog(props: Props) {
             }
           >
             Remove
-          </button>
+          </Button>
         </Show>
         <span class="wl-dialog-spacer" />
-        <button type="button" class="wl-dialog-btn" onClick={() => props.onClose()}>Cancel</button>
-        <button type="button" class="wl-dialog-btn wl-dialog-btn--primary" onClick={save}>Save</button>
+        <Button size={32} onClick={() => props.onClose()}>Cancel</Button>
+        <Button size={32} tone="accent" onClick={save}>Save</Button>
       </footer>
     </Dialog>
   );

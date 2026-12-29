@@ -425,28 +425,6 @@
   gap: 6px;
   flex-shrink: 0;
 }
-.wl-dialog-confirm-btn {
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--ot-line);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ot-text);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.wl-dialog-confirm-btn:hover {
-  background-color: var(--ot-surface-press);
-}
-.wl-dialog-confirm-yes {
-  border-color: var(--ot-down);
-  color: var(--ot-white);
-  background-color: var(--ot-down);
-}
-.wl-dialog-confirm-yes:hover {
-  background-color: #d8303e;
-}
 
 /* List manager rename field: the emoji button, then the name (reference app's input with a start slot). */
 .wl-lm-rename-box {
@@ -522,36 +500,9 @@
 .wl-dialog-spacer {
   flex: 1;
 }
-.wl-dialog-btn {
-  height: 32px;
-  padding: 0 14px;
-  border: 1px solid var(--ot-line);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ot-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: default;
-}
-.wl-dialog-btn:hover {
-  background-color: var(--ot-surface-hover);
-}
-.wl-dialog-btn--primary {
-  background-color: var(--ot-accent);
-  border-color: var(--ot-accent);
-  color: var(--ot-white);
-}
-.wl-dialog-btn--primary:hover {
-  filter: brightness(1.08);
-  background-color: var(--ot-accent);
-}
-.wl-dialog-btn--danger {
-  border-color: transparent;
+/* Remove stays a quiet red button: red text on the ghost tone, no fill. */
+.wl-dialog-remove {
   color: var(--ot-down);
-}
-.wl-dialog-btn--danger:hover {
-  background-color: var(--ot-tint-red-12);
 }
 
 /* Transient toast — share confirmation / alert firing. */
