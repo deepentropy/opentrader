@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { deleteAccount, deletePost, modAction } from "../src/api";
 import type { User } from "../src/auth";
 import type { Env } from "../src/env";
-import { addUser, d1 } from "./d1";
+import { addCommunity, addPost, addUser, d1 } from "./d1";
 
 function server() {
   const { db, DB } = d1();
@@ -14,9 +14,9 @@ function server() {
   const admin = addUser(db, "admin1", "admin") as User;
   const author = addUser(db, "author1") as User;
   addUser(db, "other");
-  db.prepare("INSERT INTO communities (id, kind, title, created_at, post_count) VALUES ('t:AAPL', 'ticker', '$AAPL', 1, 3), ('t:MSFT', 'ticker', '$MSFT', 1, 1)").run();
-  const add = db.prepare("INSERT INTO posts (id, community_id, author_id, title, body, hot, created_at) VALUES (?, ?, ?, 'A post', 'text', 0, 1)");
-  for (const [id, community, by] of [["p1", "t:AAPL", "author1"], ["p2", "t:AAPL", "author1"], ["p3", "t:AAPL", "other"], ["p4", "t:MSFT", "author1"]]) add.run(id, community, by);
+  addCommunity(db, "t:AAPL", 3);
+  addCommunity(db, "t:MSFT", 1);
+  for (const [id, community_id, author_id] of [["p1", "t:AAPL", "author1"], ["p2", "t:AAPL", "author1"], ["p3", "t:AAPL", "other"], ["p4", "t:MSFT", "author1"]]) addPost(db, { id, community_id, author_id });
   const count = (id = "t:AAPL") => (db.prepare("SELECT post_count FROM communities WHERE id = ?").get(id) as { post_count: number }).post_count;
   const act = (action: string) => modAction(env, admin, { action, target_type: "post", target_id: "p1", reason: "spam" });
   return { env, author, count, act };

@@ -7,7 +7,7 @@ import { contact, createComment, createPost } from "../src/api";
 import { devLogin, mailSend, type User } from "../src/auth";
 import type { Env } from "../src/env";
 import { HttpError } from "../src/util";
-import { addUser, d1 } from "./d1";
+import { addCommunity, addUser, d1 } from "./d1";
 
 const now = () => Math.floor(Date.now() / 1000);
 const times = <T>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
@@ -97,7 +97,7 @@ describe("posts, replies, accounts and messages sent at once", () => {
     const IMAGES = { put: async () => undefined, delete: async (k: string[]) => void deleted.push(...k) };
     const env = { DB, IMAGES, DEV_LOGIN: "1" } as unknown as Env;
     const n = (sql: string, ...args: string[]) => (db.prepare(sql).get(...args) as { n: number }).n;
-    db.prepare("INSERT INTO communities (id, kind, title, created_at) VALUES ('t:AAPL', 'ticker', '$AAPL', 1)").run();
+    addCommunity(db, "t:AAPL");
     const young = addUser(db, "young", "user", now() - 60) as User;
     const old = addUser(db, "old") as User;
     return { db, env, n, young, old, deleted };

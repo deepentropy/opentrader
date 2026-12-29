@@ -10,7 +10,7 @@ import { publicLog } from "../src/members";
 import { list, notify } from "../src/notify";
 import { page } from "../src/pages";
 import type { Notice } from "../../../src/community-shared/contract";
-import { addUser, d1 } from "./d1";
+import { addCommunity, addPost, addUser, d1 } from "./d1";
 
 const TITLE = "John Smith of 12 Elm Street runs this pump";
 
@@ -20,10 +20,9 @@ async function server() {
   const admin = addUser(db, "admin1", "admin") as User;
   const author = addUser(db, "author1") as User;
   const reader = addUser(db, "reader1") as User;
-  db.prepare("INSERT INTO communities (id, kind, title, created_at, post_count) VALUES ('t:AAPL', 'ticker', '$AAPL', 1, 1)").run();
-  const add = db.prepare("INSERT INTO posts (id, community_id, author_id, title, body, hot, created_at, type, linked_id) VALUES (?, 't:AAPL', 'author1', ?, 'text', 0, 1, ?, ?)");
-  add.run("p1", TITLE, "idea", null);
-  add.run("p2", "What I learned", "postmortem", "p1");
+  addCommunity(db, "t:AAPL", 1);
+  addPost(db, { id: "p1", community_id: "t:AAPL", author_id: "author1", title: TITLE, type: "idea" });
+  addPost(db, { id: "p2", community_id: "t:AAPL", author_id: "author1", title: "What I learned", type: "postmortem", linked_id: "p1" });
   db.prepare("INSERT INTO comments (id, post_id, author_id, body, created_at) VALUES ('k1', 'p1', 'reader1', 'a reply', 1)").run();
   for (const to of ["reader1", "author1"]) {
     await notify(env, to, { kind: "reply", postId: "p1", commentId: "k1", actor: "someone", text: "I agree" });

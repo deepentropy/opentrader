@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleIdeas } from "../src/ideas";
 import type { Env } from "../src/env";
-import { addUser, d1 } from "./d1";
+import { addCommunity, addPost, addUser, d1 } from "./d1";
 
 type Bar = { day: string; c: number };
 type Split = { execution_date: string; split_from: number; split_to: number };
@@ -23,13 +23,13 @@ afterEach(() => {
 function server(splits: Split[], sessions: Bar[]) {
   const { db, DB } = d1();
   addUser(db, "author1");
-  db.prepare("INSERT INTO communities (id, kind, title, created_at, post_count) VALUES ('t:NVDA', 'ticker', '$NVDA', 1, 1)").run();
+  addCommunity(db, "t:NVDA", 1);
   const posted = Date.parse("2026-06-01T15:00:00Z") / 1000;
-  db.prepare(
-    `INSERT INTO posts (id, community_id, author_id, title, body, hot, created_at, type, direction, entry, stop, target, expires, entry_rule, ref_price,
-                        status, triggered_at, trigger_price, last_price, checked_day)
-     VALUES ('i1', 't:NVDA', 'author1', 'NVDA long', '', 0, ?, 'idea', 'long', 1000, 950, 1200, '2026-09-01', 'close', 1000, 'open', ?, 1000, 1005, '2026-06-05')`,
-  ).run(posted, posted);
+  addPost(db, {
+    id: "i1", community_id: "t:NVDA", author_id: "author1", title: "NVDA long", body: "", created_at: posted, type: "idea", direction: "long",
+    entry: 1000, stop: 950, target: 1200, expires: "2026-09-01", entry_rule: "close", ref_price: 1000,
+    status: "open", triggered_at: posted, trigger_price: 1000, last_price: 1005, checked_day: "2026-06-05",
+  });
   const asked: string[] = [];
   vi.stubGlobal("fetch", async (url: string) => {
     asked.push(url);

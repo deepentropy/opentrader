@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { HomeView } from "../../../src/community-shared/contract";
 import type { Env } from "../src/env";
 import { home } from "../src/views";
-import { addUser, d1 } from "./d1";
+import { addCommunity, addPost, addUser, d1 } from "./d1";
 
 const DAY = 86_400;
 
@@ -11,12 +11,10 @@ function server() {
   const { db, DB } = d1();
   addUser(db, "ann");
   db.prepare("INSERT OR IGNORE INTO users (id, name, name_key, provider, provider_id, role, created_at) VALUES ('bot', 'bot', 'bot', 'bot', 'bot', 'bot', 1)").run();
-  const community = db.prepare("INSERT OR IGNORE INTO communities (id, kind, title, created_at) VALUES (?, ?, ?, 1)");
-  for (const [id, kind] of [["t:AAPL", "ticker"], ["c:general", "theme"], ["c:suggestions", "theme"]]) community.run(id, kind, id);
-  const add = db.prepare("INSERT INTO posts (id, community_id, author_id, type, title, body, hot, created_at, removed) VALUES (?, ?, ?, ?, 'A post', 'text', 0, ?, ?)");
+  for (const id of ["t:AAPL", "c:general", "c:suggestions"]) addCommunity(db, id);
   const at = Math.floor(Date.now() / 1000);
   const post = (id: string, days: number, o: { community?: string; author?: string; type?: string; removed?: number } = {}) =>
-    add.run(id, o.community ?? "c:general", o.author ?? "ann", o.type ?? "analysis", at - days * DAY, o.removed ?? 0);
+    addPost(db, { id, community_id: o.community ?? "c:general", author_id: o.author ?? "ann", type: o.type ?? "analysis", created_at: at - days * DAY, removed: o.removed ?? 0 });
   const read = async (qs = "") => {
     const v = await (await home({ DB } as unknown as Env, null, new URL(`https://x/home?${qs}`))).json<HomeView>();
     return { posts: v.posts.map((p) => p.id), earlier: v.earlier.map((p) => p.id), all: v.counts.all };
