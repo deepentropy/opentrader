@@ -90,9 +90,6 @@ export const WL_ICONS = {
   // ascending, else up.
   sortTipUp: iconMarkup("glyph-arrow-up-7x9"),
   sortTipDown: iconMarkup("glyph-arrow-down-7x9"),
-  // Tile-view "Sort by" menu rows (28 px): an arrow next to three bars.
-  sortAsc: iconMarkup("glyph-sort-ascending-28"),
-  sortDesc: iconMarkup("glyph-sort-descending-28"),
   // Back to the list's own order, shown in the table header of a sorted list
   // (18 px): an open circle turning back to its start.
   sortReset: iconMarkup("glyph-reset-18"),

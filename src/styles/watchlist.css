@@ -828,49 +828,6 @@ html.theme-light .watchlist-col-guide {
   inset-inline-end: 0;
   z-index: 70;
   min-width: 168px;
-  padding: 4px;
-  background-color: var(--ot-surface-raised);
-  border: 1px solid var(--ot-line);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px var(--ot-shadow-50);
-}
-.watchlist-sort-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--ot-text);
-  font: inherit;
-  font-size: 13px;
-  text-align: start;
-  border-radius: 4px;
-  cursor: default;
-}
-.watchlist-sort-item:hover {
-  background-color: var(--ot-surface-hover);
-}
-.watchlist-sort-item:disabled {
-  color: var(--ot-text-off);
-  background-color: transparent;
-}
-.watchlist-sort-item-icon {
-  display: inline-flex;
-  flex-shrink: 0;
-  margin-block: -6px;
-  margin-inline: -4px 0;
-}
-.watchlist-sort-item-icon svg {
-  display: block;
-  width: 28px;
-  height: 28px;
-}
-.watchlist-sort-separator {
-  height: 1px;
-  margin: 4px -4px;
-  background-color: var(--ot-line);
 }
 
 /* Two-line tile row. */

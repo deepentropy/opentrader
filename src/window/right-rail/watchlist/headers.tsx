@@ -8,6 +8,8 @@ import { For, Show, createSignal } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ChartContextMenu, type CtxNode } from "../../chart/ChartContextMenu";
 import type { AddedColumnKey, WlColKey } from "../../../data/watchlist";
+import { IconSvg } from "../../../components/Icon";
+import { Menu, MenuItem, MenuSeparator } from "../../../components/Menu";
 import { Tooltip } from "../../../components/Tooltip";
 import { WL_ICONS } from "./ui";
 import { SYMBOL_COL_KEY } from "./prefs";
@@ -57,11 +59,9 @@ export function createHeaders(cx: WatchlistCx): HeadersApi {
             <span class="watchlist-sortby-arrow" aria-hidden="true" innerHTML={WL_ICONS.menuArrow} />
           </button>
           <Show when={sortMenuOpen()}>
-            <div class="watchlist-sort-menu" role="menu">
-              <button
-                type="button"
+            <Menu look="rounded" class="watchlist-sort-menu" role="menu">
+              <MenuItem
                 role="menuitem"
-                class="watchlist-sort-item"
                 disabled={sortBy() === "default"}
                 onClick={() => {
                   setSortBy("default");
@@ -69,36 +69,31 @@ export function createHeaders(cx: WatchlistCx): HeadersApi {
                 }}
               >
                 Customized order
-              </button>
+              </MenuItem>
               <For each={SORT_MENU_FIELDS}>
                 {(opt) => (
                   <>
-                    <div class="watchlist-sort-separator" role="separator" />
+                    <MenuSeparator role="separator" />
                     <For each={["asc", "desc"] as const}>
                       {(dir) => (
-                        <button
-                          type="button"
+                        <MenuItem
                           role="menuitem"
-                          class="watchlist-sort-item"
                           data-name={`${opt.field}_${dir}`}
+                          // An arrow next to three bars (28 px).
+                          icon={<IconSvg name={dir === "asc" ? "glyph-sort-ascending-28" : "glyph-sort-descending-28"} />}
                           onClick={() => {
                             setSortBy(`${opt.field}-${dir}`);
                             setSortMenuOpen(false);
                           }}
                         >
-                          <span
-                            class="watchlist-sort-item-icon"
-                            aria-hidden="true"
-                            innerHTML={dir === "asc" ? WL_ICONS.sortAsc : WL_ICONS.sortDesc}
-                          />
-                          <span>{opt.label}</span>
-                        </button>
+                          {opt.label}
+                        </MenuItem>
                       )}
                     </For>
                   </>
                 )}
               </For>
-            </div>
+            </Menu>
           </Show>
         </div>
       </div>
