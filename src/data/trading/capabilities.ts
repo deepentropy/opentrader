@@ -3,31 +3,10 @@
  * only that. A broker plugin reports it in `broker.state.capabilities`; the replay broker supports everything.
  */
 import type { BrokerCapabilities } from "../../bindings";
-import { parentPosition, type OrderRequest, type OrderType, type TradingOrder } from "./types";
+import { parentPosition, type Instrument, type OrderRequest, type OrderType, type TicketDuration, type TicketField, type TradingCapabilities, type TradingOrder } from "./types";
 
-export type TradingCapabilities = {
-  /** Order types, in the ticket's order. */
-  orderTypes: OrderType[];
-  /** Take profit / stop loss on a new order. */
-  brackets: boolean;
-  /** Take profit / stop loss on an open position. */
-  positionBrackets: boolean;
-  /** Close part of a position. */
-  partialClose: boolean;
-  /** Modify a working order's price or quantity. */
-  modifyOrders: boolean;
-  /** Order price rules (#370, see price-rules.ts): a stop / the stop of a stop limit may sit on either side of the
-   *  market; a limit may not cross it. */
-  stopOrdersBothSides: boolean;
-  stopLimitOrdersBothSides: boolean;
-  strictLimitPrice: boolean;
-  /** The broker previews an order before it is sent (its commission, margin…): the ticket's confirmation page. */
-  orderPreview: boolean;
-  /** Several exit levels on an order or a position, each a part of its quantity with its own take profit and stop loss
-   *  (#330); at most `maxExitLevels`. */
-  exitLevels: boolean;
-  maxExitLevels: number;
-};
+// The types of what a broker supports sit with the other broker-neutral types, which the `Broker` interface is made of.
+export type { Instrument, TicketDuration, TicketField, TradingCapabilities } from "./types";
 
 /** The exit levels of an order or a position, at most (reference default). */
 export const MAX_EXIT_LEVELS = 8;
@@ -87,36 +66,6 @@ export function canMove(c: TradingCapabilities, o: TradingOrder): boolean {
 
 /** A working order's take profit / stop loss can be added from its line: a modify that sets them. */
 export const canAddOrderBrackets = (c: TradingCapabilities) => c.modifyOrders && c.brackets;
-
-/** A choice the broker needs with each order (a product type, trading outside regular hours…): a selector or a
- *  checkbox ("true" / "false") in the order ticket, for the order types it names (all: null) and, when it is about an
- *  exit, while that exit is on. */
-export type TicketField = {
-  id: string;
-  label: string;
-  kind: "select" | "checkbox";
-  options: { value: string; label: string }[];
-  default: string;
-  orderTypes: OrderType[] | null;
-  exit: "tp" | "sl" | null;
-};
-
-/** A time in force the broker takes (#349): its id goes with the order, the label shows in the ticket. */
-export type TicketDuration = { id: string; label: string; orderTypes: OrderType[] | null; default: boolean };
-
-/** How the ticket's ticker trades: the quantities the broker takes (units) and the money one unit moves by a point. */
-export type Instrument = {
-  qtyMin: number | null;
-  /** Orders are whole multiples of it: the lot size. */
-  qtyStep: number | null;
-  qtyMax: number | null;
-  pointValue: number;
-  fields: TicketField[];
-  /** Its times in force; none: the broker's own, and the ticket shows no selector. */
-  durations: TicketDuration[];
-  /** The margin an order takes as a share of its value (the ticket's "Margin used"); null: the broker doesn't say. */
-  marginRate: number | null;
-};
 
 export const ANY_INSTRUMENT: Instrument = { qtyMin: null, qtyStep: null, qtyMax: null, pointValue: 1, fields: [], durations: [], marginRate: null };
 

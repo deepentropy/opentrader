@@ -9,7 +9,11 @@ import * as kv from "../kv";
 import { oneOf, persisted } from "../persisted";
 import { broker } from "./broker";
 import { stopLimitPrice } from "./price-rules";
+import { setTicketPrefs, ticketPrefs } from "./ticket-prefs";
 import type { OrderType, Side, TradingOrder, TradingPosition } from "./types";
+
+// The ticket's readers take its last choices with the rest of its state.
+export { setTicketQty, ticketDurationPref, ticketFieldPrefs, ticketQty } from "./ticket-prefs";
 
 /** What the order ticket edits. Prices are strings while typed. */
 export type TicketDraft = {
@@ -117,7 +121,6 @@ export type ReplayReportView = "report" | "trades";
 
 const K = {
   ticketWidth: "ot:order-ticket:width",
-  ticketPrefs: "ot:order-ticket:prefs",
   reportView: "ot:replay-trading:view",
   presets: "ot:order-ticket:presets",
   slRisk: "ot:order-ticket:sl-enables-risk",
@@ -149,9 +152,6 @@ function parsePresets(raw: string): OrderPreset[] {
   return Array.isArray(v) ? v.filter((p): p is OrderPreset => !!p && typeof p.id === "string" && typeof p.title === "string" && typeof p.orderType === "string") : [];
 }
 
-type TicketPrefs = { qty: string; orderType: OrderType; fields?: Record<string, string>; duration?: string };
-const DEFAULT_PREFS: TicketPrefs = { qty: "1", orderType: "market" };
-
 /** Decimals of a price step (0.01 → 2). */
 function decimalsOf(tick: number): number {
   const t = String(tick);
@@ -159,43 +159,12 @@ function decimalsOf(tick: number): number {
   return t.includes(".") ? t.split(".")[1].length : 0;
 }
 
-// The ticket's choices, presets and menu settings follow every window; where
-// the ticket shows and which view is open belong to each window.
-const [prefs, setPrefs] = createRoot(() =>
-  persisted<TicketPrefs>(K.ticketPrefs, {
-    parse: (raw) => ({ ...DEFAULT_PREFS, ...((JSON.parse(raw) as Partial<TicketPrefs> | null) ?? {}) }),
-    default: DEFAULT_PREFS,
-    sync: true,
-  }),
-);
-
-/** Quantity the next order starts with (the ticket's last one): the chart's
- *  one-click Buy / Sell buttons use it (reactive). */
-export function ticketQty(): number {
-  const q = Number(prefs().qty);
-  return Number.isFinite(q) && q > 0 ? q : 1;
-}
-
-/** The broker ticket fields' last picked values (a product type): the next orders start from them, the chart's
- *  one-click orders too. */
-export function ticketFieldPrefs(): Record<string, string> {
-  return prefs().fields ?? {};
-}
-
-/** The time in force last picked (#349): the next orders start from it when the broker takes it for their type. */
-export function ticketDurationPref(): string | undefined {
-  return prefs().duration;
-}
-
-/** The quantity of the next orders (chart Buy / Sell quantity calculator). */
-export function setTicketQty(qty: number) {
-  setPrefs({ ...prefs(), qty: String(qty) });
-}
-
 /** Ticket width bounds (px). */
 export const TICKET_MIN = 300;
 export const TICKET_MAX = 400;
 
+// The ticket's presets and menu settings follow every window, as its last choices do (ticket-prefs.ts); where the
+// ticket shows and which view is open belong to each window.
 export const tradingUi = createRoot(() => {
   const [ticketOpen, setTicketOpen] = createSignal(false);
   const savedWidth = Number(kv.getItem(K.ticketWidth));
@@ -244,7 +213,7 @@ export const tradingUi = createRoot(() => {
   const [floatPos, setFloatPos] = createSignal<{ x: number; y: number } | null>(null);
 
   const newDraft = (symbol: string, side: Side, price?: number, last?: number | null): TicketDraft => {
-    const p = prefs();
+    const p = ticketPrefs();
     let orderType = p.orderType;
     const px = price != null && Number.isFinite(price) ? String(price) : "";
     // A price from the chart: limit on the favourable side of the market,
@@ -299,7 +268,7 @@ export const tradingUi = createRoot(() => {
     setSent,
     /** Remember the ticket choices the next order starts from. */
     savePrefs(d: TicketDraft) {
-      setPrefs({ qty: d.qty, orderType: d.orderType, fields: { ...prefs().fields, ...d.fields }, duration: d.duration ?? prefs().duration });
+      setTicketPrefs({ qty: d.qty, orderType: d.orderType, fields: { ...ticketPrefs().fields, ...d.fields }, duration: d.duration ?? ticketPrefs().duration });
     },
     /** A new order's draft (the ticket's starting values). */
     newDraft,

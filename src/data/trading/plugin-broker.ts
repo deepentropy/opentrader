@@ -16,7 +16,7 @@ import { onTradeTick } from "../datafeed-live";
 import { cachedSymbolSessions } from "../session";
 import { strategyTester } from "../strategy-tester-store";
 import { translate } from "../../i18n/translator";
-import { ticketDurationPref, ticketFieldPrefs } from "./trading-ui";
+import { ticketDurationPref, ticketFieldPrefs } from "./ticket-prefs";
 import { ANY_INSTRUMENT, capabilitiesOf, fieldsFor, instrumentOf, pickDuration, type Instrument, type TradingCapabilities } from "./capabilities";
 import { applyDepth, type DepthBook } from "./depth-book";
 import { leftOf, wholeOf } from "./order-total";
