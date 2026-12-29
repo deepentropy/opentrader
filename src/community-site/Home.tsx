@@ -1,6 +1,7 @@
 /*
  * Home: the posts since the member's last visit (a week for visitors),
- * Most useful or Newest, filtered by type, ending with "You're caught up".
+ * Most useful or Newest, filtered by type, ending with "You're caught up",
+ * then the latest earlier posts.
  * Left: the member's tickers with their new posts, the type filter. Right:
  * the community's record over 30 days, the ideas resolving this week, the
  * questions still without an answer, the most wanted and recently shipped
@@ -155,9 +156,13 @@ export function Home() {
           <div class="cs-caught">
             <span class="cs-caught-mark" />
             <div>
-              <strong>You're caught up.</strong> <span class="cs-fog">Older posts are in <a href="/search" onClick={go("/search")}>Search</a> and on each ticker page.</span>
+              <strong>You're caught up.</strong> <span class="cs-fog">Older posts are {view()!.earlier.length ? "below, " : ""}in <a href="/search" onClick={go("/search")}>Search</a> and on each ticker page.</span>
             </div>
           </div>
+          <Show when={view()!.earlier.length}>
+            <div class="cs-head is-strong is-sub cs-earlier"><h4>Earlier</h4></div>
+            <For each={view()!.earlier}>{(p) => <FeedItem post={p} />}</For>
+          </Show>
         </Show>
       </main>
 
@@ -201,7 +206,7 @@ export function Home() {
         <section>
           <h5>Suggestions</h5>
           <div class="cs-note">What members want next in OpenTrader.</div>
-          <For each={[...(view()?.suggestions?.open ?? []), ...(view()?.suggestions?.shipped ?? [])]} fallback={empty("No suggestion yet.")}>
+          <For each={[...(view()?.suggestions?.open ?? []), ...(view()?.suggestions?.shipped ?? [])]} fallback={empty("No open suggestion right now.")}>
             {(s) => (
               <a class="cs-ruled-row cs-q" href={postHref({ ...s, community: SUGGESTIONS })} onClick={go(postHref({ ...s, community: SUGGESTIONS }))}>
                 <div class="cs-q-t">{s.title}</div>

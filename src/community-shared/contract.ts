@@ -257,6 +257,8 @@ export type HomeView = {
   since: number;
   visitor: boolean;
   posts: Post[];
+  /** The latest posts from before `since`, newest first: the page has something to read on a quiet week. */
+  earlier: Post[];
   counts: Partial<Record<PostType | "all", number>>;
   resolved: number;
   my_tickers: { id: string; title: string; fresh: number }[];

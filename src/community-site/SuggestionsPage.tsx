@@ -1,6 +1,7 @@
 /*
  * Suggestions: members ask for features in OpenTrader without a GitHub
- * account. The list (open ones by default, most supported first) with its
+ * account. The list (open ones by default, or the shipped ones when none is
+ * open, most supported first) with its
  * statuses on the left; "I need this too" on each; and the form, which shows
  * the suggestions that look the same as the title is typed, to support one
  * instead of posting it twice. A suggestion opens as a post (PostPage), with
@@ -95,7 +96,10 @@ async function toggleSupport(p: Post, supported: string[], setSupported: (ids: s
 
 export function SuggestionsPage() {
   const params = new URLSearchParams(location.search);
-  const [filter, setFilter] = createSignal<SuggestionFilter>((params.get("status") as SuggestionFilter | null) ?? "open");
+  // The status picked (or in the address); until then the open ones, or the shipped ones when none is open.
+  const [picked, setPicked] = createSignal(params.get("status") as SuggestionFilter | null);
+  const [fallback, setFallback] = createSignal<SuggestionFilter>("open");
+  const filter = () => picked() ?? fallback();
   const [sort, setSort] = createSignal<"top" | "new">(params.get("sort") === "new" ? "new" : "top");
   const [q, setQ] = createSignal(params.get("q") ?? "");
   const [query, setQuery] = createSignal(q());
@@ -109,11 +113,18 @@ export function SuggestionsPage() {
     () => (ready() ? [filter(), sort(), query(), me()?.user.name ?? ""] as const : null),
     ([f, s, text]) => api.suggestions(f, s, text),
   );
-  createEffect(on(() => data.latest, (d) => d && setView(d)));
+  let first = true;
+  createEffect(on(() => data.latest, (d) => {
+    if (!d) return;
+    const none = first && !picked() && !d.counts.open && !!d.counts.shipped;
+    first = false;
+    if (none) setFallback("shipped");
+    else setView(d);
+  }));
   // The address keeps the filter, the order and the search.
   createEffect(() => {
     const qs = new URLSearchParams();
-    if (filter() !== "open") qs.set("status", filter());
+    if (picked()) qs.set("status", picked()!);
     if (sort() !== "top") qs.set("sort", sort());
     if (query()) qs.set("q", query());
     const path = `/suggestions${qs.toString() ? `?${qs}` : ""}`;
@@ -167,7 +178,7 @@ export function SuggestionsPage() {
           <div class="cs-label is-ruled">Status</div>
           <For each={FILTERS}>
             {(f) => (
-              <button type="button" class={"cs-filter" + (filter() === f.id ? " is-on" : "")} aria-pressed={filter() === f.id} onClick={() => setFilter(f.id)}>
+              <button type="button" class={"cs-filter" + (filter() === f.id ? " is-on" : "")} aria-pressed={filter() === f.id} onClick={() => setPicked(f.id)}>
                 <span>{f.label}</span>
                 <span>{view() ? (view()!.counts[f.id] ?? 0) : ""}</span>
               </button>

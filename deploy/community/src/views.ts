@@ -3,8 +3,9 @@
  * visit, a ticker's page, the tickers, search, and a trader's profile.
  *
  * The home feed holds members' posts only (the bot's threads are on ticker
- * pages and in search) and ends: "You're caught up". Suggestions are on
- * their own page (suggestions.ts), not in the feed or search.
+ * pages and in search) and ends: "You're caught up", then a few earlier
+ * posts. Suggestions are on their own page (suggestions.ts), not in the feed
+ * or search.
  */
 import { Env } from "./env";
 import { User } from "./auth";
@@ -21,6 +22,8 @@ const DAY = 86_400;
 /** A new visit after this much quiet; the feed starts at the previous one. */
 const VISIT_GAP = 30 * 60;
 const HOME_MAX = 100;
+/** The earlier posts under the new ones. */
+const EARLIER_MAX = 10;
 const BOT = "bot";
 
 /** A line of the home page's suggestions box. */
@@ -46,9 +49,13 @@ export async function home(env: Env, user: User | null, url: URL): Promise<Respo
   const type = url.searchParams.get("type");
   // The members' types, and the project's backtests and announcements.
   const typed = !!type && ([...POST_TYPES, "backtest", "announcement"] as string[]).includes(type);
-  const base = `p.created_at >= ? AND p.removed = 0 AND p.deleted = 0 AND p.author_id IS NOT ? AND p.community_id <> '${SUGGESTIONS}'`;
+  const shown = `p.removed = 0 AND p.deleted = 0 AND p.author_id IS NOT ? AND p.community_id <> '${SUGGESTIONS}'`;
+  const base = `p.created_at >= ? AND ${shown}`;
   const { results } = await env.DB.prepare(`${POST_SELECT} WHERE ${base} ${typed ? "AND p.type = ?" : ""} ORDER BY ${order(url.searchParams.get("sort") ?? "useful")} LIMIT ?`)
     .bind(since, BOT, ...(typed ? [type] : []), HOME_MAX)
+    .all<Row>();
+  const { results: earlier } = await env.DB.prepare(`${POST_SELECT} WHERE p.created_at < ? AND ${shown} ${typed ? "AND p.type = ?" : ""} ORDER BY p.created_at DESC LIMIT ?`)
+    .bind(since, BOT, ...(typed ? [type] : []), EARLIER_MAX)
     .all<Row>();
   const { results: byType } = await env.DB.prepare(`SELECT p.type, COUNT(*) AS n FROM posts p WHERE ${base} GROUP BY p.type`).bind(since, BOT).all<{ type: string; n: number }>();
   const counts = Object.fromEntries(byType.map((r) => [r.type, r.n]));
@@ -98,6 +105,7 @@ export async function home(env: Env, user: User | null, url: URL): Promise<Respo
     since,
     visitor,
     posts: await postsOut(env, results, user),
+    earlier: await postsOut(env, earlier, user),
     counts: { all: byType.reduce((a, r) => a + r.n, 0), ...counts },
     resolved: resolved?.n ?? 0,
     my_tickers: tickers.map((t) => ({ id: t.id, title: t.title, fresh: t.fresh })),

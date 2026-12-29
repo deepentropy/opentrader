@@ -71,14 +71,15 @@ const DISCUSSION: { id: PostType | "all"; label: string }[] = [
 
 function Discussion(props: { community: string }) {
   const [type, setType] = createSignal<PostType | "all">("all");
-  const [posts, setPosts] = createSignal<Post[]>([]);
+  // Null until the first answer: "nothing here" is said only once it is known.
+  const [posts, setPosts] = createSignal<Post[] | null>(null);
   const [next, setNext] = createSignal<number | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   const load = async (offset: number) => {
     try {
       const t = type();
       const r = await api.posts(props.community, "new", offset, t === "all" ? null : t);
-      setPosts((l) => (offset ? [...l, ...r.posts] : r.posts));
+      setPosts((l) => (offset ? [...(l ?? []), ...r.posts] : r.posts));
       setNext(r.next_offset);
     } catch (e) {
       setError(errorText(e));
@@ -95,16 +96,18 @@ function Discussion(props: { community: string }) {
         <Pills items={DISCUSSION} value={type()} onChange={setType} label="Kind of post" />
       </div>
       <Show when={error()}><p class="cs-error">{error()}</p></Show>
-      <For each={posts()} fallback={<p class="cs-note">Nothing here yet. <a href={`/submit?to=${encodeURIComponent(props.community)}`} onClick={go(`/submit?to=${encodeURIComponent(props.community)}`)}>Write the first post</a>.</p>}>
-        {(p) => (
-          <a class="cs-disc" href={postHref(p)} onClick={go(postHref(p))}>
-            <span><TypeTag type={p.type} /></span>
-            <span class="cs-strong">{p.title}</span>
-            <span class="cs-fog">{p.author ?? "[deleted]"} · {age(p.created_at)}</span>
-            <span class="cs-right-al"><strong>{p.useful_count}</strong> useful</span>
-          </a>
-        )}
-      </For>
+      <Show when={posts()} fallback={error() ? null : <p class="cs-loading">Loading…</p>}>
+        <For each={posts()!} fallback={<p class="cs-note">Nothing here yet. <a href={`/submit?to=${encodeURIComponent(props.community)}`} onClick={go(`/submit?to=${encodeURIComponent(props.community)}`)}>Write the first post</a>.</p>}>
+          {(p) => (
+            <a class="cs-disc" href={postHref(p)} onClick={go(postHref(p))}>
+              <span><TypeTag type={p.type} /></span>
+              <span class="cs-strong">{p.title}</span>
+              <span class="cs-fog">{p.author ?? "[deleted]"} · {age(p.created_at)}</span>
+              <span class="cs-right-al"><strong>{p.useful_count}</strong> useful</span>
+            </a>
+          )}
+        </For>
+      </Show>
       <Show when={next() !== null}><button type="button" class="cs-more" onClick={() => load(next()!)}>More posts</button></Show>
     </div>
   );

@@ -363,6 +363,7 @@ a.cs-act:hover { color: var(--cs-chalk); }
 .cs-snap-cap { margin-top: 4px; color: var(--cs-fog); font-size: 11px; }
 .cs-caught { display: flex; align-items: center; gap: 16px; padding: 28px 0 0; font-size: 15px; }
 .cs-caught strong { color: var(--ot-white); font-weight: 600; }
+.cs-earlier { margin-top: 40px; }
 .cs-caught-mark { flex-shrink: 0; width: 12px; height: 12px; background: var(--cs-signal); }
 
 .cs-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 6px; }

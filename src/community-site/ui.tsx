@@ -5,13 +5,19 @@
  */
 import { For, Show } from "solid-js";
 import { ANNOUNCEMENTS, BACKTESTS, GENERAL, SUGGESTIONS, imageUrl, type Post, type PostType, type SuggestionStatus } from "../data/community/api";
-import { STATUS_LABEL, TYPE_LABEL } from "../data/community/format";
+import { STATUS_LABEL, TYPE_LABEL, age } from "../data/community/format";
 import { longIntervalLabel, shortIntervalLabel } from "../window/chart/interval-favorites";
 import { go } from "./router";
 import { postHref } from "../community-shared/post-path";
 import { IconSvg } from "../components/Icon";
 
 export * from "../data/community/format";
+
+/** "5h ago"; "just now" and a date stand alone. */
+export function ago(sec: number): string {
+  const a = age(sec);
+  return a === "now" ? "just now" : a.includes("/") ? a : `${a} ago`;
+}
 export { postHref };
 
 export function TypeTag(props: { type: PostType }) {

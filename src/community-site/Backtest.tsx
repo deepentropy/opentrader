@@ -12,7 +12,7 @@ import {
   BACKTESTS, api, type Backtest, type BacktestPeriod, type BacktestStats, type BacktestStock, type BacktestStockRow, type BacktestSummary, type BacktestTrade, type Post,
 } from "../data/community/api";
 import { errorText } from "../community-shared/parts";
-import { DOWN, FOG, INK, Pills, UP, UserLink, age, postHref, tfLong, tfShort } from "./ui";
+import { DOWN, FOG, INK, Pills, UP, UserLink, ago, postHref, tfLong, tfShort } from "./ui";
 import { go } from "./router";
 import { BellButton } from "./Bell";
 
@@ -525,7 +525,7 @@ export function BacktestsPage() {
                           <td class="cs-num">{p.backtest?.universe.count ?? "—"}</td>
                           <td class="cs-num" style={{ color: tone(out()?.median.avg_trade) }}>{signed(out()?.median.avg_trade)}</td>
                           <td class="cs-num">{share(out()?.profitable)}</td>
-                          <td class="cs-num cs-fog">{age(p.created_at)} ago</td>
+                          <td class="cs-num cs-fog">{ago(p.created_at)}</td>
                         </tr>
                       );
                     }}

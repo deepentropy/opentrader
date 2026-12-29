@@ -22,7 +22,7 @@ import { BacktestBody } from "./Backtest";
 import { SuggestedBy, SupportButton } from "./SuggestionsPage";
 import { go, navigate, route } from "./router";
 import {
-  Avatar, DirTag, FOG, OriginTag, Pills, STATUS_LABEL, StatusTag, TYPE_LABEL, UserLink, age, communityHref, date, dateTime, day, fmtPct, fmtR, ideaState, outcome, postHref, price, rColor, recordLine, recordLong, signInPath, tfLong, tfShort, tickerName,
+  Avatar, DirTag, FOG, OriginTag, Pills, STATUS_LABEL, StatusTag, TYPE_LABEL, UserLink, age, ago, communityHref, date, dateTime, day, fmtPct, fmtR, ideaState, outcome, postHref, price, rColor, recordLine, recordLong, signInPath, tfLong, tfShort, tickerName,
 } from "./ui";
 import { IconSvg } from "../components/Icon";
 
@@ -441,7 +441,7 @@ export function PostPage(props: { id: string }) {
                   <UserLink name={p().author} />
                   <Show
                     when={p().author_bot || p().backtest}
-                    fallback={<span class="cs-fog">{[recordLong(p().author_record), `posted ${age(p().created_at)} ago`, p().edited_at ? "edited" : ""].filter(Boolean).join(" · ")}</span>}
+                    fallback={<span class="cs-fog">{[recordLong(p().author_record), `posted ${ago(p().created_at)}`, p().edited_at ? "edited" : ""].filter(Boolean).join(" · ")}</span>}
                   >
                     <Show when={p().author_bot}><span class="cs-bot">bot</span></Show>
                     <span class="cs-fog">
