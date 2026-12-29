@@ -9,6 +9,7 @@ import { fakeWorkers } from "../../../data/__tests__/fake-worker";
 type Msg = { id: number; type: string; scriptId: string; live?: { key: string; from: number } };
 
 vi.mock("../oakscript-worker?worker&url", () => ({ default: "oakscript-worker.js" }));
+vi.mock("../../../data/error-reports", () => ({ reportWorkerError: () => {}, reportWorkerLoad: () => {} }));
 
 /** The workers: each answers after DELAY ms; a run of script "loop" never ends (nor anything posted after it). */
 const DELAY = 1;
@@ -106,5 +107,73 @@ describe("script engine pool", () => {
     // The new worker compiled the script before running it, on all its bars.
     expect(fake.workers[1].posted.map((m) => m.type)).toEqual(["compile", "run"]);
     expect(fake.workers[1].posted[1].live?.from).toBe(0);
+  });
+
+  /** How `p` failed. */
+  const failure = (p: Promise<unknown>) => p.then(() => undefined, (err: unknown) => err as OakEngineError);
+
+  it("tells the script that does not end the time it had, and gives up a request left behind such scripts three times", async () => {
+    const engine = new OakEngine(1);
+    await settled(engine.compile("s1", "source"));
+    // Never compiled by the engine: its run is posted at once, ahead of the request that compiles first on a new worker.
+    const first = failure(engine.update("chart|loop 1", "loop", bars(10)));
+    const behind = failure(engine.update("chart|a", "s1", bars(10)));
+    await vi.advanceTimersByTimeAsync(5000);
+    const second = failure(engine.update("chart|loop 2", "loop", bars(10)));
+    await vi.advanceTimersByTimeAsync(5000);
+    const third = failure(engine.update("chart|loop 3", "loop", bars(10)));
+    await vi.advanceTimersByTimeAsync(5000);
+    for (const err of [await first, await second, await third]) {
+      expect(err).toBeInstanceOf(OakEngineError);
+      expect(err?.message).toBe("Timed out after 5s.");
+      expect(err?.fatal).toBe(true);
+    }
+    // It ran on three workers, each stopped for the script ahead of it.
+    expect(fake.workers.map((w) => [w.terminated, w.posted.filter((m) => m.type === "run" && m.scriptId === "s1").length])).toEqual([[true, 1], [true, 1], [true, 1]]);
+    const err = await behind;
+    expect(err).toBeInstanceOf(OakEngineError);
+    expect(err?.message).toBe("Script did not finish within 5s and was stopped.");
+    expect(err?.fatal).toBe(true);
+  });
+
+  it("fails every request of a worker that crashes, and compiles the script again on the worker that replaces it", async () => {
+    const engine = new OakEngine(1);
+    await settled(engine.compile("s1", "source"));
+    const a = failure(engine.update("chart|a", "s1", bars(10)));
+    const b = failure(engine.update("chart|b", "s1", bars(10)));
+    await vi.advanceTimersByTimeAsync(0);
+    fake.workers[0].crash();
+    for (const err of [await a, await b]) {
+      expect(err).toBeInstanceOf(OakEngineError);
+      expect(err?.message).toBe("The script worker crashed.");
+      expect(err?.fatal).toBe(true);
+    }
+    expect(fake.workers[0].terminated).toBe(true);
+    const next = await settled(engine.update("chart|a", "s1", bars(11)));
+    expect(workerOf(next)).toBe(1);
+    expect(fake.workers[1].posted.map((m) => m.type)).toEqual(["compile", "run"]);
+    expect(fake.workers[1].posted[1].live?.from).toBe(0);
+  });
+
+  it("dispose stops the workers, fails their requests and forgets the scripts compiled", async () => {
+    const engine = new OakEngine(2);
+    await settled(engine.compile("s1", "source"));
+    const generation = engine.generation;
+    const a = failure(engine.update("chart|a", "s1", bars(10)));
+    const b = failure(engine.update("chart|b", "s1", bars(10)));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.workers).toHaveLength(2);
+    engine.dispose();
+    for (const err of [await a, await b]) {
+      expect(err).toBeInstanceOf(OakEngineError);
+      expect(err?.message).toBe("Engine disposed.");
+      expect(err?.fatal).toBe(true);
+    }
+    expect(fake.workers.map((w) => w.terminated)).toEqual([true, true]);
+    expect(engine.generation).toBe(generation + 1);
+    expect(engine.runsSource("s1", "source")).toBe(false);
+    // The callers compile again: a run before that is posted as it is, on a new worker.
+    await settled(engine.update("chart|a", "s1", bars(10)));
+    expect(fake.workers[2].posted.map((m) => m.type)).toEqual(["run"]);
   });
 });
