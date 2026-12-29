@@ -37,8 +37,10 @@ import { isEconomicSymbol, isLocalSymbol } from "../../data/datafeed";
 import { abbreviatedPrice } from "../chart/price-format";
 import { localNumber } from "../../i18n/format";
 import { fieldText, pluginFields } from "../../data/plugin-fields";
+import { CheckField } from "../../components/form";
 import { createPopover } from "../../components/popover";
 import { createPointerDrag } from "../../components/resize-drag";
+import { Tooltip } from "../../components/Tooltip";
 import { translateWith } from "../../i18n/translator";
 import { lastNoteOf } from "../../data/symbol-notes";
 import { AllNotesPage, NotesCard, SymbolNotesPage } from "./notes/SymbolNotes";
@@ -519,15 +521,16 @@ export function WatchlistDetail(props: Props) {
               <span class="watchlist-detail-stat-value watchlist-detail-mono">
                 {i()?.figi ?? DASH}
                 <Show when={i()?.figi}>
-                  <button
-                    type="button"
-                    class="watchlist-detail-copy"
-                    title="Copy FIGI"
-                    aria-label="Copy FIGI"
-                    onClick={() => void navigator.clipboard?.writeText(i()!.figi!).catch(() => {})}
-                  >
-                    {iconNode("glyph-copy-14", { "aria-hidden": "true" })}
-                  </button>
+                  <Tooltip text="Copy FIGI" side="top">
+                    <button
+                      type="button"
+                      class="watchlist-detail-copy"
+                      aria-label="Copy FIGI"
+                      onClick={() => void navigator.clipboard?.writeText(i()!.figi!).catch(() => {})}
+                    >
+                      {iconNode("glyph-copy-14", { "aria-hidden": "true" })}
+                    </button>
+                  </Tooltip>
                 </Show>
               </span>
             </div>
@@ -600,30 +603,32 @@ export function WatchlistDetail(props: Props) {
           {short() || DASH}
         </span>
         <div class="watchlist-detail-actions" ref={actionsEl} onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            class="watchlist-detail-action"
-            classList={{ "is-active": hasNotes() }}
-            data-name="details-add-note-button"
-            title="Add note"
-            aria-label="Add note"
-            onClick={() => openNotes(true)}
-          >
-            {iconNode("glyph-note-pencil-22", { "aria-hidden": "true" })}
-          </button>
-          <button
-            type="button"
-            class="watchlist-detail-action"
-            classList={{ "is-active": openPanel() === "settings" }}
-            data-name="details-settings-button"
-            title="Settings"
-            aria-label="Settings"
-            aria-haspopup="menu"
-            aria-expanded={openPanel() === "settings"}
-            onClick={() => togglePanel("settings")}
-          >
-            {iconNode("glyph-more-22", { "aria-hidden": "true" })}
-          </button>
+          <Tooltip text="Add note" side="bottom">
+            <button
+              type="button"
+              class="watchlist-detail-action"
+              classList={{ "is-active": hasNotes() }}
+              data-name="details-add-note-button"
+              aria-label="Add note"
+              onClick={() => openNotes(true)}
+            >
+              {iconNode("glyph-note-pencil-22", { "aria-hidden": "true" })}
+            </button>
+          </Tooltip>
+          <Tooltip text="Settings" side="bottom">
+            <button
+              type="button"
+              class="watchlist-detail-action"
+              classList={{ "is-active": openPanel() === "settings" }}
+              data-name="details-settings-button"
+              aria-label="Settings"
+              aria-haspopup="menu"
+              aria-expanded={openPanel() === "settings"}
+              onClick={() => togglePanel("settings")}
+            >
+              {iconNode("glyph-more-22", { "aria-hidden": "true" })}
+            </button>
+          </Tooltip>
 
           {/* Settings popover — choose which sections appear. */}
           <Show when={openPanel() === "settings"}>
@@ -632,10 +637,7 @@ export function WatchlistDetail(props: Props) {
               {/* In the panel's order. */}
               <For each={prefs().order.filter((id): id is ToggledSection => id !== "plugin")}>
                 {(id) => (
-                  <label class="watchlist-detail-check">
-                    <input type="checkbox" checked={prefs().sections[id]} onChange={() => toggleSection(id)} />
-                    <span>{SECTION_LABELS[id]}</span>
-                  </label>
+                  <CheckField variant="settings" class="watchlist-detail-check" checked={prefs().sections[id]} onChange={() => toggleSection(id)} label={SECTION_LABELS[id]} />
                 )}
               </For>
             </div>

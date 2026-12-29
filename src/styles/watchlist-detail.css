@@ -126,8 +126,14 @@
 .watchlist-detail-check:hover {
   background-color: var(--ot-surface-hover);
 }
-.watchlist-detail-check input {
-  accent-color: var(--ot-accent);
+/* The drawn box of the shared check field: the row keeps the popover's text size, and the hidden native box shows
+ * keyboard focus on the drawn one. */
+.watchlist-detail-check .app-settings-check-label {
+  font-size: inherit;
+}
+.watchlist-detail-check:has(input:focus-visible) .app-settings-checkbox {
+  outline: 2px solid var(--ot-line-accent);
+  outline-offset: 2px;
 }
 
 .watchlist-detail-body {
