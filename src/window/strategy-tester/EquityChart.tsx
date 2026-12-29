@@ -459,15 +459,17 @@ export function EquityChart(props: Props) {
               {(l) => (
                 <div class="st-equity-legend-line" classList={{ "is-hidden": !vis()[l.key] }}>
                   <span class="st-equity-legend-title">{l.label}</span>
-                  <button
-                    type="button"
-                    class="st-equity-legend-eye"
-                    title={vis()[l.key] ? "Hide" : "Show"}
-                    data-qa-id={`series-visibility-toggle ${vis()[l.key] ? "visible" : "hidden"}`}
-                    onClick={() => toggle(l.key)}
-                  >
-                    <Icon name={vis()[l.key] ? "st-legend-eye-show" : "st-legend-hide"} size={18} />
-                  </button>
+                  <Tooltip text={vis()[l.key] ? "Hide" : "Show"} side="top">
+                    <button
+                      type="button"
+                      class="st-equity-legend-eye"
+                      aria-label={vis()[l.key] ? "Hide" : "Show"}
+                      data-qa-id={`series-visibility-toggle ${vis()[l.key] ? "visible" : "hidden"}`}
+                      onClick={() => toggle(l.key)}
+                    >
+                      <Icon name={vis()[l.key] ? "st-legend-eye-show" : "st-legend-hide"} size={18} />
+                    </button>
+                  </Tooltip>
                 </div>
               )}
             </For>

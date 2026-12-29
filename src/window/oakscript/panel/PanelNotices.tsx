@@ -6,6 +6,7 @@
 import { Show } from "solid-js";
 import { date as dayText } from "../../../community-shared/dates";
 import { Icon, IconSvg } from "../../../components/Icon";
+import { Tooltip } from "../../../components/Tooltip";
 import { translate, translateWith } from "../../../i18n/translator";
 import { limitSeconds } from "../heavy-script";
 import type { PanelShell } from "./panel-shell";
@@ -45,9 +46,11 @@ export function PanelNotices(props: { session: ScriptSession; flows: ScriptFlows
               <span>{translateWith("{0} changed this script's code in the Community post on {1}.", u().update.author ?? translate("The author"), dayText(u().update.version))}</span>{" "}
               <a class="oak-panel__readonly-link" role="button" onClick={takePostUpdate}>Use the new code.</a>
             </span>
-            <button type="button" class="oak-panel__readonly-close" aria-label="Keep my version" title="Keep my version" onClick={skipPostUpdate}>
-              <IconSvg name="ui-x-12" />
-            </button>
+            <Tooltip text="Keep my version" side="top">
+              <button type="button" class="oak-panel__readonly-close" aria-label="Keep my version" onClick={skipPostUpdate}>
+                <IconSvg name="ui-x-12" />
+              </button>
+            </Tooltip>
           </div>
         )}
       </Show>
