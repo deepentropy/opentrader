@@ -8,7 +8,7 @@
  * exists" rule and the section order are the reference app's.
  */
 import { createSignal } from "solid-js";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 import { HEADER_MENUS, type HeaderMenuDef } from "../header/header-menus/registry";
 import { compareIntervals, intervalKind, longIntervalLabel } from "./interval-favorites";
 
@@ -55,24 +55,15 @@ export function sectionOf(id: string): IntervalSection | null {
   return null;
 }
 
-function load(): string[] {
-  try {
-    const raw = kv.getItem(STORAGE_KEY);
-    const v = raw ? (JSON.parse(raw) as unknown) : [];
+const [list, save] = persisted<string[]>(STORAGE_KEY, {
+  parse: (raw) => {
+    const v = JSON.parse(raw) as unknown;
     // Range ids saved before the range type was dropped are left out.
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && sectionOf(x) !== null && !x.endsWith("R")) : [];
-  } catch {
-    return [];
-  }
-}
-
-const [list, setList] = createSignal<string[]>(load());
-kv.onExternalChange(STORAGE_KEY, () => setList(load()));
-
-function save(next: string[]): void {
-  setList(next);
-  kv.setItem(STORAGE_KEY, JSON.stringify(next));
-}
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && sectionOf(x) !== null && !x.endsWith("R")) : undefined;
+  },
+  default: [],
+  sync: true,
+});
 
 /** The custom interval ids, in menu order. Reactive. */
 export function customIntervals(): string[] {
@@ -106,25 +97,21 @@ export const SECTION_TITLES: Record<IntervalSection, string> = {
 /** Folded sections of the interval menu (kv `ot:interval-menu-view-state`,
  *  true = folded; all open by default). */
 const VIEW_KEY = "ot:interval-menu-view-state";
-function loadView(): Partial<Record<IntervalSection, boolean>> {
-  try {
-    const v = JSON.parse(kv.getItem(VIEW_KEY) ?? "{}") as unknown;
-    return v && typeof v === "object" ? (v as Partial<Record<IntervalSection, boolean>>) : {};
-  } catch {
-    return {};
-  }
-}
-const [view, setView] = createSignal(loadView());
-kv.onExternalChange(VIEW_KEY, () => setView(loadView()));
+const [view, setView] = persisted<Partial<Record<IntervalSection, boolean>>>(VIEW_KEY, {
+  parse: (raw) => {
+    const v = JSON.parse(raw) as unknown;
+    return v && typeof v === "object" ? (v as Partial<Record<IntervalSection, boolean>>) : undefined;
+  },
+  default: {},
+  sync: true,
+});
 
 export function isSectionFolded(s: IntervalSection): boolean {
   return view()[s] ?? false;
 }
 
 export function setSectionFolded(s: IntervalSection, folded: boolean): void {
-  const next = { ...view(), [s]: folded };
-  setView(next);
-  kv.setItem(VIEW_KEY, JSON.stringify(next));
+  setView({ ...view(), [s]: folded });
 }
 
 /** The interval menu: the registry rows plus the custom ids, each in its

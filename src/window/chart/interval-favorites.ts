@@ -8,9 +8,8 @@
  * through kv (data/kv.ts). Keyed by canonical interval id ("10S", "60", "1D") — the
  * same ids the chart-interval dropdown rows + ChartView's `interval` prop use.
  */
-import { createSignal } from "solid-js";
 import { intervalKind as readInterval, type IntervalKind } from "../../data/interval";
-import * as kv from "../../data/kv";
+import { persisted } from "../../data/persisted";
 
 const STORAGE_KEY = "ot:favorite-intervals";
 
@@ -46,20 +45,12 @@ function sortIntervals(ids: string[]): string[] {
   return [...new Set(ids)].sort(compareIntervals);
 }
 
-function load(): string[] {
-  try {
-    const raw = kv.getItem(STORAGE_KEY);
-    if (raw) return sortIntervals(JSON.parse(raw) as string[]);
-  } catch {
-    /* malformed / unavailable — fall back to defaults */
-  }
-  return [...DEFAULT_FAVORITE_INTERVALS];
-}
-
-const [favorites, setFavorites] = createSignal<string[]>(load());
-
-// Live cross-window sync: re-seed from storage on another window's change.
-kv.onExternalChange(STORAGE_KEY, () => setFavorites(load()));
+// One preference for every window: it follows the other windows' changes.
+const [favorites, setFavorites] = persisted<string[]>(STORAGE_KEY, {
+  parse: (raw) => sortIntervals(JSON.parse(raw) as string[]),
+  default: [...DEFAULT_FAVORITE_INTERVALS],
+  sync: true,
+});
 
 /** Live, ordered list of favourited interval ids (global + persisted). */
 export const favoriteIntervals = favorites;
@@ -67,13 +58,7 @@ export const favoriteIntervals = favorites;
 /** Toggle an interval's favourited state; persists + notifies all readers. */
 export function toggleFavoriteInterval(id: string): void {
   const cur = favorites();
-  const next = cur.includes(id) ? cur.filter((x) => x !== id) : sortIntervals([...cur, id]);
-  setFavorites(next);
-  try {
-    kv.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    /* best-effort */
-  }
+  setFavorites(cur.includes(id) ? cur.filter((x) => x !== id) : sortIntervals([...cur, id]));
 }
 
 /** Short header-strip label for an interval id ("10S"→"10s", "60"→"1h", "1D"→"D"). The letter reads either case. */
