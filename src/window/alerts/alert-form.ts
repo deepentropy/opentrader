@@ -1,8 +1,8 @@
 /*
- * The alert dialog's form as plain values: the condition its fields describe,
- * whether it can be saved, and what the dialog remembers between two
- * openings. The dialog (AlertDialog.tsx) holds the fields in signals and reads
- * them through here.
+ * The alert dialog's form as plain values: the choices its selects offer, the
+ * condition its fields describe, whether it can be saved, and what the dialog
+ * remembers between two openings. The dialog (AlertDialog.tsx, alert-dialog/)
+ * holds the fields in a store and reads them through here.
  */
 import type { AlertCondition, AlertOperator, Operand, StudyConditionRef } from "../../data/alert-store";
 import { drawingOperand, indicatorOperand, studyConditionOperand, symbolOperand, type StudyChoice } from "../../data/alert-operands";
@@ -52,11 +52,51 @@ export type ConditionChoices = {
   fibChannel: boolean;
 };
 
+/** A symbol compared on the chart as the selects offer it, with its last price (null when it is not charted). */
+export type CompareChoice = { symbol: string; label: string; last: number | null };
+
+/** The studies the selects offer: the chart's (`charted`), then the ones the alert's own conditions (`saved`) read
+ *  when the symbol isn't charted or the study is gone, so editing never drops or misnames one of its operands. */
+export function studyChoices(charted: readonly StudyChoice[], saved: readonly AlertCondition[]): StudyChoice[] {
+  const opts = [...charted];
+  const ids = new Set(opts.map((o) => o.id));
+  for (const o of saved.flatMap((c) => [c.left, c.right, c.right2])) {
+    if (o && o.kind === "indicator" && !ids.has(o.indicatorId)) {
+      // Its saved label carries the inputs (and the plot): the title alone.
+      opts.push({ id: o.indicatorId, label: o.inputs && o.label ? o.label.replace(/ \(.*$/, "") : (o.label ?? "indicator"), inputs: o.inputs });
+      ids.add(o.indicatorId);
+    }
+  }
+  return opts;
+}
+
+/** The compared symbols the selects offer as sources: the chart's (`charted`), then the one each of the alert's own
+ *  conditions (`saved`) reads when it is no longer compared. */
+export function compareChoices(charted: readonly CompareChoice[], saved: readonly AlertCondition[]): CompareChoice[] {
+  const opts: CompareChoice[] = charted.map((c) => ({ symbol: c.symbol.toUpperCase(), label: c.label, last: c.last }));
+  for (const l of saved.map((c) => c.left)) {
+    if (l.kind === "symbol" && !opts.some((o) => o.symbol === l.symbol.toUpperCase())) opts.push({ symbol: l.symbol.toUpperCase(), label: l.label ?? l.symbol, last: null });
+  }
+  // The same symbol compared twice: one source.
+  return opts.filter((o, i) => opts.findIndex((x) => x.symbol === o.symbol) === i);
+}
+
 /** A condition of the study itself: no plot, nothing compared. */
 export const isOwnCondition = (op: AlertOperator) => op === "alert_condition" || op === "alert_function" || isStrategyOperator(op);
 
 /** A channel between two bounds (not a drawing's). */
 export const isValueBand = (f: Pick<ConditionFields, "op" | "rightKind">) => isBandOperator(f.op) && f.rightKind !== "drawing";
+
+/** The condition reads a study or a compared symbol (its source, what it is compared with, one of its bounds): it
+ *  has the per-bar triggers. */
+export const readsStudy = (f: ConditionFields): boolean =>
+  f.leftKind !== "price" || (!isMovingOperator(f.op) && (isValueBand(f) ? /^(ind|sym):/.test(f.upperSel) || /^(ind|sym):/.test(f.lowerSel) : f.rightKind === "indicator" || f.rightKind === "symbol"));
+
+/** "in N bars" of a moving condition as it is saved: the count typed, from `min` to 300; `min` when none is typed. */
+export function barsCount(text: string, min: number): number {
+  const n = Math.round(Number(text));
+  return text !== "" && Number.isFinite(n) ? Math.max(min, Math.min(300, n)) : min;
+}
 
 /** The source of the condition: a study's plot (or its own condition), a compared symbol, else the price. */
 export function buildLeft(f: ConditionFields, c: ConditionChoices): Operand {

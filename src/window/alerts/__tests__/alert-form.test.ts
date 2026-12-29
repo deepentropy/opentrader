@@ -16,15 +16,19 @@ vi.mock("../../../data/kv", () => ({
 vi.mock("../../chart/indicators/registry", () => ({ getIndicatorEntry: (id: string) => mocks.entries[id] }));
 
 import {
+  barsCount,
   buildLeft,
   buildRight,
   buildRight2,
+  compareChoices,
   conditionOf,
   conditionValid,
   fieldText,
   isValidWebhookUrl,
   openPlaceholderGroups,
+  readsStudy,
   saveOpenPlaceholderGroups,
+  studyChoices,
   type ConditionChoices,
   type ConditionFields,
 } from "../alert-form";
@@ -107,6 +111,80 @@ describe("alert form: the condition its fields describe", () => {
 
   it("a condition of the study itself compares nothing", () => {
     expect(buildRight(fields({ op: "alert_function", leftKind: "indicator", leftIndicator: "rsi" }), choices())).toEqual({ kind: "value", value: 0 });
+  });
+});
+
+describe("alert form: the choices offered", () => {
+  const cond = (c: Partial<AlertCondition>): AlertCondition => ({ left: { kind: "price" }, op: "crossing", right: { kind: "value", value: 1 }, resolution: "60", ...c });
+
+  it("the chart's studies, then the ones the alert reads that are gone, once each", () => {
+    const charted = [{ id: "rsi", label: "RSI", inputs: { length: 14 } }];
+    const saved = [
+      cond({ left: { kind: "indicator", indicatorId: "rsi", label: "RSI (14)" } }),
+      // Its saved label carries the inputs and the plot: the title alone is kept.
+      cond({ left: { kind: "indicator", indicatorId: "macd", label: "MACD (close, 12, 26, 9): Signal", inputs: { fast: 12 } }, right: { kind: "indicator", indicatorId: "macd", label: "MACD" } }),
+      cond({ op: "inside", right: { kind: "value", value: 2 }, right2: { kind: "indicator", indicatorId: "old", label: "Old study (3)" } }),
+      cond({ right: { kind: "indicator", indicatorId: "bare" } }),
+    ];
+    expect(studyChoices(charted, saved)).toEqual([
+      { id: "rsi", label: "RSI", inputs: { length: 14 } },
+      { id: "macd", label: "MACD", inputs: { fast: 12 } },
+      { id: "old", label: "Old study (3)", inputs: undefined },
+      { id: "bare", label: "indicator", inputs: undefined },
+    ]);
+    // The chart's list is not changed.
+    expect(charted).toHaveLength(1);
+    expect(studyChoices(charted, [])).toEqual(charted);
+  });
+
+  it("the chart's compared symbols in capitals, one per symbol, then the source of the alert when it is gone", () => {
+    const charted = [
+      { symbol: "nasdaq:msft", label: "Microsoft Corp. (NASDAQ)", last: 410 },
+      { symbol: "NASDAQ:MSFT", label: "Microsoft again", last: 411 },
+    ];
+    const saved = [
+      cond({ left: { kind: "symbol", symbol: "nasdaq:msft", label: "Microsoft" } }),
+      cond({ left: { kind: "symbol", symbol: "nyse:ibm", label: "IBM (NYSE)" } }),
+      cond({ left: { kind: "symbol", symbol: "NYSE:GE" } }),
+      // What a condition is compared with is not a source.
+      cond({ right: { kind: "symbol", symbol: "NYSE:F", label: "Ford" } }),
+    ];
+    expect(compareChoices(charted, saved)).toEqual([
+      { symbol: "NASDAQ:MSFT", label: "Microsoft Corp. (NASDAQ)", last: 410 },
+      { symbol: "NYSE:IBM", label: "IBM (NYSE)", last: null },
+      { symbol: "NYSE:GE", label: "NYSE:GE", last: null },
+    ]);
+  });
+});
+
+describe("alert form: what the trigger and the bar count read", () => {
+  it("a condition reads a study by its source, what it is compared with or a bound", () => {
+    expect(readsStudy(fields())).toBe(false);
+    expect(readsStudy(fields({ leftKind: "indicator" }))).toBe(true);
+    expect(readsStudy(fields({ leftKind: "symbol" }))).toBe(true);
+    expect(readsStudy(fields({ rightKind: "indicator" }))).toBe(true);
+    expect(readsStudy(fields({ rightKind: "symbol" }))).toBe(true);
+    expect(readsStudy(fields({ rightKind: "drawing" }))).toBe(false);
+    // A moving condition compares nothing: what was chosen before does not count.
+    expect(readsStudy(fields({ op: "moving_up", rightKind: "indicator" }))).toBe(false);
+    // A channel between two bounds: its bounds count, not what was compared before.
+    expect(readsStudy(fields({ op: "inside", rightKind: "indicator" }))).toBe(false);
+    expect(readsStudy(fields({ op: "inside", upperSel: "ind:rsi" }))).toBe(true);
+    expect(readsStudy(fields({ op: "inside", lowerSel: "sym:NASDAQ:MSFT" }))).toBe(true);
+    // A drawing's channel has no bounds of its own.
+    expect(readsStudy(fields({ op: "inside", rightKind: "drawing", upperSel: "ind:rsi" }))).toBe(false);
+  });
+
+  it("the bar count typed, rounded, from the minimum to 300; the minimum when none is typed", () => {
+    expect(barsCount("", 1)).toBe(1);
+    expect(barsCount("", 2)).toBe(2);
+    expect(barsCount("5", 1)).toBe(5);
+    expect(barsCount("4.6", 1)).toBe(5);
+    expect(barsCount("1", 2)).toBe(2);
+    expect(barsCount("0", 1)).toBe(1);
+    expect(barsCount("-3", 1)).toBe(1);
+    expect(barsCount("301", 1)).toBe(300);
+    expect(barsCount("abc", 2)).toBe(2);
   });
 });
 

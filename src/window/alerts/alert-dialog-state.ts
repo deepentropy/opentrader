@@ -15,6 +15,7 @@ import { ISO_WEEKDAYS, PRESET_SEGMENTS, localTimeZone, schedulePreset, type Sche
 import { sectionOf } from "../chart/custom-intervals";
 import { isValidWebhookUrl, type ConditionFields, type SideKind } from "./alert-form";
 import { serverNow } from "../../data/server-clock";
+import { dateText } from "../../i18n/format";
 
 // ── Condition editor ──
 
@@ -125,6 +126,41 @@ export function expiryTime(key: ExpiryKey, customMs: number | null, now = server
   }
   if (key === "custom") return customMs;
   return null;
+}
+
+/** Trigger choices. A condition on price offers "Once only" and "Every
+ *  time"; one that reads a study has the per-bar ones, and "Every time" is
+ *  then called "Once per minute" and comes last. */
+export const FREQUENCIES: { key: AlertFrequency; label: string; desc: string }[] = [
+  { key: "only_once", label: "Once only", desc: "Triggers once when condition is met" },
+  { key: "every_time", label: "Every time", desc: "Triggers once per minute while condition remains met" },
+];
+export const STUDY_FREQUENCIES: { key: AlertFrequency; label: string; desc: string }[] = [
+  { key: "only_once", label: "Once only", desc: "Triggers once when condition is met" },
+  { key: "once_per_bar", label: "Once per bar", desc: "Triggers once per bar when condition is met" },
+  { key: "once_per_bar_close", label: "Once per bar close", desc: "Triggers every time condition is met at bar close" },
+  { key: "every_time", label: "Once per minute", desc: "Triggers once per minute while condition remains met" },
+];
+
+/** The Trigger menu's rows: the choices of `list`, then the alert's own trigger when it is not one of them (an alert
+ *  being edited keeps it as a choice). */
+export function frequencyOptions(list: typeof FREQUENCIES, frequency: AlertFrequency): { value: AlertFrequency; label: string; desc: string }[] {
+  const kept = list.some((f) => f.key === frequency) ? [] : STUDY_FREQUENCIES.filter((f) => f.key === frequency);
+  return [...list, ...kept].map((f) => ({ value: f.key, label: f.label, desc: f.desc }));
+}
+
+/** "Oct 7, 23:59" */
+export function shortDateTime(ms: number): string {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${dateText(d, { month: "short", day: "numeric" })}, ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** datetime-local value of a time. */
+export function toLocalInput(ms: number): string {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 /** The trigger and the expiration. A rule that already expires opens on "Custom date" with its time. */

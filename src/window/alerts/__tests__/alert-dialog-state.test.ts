@@ -12,12 +12,17 @@ vi.mock("../../../data/kv", () => ({
 vi.mock("../../chart/indicators/registry", () => ({ getIndicatorEntry: () => undefined }));
 
 import {
+  FREQUENCIES,
+  STUDY_FREQUENCIES,
   conditionFields,
   createMessageState,
   createNotificationsState,
   createSettingsState,
   expiryTime,
+  frequencyOptions,
   openingFields,
+  shortDateTime,
+  toLocalInput,
 } from "../alert-dialog-state";
 import { conditionOf, type ConditionChoices } from "../alert-form";
 
@@ -114,6 +119,33 @@ describe("settings", () => {
     expect(expiryTime("1w", null, now)).toBe(now + 7 * 86_400_000);
     expect(expiryTime("1m", null, now)).toBe(new Date(2026, 11, 10, 9, 30).getTime());
     expect(expiryTime("custom", 5, now)).toBe(5);
+  });
+
+  it("the trigger rows: the list's choices, then the alert's own trigger when the list lacks it", () => {
+    expect(frequencyOptions(FREQUENCIES, "only_once").map((o) => [o.value, o.label])).toEqual([
+      ["only_once", "Once only"],
+      ["every_time", "Every time"],
+    ]);
+    // An alert saved "Once per bar", now on the price alone: its trigger stays a choice, last.
+    expect(frequencyOptions(FREQUENCIES, "once_per_bar").map((o) => o.value)).toEqual(["only_once", "every_time", "once_per_bar"]);
+    expect(frequencyOptions(FREQUENCIES, "once_per_bar")[2]).toEqual({ value: "once_per_bar", label: "Once per bar", desc: "Triggers once per bar when condition is met" });
+    // A study: the per-bar triggers, and "Every time" named "Once per minute", last.
+    expect(frequencyOptions(STUDY_FREQUENCIES, "every_time").map((o) => [o.value, o.label])).toEqual([
+      ["only_once", "Once only"],
+      ["once_per_bar", "Once per bar"],
+      ["once_per_bar_close", "Once per bar close"],
+      ["every_time", "Once per minute"],
+    ]);
+  });
+
+  it("a time as the expiration rows and the date field write it, in local time", () => {
+    const t = new Date(2026, 9, 7, 23, 59).getTime();
+    expect(shortDateTime(t)).toBe("Oct 7, 23:59");
+    expect(shortDateTime(new Date(2026, 0, 3, 4, 5).getTime())).toBe("Jan 3, 04:05");
+    expect(toLocalInput(t)).toBe("2026-10-07T23:59");
+    expect(toLocalInput(new Date(2026, 0, 3, 4, 5).getTime())).toBe("2026-01-03T04:05");
+    // What the date field gives back is the same minute.
+    expect(Date.parse(toLocalInput(t))).toBe(t);
   });
 
   it("an expiring alert opens on its date; a custom date starts a week ahead", () => {

@@ -1,5 +1,5 @@
 import { translate, translateWith } from "../../i18n/translator";
-import { dateText, listText } from "../../i18n/format";
+import { listText } from "../../i18n/format";
 /*
  * AlertDialog — create or edit a single alert rule.
  *
@@ -19,386 +19,56 @@ import { dateText, listText } from "../../i18n/format";
  * (prefilled with the clicked symbol + price), or with an `editId` to edit.
  */
 import { track } from "../../data/analytics";
-import { For, Show, batch, createEffect, createMemo, createSignal, onCleanup, onMount, untrack } from "solid-js";
+import { For, Show, batch, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
-import { createStore } from "solid-js/store";
-import {
-  alertStore,
-  alertWebhook,
-  setAlertWebhook,
-  type AlertCondition,
-  type AlertFrequency,
-  type AlertOperator,
-  type StudyConditionRef,
-} from "../../data/alert-store";
+import { alertStore, alertWebhook, setAlertWebhook, type AlertCondition, type AlertFrequency } from "../../data/alert-store";
 import { alertDeleteName, confirmDeleteAlert } from "./confirm-delete-alert";
+import { fixedFrequency, savedConditions, sharedBarInterval } from "../../data/alert-operands";
 import {
-  callsGiveMessages,
-  chartStudies,
-  defaultFibLevel,
-  defaultFibLevel2,
-  drawingOperators,
-  fibLevelText,
-  fixedFrequency,
-  movingBarsMin,
-  savedConditions,
-  sharedBarInterval,
-  strategyOperators,
-  studyLabel,
-  studyPlots,
-} from "../../data/alert-operands";
-import {
-  LEVEL_OPERATORS,
   OPERATOR_LABELS,
   bandOperatorLabel,
   isBandOperator,
   defaultAlertMessage,
-  isPercentOperator,
-  priceableDrawings,
-  VWAP_PLOTS,
   alertIntervalText,
-  conditionHasIntervalRow,
-  alertAmountText,
-  drawingSelectLabel,
-  isMovingOperator,
-  VALUE_OPERATORS,
-  isStrategyOperator,
   MAX_CONDITIONS,
   blocksMoreConditions,
   ruleConditions,
 } from "../../data/alert-condition";
-import { isStrategyId } from "../chart/indicators/strategy-entries";
-import { chartComparesFor, chartLastPrice, indicatorPlotValue } from "../../data/chart-state-registry";
-import { quoteFor } from "../../data/quotes";
-import { cachedSymbolSessions } from "../../data/session";
-import { buildIntervalMenu, sectionOf, SECTION_TITLES, type IntervalSection } from "../chart/custom-intervals";
-import { compareIntervals, favoriteIntervals, longIntervalLabel } from "../chart/interval-favorites";
-import { hasAlertFunction, studyConditions } from "../../data/alert-study-conditions";
-import { appendPlaceholder, placeholderGroups, type PlaceholderGroup } from "../../data/alert-placeholders";
+import { appendPlaceholder, placeholderGroups } from "../../data/alert-placeholders";
 import { messageOutputs } from "../../data/alert-outputs";
-import { studyOperandValue } from "../../data/alert-studies";
-import { stepAmountText } from "../../data/study-format";
-import { priceFieldProps } from "../../i18n/price-field";
 import { getIndicatorEntry } from "../chart/indicators/registry";
-import type { SessionId } from "../../data/session/symbol-sessions";
-import { isFullSymbol, isSupportedResolution, toFullSymbol } from "../../data/datafeed";
-import { SOUND_DURATIONS, SOUND_GROUP, SOUND_OPTIONS, isAlertSoundPlaying, playAlertSound, stopAlertSound } from "../../data/alert-sounds";
-import { alertSettings } from "../../data/alert-settings";
+import { isFullSymbol, toFullSymbol } from "../../data/datafeed";
 import { ensureNotificationPermission } from "../../data/alert-delivery";
 import { attachDialogSize } from "./dialog-size";
 import { createDialogKeys } from "../../components/Dialog";
-import { createPopover } from "../../components/popover";
 import * as form from "./alert-form";
-import { fieldText, openPlaceholderGroups, saveOpenPlaceholderGroups, type ConditionChoices, type SideKind } from "./alert-form";
+import { readsStudy } from "./alert-form";
 import {
+  FREQUENCIES,
+  STUDY_FREQUENCIES,
   conditionFields,
   createMessageState,
   createNotificationsState,
   createSettingsState,
   expiryTime,
-  openingFields,
-  type EditorFields,
+  frequencyOptions,
+  shortDateTime,
+  toLocalInput,
   type ExpiryKey,
 } from "./alert-dialog-state";
-import { PRESET_SEGMENTS, PRESET_TITLES, localTimeZone, schedulePreset, scheduleTitle, segmentText, type SchedulePreset } from "../../data/alert-schedule";
 import { tickerOf } from "../../data/symbol-name";
 import { IconSvg } from "../../components/Icon";
-
-type Props = {
-  /** When set, edit this existing rule instead of creating one. */
-  editId?: string;
-  /** Prefill symbol (full name "EXCHANGE:TICKER") for new rules. */
-  symbol?: string;
-  /** Prefill the right-hand value (e.g. the clicked chart price). */
-  price?: number;
-  /** New alert on a study (chart menu in a study pane): the left operand. */
-  indicatorId?: string;
-  /** New alert on a compared symbol (its full name): the left operand. */
-  compareSymbol?: string;
-  /** New alert on a drawing (its "Add alert" button): the right operand. */
-  drawingId?: string;
-  /** Chart interval to stamp onto the rule as its resolution. */
-  interval: string;
-  /** Session of the chart (regular or extended hours), kept on a new alert. */
-  session?: SessionId;
-  onClose: () => void;
-};
-
-
-/** Trigger choices. A condition on price offers "Once only" and "Every
- *  time"; one that reads a study has the per-bar ones, and "Every time" is
- *  then called "Once per minute" and comes last. */
-const FREQUENCIES: { key: AlertFrequency; label: string; desc: string }[] = [
-  { key: "only_once", label: "Once only", desc: "Triggers once when condition is met" },
-  { key: "every_time", label: "Every time", desc: "Triggers once per minute while condition remains met" },
-];
-const STUDY_FREQUENCIES: { key: AlertFrequency; label: string; desc: string }[] = [
-  { key: "only_once", label: "Once only", desc: "Triggers once when condition is met" },
-  { key: "once_per_bar", label: "Once per bar", desc: "Triggers once per bar when condition is met" },
-  { key: "once_per_bar_close", label: "Once per bar close", desc: "Triggers every time condition is met at bar close" },
-  { key: "every_time", label: "Once per minute", desc: "Triggers once per minute while condition remains met" },
-];
-
-/** "Oct 7, 23:59" */
-function shortDateTime(ms: number): string {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${dateText(d, { month: "short", day: "numeric" })}, ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-/** datetime-local value of a time. */
-function toLocalInput(ms: number): string {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-type MenuOption = { value: string; label: string; desc?: string; right?: string; disabled?: boolean; icon?: string; /** A play button at the end of the row (sound preview). */ play?: () => void; /** A line above the row (a new group). */ sep?: boolean };
-
-/** Condition icons (18 x 18, by name). A level is a horizontal line, a
- *  channel two of them; the arrow or the dot is the price. */
-const OPERATOR_ICONS: Record<AlertOperator, string> = {
-  crossing: "ui-alert-crossing-18",
-  crossing_up: "ui-alert-crossing-up-18",
-  crossing_down: "ui-alert-crossing-down-18",
-  greater: "ui-alert-greater-18",
-  less: "ui-alert-less-18",
-  moving_up: "ui-alert-moving-up-18",
-  moving_down: "ui-alert-moving-down-18",
-  moving_up_pct: "ui-alert-moving-up-18",
-  moving_down_pct: "ui-alert-moving-down-18",
-  entering: "ui-alert-entering-18",
-  exiting: "ui-alert-exiting-18",
-  inside: "ui-alert-inside-18",
-  outside: "ui-alert-outside-18",
-  hits_level: "ui-alert-hits-level-18",
-  // A study's own conditions are listed by title, without an icon.
-  alert_condition: "",
-  // A script's alert() calls: a function sign.
-  alert_function: "ui-alert-function-18",
-  strategy_orders: "",
-  strategy_orders_and_alerts: "",
-  strategy_alerts: "",
-  // Alerts on a stock screen are made from the screener, not in this dialog.
-  screen_enter: "",
-  screen_exit: "",
-};
-
-/** Dropdown of the dialog. `box`: a 34 px bordered control showing the value;
- *  `inline`: the value as text with a chevron (Trigger, Expiration). `more`:
- *  the options after this count sit behind a "Show more" row. */
-function AdMenu(props: { variant: "box" | "inline"; value: string; options: MenuOption[]; onPick: (v: string) => void; more?: number; label?: string; placeholder?: string; group?: string; /** One option only: shown read-only (no menu). */ lockSingle?: boolean }) {
-  const [open, setOpen] = createSignal(false);
-  const [all, setAll] = createSignal(false);
-  // The menu and its button: a press outside closes it, Escape is the dialog's.
-  const el = createPopover(undefined, { onClose: () => setOpen(false), placement: false, active: open, escape: "none" });
-  const current = () => props.options.find((o) => o.value === props.value);
-  const locked = () => !!props.lockSingle && props.options.length <= 1;
-  const cut = () => (props.more !== undefined && !all() && props.options.findIndex((o) => o.value === props.value) < props.more ? props.more : props.options.length);
-  const menuIcon = (name: string) => (
-    <IconSvg name={name} class="ad-option-icon" />
-  );
-  const row = (o: MenuOption) => (
-    <>
-    <Show when={o.sep}><div class="ad-option-sep" role="separator" /></Show>
-    <button
-      type="button"
-      role="option"
-      aria-selected={o.value === props.value}
-      disabled={o.disabled}
-      class="ad-option"
-      classList={{ "is-selected": o.value === props.value, "has-desc": !!o.desc }}
-      onClick={() => { props.onPick(o.value); setOpen(false); }}
-    >
-      <Show when={o.icon}>{menuIcon(o.icon!)}</Show>
-      <span class="ad-option-main">
-        <span class="ad-option-label">{o.label}</span>
-        <Show when={o.desc}><span class="ad-option-desc">{o.desc}</span></Show>
-      </span>
-      <Show when={o.right}><span class="ad-option-right">{o.right}</span></Show>
-      <Show when={o.play}>
-        <span class="ad-option-play" role="button" title="Play" onClick={(e) => { e.stopPropagation(); o.play!(); }}>
-          <IconSvg name="ui-play-circle-18" />
-        </span>
-      </Show>
-    </button>
-    </>
-  );
-  return (
-    <div class={`ad-menu ad-menu--${props.variant}`} ref={el}>
-      <button
-        type="button"
-        class="ad-menu-btn"
-        aria-label={props.label}
-        aria-expanded={open()}
-        aria-disabled={locked() || undefined}
-        onClick={() => { if (locked()) return; setAll(false); setOpen(!open()); }}
-      >
-        <Show when={current()?.icon}>{menuIcon(current()!.icon!)}</Show>
-        <span class="ad-menu-value">{current()?.label ?? props.placeholder ?? ""}</span>
-        <IconSvg name="ui-caret-down-18-s" class={open() ? "ad-chevron is-open" : "ad-chevron"} />
-      </button>
-      <Show when={open()}>
-        <div class="ad-menu-list" role="listbox">
-          <Show when={props.group}><div class="ad-option-group">{props.group}</div></Show>
-          <For each={props.options.slice(0, cut())}>{row}</For>
-          <Show when={cut() < props.options.length}>
-            <button type="button" class="ad-option ad-option-more" onClick={() => setAll(true)}>
-              <span class="ad-option-label">Show more</span>
-              <IconSvg name="ui-caret-down-18-s" class="ad-chevron" />
-            </button>
-          </Show>
-        </div>
-      </Show>
-    </div>
-  );
-}
-
-/** Interval sections of the Interval row (no ticks or ranges). */
-const INTERVAL_SECTIONS: IntervalSection[] = ["seconds", "minutes", "hours", "days"];
-const isAlertInterval = (id: string) => INTERVAL_SECTIONS.includes(sectionOf(id) as IntervalSection);
-type IntervalGroup = { id: string; title: string; items: string[] };
-
-/** Groups of the Interval menu: the interval menu's rows (built-in and
- *  custom) by section, with `extra` (the chart's interval, the alert's own)
- *  added where missing. */
-function intervalGroups(extra: string[]): IntervalGroup[] {
-  const ids = new Set<string>();
-  for (const s of buildIntervalMenu().sections) for (const r of s.items) if (!r.iconName && isAlertInterval(r.id)) ids.add(r.id);
-  for (const id of extra) if (isAlertInterval(id)) ids.add(id);
-  const all = [...ids].sort(compareIntervals);
-  return INTERVAL_SECTIONS.map((k) => ({ id: k, title: SECTION_TITLES[k], items: all.filter((id) => sectionOf(id) === k) })).filter((g) => g.items.length > 0);
-}
-
-/** Interval row of a condition: the button shows "Same as chart" with the
- *  chart's interval, or the chosen one ("1h"). Its menu: "Same as chart",
- *  then Favorites and the interval sections, folded except the one the
- *  choice was made in (or the one holding it); a row is selected in the
- *  group it was picked from only. */
-function AdIntervalMenu(props: { value: string; origin: string; chart?: string; favorites: string[]; groups: IntervalGroup[]; onPick: (id: string, origin: string) => void }) {
-  const [open, setOpen] = createSignal(false);
-  const [unfolded, setUnfolded] = createSignal<Record<string, boolean>>({});
-  const [maxHeight, setMaxHeight] = createSignal(420);
-  let btn: HTMLButtonElement | undefined;
-  let list: HTMLDivElement | undefined;
-  // The width of the list's scroll bar, once the rows are laid out (folding a section changes it).
-  createEffect(() => {
-    if (!open()) return;
-    unfolded();
-    queueMicrotask(() => list?.style.setProperty("--ad-iv-scrollbar", `${list.offsetWidth - list.clientWidth}px`));
-  });
-  const el = createPopover(undefined, { onClose: () => setOpen(false), placement: false, active: open, escape: "none" });
-  const groups = (): IntervalGroup[] => [...(props.favorites.length ? [{ id: "favorites", title: "Favorites", items: props.favorites }] : []), ...props.groups];
-  const toggle = () => {
-    if (open()) { setOpen(false); return; }
-    const init: Record<string, boolean> = {};
-    for (const g of groups()) init[g.id] = g.id === "favorites" ? props.origin === "favorites" : props.origin !== "favorites" && g.items.includes(props.value);
-    setUnfolded(init);
-    // The list goes down to the bottom of the window at most.
-    if (btn) setMaxHeight(Math.max(160, window.innerHeight - btn.getBoundingClientRect().bottom - 8));
-    setOpen(true);
-  };
-  const pick = (id: string, origin: string) => { props.onPick(id, origin); setOpen(false); };
-  const same = () => props.origin === "same-as-chart";
-  return (
-    <div class="ad-menu ad-menu--box ad-iv" ref={el}>
-      <button type="button" class="ad-menu-btn" ref={btn} data-name="resolution-dropdown" aria-label="Interval" aria-expanded={open()} onClick={toggle}>
-        <span class="ad-menu-value">{same() ? "Same as chart" : alertIntervalText(props.value, true)}</span>
-        <Show when={same() && props.chart}><span class="ad-iv-hint">{longIntervalLabel(props.chart!)}</span></Show>
-        <IconSvg name="ui-caret-down-18-s" class={open() ? "ad-chevron is-open" : "ad-chevron"} />
-      </button>
-      <Show when={open()}>
-        <div class="ad-iv-menu" role="listbox" style={{ "max-height": `${maxHeight()}px` }} ref={list}>
-          <div class="ad-iv-rows">
-          <Show when={props.chart}>
-            <button type="button" role="option" aria-selected={same()} class="ad-option" classList={{ "is-selected": same() }} onClick={() => pick(props.chart!, "same-as-chart")}>
-              <span class="ad-option-main"><span class="ad-option-label">Same as chart</span></span>
-              <span class="ad-option-right">{longIntervalLabel(props.chart!)}</span>
-            </button>
-            <div class="ad-ph-divider" role="separator" />
-          </Show>
-          <For each={groups()}>
-            {(g, i) => (
-              <>
-                <button type="button" class="ad-ph-title" role="group" aria-expanded={!!unfolded()[g.id]} onClick={() => setUnfolded({ ...unfolded(), [g.id]: !unfolded()[g.id] })}>
-                  <span class="ad-ph-title-text">{g.title}</span>
-                  <IconSvg name={unfolded()[g.id] ? "ui-caret-up-18-xs" : "ui-caret-down-18-xs"} />
-                </button>
-                <Show when={unfolded()[g.id]}>
-                  <For each={g.items}>
-                    {(id) => {
-                      const selected = () => props.value === id && props.origin === g.id;
-                      return (
-                        <button type="button" role="option" aria-selected={selected()} class="ad-option" classList={{ "is-selected": selected() }} disabled={!isSupportedResolution(id)} onClick={() => pick(id, g.id)}>
-                          <span class="ad-option-main"><span class="ad-option-label">{longIntervalLabel(id)}</span></span>
-                        </button>
-                      );
-                    }}
-                  </For>
-                </Show>
-                <Show when={i() < groups().length - 1}><div class="ad-ph-divider" role="separator" /></Show>
-              </>
-            )}
-          </For>
-          </div>
-        </div>
-      </Show>
-    </div>
-  );
-}
-
-/** "Add placeholder" button of the message view and its menu: opens above the
- *  button, one foldable group per kind, a row = title + placeholder; a click
- *  adds the placeholder to the message and closes the menu. */
-function AdPlaceholders(props: { groups: PlaceholderGroup[]; onPick: (value: string) => void }) {
-  const [open, setOpen] = createSignal(false);
-  const [expanded, setExpanded] = createSignal(openPlaceholderGroups());
-  // Escape closes the menu only (the dialog stays).
-  const el = createPopover(undefined, { onClose: () => setOpen(false), placement: false, active: open });
-  const toggle = (id: string) => {
-    const next = { ...expanded(), [id]: !expanded()[id] };
-    setExpanded(next);
-    saveOpenPlaceholderGroups(next);
-  };
-  return (
-    <div class="ad-ph" ref={el}>
-      <button type="button" class="ad-small-btn" data-name="alert-message-placeholder-button" aria-expanded={open()} onClick={() => setOpen(!open())}>
-        Add placeholder
-      </button>
-      <Show when={open()}>
-        <div class="ad-ph-menu" role="menu" data-name="alert-placeholders-menu">
-          <For each={props.groups.filter((g) => g.items.length)}>
-            {(g, i) => (
-              <>
-                <Show when={i() > 0}><div class="ad-ph-divider" role="separator" /></Show>
-                <button type="button" class="ad-ph-title" role="group" aria-expanded={!!expanded()[g.id]} onClick={() => toggle(g.id)}>
-                  <span class="ad-ph-title-text">{g.title}</span>
-                  <IconSvg name={expanded()[g.id] ? "ui-caret-up-18-xs" : "ui-caret-down-18-xs"} />
-                </button>
-                <Show when={expanded()[g.id]}>
-                  <For each={g.items}>
-                    {(it) => (
-                      <button type="button" class="ad-ph-item" role="option" onClick={() => { props.onPick(it.value); setOpen(false); }}>
-                        <span class="ad-ph-item-title">{it.title}</span>
-                        <span class="ad-ph-item-value">{it.value}</span>
-                      </button>
-                    )}
-                  </For>
-                </Show>
-              </>
-            )}
-          </For>
-        </div>
-      </Show>
-    </div>
-  );
-}
+import type { AlertDialogProps, ConditionDraft } from "./alert-dialog/context";
+import { AdMenu, AdPlaceholders, type MenuOption } from "./alert-dialog/menus";
+import { arrow } from "./alert-dialog/icons";
+import { createConditionModel } from "./alert-dialog/condition-model";
+import { conditionEditor } from "./alert-dialog/condition-editor";
+import { notificationsPage } from "./alert-dialog/notifications-page";
 
 /** The web version (alerts checked by the browser tab). */
 const WEB_BUILD = import.meta.env.MODE === "web";
 
-
-export function AlertDialog(props: Props) {
+export function AlertDialog(props: AlertDialogProps) {
   const existing = props.editId ? alertStore.rule(props.editId) : undefined;
 
   const [symbol, setSymbol] = createSignal((existing?.symbol ?? props.symbol ?? "").toUpperCase());
@@ -410,119 +80,12 @@ export function AlertDialog(props: Props) {
   const [conds, setConds] = createSignal<AlertCondition[]>(existing?.and?.length ? ruleConditions(existing) : []);
   const multi = () => conds().length >= 2;
   const [seed, setSeed] = createSignal<AlertCondition | undefined>(existing ? ruleConditions(existing)[0] : undefined);
-  /** The condition view: the index it edits and the condition before (null: a new one). */
-  const [draft, setDraft] = createSignal<{ index: number; saved: AlertCondition | null } | null>(null);
+  const [draft, setDraft] = createSignal<ConditionDraft | null>(null);
 
-  // The set of indicators / priceable drawings available for the symbol comes
-  // from the charted symbol; captured once at open (the dialog is short-lived).
-  // A drawing is a choice only in the dialog opened from it (its alert button) or the alert made on it.
-  const drawings = () =>
-    priceableDrawings(symbol()).filter((d) => d.id === props.drawingId || (existing?.right.kind === "drawing" && existing.right.drawingId === d.id));
-
-  // Include the rule's *existing* operands as options even when the symbol
-  // isn't currently charted (or the study/drawing is gone), so editing never
-  // silently drops or mis-displays an indicator/drawing operand.
-  const indicatorOptions = createMemo(() => {
-    const opts = chartStudies(symbol());
-    const ids = new Set(opts.map((o) => o.id));
-    const saved = [...(existing ? ruleConditions(existing) : []), ...conds()];
-    for (const o of saved.flatMap((c) => [c.left, c.right, c.right2])) {
-      if (o && o.kind === "indicator" && !ids.has(o.indicatorId)) {
-        // Its saved label carries the inputs (and the plot): the title alone.
-        opts.push({ id: o.indicatorId, label: o.inputs && o.label ? o.label.replace(/ \(.*$/, "") : (o.label ?? "indicator"), inputs: o.inputs });
-        ids.add(o.indicatorId);
-      }
-    }
-    return opts;
-  });
-  /** The symbols compared on the chart: sources like the studies ("Microsoft Corp. (NASDAQ)"); the one of an alert
-   *  being edited stays. */
-  const compareOptions_ = createMemo(() => {
-    const opts: { symbol: string; label: string; last: number | null }[] = chartComparesFor(symbol()).map((c) => ({ symbol: c.symbol.toUpperCase(), label: c.label, last: c.last }));
-    for (const l of [...(existing ? ruleConditions(existing) : []), ...conds()].map((c) => c.left)) {
-      if (l.kind === "symbol" && !opts.some((o) => o.symbol === l.symbol.toUpperCase())) opts.push({ symbol: l.symbol.toUpperCase(), label: l.label ?? l.symbol, last: null });
-    }
-    // The same symbol compared twice: one source.
-    return opts.filter((o, i) => opts.findIndex((x) => x.symbol === o.symbol) === i);
-  });
-  /** A study as the selects name it: its legend title with its inputs ("MACD (close, 12, 26, 9)"). */
-  const studyName = (id: string): string => studyLabel(indicatorOptions(), id);
-  const drawingOptions = createMemo(() => {
-    const opts = drawings();
-    const r = seed()?.right;
-    if (r && r.kind === "drawing" && !opts.some((o) => o.id === r.drawingId)) {
-      return [...opts, { id: r.drawingId, label: r.label ?? "drawing", band: r.band ?? null, ...(r.plot != null ? { plots: VWAP_PLOTS } : {}) }];
-    }
-    return opts;
-  });
-
-
-  /** The conditions a study declares for alerts (script alertcondition(),
-   *  TPO extended levels), with its inputs on the chart. An alert being
-   *  edited keeps its own condition in the list. */
-  const condsOf = (indicatorId: string): StudyConditionRef[] => {
-    const list = studyConditions(getIndicatorEntry(indicatorId), indicatorOptions().find((o) => o.id === indicatorId)?.inputs);
-    const was = seed()?.left;
-    const kept = was?.kind === "indicator" && was.indicatorId === indicatorId ? was.condition : undefined;
-    return kept && !list.some((c) => c.id === kept.id) ? [kept, ...list] : list;
-  };
-
-  /** The study calls alert(): "Any alert() function call" comes first in its condition list. */
-  const callsOf = (indicatorId: string): boolean =>
-    hasAlertFunction(getIndicatorEntry(indicatorId)) || (seed()?.op === "alert_function" && seed()?.left.kind === "indicator" && (seed()!.left as { indicatorId: string }).indicatorId === indicatorId);
-  /** A strategy's conditions: its order fills, with its alert() calls and the calls only when it calls alert(). */
-  const strategyOpsOf = (indicatorId: string): AlertOperator[] => strategyOperators(callsOf(indicatorId));
-  // A study with alert() calls opens on them, one that declares conditions on its first one; a strategy on its
-  // first condition.
-  const firstStrategy = !existing && !!props.indicatorId && isStrategyId(props.indicatorId) ? strategyOpsOf(props.indicatorId)[0] : undefined;
-  const firstCalls = !existing && !!props.indicatorId && !firstStrategy && untrack(() => callsOf(props.indicatorId!));
-  const firstCond = !existing && props.indicatorId && !firstCalls && !firstStrategy ? untrack(() => condsOf(props.indicatorId!))[0] : undefined;
-  // A chart on ticks or ranges: the alert reads 1 minute.
-  const chartInterval = isAlertInterval(props.interval) ? props.interval : undefined;
-  // A saved number is shown as the source's values are written.
-  const savedText = (v: number) => fieldText(alertAmountText(existing?.symbol ?? symbol(), seed()?.left ?? { kind: "price" }, v));
-  const editorContext = { savedText, chartInterval };
-  /** The condition editor's fields (see ./alert-dialog-state). The value and the bounds follow the source's current
-   *  value until they are edited; the interval is "Same as chart" on a new alert, its own on an alert being edited. */
-  const [fields, setFields] = createStore<EditorFields>(
-    openingFields(
-      existing,
-      seed(),
-      {
-        indicatorId: props.indicatorId,
-        compareSymbol: props.compareSymbol,
-        drawingId: props.drawingId,
-        price: props.price,
-        op: firstStrategy ?? (firstCalls ? "alert_function" : firstCond ? "alert_condition" : "crossing"),
-        leftCond: firstCond?.id,
-      },
-      editorContext,
-    ),
-  );
-  const isCond = () => fields.op === "alert_condition";
-  /** "Any alert() function call": the script's calls give the message and how often it fires. */
-  const isCalls = () => fields.op === "alert_function";
-  /** A strategy's condition (its order fills, its alert() calls). */
-  const isStrat = () => isStrategyOperator(fields.op);
-  /** The alert() calls give the messages: "Any alert() function call", a strategy's "alert() function calls only". */
-  const isCallsOnly = () => callsGiveMessages(fields.op);
-  /** A condition of the study itself: no plot, nothing compared. */
-  const isOwn = () => isCond() || isCalls() || isStrat();
-  const leftStrategy = () => fields.leftKind === "indicator" && isStrategyId(fields.leftIndicator);
-  const leftCalls = () => fields.leftKind === "indicator" && callsOf(fields.leftIndicator) && !draft();
-  const leftConds = () => (fields.leftKind === "indicator" ? condsOf(fields.leftIndicator) : []);
-  const leftCondition = () => leftConds().find((c) => c.id === fields.leftCond);
-
-  // "in N bars" (1-300): 1 bar on a price, 2 on a study (a compared symbol is read like one) until it is edited.
-  const barsMin = () => movingBarsMin(fields.leftKind);
-  const barsValue = () => {
-    const n = Math.round(Number(fields.bars));
-    return fields.bars !== "" && Number.isFinite(n) ? Math.max(barsMin(), Math.min(300, n)) : barsMin();
-  };
-  const intervalChoices = createMemo(() => ({
-    favorites: favoriteIntervals().filter(isAlertInterval).sort(compareIntervals),
-    groups: intervalGroups([chartInterval ?? "", existing?.resolution ?? ""]),
-  }));
+  // ── Condition editor ── Its choices, its fields and what they give are made here once (alert-dialog/
+  // condition-model); conditionEditor(model) shows its rows, in the main view and in the condition view.
+  const model = createConditionModel({ props, existing, symbol, conds, seed, draft });
+  const { fields, setFields, editorContext, isCalls, isStrat, isCallsOnly, leftStrategy, leftCalls, barsValue, isMoving, band, choices, buildLeft, buildRight, buildRight2, condition, ruleResolution } = model;
 
   // Trigger and expiration, the message and the notifications (each view edits a copy, written back on Apply).
   const settings = createSettingsState(existing);
@@ -539,128 +102,11 @@ export function AlertDialog(props: Props) {
 
   // Which view of the dialog shows.
   const [view, setView] = createSignal<"main" | "message" | "notifications" | "condition">("main");
-  /** Play button of a sound row: plays it once, or stops it when it is the one playing. */
-  const previewSound = (key: string) => {
-    const was = isAlertSoundPlaying(key);
-    stopAlertSound();
-    if (!was) playAlertSound(key, { preview: true });
-  };
   const [symbolEdit, setSymbolEdit] = createSignal(!((existing?.symbol ?? props.symbol ?? "").trim()));
-
-  const isPct = () => isPercentOperator(fields.op);
-  /** Moving Up / Down (%): an amount in N bars, nothing compared. */
-  const isMoving = () => isMovingOperator(fields.op);
-  /** A channel between two bounds (not a drawing's). */
-  const valueBand = () => isBandOperator(fields.op) && fields.rightKind !== "drawing";
-
-  /** Current value of the source: the study's last value, the compared symbol's price, else the price. */
-  const sourceValue = (): number | null => {
-    if (fields.leftKind === "indicator") {
-      const c = studyPlots(fields.leftIndicator)[fields.leftPlot];
-      if (!c?.output) return indicatorPlotValue(symbol(), fields.leftIndicator, c?.plot ?? 0);
-      // An output the legend does not show: computed as the alert reads it.
-      const o = untrack(buildLeft);
-      return o.kind === "indicator" ? studyOperandValue(symbol(), o, fields.resolution, existing?.session ?? props.session ?? "RTH") : null;
-    }
-    if (fields.leftKind === "symbol") return compareOptions_().find((c) => c.symbol === fields.leftSymbol)?.last ?? quoteFor(fields.leftSymbol)?.last ?? null;
-    return chartLastPrice(symbol()) ?? quoteFor(symbol())?.last ?? null;
-  };
-  /** A value written as the source's values are. */
-  const valueText = (v: number) => fieldText(alertAmountText(symbol(), buildLeft(), v));
-  createEffect(() => {
-    const v = sourceValue();
-    if (v == null) return;
-    if (!fields.valueEdited) setFields("rightValue", untrack(() => valueText(v)));
-    if (!fields.boundsEdited) {
-      const tick = cachedSymbolSessions(symbol())?.tickAt(v) ?? 0.01;
-      setFields("upperValue", untrack(() => valueText(v + tick)));
-      setFields("lowerValue", untrack(() => valueText(v)));
-    }
-  });
-
-  // The drawing chosen as the level sets the conditions: a channel or a
-  // rectangle has entering / exiting / inside / outside, a vertical line
-  // only "Crossing" (once, so no trigger choice), a position its one fixed
-  // condition; a fib tool adds the choice of its level.
-  const drawingOption = () => (fields.rightKind === "drawing" ? drawingOptions().find((o) => o.id === fields.rightDrawing) : undefined);
-  const band = () => drawingOption()?.band ?? null;
-  const fibLevels = () => drawingOption()?.levels ?? [];
-  // An anchored VWAP: the five level conditions on one of its lines.
-  const vwapPlots = () => drawingOption()?.plots ?? [];
-  const fixedOperators = () => drawingOperators(drawingOption());
-  // A study without plots (a TPO) has only its conditions.
-  const operators = () => (leftStrategy() || (fields.leftKind === "indicator" && studyPlots(fields.leftIndicator).length === 0) ? [] : (fixedOperators() ?? VALUE_OPERATORS));
-  const operatorLabel = (o: AlertOperator) =>
-    !isBandOperator(o) ? OPERATOR_LABELS[o] : bandOperatorLabel(o, band() === "rectangle" ? "rectangle" : "channel");
-  createEffect(() => {
-    const list = operators();
-    const conds = leftConds();
-    const calls = leftCalls();
-    // A strategy: one of its conditions.
-    if (leftStrategy()) {
-      const own = strategyOpsOf(fields.leftIndicator);
-      if (!own.includes(untrack(() => fields.op))) setFields("op", own[0]);
-      return;
-    }
-    if (untrack(() => fields.op) === "alert_function" || isStrategyOperator(untrack(() => fields.op))) {
-      if (calls) return;
-      if (conds.length) {
-        setFields("leftCond", conds[0].id);
-        setFields("op", "alert_condition");
-      } else if (list.length) setFields("op", list[0]);
-      return;
-    }
-    if (untrack(() => fields.op) === "alert_condition") {
-      if (conds.some((c) => c.id === untrack(() => fields.leftCond))) return;
-      if (conds.length) setFields("leftCond", conds[0].id);
-      else if (list.length) setFields("op", list[0]);
-      return;
-    }
-    if (list.includes(untrack(() => fields.op))) return;
-    if (calls) setFields("op", "alert_function");
-    else if (conds.length) {
-      setFields("leftCond", conds[0].id);
-      setFields("op", "alert_condition");
-    } else if (list.length) setFields("op", list[0]);
-  });
-  /** The condition list: the script's alert() calls, a line, the study's conditions, a line, then the comparisons
-   *  ("Show more" after the first three); a strategy's own conditions only. */
-  const conditionOptions = (): MenuOption[] => {
-    if (leftStrategy()) return strategyOpsOf(fields.leftIndicator).map((o) => ({ value: o, label: OPERATOR_LABELS[o], icon: OPERATOR_ICONS[o] || undefined }));
-    return [
-      ...(leftCalls() ? [{ value: "alert_function", label: OPERATOR_LABELS.alert_function, icon: OPERATOR_ICONS.alert_function }] : []),
-      ...leftConds().map((c, i) => ({ value: `cond:${c.id}`, label: c.title, sep: i === 0 && leftCalls() })),
-      ...operators().map((o, i) => ({ value: o, label: operatorLabel(o), icon: OPERATOR_ICONS[o], sep: i === 0 && (leftConds().length > 0 || leftCalls()) })),
-    ];
-  };
-  createEffect(() => {
-    const lv = fibLevels();
-    if (lv.length && !lv.some((l) => l.coeff === untrack(() => fields.rightLevel))) setFields("rightLevel", defaultFibLevel(lv));
-  });
-  // Fib tool, channel condition: a second level (the lower bound), by
-  // default the level after the first one.
-  const fibChannel = () => fibLevels().length > 0 && isBandOperator(fields.op);
-  createEffect(() => {
-    const lv = fibLevels();
-    if (!lv.length) return;
-    const cur = untrack(() => fields.rightLevel2);
-    if (cur != null && lv.some((l) => l.coeff === cur)) return;
-    setFields("rightLevel2", defaultFibLevel2(lv, fields.rightLevel));
-  });
-
-  const choices = (): ConditionChoices => ({ studies: indicatorOptions(), compares: compareOptions_(), drawings: drawingOptions(), seed: seed(), studyCondition: leftCondition(), fibChannel: fibChannel() });
-  const buildLeft = () => form.buildLeft(fields, choices());
-  const buildRight = () => form.buildRight(fields, choices());
-  const buildRight2 = () => form.buildRight2(fields, choices());
 
   /** Default message: the condition as it is set ("AZO Crossing 150"), or
    *  the message a study's condition declares. An alert keeps no message of
    *  its own while its message is this one, so it follows the condition. */
-  const condition = createMemo(() => ({ left: buildLeft(), op: fields.op, right: buildRight(), right2: buildRight2() }));
-  /** The Interval row: a condition that reads an interval, unless a drawing
-   *  gives the level. Without it the alert keeps the chart's interval. */
-  const intervalRow = () => conditionHasIntervalRow(condition());
-  const ruleResolution = () => (intervalRow() ? fields.resolution : (seed()?.resolution ?? chartInterval ?? "1"));
   const preview = createMemo(() =>
     multi()
       ? defaultAlertMessage({ symbol: symbol(), ...conds()[0], and: conds().slice(1) })
@@ -802,60 +248,15 @@ export function AlertDialog(props: Props) {
   });
 
   // ── View helpers ──────────────────────────────────────────────────────────
-  const usesIndicator = () =>
-    fields.leftKind !== "price" || (!isMoving() && (valueBand() ? /^(ind|sym):/.test(fields.upperSel) || /^(ind|sym):/.test(fields.lowerSel) : fields.rightKind === "indicator" || fields.rightKind === "symbol"));
+  const usesIndicator = () => readsStudy(fields);
   const triggerOptions = (): MenuOption[] => {
     // Several conditions (reference rules): the per-bar triggers when the conditions that read bars share one
     // interval; else "Once only" and "Every time".
-    if (multi()) {
-      const list = sharedBarInterval(conds()) ? STUDY_FREQUENCIES : FREQUENCIES;
-      const kept = list.some((f) => f.key === settings.frequency()) ? [] : STUDY_FREQUENCIES.filter((f) => f.key === settings.frequency());
-      return [...list, ...kept].map((f) => ({ value: f.key, label: f.label, desc: f.desc }));
-    }
+    if (multi()) return frequencyOptions(sharedBarInterval(conds()) ? STUDY_FREQUENCIES : FREQUENCIES, settings.frequency());
     // A position: "Once only", read-only (each level it hits fires; its stop or profit level ends the alert).
     if (band() === "position") return FREQUENCIES.filter((f) => f.key === "only_once").map((f) => ({ value: f.key, label: f.label, desc: f.desc }));
-    const list = usesIndicator() ? STUDY_FREQUENCIES : FREQUENCIES;
-    const kept = list.some((f) => f.key === settings.frequency()) ? [] : STUDY_FREQUENCIES.filter((f) => f.key === settings.frequency());
-    return [...list, ...kept].map((f) => ({ value: f.key, label: f.label, desc: f.desc }));
+    return frequencyOptions(usesIndicator() ? STUDY_FREQUENCIES : FREQUENCIES, settings.frequency());
   };
-  // A study is a source when it has plots or conditions; the one being edited stays.
-  const alertable = (id: string) =>
-    isStrategyId(id) || studyPlots(id).length > 0 || condsOf(id).length > 0 || callsOf(id) || (existing?.left.kind === "indicator" && existing.left.indicatorId === id);
-  const sourceOptions = (): MenuOption[] => [
-    { value: "price", label: "Price" },
-    ...indicatorOptions().filter((r) => alertable(r.id) && !(draft() && isStrategyId(r.id))).map((r) => ({ value: `ind:${r.id}`, label: studyName(r.id) })),
-    ...compareOptions_().map((c) => ({ value: `sym:${c.symbol}`, label: c.label })),
-  ];
-  /** The compared symbols other than the source. */
-  const otherCompares = () => compareOptions_().filter((c) => !(fields.leftKind === "symbol" && c.symbol === fields.leftSymbol));
-  /** What the condition compares with, in one select: a value, the price (the level conditions of a study or a
-   *  compared symbol), the other studies with plots, the other compared symbols, and the drawing the dialog was
-   *  opened for. */
-  const compareOptions = (): MenuOption[] => [
-    { value: "value", label: "Value" },
-    ...(fields.leftKind !== "price" && LEVEL_OPERATORS.includes(fields.op) ? [{ value: "price", label: "Price" }] : []),
-    ...indicatorOptions()
-      .filter((r) => (studyPlots(r.id).length > 0 || r.id === fields.rightIndicator) && !(fields.leftKind === "indicator" && r.id === fields.leftIndicator))
-      .map((r) => ({ value: `ind:${r.id}`, label: studyName(r.id) })),
-    ...otherCompares().map((c) => ({ value: `sym:${c.symbol}`, label: c.label })),
-    ...drawingOptions().filter((d) => !(draft() && d.band === "position")).map((d) => ({ value: `drw:${d.id}`, label: drawingSelectLabel(d.label) })),
-  ];
-  const compareValue = () => (fields.rightKind === "indicator" ? `ind:${fields.rightIndicator}` : fields.rightKind === "drawing" ? `drw:${fields.rightDrawing}` : fields.rightKind === "symbol" ? `sym:${fields.rightSymbol}` : fields.rightKind);
-  const pickCompare = (v: string) => {
-    if (v.startsWith("sym:")) {
-      setFields("rightKind", "symbol");
-      setFields("rightSymbol", v.slice(4));
-    } else if (v.startsWith("ind:")) {
-      setFields("rightKind", "indicator");
-      setFields("rightIndicator", v.slice(4));
-      setFields("rightPlot", 0);
-    } else if (v.startsWith("drw:")) {
-      setFields("rightKind", "drawing");
-      setFields("rightDrawing", v.slice(4));
-    } else setFields("rightKind", v as SideKind);
-  };
-  const levelOptions = (): MenuOption[] => fibLevels().map((l) => ({ value: String(l.coeff), label: fibLevelText(l) }));
-  const plotOptions = (id: string): MenuOption[] => studyPlots(id).map((p) => ({ value: String(p.index), label: p.title }));
   /** The Notifications row: what notifies, "Scheduled: …" with a schedule other than 24/7, else "None". */
   const notificationsText = () => {
     const n = notify.values();
@@ -879,69 +280,6 @@ export function AlertDialog(props: Props) {
     notify.open();
     setView("notifications");
   };
-  /** One step up / down of a number field, in its last decimal. */
-  const stepped = (text: string, dir: 1 | -1) => stepAmountText(text, dir);
-  /** A number field with its up / down steppers. */
-  const valueBox = (get: () => string, set: (v: string) => void, label: string) => {
-    // Shown and typed in the interface language's marks ("1 234,5"), kept in English ones.
-    const field = priceFieldProps(get, set);
-    return (
-      <span class="ad-number">
-        <input class="ad-input" type="text" inputmode="decimal" aria-label={label} value={field.value} onFocus={field.onFocus} onBlur={field.onBlur} onInput={(e) => set(e.currentTarget.value)} placeholder="0.00" />
-        <span class="ad-steppers">
-          <button type="button" tabIndex={-1} aria-label="Increase" onClick={() => set(stepped(get(), 1))}>{arrow("ui-caret-up-18-c")}</button>
-          <button type="button" tabIndex={-1} aria-label="Decrease" onClick={() => set(stepped(get(), -1))}>{arrow("ui-caret-down-18-c")}</button>
-        </span>
-      </span>
-    );
-  };
-  /** What a bound can be: a value, the studies with plots (not the source itself), and the drawing with two bounds
-   *  the dialog was opened for (picking it makes the drawing the level). The price is not a bound. */
-  const boundOptions = (): MenuOption[] => [
-    { value: "value", label: "Value" },
-    ...indicatorOptions().filter((r) => studyPlots(r.id).length > 0 && !(fields.leftKind === "indicator" && r.id === fields.leftIndicator)).map((r) => ({ value: `ind:${r.id}`, label: studyName(r.id) })),
-    ...otherCompares().map((c) => ({ value: `sym:${c.symbol}`, label: c.label })),
-    ...drawingOptions().filter((d) => d.band === "channel" || d.band === "rectangle" || (d.levels?.length ?? 0) > 0).map((d) => ({ value: `drw:${d.id}`, label: drawingSelectLabel(d.label) })),
-  ];
-  /** A row "Upper bound" / "Lower bound": its select, the value field for a value, the plot select for a study with
-   *  several plots. */
-  const boundRow = (title: string, side: "upper" | "lower") => {
-    const sel = () => fields[`${side}Sel`];
-    const setSel = (v: string) => setFields(`${side}Sel`, v);
-    const value = () => fields[`${side}Value`];
-    const setValue = (v: string) => setFields(`${side}Value`, v);
-    const plot = () => fields[`${side}Plot`];
-    const setPlot = (v: number) => setFields(`${side}Plot`, v);
-    return (
-      <div class="ad-row">
-        <span class="ad-label">{title}</span>
-        <div class="ad-controls">
-          <div class="ad-pair">
-            <AdMenu
-              variant="box"
-              label={title}
-              value={sel()}
-              options={boundOptions()}
-              onPick={(v) => {
-                if (v.startsWith("drw:")) {
-                  setFields("rightKind", "drawing");
-                  setFields("rightDrawing", v.slice(4));
-                  return;
-                }
-                setFields("boundsEdited", true);
-                setSel(v);
-                setPlot(0);
-              }}
-            />
-            <Show when={sel() === "value"}>{valueBox(value, (v) => { setFields("boundsEdited", true); setValue(v); }, title)}</Show>
-          </div>
-          <Show when={sel().startsWith("ind:") && studyPlots(sel().slice(4)).length >= 2}>
-            <AdMenu variant="box" label={translateWith("{0} plot", title)} value={String(plot())} options={plotOptions(sel().slice(4))} onPick={(v) => setPlot(Number(v))} />
-          </Show>
-        </div>
-      </div>
-    );
-  };
   /** Hint of "Add condition" after a strategy or a script's alert() calls (reference text). */
   const MULTI_CONDITION_STRATEGY_HINT = "Multi-condition alerts don't support strategies and scripts with alert() function";
   // A bin, a plus, a question mark in a circle (one node per use).
@@ -957,147 +295,6 @@ export function AlertDialog(props: Props) {
   const closeIcon = (
     <IconSvg name="ui-x-18-16" />
   );
-  /** `along`: the arrow points back or forward along the reading direction (turned around right to left). */
-  const arrow = (name: string, along = false) => (
-    <IconSvg name={name} class={along ? "ot-flip-rtl" : undefined} />
-  );
-  /** The condition editor: source, condition, what it is compared with, bounds, level and interval. */
-  const conditionEditor = () => (
-    <>
-              <div class="ad-row ad-row--top">
-                <span class="ad-label">Condition</span>
-                <div class="ad-controls">
-                  <AdMenu
-                    variant="box"
-                    label="Source"
-                    value={fields.leftKind === "indicator" ? `ind:${fields.leftIndicator}` : fields.leftKind === "symbol" ? `sym:${fields.leftSymbol}` : "price"}
-                    options={sourceOptions()}
-                    onPick={(v) => {
-                      if (v === "price" || v.startsWith("sym:")) {
-                        setFields("leftKind", v === "price" ? "price" : "symbol");
-                        if (v !== "price") setFields("leftSymbol", v.slice(4));
-                        if (isOwn()) setFields("op", "crossing");
-                        return;
-                      }
-                      setFields("leftKind", "indicator");
-                      setFields("leftIndicator", v.slice(4));
-                      setFields("leftPlot", 0);
-                      // A strategy starts on its first condition, a study with alert() calls on them, one with
-                      // conditions on its first one.
-                      const conds = condsOf(v.slice(4));
-                      if (isStrategyId(v.slice(4))) setFields("op", strategyOpsOf(v.slice(4))[0]);
-                      else if (callsOf(v.slice(4)) && !draft()) setFields("op", "alert_function");
-                      else if (conds.length) {
-                        setFields("leftCond", conds[0].id);
-                        setFields("op", "alert_condition");
-                      } else if (isOwn()) setFields("op", "crossing");
-                    }}
-                  />
-                  {/* Plot select: a study with 2 or more plots (not for one of its conditions). */}
-                  <Show when={!isOwn() && fields.leftKind === "indicator" && studyPlots(fields.leftIndicator).length >= 2}>
-                    <AdMenu variant="box" label="Plot" value={String(fields.leftPlot)} options={plotOptions(fields.leftIndicator)} onPick={(v) => setFields("leftPlot", Number(v))} />
-                  </Show>
-
-                  {/* A strategy with its order fills as its only condition shows no condition control. */}
-                  <Show when={!(leftStrategy() && conditionOptions().length === 1)}>
-                  <AdMenu
-                    variant="box"
-                    label="Condition"
-                    value={isCond() ? `cond:${fields.leftCond}` : fields.op}
-                    more={fixedOperators() || leftStrategy() ? undefined : (leftCalls() ? 1 : 0) + leftConds().length + 3}
-                    options={conditionOptions()}
-                    lockSingle
-                    onPick={(v) => {
-                      if (v.startsWith("cond:")) {
-                        setFields("leftCond", v.slice(5));
-                        setFields("op", "alert_condition");
-                      } else setFields("op", v as AlertOperator);
-                    }}
-                  />
-                  </Show>
-
-                  {/* A study's condition compares nothing. */}
-                  <Show when={!isOwn()}>
-                  <Show
-                    when={!isMoving()}
-                    fallback={
-                      <div class="ad-pair ad-pct">
-                        {/* The amount ("1.00"), with "%" for Moving Up / Down %, then "in N bars". */}
-                        {valueBox(() => fields.pct, (v) => setFields("pct", v), isPct() ? "Percent" : "Amount")}
-                        <span class="ad-suffix">{isPct() ? "% in" : "in"}</span>
-                        <input
-                          class="ad-input"
-                          type="number"
-                          step="1"
-                          min={barsMin()}
-                          max="300"
-                          aria-label="Bars"
-                          value={fields.bars || String(barsMin())}
-                          onInput={(e) => setFields("bars", e.currentTarget.value)}
-                        />
-                        <span class="ad-suffix">{barsValue() === 1 ? "bar" : "bars"}</span>
-                      </div>
-                    }
-                  >
-                    <Show when={!valueBand()}>
-                    <div class="ad-pair">
-                      <AdMenu variant="box" label="Compared with" value={compareValue()} options={compareOptions()} onPick={pickCompare} />
-                      <Show when={fields.rightKind === "value"}>
-                        {valueBox(() => fields.rightValue, (v) => { setFields("valueEdited", true); setFields("rightValue", v); }, "Value")}
-                      </Show>
-                    </div>
-                    {/* Anchored VWAP: which of its lines. */}
-                    <Show when={fields.rightKind === "drawing" && vwapPlots().length > 0}>
-                      <AdMenu variant="box" label="Line" value={String(fields.rightVwapPlot)} options={vwapPlots().map((p, i) => ({ value: String(i), label: p }))} onPick={(v) => setFields("rightVwapPlot", Number(v))} />
-                    </Show>
-                    <Show when={fields.rightKind === "indicator" && studyPlots(fields.rightIndicator).length >= 2}>
-                      <AdMenu variant="box" label="Plot" value={String(fields.rightPlot)} options={plotOptions(fields.rightIndicator)} onPick={(v) => setFields("rightPlot", Number(v))} />
-                    </Show>
-                    </Show>
-                  </Show>
-                  </Show>
-                </div>
-              </div>
-              {/* Channel between two bounds: a value, the price or a study each. */}
-              <Show when={!isOwn() && valueBand()}>
-                {boundRow("Upper bound", "upper")}
-                {boundRow("Lower bound", "lower")}
-              </Show>
-              {/* Fib tool: its level; with a channel condition the two bounds. */}
-              <Show when={!isMoving() && fields.rightKind === "drawing" && fibLevels().length > 0}>
-                <div class="ad-row">
-                  <span class="ad-label">{fibChannel() ? "Upper bound" : "Level"}</span>
-                  <div class="ad-controls">
-                    <AdMenu variant="box" label={fibChannel() ? "Upper bound" : "Level"} value={String(fields.rightLevel)} options={levelOptions()} onPick={(v) => setFields("rightLevel", Number(v))} />
-                  </div>
-                </div>
-                <Show when={fibChannel()}>
-                  <div class="ad-row">
-                    <span class="ad-label">Lower bound</span>
-                    <div class="ad-controls">
-                      <AdMenu variant="box" label="Lower bound" value={String(fields.rightLevel2)} options={levelOptions()} onPick={(v) => setFields("rightLevel2", Number(v))} />
-                    </div>
-                  </div>
-                </Show>
-              </Show>
-              <Show when={intervalRow()}>
-                <div class="ad-row">
-                  <span class="ad-label">Interval</span>
-                  <div class="ad-controls">
-                    <AdIntervalMenu
-                      value={fields.resolution}
-                      origin={fields.intervalOrigin}
-                      chart={chartInterval}
-                      favorites={intervalChoices().favorites}
-                      groups={intervalChoices().groups}
-                      onPick={(id, origin) => { setFields("resolution", id); setFields("intervalOrigin", origin); }}
-                    />
-                  </div>
-                </div>
-              </Show>
-    </>
-  );
-
   /** A condition as its row reads ("AAPL Crossing 250.00"). */
   const conditionText = (c: AlertCondition) => defaultAlertMessage({ symbol: symbol(), ...c });
   /** Its row: the operator in the condition colour. */
@@ -1116,16 +313,6 @@ export function AlertDialog(props: Props) {
       </>
     );
   };
-
-  /** Schedule choices: the presets with their days and hours, then the custom schedule (reference). */
-  const scheduleOptions = (): MenuOption[] => [
-    ...(["24/7", "weekdays", "standard_working_hours"] as const).map((k) => ({ value: k, label: PRESET_TITLES[k], desc: segmentText(PRESET_SEGMENTS[k], localTimeZone()) })),
-    {
-      value: "custom",
-      label: schedulePreset(notify.draft().schedule) === "custom" ? scheduleTitle(notify.draft().schedule) : PRESET_TITLES.custom,
-      sep: true,
-    },
-  ];
 
   const subHeader = (title: string) => (
     <header class="ad-header" data-dialog-title>
@@ -1181,7 +368,7 @@ export function AlertDialog(props: Props) {
             </header>
 
             <div class="ad-body">
-              <Show when={multi()} fallback={conditionEditor()}>
+              <Show when={multi()} fallback={conditionEditor(model)}>
                 <div class="ad-row ad-row--top">
                   <span class="ad-label">Condition</span>
                   <div class="ad-conds">
@@ -1301,7 +488,7 @@ export function AlertDialog(props: Props) {
                 {closeIcon}
               </button>
             </header>
-            <div class="ad-body">{conditionEditor()}</div>
+            <div class="ad-body">{conditionEditor(model)}</div>
             <footer class="ad-footer">
               <Show when={draft()?.saved}>
                 <button type="button" class="ad-icon-btn ad-cond-remove" data-name="delete-condition" title="Delete condition" aria-label="Delete condition" onClick={() => removeCondition(draft()!.index)}>
@@ -1358,113 +545,7 @@ export function AlertDialog(props: Props) {
           {/* ── Notifications ── */}
           <Show when={view() === "notifications"}>
             {subHeader("Notifications")}
-            <div class="ad-body">
-              <label class="ad-check">
-                <input type="checkbox" checked={notify.draft().popup} onChange={() => notify.edit({ popup: !notify.draft().popup })} />
-                <span class="ad-check-title">Show desktop notification</span>
-                <span class="ad-check-desc">Displays a notification of the operating system when your alert triggers.</span>
-              </label>
-              <label class="ad-check">
-                <input type="checkbox" checked={notify.draft().toast} onChange={() => notify.edit({ toast: !notify.draft().toast })} />
-                <span class="ad-check-title">Show toast notification</span>
-                <span class="ad-check-desc">Displays an onsite notification in the page corner.</span>
-              </label>
-              {/* Webhook — POSTs the fire payload as JSON (see data/alert-delivery). */}
-              <label class="ad-check">
-                <input type="checkbox" checked={notify.draft().webhookOn} onChange={() => notify.edit({ webhookOn: !notify.draft().webhookOn })} />
-                <span class="ad-check-title">Webhook URL</span>
-                <span class="ad-check-desc">Sends a POST request to your specified URL when your alert triggers.</span>
-              </label>
-              <Show when={notify.draft().webhookOn}>
-                <input
-                  class="ad-input ad-indent"
-                  type="url"
-                  value={notify.draft().webhookUrl}
-                  onInput={(e) => notify.edit({ webhookUrl: e.currentTarget.value })}
-                  placeholder="https://example.com/alert-hook"
-                  aria-label="Webhook URL"
-                  aria-invalid={!notify.draftWebhookValid() || undefined}
-                  title={notify.draftWebhookValid() ? undefined : "Enter an http:// or https:// URL"}
-                />
-              </Show>
-              <label class="ad-check">
-                <input type="checkbox" checked={notify.draft().soundOn} onChange={() => notify.edit({ soundOn: !notify.draft().soundOn })} />
-                <span class="ad-check-title">Play sound</span>
-                <span class="ad-check-desc">Plays an audio cue when your alert triggers.</span>
-              </label>
-              <Show when={notify.draft().soundOn}>
-                <div class="ad-pair ad-pair--sound ad-indent">
-                  <AdMenu variant="box" label="Sound" group={SOUND_GROUP} value={notify.draft().sound} options={SOUND_OPTIONS.filter((s) => s.key).map((s) => ({ value: s.key, label: s.label, play: () => previewSound(s.key) }))} onPick={(v) => notify.edit({ sound: v })} />
-                  <AdMenu variant="box" label="Sound duration" value={String(notify.draft().soundDuration)} options={SOUND_DURATIONS.map((d) => ({ value: String(d.value), label: d.label }))} onPick={(v) => notify.edit({ soundDuration: Number(v) })} />
-                </div>
-                <Show when={!alertSettings.soundEnabled()}>
-                  <div class="ad-hint ad-indent">Alert sounds are off in Settings: this alert fires without sound.</div>
-                </Show>
-              </Show>
-              <div class="ad-divider ad-sched-divider" />
-              <div class="ad-sched">
-                <span class="ad-check-title">Notification schedule</span>
-                <div class="ad-sched-control">
-                  <AdMenu variant="box" label="Notification schedule" value={schedulePreset(notify.draft().schedule)} options={scheduleOptions()} onPick={(v) => notify.pickSchedule(v as SchedulePreset)} />
-                  <Show when={notify.customSchedule()}>
-                    {(c) => (
-                      <div class="ad-sched-pop" role="dialog" aria-label="Custom schedule" data-name="custom-schedule-popover">
-                        <div class="ad-sched-pop-head">
-                          <button type="button" class="ad-icon-btn" aria-label="Back" onClick={() => notify.setCustomSchedule(null)}>
-                            {arrow("ui-caret-left-18", true)}
-                          </button>
-                          <span class="ad-sched-pop-title">Custom schedule</span>
-                        </div>
-                        <div class="ad-sched-days">
-                          <For each={[1, 2, 3, 4, 5, 6, 7]}>
-                            {(d) => (
-                              <button
-                                type="button"
-                                class="ad-sched-day"
-                                classList={{ "is-on": c().days.includes(d) }}
-                                aria-pressed={c().days.includes(d)}
-                                onClick={() => notify.setCustomSchedule({ ...c(), days: c().days.includes(d) ? c().days.filter((x) => x !== d) : [...c().days, d].sort((a, b) => a - b) })}
-                              >
-                                {["", "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][d]}
-                              </button>
-                            )}
-                          </For>
-                        </div>
-                        <div class="ad-sched-times">
-                          <input class="ad-input" type="time" aria-label="From" value={c().from} onInput={(e) => notify.setCustomSchedule({ ...c(), from: e.currentTarget.value || "00:00" })} />
-                          <span class="ad-suffix">—</span>
-                          <input class="ad-input" type="time" aria-label="To" value={c().to} onInput={(e) => notify.setCustomSchedule({ ...c(), to: e.currentTarget.value || "00:00" })} />
-                        </div>
-                        <button
-                          type="button"
-                          class="ot-dlg-btn is-main is-neutral ad-sched-set"
-                          disabled={c().days.length === 0}
-                          onClick={() => notify.setCustom()}
-                        >
-                          Set schedule
-                        </button>
-                      </div>
-                    )}
-                  </Show>
-                </div>
-              </div>
-              <div class="ad-check-desc ad-sched-desc">Notifications are muted outside this schedule.</div>
-            </div>
-            <footer class="ad-footer">
-              <span class="ad-spacer" />
-              <button type="button" class="ot-dlg-btn is-secondary" onClick={() => setView("main")}>Cancel</button>
-              <button
-                type="button"
-                class="ot-dlg-btn is-main is-neutral"
-                aria-disabled={!notify.draftWebhookValid()}
-                disabled={!notify.draftWebhookValid()}
-                onClick={() => {
-                  if (notify.apply()) setView("main");
-                }}
-              >
-                Apply
-              </button>
-            </footer>
+            {notificationsPage({ notify, setView })}
           </Show>
         </div>
       </div>
