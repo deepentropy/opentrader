@@ -11,6 +11,7 @@ import { createStore, reconcile } from "solid-js/store";
 import type { IntervalVisibility, UnitVisibility } from "lightweight-charts-drawing/core/types";
 import { FormRowView } from "../../header/ChartPropertiesDialog";
 import { Button } from "../../../components/Button";
+import { Menu, MenuItem } from "../../../components/Menu";
 import { CheckBox, SelectControl } from "../../../components/form";
 import { Chevron } from "../../../components/form/glyphs";
 import { createPopover } from "../../../components/popover";
@@ -217,14 +218,14 @@ export function CompareSettingsDialog(props: Props) {
             Defaults <span class="cp3-select-caret"><Chevron /></span>
           </button>
           <Show when={defaultsOpen()}>
-            <div ref={defaultsMenu} class="cp3-menu settings-template-menu settings-defaults-menu" role="menu">
-              <div role="menuitem" class="cp3-menu-item" onClick={() => { reset(); setDefaultsOpen(false); }}>
-                <span class="cp3-menu-title">Reset settings</span>
-              </div>
-              <div role="menuitem" class="cp3-menu-item" onClick={() => { saveCompareDefault(cloneCompareStyle(draft)); setDefaultsOpen(false); }}>
-                <span class="cp3-menu-title">Save as default</span>
-              </div>
-            </div>
+            <Menu ref={defaultsMenu} look="rounded" class="cp3-menu settings-template-menu settings-defaults-menu" role="menu">
+              <MenuItem as="div" role="menuitem" onClick={() => { reset(); setDefaultsOpen(false); }}>
+                Reset settings
+              </MenuItem>
+              <MenuItem as="div" role="menuitem" onClick={() => { saveCompareDefault(cloneCompareStyle(draft)); setDefaultsOpen(false); }}>
+                Save as default
+              </MenuItem>
+            </Menu>
           </Show>
         </div>
         <div class="cp3-footer-actions">
