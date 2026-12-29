@@ -54,11 +54,6 @@ vi.mock("../../../../data/datafeed", async (importOriginal) => {
   };
 });
 
-vi.mock("../../chart-types", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../chart-types")>()),
-  setDataForType: () => library.setData(),
-}));
-
 import type { IChartApi } from "lightweight-charts";
 import { createHistory } from "../history";
 import { wakeRetries } from "../../../../data/connection";
@@ -152,8 +147,7 @@ function setup() {
     crosshairActive: true,
     history: { loading: false },
     nextBars: null as ChartCx["nextBars"],
-    dataExtras: () => ({}),
-    afterSeriesData: noop,
+    setSeriesData: () => library.setData(),
     updateSessionBreaks: noop,
     renderCompareAll: noop,
     dropFutureSeries: noop,

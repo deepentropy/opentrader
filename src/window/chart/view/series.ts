@@ -24,7 +24,8 @@ import { serverNow } from "../../../data/server-clock";
 /** What createSeries adds to the chart context. */
 export interface SeriesApi {
   /** Style work that depends on the series data (base level, gradient label, history end, future bars, journal). */
-  afterSeriesData: () => void;
+  /** Give the series the chart's bars again (other bars, another look of them), then what follows its data. */
+  setSeriesData: () => void;
   /** Apply the price format again (the symbol's tick grid is known). */
   applyPriceFormat: () => void;
   /** Put the series on the scale it should be on. */
@@ -85,9 +86,12 @@ export function createSeries(cx: ChartCx): SeriesApi {
     context: { interval: props.interval ?? "1D", replay: !!cx.replayActive, sliced: cx.raw !== cx.allBars },
   });
 
-  /** Style work that depends on the series data: the Baseline base level
-   *  and the gradient line's label colour. */
-  function afterSeriesData() {
+  function setSeriesData() {
+    if (!cx.series) return;
+    setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), dataExtras());
+    // What depends on the series data: the Baseline base level, the gradient
+    // line's label colour, the end of history, the bars after the last one
+    // and the journal's marks.
     cx.syncBaseline();
     cx.syncGradientLabel();
     cx.updateHistoryEnd();
@@ -267,8 +271,7 @@ export function createSeries(cx: ChartCx): SeriesApi {
     oldPane?.setPreserveEmptyPane(preserved);
     const prevType = builtType;
     builtType = activeType;
-    setDataForType(series, activeType, cx.raw, tokens, dataExtras());
-    afterSeriesData();
+    setSeriesData();
     // To or from a price-based type: the studies run on other bars.
     if (prevType !== activeType && ((prevType !== null && isTransformType(prevType)) || isTransformType(activeType))) cx.controller?.renderAll();
     // Symbol → Precision: the picked decimals ("Default" follows the
@@ -413,7 +416,6 @@ export function createSeries(cx: ChartCx): SeriesApi {
   }, { defer: true }));
 
   return {
-    afterSeriesData,
     applyPriceFormat,
     applySeriesScale,
     dataExtras,
@@ -431,6 +433,7 @@ export function createSeries(cx: ChartCx): SeriesApi {
     seriesKey,
     seriesLibId,
     seriesOnlyScale,
+    setSeriesData,
     syncScaleSides,
   };
 }

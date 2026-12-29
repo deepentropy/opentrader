@@ -20,7 +20,7 @@ import {
   splitSymbol,
 } from "../../../data/datafeed";
 import { type Candle } from "../../../bindings";
-import { isTransformType, setDataForType, type OHLC } from "../chart-types";
+import { isTransformType, type OHLC } from "../chart-types";
 import { layoutSync } from "../layout-sync";
 import { dayKeyer } from "../day-key";
 import { intervalSeconds, isSecondOrMinute } from "../../../data/interval";
@@ -458,12 +458,51 @@ export function createHistory(cx: ChartCx): HistoryApi {
     const ts = cx.chart.timeScale();
     const prevRange = viewRange();
     const shift = cx.appendBars(toOHLC(newer));
-    setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
-    cx.afterSeriesData();
+    barsChanged();
+    if (prevRange) ts.setVisibleLogicalRange({ from: prevRange.from + shift, to: prevRange.to + shift });
+  }
+
+  /** The loaded bars changed (a page in front or at the end, missing bars put at their place): the series is given
+   *  them, and what is drawn from them follows. */
+  function barsChanged() {
+    cx.setSeriesData();
     cx.updateSessionBreaks();
     scheduleIndicatorRender();
     if (!cx.crosshairActive) refreshLegend();
-    if (prevRange) ts.setVisibleLogicalRange({ from: prevRange.from + shift, to: prevRange.to + shift });
+  }
+
+  /** The view before bars are put in the series, for `pinView` to keep it on the same bars. */
+  function viewPin() {
+    // Brick types re-derive their items from the whole history (item
+    // count unrelated to the bars added): the distance to the last item is
+    // kept, at the same bar spacing.
+    return { range: viewRange(), last: isTransformType(cx.activeType) ? cx.mainLastIndex() : null };
+  }
+
+  /** Put the view back on the bars it showed at `pin`, now `added` places further. `guard`: the move is not a move
+   *  of the user (not saved, paged or sent to synced panes). */
+  function pinView(pin: ReturnType<typeof viewPin>, added: number, guard = false) {
+    if (!cx.chart || !pin.range) return;
+    let by = added;
+    if (isTransformType(cx.activeType)) {
+      const last = cx.mainLastIndex();
+      if (pin.last == null || last == null) return;
+      by = last - pin.last;
+    } else if (by === 0) return;
+    if (guard) holdSyncGuard();
+    cx.chart.timeScale().setVisibleLogicalRange({ from: pin.range.from + by, to: pin.range.to + by });
+  }
+
+  /** The daily family's bars built again from the daily rows `daily`, which become the loaded ones (weeks and
+   *  months are aggregated from them). False, nothing done, while the symbol's sessions, which the aggregation
+   *  cuts on, are not known: they come with the first daily load (getBars). */
+  function reaggregateDaily(int: string, daily: Candle[]): boolean {
+    const unit = aggregateUnitFor(int);
+    const spec = cachedSymbolSessions(props.symbol ?? "")?.regular;
+    if (unit && !spec) return false;
+    cx.rawDaily = daily;
+    cx.replaceBars(toOHLC(unit ? aggregateCandles(daily, unit, spec!) : daily));
+    return true;
   }
 
   /** Put `older` (bars older than every loaded one: daily rows for the daily
@@ -472,44 +511,22 @@ export function createHistory(cx: ChartCx): HistoryApi {
    *  needed to aggregate them are not known yet. */
   function prependOlder(older: Candle[], isDaily: boolean, int: string): boolean {
     if (!cx.chart || !cx.series) return false;
-    const ts = cx.chart.timeScale();
-    const prevRange = viewRange();
-    // Brick types re-derive their items from the whole history (item
-    // count unrelated to the bars added): keep the distance to the last
-    // item, at the same bar spacing.
-    const prevLast = isTransformType(cx.activeType) ? cx.mainLastIndex() : null;
+    const pin = viewPin();
     const prevLen = cx.raw.length;
     if (isDaily) {
       // Bar Replay: the daily family is loaded whole; a re-aggregation here
       // would bring back the bars after the replay time.
       if (cx.replayActive) return false;
-      const unit = aggregateUnitFor(int);
-      // Resolved with the first daily load (getBars).
-      const spec = cachedSymbolSessions(props.symbol ?? "")?.regular;
-      if (unit && !spec) return false;
-      cx.rawDaily = [...older, ...cx.rawDaily];
-      cx.replaceBars(toOHLC(unit ? aggregateCandles(cx.rawDaily, unit, spec!) : cx.rawDaily));
+      if (!reaggregateDaily(int, [...older, ...cx.rawDaily])) return false;
     } else if (cx.replayActive) {
       cx.replayOnPrepend(toOHLC(older));
     }
     // Bars added in front of the chart's first bar (a slice keeps its bars: bar-slice.ts).
     const shift = !isDaily && !cx.replayActive ? cx.prependBars(toOHLC(older)) : null;
-    setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
-    cx.afterSeriesData();
-    cx.updateSessionBreaks();
-    scheduleIndicatorRender();
-    if (!cx.crosshairActive) refreshLegend();
+    barsChanged();
     // Pin the view by the bars actually added — aggregation can change the
     // count for 1W/1M, so use the length delta, not the raw page length.
-    const delta = shift ?? cx.raw.length - prevLen;
-    if (isTransformType(cx.activeType)) {
-      const last = cx.mainLastIndex();
-      if (prevRange && prevLast != null && last != null) {
-        ts.setVisibleLogicalRange({ from: prevRange.from + last - prevLast, to: prevRange.to + last - prevLast });
-      }
-    } else if (prevRange && delta > 0) {
-      ts.setVisibleLogicalRange({ from: prevRange.from + delta, to: prevRange.to + delta });
-    }
+    pinView(pin, Math.max(0, shift ?? cx.raw.length - prevLen));
     return true;
   }
 
@@ -526,38 +543,18 @@ export function createHistory(cx: ChartCx): HistoryApi {
     const have = new Set(src.map((b) => b.time as number));
     const missing = rows.filter((r) => r.time != null && (r.time as number) <= lastSec && !have.has(r.time as number));
     if (missing.length === 0) return 0;
-    const unit = isDaily ? aggregateUnitFor(int) : null;
-    // Resolved with the first daily load (getBars).
-    const spec = cachedSymbolSessions(props.symbol ?? "")?.regular;
-    if (unit && !spec) return 0;
-    const ts = cx.chart.timeScale();
-    const prevRange = viewRange();
-    // Brick types re-derive their items from the whole history: keep the
-    // distance to the last item instead.
-    const prevLast = isTransformType(cx.activeType) ? cx.mainLastIndex() : null;
-    const anchor = prevRange ? Math.min(Math.max(Math.round(prevRange.to), 0), cx.raw.length - 1) : -1;
+    const pin = viewPin();
+    const anchor = pin.range ? Math.min(Math.max(Math.round(pin.range.to), 0), cx.raw.length - 1) : -1;
     const anchorSec = anchor >= 0 ? (cx.raw[anchor].time as number) : null;
     const byTime = (a: { time: unknown }, b: { time: unknown }) => (a.time as number) - (b.time as number);
     if (isDaily) {
-      cx.rawDaily = [...cx.rawDaily, ...missing].sort(byTime);
-      cx.replaceBars(toOHLC(unit ? aggregateCandles(cx.rawDaily, unit, spec!) : cx.rawDaily));
+      if (!reaggregateDaily(int, [...cx.rawDaily, ...missing].sort(byTime))) return 0;
     } else {
       cx.replaceBars([...cx.allBars, ...toOHLC(missing)].sort(byTime));
     }
-    setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
-    cx.afterSeriesData();
-    cx.updateSessionBreaks();
-    scheduleIndicatorRender();
-    if (!cx.crosshairActive) refreshLegend();
-    if (isTransformType(cx.activeType)) {
-      const last = cx.mainLastIndex();
-      if (prevRange && prevLast != null && last != null) {
-        ts.setVisibleLogicalRange({ from: prevRange.from + last - prevLast, to: prevRange.to + last - prevLast });
-      }
-    } else if (prevRange && anchorSec !== null) {
-      const delta = indexAtOrBefore(anchorSec) - anchor;
-      if (delta !== 0) ts.setVisibleLogicalRange({ from: prevRange.from + delta, to: prevRange.to + delta });
-    }
+    barsChanged();
+    // The bar at the right edge, wherever it is now.
+    pinView(pin, anchorSec !== null ? indexAtOrBefore(anchorSec) - anchor : 0);
     return missing.length;
   }
 
@@ -764,9 +761,7 @@ export function createHistory(cx: ChartCx): HistoryApi {
         updateHistoryEnd();
         break;
       }
-      const ts = cx.chart.timeScale();
-      const prevRange = viewRange();
-      const prevLast = isTransformType(cx.activeType) ? cx.mainLastIndex() : null;
+      const pin = viewPin();
       const prevLen = cx.raw.length;
       // In Bar Replay the replayed series takes them in front.
       let shift: number | null = null;
@@ -777,22 +772,8 @@ export function createHistory(cx: ChartCx): HistoryApi {
       // dates) before the view is put back below: guard it too, so it is not
       // persisted, paged or sent to synced panes / linked tabs.
       holdSyncGuard();
-      setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
-      cx.afterSeriesData();
-      cx.updateSessionBreaks();
-      scheduleIndicatorRender();
-      if (!cx.crosshairActive) refreshLegend();
-      const delta = shift ?? cx.raw.length - prevLen;
-      if (isTransformType(cx.activeType)) {
-        const last = cx.mainLastIndex();
-        if (prevRange && prevLast != null && last != null) {
-          holdSyncGuard();
-          ts.setVisibleLogicalRange({ from: prevRange.from + last - prevLast, to: prevRange.to + last - prevLast });
-        }
-      } else if (prevRange && delta > 0) {
-        holdSyncGuard();
-        ts.setVisibleLogicalRange({ from: prevRange.from + delta, to: prevRange.to + delta });
-      }
+      barsChanged();
+      pinView(pin, Math.max(0, shift ?? cx.raw.length - prevLen), true);
     }
     const nextOldest = (cx.rawDaily.length > 0 ? cx.rawDaily[0]?.time : loaded()[0]?.time) as number | undefined;
     if (nextOldest !== undefined) startPrefetch(reqSym, reqInt, reqGen, nextOldest);

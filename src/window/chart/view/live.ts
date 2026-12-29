@@ -19,7 +19,7 @@ import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
 import { mergeLiveBar, type LiveVolumeBase } from "../../../data/live-merge";
 import { mergeTick, type TickFill } from "../../../data/tick-bars";
 import { cachedSymbolSessions } from "../../../data/session";
-import { noteSeriesUpdate, seriesLastTime, setDataForType, type OHLC } from "../chart-types";
+import { noteSeriesUpdate, seriesLastTime, type OHLC } from "../chart-types";
 import { toOHLC } from "./helpers";
 import { type ChartCx } from "./context";
 import { serverNow } from "../../../data/server-clock";
@@ -216,8 +216,7 @@ export function createLive(cx: ChartCx): LiveApi {
       (cx.series as { update: (d: OHLC) => void }).update(next);
       noteSeriesUpdate(cx.series, next.time as number);
     } else if (onChart) {
-      setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
-      cx.afterSeriesData();
+      cx.setSeriesData();
     }
     // Recompute active studies against the mutated bars so indicator lines
     // track the live bar instead of lagging until the next reload.

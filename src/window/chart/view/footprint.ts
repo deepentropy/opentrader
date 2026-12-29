@@ -20,7 +20,7 @@ import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
 import { cachedSymbolSessions } from "../../../data/session";
 import { intervalSeconds, parseInterval } from "../../../data/interval";
 import { serverNow } from "../../../data/server-clock";
-import { setDataForType, type OHLC } from "../chart-types";
+import type { OHLC } from "../chart-types";
 import type { FootprintStyle, IntrabarData, IntrabarLayer, IntrabarUnit } from "../footprint";
 import type { FootprintSource } from "../footprint-view";
 import { FOOTPRINT_SUMMARY_ID, FootprintSummaryPane } from "../footprint-summary";
@@ -75,8 +75,7 @@ export function createFootprint(cx: ChartCx): FootprintApi {
     const run = () => {
       repaintTimer = null;
       if (!cx.series || cx.swapping || cx.activeType !== "volFootprint" || hidden()) return;
-      setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
-      cx.afterSeriesData();
+      cx.setSeriesData();
     };
     if (now) {
       if (repaintTimer) clearTimeout(repaintTimer);

@@ -20,7 +20,7 @@ import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import { type Time } from "lightweight-charts";
 import { liveBarSpacing } from "../control-bar";
 import { dailyLoadIsWhole, initialViewBars, type BarsResult, type SessionId } from "../../../data/datafeed";
-import { isTransformType, setDataForType } from "../chart-types";
+import { isTransformType } from "../chart-types";
 import { restoredView, viewSeries } from "../saved-view";
 import { type ChartCx } from "./context";
 import { toOHLC, barsSpan, MIN_VISIBLE_BARS, SYMBOL_CHANGE_MAX_BACK } from "./helpers";
@@ -199,8 +199,7 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
       cx.setShownSeries({ symbol: props.symbol, interval: props.interval, session: props.session });
       cx.applyScriptChart();
       cx.liveVolBase = null;
-      setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
-      cx.afterSeriesData();
+      cx.setSeriesData();
       cx.updateSessionBreaks();
       if (!cx.crosshairActive) cx.refreshLegend();
       cx.controller?.renderAll();
@@ -227,8 +226,7 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
     // Fresh series (possibly a new ADJ basis) — re-snap the 1W/1M live-volume
     // baseline from the reloaded bars on the next tick.
     cx.liveVolBase = null;
-    setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), cx.dataExtras());
-      cx.afterSeriesData();
+    cx.setSeriesData();
     cx.updateSessionBreaks();
     // Recompute every active study against the freshly-loaded bars BEFORE
     // framing: study series add their times to the time scale (with a

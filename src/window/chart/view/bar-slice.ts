@@ -9,7 +9,7 @@
  * their items come from the whole series.
  */
 import { onCleanup } from "solid-js";
-import { setDataForType, isTransformType, type OHLC } from "../chart-types";
+import { isTransformType, type OHLC } from "../chart-types";
 import { lowerBound } from "../time-search";
 import { pendingRange } from "../pending-range";
 import { type ChartCx } from "./context";
@@ -92,8 +92,7 @@ export function createBarSlice(cx: ChartCx): BarSliceApi {
       const next = r && { from: r.from + shift, to: r.to + shift };
       // Asked before the new data (the chart reports a view change while it takes it) and again after.
       if (next) ts.setVisibleLogicalRange(next);
-      setDataForType(cx.series, cx.activeType, cx.raw, cx.currentTokens(), cx.dataExtras());
-      cx.afterSeriesData();
+      cx.setSeriesData();
       cx.updateSessionBreaks();
       if (next) ts.setVisibleLogicalRange(next);
       // The studies drawn on the new bars keep the view.
