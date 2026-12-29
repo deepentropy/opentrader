@@ -50,8 +50,8 @@ export function LabSide(props: Props) {
       const limits = within(props.minWidth, Math.max(props.minWidth, startW + chart - CHART_MIN));
       return { size: startW, clamp: (w) => Math.round(limits(w)) };
     },
-    onMove: setWidth,
-    onCommit: setWidth,
+    onMove: (w) => setWidth(w, false),
+    onCommit: (w) => setWidth(w),
   });
 
   return (

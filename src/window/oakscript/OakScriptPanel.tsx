@@ -625,7 +625,7 @@ export function OakScriptPanel(props: Props) {
     direction: -1,
     cursor: "row-resize",
     start: () => (minimized() || maximized() ? null : { size: height(), clamp: within(MIN_HEIGHT, maxHeight()) }),
-    onMove: setHeight,
+    onMove: (h) => setHeight(h),
   });
 
   const styleHeight = () => {

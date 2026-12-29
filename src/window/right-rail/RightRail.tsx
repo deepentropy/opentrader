@@ -114,7 +114,7 @@ export function RightRail(props: Props) {
       size: detailHeight(),
       clamp: within(DETAIL_MIN, Math.max(DETAIL_MIN, (stackRef?.clientHeight ?? 0) - WATCHLIST_MIN)),
     }),
-    onMove: setDetailHeight,
+    onMove: (h) => setDetailHeight(h),
   });
 
   // ── Panel width ─────────────────────────────────────────────────────────
