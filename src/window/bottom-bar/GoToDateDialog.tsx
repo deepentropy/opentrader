@@ -19,6 +19,7 @@ import { createEffect, createMemo, createSignal, For, onMount, Show } from "soli
 import { Portal } from "solid-js/web";
 import type { WallDate, WallTime } from "../../data/bars/day-key";
 import { normalizeTime, TimeInput } from "../../components/TimeInput";
+import { Button } from "../../components/Button";
 import { createDialogKeys } from "../../components/Dialog";
 import { createPopover } from "../../components/popover";
 import * as kv from "../../data/kv";
@@ -530,9 +531,9 @@ export function GoToDateDialog(props: Props) {
               <Show when={props.replay?.minDate}>
                 {(min) => (
                   <div class="goto-dialog-first-day">
-                    <button type="button" class="goto-dialog-btn is-secondary goto-dialog-first-day-btn" onClick={() => pickDay(min())}>
-                      <span class="goto-dialog-btn-content">Select the first available day</span>
-                    </button>
+                    <Button tone="outline" class="goto-dialog-first-day-btn" onClick={() => pickDay(min())}>
+                      Select the first available day
+                    </Button>
                   </div>
                 )}
               </Show>
@@ -541,22 +542,22 @@ export function GoToDateDialog(props: Props) {
 
         <Show when={props.startDate}>
           <div class="goto-dialog-footer is-wide">
-            <button type="button" class="goto-dialog-btn is-primary is-wide" data-name="submit-button" onClick={submit} disabled={!dateValid()}>
-              <span class="goto-dialog-btn-content">{setButtonText(rangeEnd(ymd(selected()), timeText())!)}</span>
-            </button>
+            <Button tone="primary" class="goto-dialog-wide-btn" data-name="submit-button" onClick={submit} disabled={!dateValid()}>
+              {setButtonText(rangeEnd(ymd(selected()), timeText())!)}
+            </Button>
           </div>
         </Show>
         <Show when={!props.startDate}>
         <div class="goto-dialog-footer">
           <div class="goto-dialog-footer-buttons">
-            <button type="button" class="goto-dialog-btn is-secondary" onClick={() => props.onClose()}>
-              <span class="goto-dialog-btn-content">Cancel</span>
-            </button>
+            <Button tone="outline" onClick={() => props.onClose()}>
+              Cancel
+            </Button>
             <span class="goto-dialog-submit-wrap">
-              <button type="button" class="goto-dialog-btn is-primary" data-name="submit-button" onClick={submit}
+              <Button tone="primary" data-name="submit-button" onClick={submit}
                 disabled={tab() === "customrange" ? !rangeValid() : !dateValid()}>
-                <span class="goto-dialog-btn-content">{props.replay ? "Select" : "Go to"}</span>
-              </button>
+                {props.replay ? "Select" : "Go to"}
+              </Button>
             </span>
           </div>
         </div>
