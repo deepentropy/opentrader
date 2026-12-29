@@ -3,7 +3,8 @@
  * create / copy / upload / open a list, and the list alert.
  */
 import { createEffect } from "solid-js";
-import { watchlistStore, consumeOpenListRequest, clearFiredForList, sectionId } from "../../../data/watchlist-store";
+import { watchlistStore, consumeOpenListRequest, sectionId } from "../../../data/watchlist-store";
+import { clearFiredForList } from "../../../data/watchlist-alerts";
 import { showConfirm, showNotice } from "../../../components/Dialogs";
 import { formatted, translatePlural, translateWith } from "../../../i18n/translator";
 import { numberText } from "../../../i18n/format";

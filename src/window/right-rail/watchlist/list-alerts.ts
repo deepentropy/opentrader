@@ -5,7 +5,8 @@ import { translateWith } from "../../../i18n/translator";
  * A mounted panel listens for fires to show its toast.
  */
 import { createEffect, createRoot } from "solid-js";
-import { watchlistStore, firedAlerts, saveFiredAlerts } from "../../../data/watchlist-store";
+import { watchlistStore } from "../../../data/watchlist-store";
+import { firedAlerts, saveFiredAlerts } from "../../../data/watchlist-alerts";
 import { currentWindowLabel } from "../../shell/window-bridge";
 import { quoteFor as liveQuoteFor } from "../../../data/quotes";
 import { alertStore } from "../../../data/alert-store";
