@@ -14,6 +14,7 @@ import { FLAG_HEX, type FlagColor } from "../../data/watchlist";
 import { WL_ICONS, WL_MENU_GROUPS, type WlMenuAction } from "./watchlist/ui";
 import { Icon } from "../../components/Icon";
 import { EmojiImage } from "../../components/emoji-images";
+import { Menu, MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 import { isDeletedList, watchlistStore, type WatchList } from "../../data/watchlist-store";
 import { createPopover } from "../../components/popover";
 
@@ -90,11 +91,11 @@ export function WatchlistMenu(props: Props) {
   });
 
   const renderAction = (a: WlMenuAction) => (
-    <button
-      type="button"
+    <MenuItem
       role="menuitem"
-      class="ot-menu-item"
-      classList={{ "ot-menu-item--disabled": !!props.disabled?.includes(a.value) }}
+      icon={a.icon ? <span innerHTML={a.icon} /> : undefined}
+      iconSpace
+      shortcut={a.shortcut}
       aria-disabled={props.disabled?.includes(a.value) ? "true" : undefined}
       data-value={a.value}
       onClick={() => {
@@ -104,12 +105,8 @@ export function WatchlistMenu(props: Props) {
         props.onClose();
       }}
     >
-      <span class="ot-menu-item__icon" aria-hidden="true">
-        <Show when={a.icon}>{(icon) => <span innerHTML={icon()} />}</Show>
-      </span>
-      <span class="ot-menu-item__label apply-overflow-tooltip">{a.label}</span>
-      <Show when={a.shortcut}><span class="ot-menu-item__hotkey" data-no-translate>{a.shortcut}</span></Show>
-    </button>
+      <span class="wl-menu-text apply-overflow-tooltip">{a.label}</span>
+    </MenuItem>
   );
 
   // The recently opened lists, newest first, among the lists shown in menus
@@ -120,16 +117,16 @@ export function WatchlistMenu(props: Props) {
   const groups = () => WL_MENU_GROUPS.filter((g) => !g.recentlyUsed || recentLists().length > 0);
 
   return (
-    <div ref={root} class="ot-popover watchlist-menu" role="menu" aria-label="Watchlists">
+    <Menu ref={root} look="rounded" class="watchlist-menu" role="menu" aria-label="Watchlists">
       <For each={groups()}>
         {(g, gi) => (
           <>
-            <Show when={gi() > 0}><div class="ot-popover__divider" /></Show>
+            <Show when={gi() > 0}><MenuSeparator /></Show>
             <Show
               when={g.recentlyUsed}
               fallback={<For each={g.actions!}>{(a) => renderAction(a)}</For>}
             >
-              <div class="watchlist-menu-section">Recently used</div>
+              <MenuTitle>Recently used</MenuTitle>
               <For each={recentLists()}>
                 {(t) => (
                   <button
@@ -173,6 +170,6 @@ export function WatchlistMenu(props: Props) {
           </>
         )}
       </For>
-    </div>
+    </Menu>
   );
 }

@@ -1,16 +1,6 @@
 /* ── Watchlists dropdown menu ──────────────────────────────────────────────
- * The reference's rounded-row menu: 32 px rows drawn as 6 px-radius pills
- * 6 px inside the panel, 14 px text, the current list as an inverted pill.
- * Its greys (#131313, #222, #303030) are not in the shared palette. */
+ * The shared rounded menu (components/Menu.tsx), under the list's name. */
 .watchlist-menu {
-  --wl-menu-bg: var(--ot-white);
-  --wl-menu-text: var(--ot-black);
-  --wl-menu-secondary: var(--ot-gray-550);
-  --wl-menu-hover: var(--ot-gray-100);
-  --wl-menu-current-bg: #222;
-  --wl-menu-current-text: var(--ot-white);
-  --wl-menu-divider: var(--ot-gray-150);
-  --wl-menu-action-hover: var(--ot-gray-150);
   position: absolute;
   top: 44px;
   inset-inline-start: 8px;
@@ -20,69 +10,12 @@
   max-width: calc(100vw - 16px);
   z-index: 60;
 }
-/* Over the shared .ot-popover shell. */
-.ot-popover.watchlist-menu {
-  padding: 6px;
-  background-color: var(--wl-menu-bg);
-  color: var(--wl-menu-text);
-  font-size: 14px;
-}
-html.theme-dark .watchlist-menu {
-  --wl-menu-bg: #131313;
-  --wl-menu-text: var(--ot-gray-300);
-  --wl-menu-secondary: var(--ot-gray-450);
-  --wl-menu-hover: #222;
-  --wl-menu-current-bg: var(--ot-gray-100);
-  --wl-menu-current-text: var(--ot-black);
-  --wl-menu-divider: #303030;
-  --wl-menu-action-hover: #464646;
-}
-
-/* Row: 2 px | 28 px icon | 4 px label 4 px | trailing | 4 px. */
-.watchlist-menu .ot-menu-item {
-  grid-template-columns: 28px 1fr auto;
-  gap: 0;
-  min-height: 32px;
-  padding: 2px 4px;
-  border-radius: 6px;
-  color: var(--wl-menu-text);
-  font-size: 14px;
-  line-height: 18px;
-}
-.watchlist-menu .ot-menu-item:hover:not(.ot-menu-item--disabled) {
-  background-color: var(--wl-menu-hover);
-}
-.watchlist-menu .ot-menu-item--current,
-.watchlist-menu .ot-menu-item--current:hover:not(.ot-menu-item--disabled) {
-  background-color: var(--wl-menu-current-bg);
-  color: var(--wl-menu-current-text);
-}
-.watchlist-menu .ot-menu-item__label {
-  padding-inline: 4px;
-}
-.watchlist-menu .ot-menu-item__hotkey {
-  padding-inline: 24px 4px;
-  color: var(--wl-menu-secondary);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-/* 13 px band around a 1 px line across the rows' width. */
-.watchlist-menu .ot-popover__divider {
-  height: 1px;
-  margin: 6px 0;
-  background-color: var(--wl-menu-divider);
-}
-
-/* "RECENTLY USED" section label. */
-.watchlist-menu-section {
-  height: 24px;
-  padding: 4px 8px;
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--wl-menu-secondary);
+/* A row's text in the watchlist menus is the element the overflow tooltip measures (apply-overflow-tooltip): it
+ * is cut itself, inside the row's label. */
+.wl-menu-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* A recently used list: no icon column; emoji, name, flag in one title. */
@@ -94,9 +27,6 @@ html.theme-dark .watchlist-menu {
   align-items: center;
   min-width: 0;
   padding-inline-start: 4px;
-}
-.watchlist-menu-list-title .ot-menu-item__label {
-  padding-inline: 0;
 }
 .watchlist-menu-emoji {
   flex: none;
@@ -137,7 +67,7 @@ html.theme-dark .watchlist-menu {
   height: 24px;
   margin-inline: 24px 2px;
   border-radius: 4px;
-  color: var(--wl-menu-secondary);
+  color: var(--ot-text-muted);
   cursor: pointer;
   visibility: hidden;
 }
@@ -147,7 +77,7 @@ html.theme-dark .watchlist-menu {
   visibility: visible;
 }
 .watchlist-menu-star:hover {
-  background-color: var(--wl-menu-action-hover);
+  background-color: var(--ot-surface-press);
 }
 .watchlist-menu-star.is-on {
   color: var(--ot-strong);
