@@ -25,6 +25,7 @@ import { buildTicket, presetFields, presetPriceText, resolveDraft } from "./tick
 import { tickDecimals } from "./format";
 import { ChevronIcon, CloseIcon } from "./icons";
 import { IconSvg } from "../../components/Icon";
+import { MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 
 const TYPE_TEXT: Record<OrderPreset["orderType"], string> = {
   market: "Market order",
@@ -151,11 +152,11 @@ function confirmRemove(p: OrderPreset) {
 function PresetList(props: { active?: string | null; onSelect: (p: OrderPreset) => void; onClose: () => void }) {
   return (
     <>
-      <div class="trd-menu-section">Order presets</div>
+      <MenuTitle>Order presets</MenuTitle>
       <For each={tradingUi.presets()}>
         {(p) => (
           <div
-            class="trd-menu-row trd-preset-item"
+            class="trd-preset-item"
             classList={{ "is-selected": props.active === p.id }}
             role="menuitem"
             tabIndex={0}
@@ -218,10 +219,8 @@ export function OrderPresetsButton(props: { current: () => Omit<OrderPreset, "id
       </Show>
       <Show when={open()}>
         <Popup anchor={btn} alignEnd onClose={close} class="trd-menu-presets" label="Order presets">
-          <button
-            type="button"
-            class="trd-menu-row trd-preset-save"
-            classList={{ "is-disabled": !props.current() }}
+          <MenuItem
+            icon={<SaveIcon />}
             aria-disabled={!props.current()}
             onClick={() => {
               if (!props.current()) return;
@@ -241,10 +240,9 @@ export function OrderPresetsButton(props: { current: () => Omit<OrderPreset, "id
               setSaving(true);
             }}
           >
-            <SaveIcon />
-            <span class="trd-menu-title">Save order preset…</span>
-          </button>
-          <div class="trd-menu-divider" />
+            Save order preset…
+          </MenuItem>
+          <MenuSeparator />
           <Show
             when={tradingUi.presets().length}
             fallback={<div class="trd-preset-empty">No order presets created yet</div>}
@@ -286,10 +284,7 @@ export function BuySellPresetsButton() {
       </Tooltip>
       <Show when={open()}>
         <Popup anchor={btn} onClose={close} class="trd-menu-presets" label="Order presets">
-          <button
-            type="button"
-            class="trd-menu-row"
-            classList={{ "is-disabled": !tradingUi.activePreset() }}
+          <MenuItem
             aria-disabled={!tradingUi.activePreset()}
             onClick={() => {
               if (!tradingUi.activePreset()) return;
@@ -297,9 +292,9 @@ export function BuySellPresetsButton() {
               tradingUi.setActivePreset(null);
             }}
           >
-            <span class="trd-menu-title">Reset order preset</span>
-          </button>
-          <div class="trd-menu-divider" />
+            Reset order preset
+          </MenuItem>
+          <MenuSeparator />
           <PresetList active={tradingUi.activePreset()?.id} onSelect={(p) => tradingUi.setActivePreset(p.id)} onClose={close} />
         </Popup>
       </Show>

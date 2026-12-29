@@ -3,13 +3,11 @@
 html.theme-dark {
   --trd-menu-muted: var(--ot-gray-450);
   --trd-menu-info: var(--ot-gray-650);
-  --trd-menu-divider: var(--ot-gray-800);
   --trd-label-open-bg: var(--ot-gray-800);
 }
 html.theme-light {
   --trd-menu-muted: var(--ot-gray-550);
   --trd-menu-info: var(--ot-gray-300);
-  --trd-menu-divider: var(--ot-gray-150);
   --trd-label-open-bg: var(--ot-gray-100);
 }
 .trd-tk-head-btns {
@@ -122,84 +120,41 @@ html.theme-light {
   color: var(--trd-disabled-text);
 }
 
-/* Menus of the ticket (types, equivalents, ⋯, presets). */
+/* Menus of the ticket (types, equivalents, ⋯, presets): the shared rounded menu (components/Menu.tsx), over the
+   window. */
 .trd-menu {
   position: fixed;
   z-index: 1000;
-  display: flex;
-  flex-direction: column;
   min-width: 140px;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--trd-menu-bg);
-  color: var(--trd-menu-text);
-  box-shadow: 0 2px 8px var(--ot-shadow-35);
-  font: 400 14px/18px var(--trd-font);
 }
-.trd-menu-row {
-  display: flex;
-  align-items: center;
+/* After a row's title: the info icon, then the value. */
+.trd-menu .ot-menu-item__end {
   gap: 8px;
-  min-height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  white-space: nowrap;
-  cursor: default;
 }
-.trd-menu-row:hover:not(.is-disabled) {
-  background: var(--trd-menu-hover);
-}
-.trd-menu-row.is-selected,
-.trd-menu-row.is-selected:hover {
-  background: var(--trd-menu-selected-bg);
-  color: var(--trd-menu-selected-text);
-}
-.trd-menu-row.is-disabled {
-  opacity: 0.4;
-}
-.trd-menu-title {
-  flex: 1 1 auto;
-}
-.trd-menu-types .trd-menu-title {
-  flex: 0 1 auto;
+/* A type menu: the info icon right after the title, not at the row's end. */
+.trd-menu-types .ot-menu-item--plain {
+  grid-template-columns: auto;
+  justify-content: start;
 }
 .trd-menu-info {
   display: inline-flex;
   color: var(--trd-menu-info);
   --trd-menu-bg-icon: var(--trd-menu-bg);
 }
-.trd-menu-row.is-selected .trd-menu-info {
+.ot-menu-item--current .trd-menu-info {
   color: var(--ot-gray-300);
 }
 .trd-menu-value {
-  margin-inline-start: auto;
-  padding-inline-start: 24px;
+  padding-inline-start: 8px;
   color: var(--trd-menu-muted);
   font-size: 13px;
   font-feature-settings: "tnum", "lnum";
 }
-.trd-menu-row.is-selected .trd-menu-value {
+.ot-menu-item--current .trd-menu-value {
   color: inherit;
 }
 .trd-menu-equiv {
   min-width: 170px;
-}
-.trd-menu-divider {
-  height: 1px;
-  margin: 4px 0;
-  background: var(--trd-menu-divider);
-}
-.trd-menu-section {
-  padding: 8px 8px 4px;
-  color: var(--trd-menu-muted);
-  font-size: 11px;
-  line-height: 16px;
-  text-transform: uppercase;
 }
 .trd-menu-check {
   display: inline-flex;
@@ -220,19 +175,32 @@ html.theme-light {
 .trd-menu-presets {
   min-width: 220px;
 }
-.trd-menu-settings .trd-menu-row > svg,
-.trd-preset-save > svg {
-  flex-shrink: 0;
-  margin: 0 -4px;
-}
 
 /* Order presets. */
 .trd-menu-presets {
   max-width: 320px;
 }
+/* A preset: a row with its own content (title, description, remove and favourite buttons), drawn as the menu's
+   rows are. */
 .trd-preset-item {
+  display: flex;
   align-items: flex-start;
+  gap: 8px;
+  min-height: 32px;
   padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: default;
+}
+.trd-preset-item:hover {
+  background: var(--trd-menu-hover);
+}
+.trd-preset-item.is-selected,
+.trd-preset-item.is-selected:hover {
+  background: var(--trd-menu-selected-bg);
+  color: var(--trd-menu-selected-text);
 }
 .trd-preset-body {
   flex: 1;
@@ -283,6 +251,8 @@ html.theme-light {
 .trd-preset-empty {
   padding: 16px 8px;
   color: var(--trd-menu-muted);
+  font-size: 14px;
+  line-height: 18px;
   text-align: center;
 }
 .trd-preset-params-title {
@@ -393,7 +363,6 @@ html.theme-light {
 }
 :root {
   --trd-menu-bg: var(--ot-surface-raised);
-  --trd-menu-text: var(--ot-text);
   --trd-menu-hover: var(--ot-surface-hover);
   --trd-menu-selected-bg: var(--ot-surface-contrast);
   --trd-menu-selected-text: var(--ot-text-on-strong);

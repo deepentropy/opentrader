@@ -20,8 +20,7 @@
  * Order types, moves and modifications are the broker's (#320).
  */
 import { Index, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
-import { Portal } from "solid-js/web";
-import { createPopover } from "../../components/popover";
+import { MenuItem, MenuPopover, MenuTitle } from "../../components/Menu";
 import { Tooltip } from "../../components/Tooltip";
 import { broker } from "../../data/trading/broker";
 import { tradingPrefs } from "../../data/trading/trading-prefs";
@@ -687,43 +686,39 @@ function StepPicker(p: { tick: number; step: number; onPick: (ticks: number) => 
   const [open, setOpen] = createSignal(false);
   let btn!: HTMLButtonElement;
   const text = (ticks: number) => fmtPrice(Number((p.tick * ticks).toFixed(10)), p.tick);
-  const List = () => {
-    // Centred under the button, as wide as the list's minimum.
-    const el = createPopover(
-      () => {
+  const List = () => (
+    <MenuPopover
+      look="rounded"
+      // Centred under the button, as wide as the list's minimum.
+      anchor={() => {
         const r = btn.getBoundingClientRect();
         return { x: (r.left + r.right) / 2 - 110, y: r.bottom + 4, endX: false, endY: false };
-      },
-      { onClose: () => setOpen(false), on: { target: "window", capture: true } },
-    );
-    return (
-      <Portal>
-        <div ref={el} class="trd-menu trd-dom-steps" role="menu" aria-label="Price step">
-          <div class="trd-menu-section">Price step</div>
-          <Index each={DOM_STEPS}>
-            {(n) => (
-              <button
-                type="button"
-                role="menuitemradio"
-                aria-checked={n() === p.step}
-                class="trd-menu-row"
-                classList={{ "is-selected": n() === p.step }}
-                onClick={() => {
-                  setOpen(false);
-                  p.onPick(n());
-                }}
-              >
-                <span class="trd-menu-title ot-value">{text(n())}</span>
-                <Show when={n() === 1}>
-                  <span class="trd-dom-step-default">Default</span>
-                </Show>
-              </button>
-            )}
-          </Index>
-        </div>
-      </Portal>
-    );
-  };
+      }}
+      onClose={() => setOpen(false)}
+      popoverOptions={{ on: { target: "window", capture: true } }}
+      class="trd-menu trd-dom-steps"
+      role="menu"
+      aria-label="Price step"
+    >
+      <MenuTitle>Price step</MenuTitle>
+      <Index each={DOM_STEPS}>
+        {(n) => (
+          <MenuItem
+            role="menuitemradio"
+            aria-checked={n() === p.step}
+            selected={n() === p.step}
+            trailing={n() === 1 ? <span class="trd-dom-step-default">Default</span> : undefined}
+            onClick={() => {
+              setOpen(false);
+              p.onPick(n());
+            }}
+          >
+            <span class="ot-value">{text(n())}</span>
+          </MenuItem>
+        )}
+      </Index>
+    </MenuPopover>
+  );
   return (
     <>
       <button

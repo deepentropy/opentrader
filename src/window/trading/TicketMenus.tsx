@@ -3,14 +3,13 @@
  * the field labels, the equivalent drop-downs, ⋯, the presets menu), its
  * rows (title, info icon with a tooltip, value on the right, disabled with
  * a reason), and the field buttons (label menu, ⇄, equivalent drop-down).
- * Rows: 32 px, r6, the current one #F2F2F2 with dark text; menu #1F1F1F, r8.
+ * The menu and its rows are the shared rounded menu (components/Menu.tsx).
  */
 import { For, Show, createSignal, onCleanup, onMount, type JSX } from "solid-js";
-import { Portal } from "solid-js/web";
 import { Tooltip } from "../../components/Tooltip";
 import { ChevronIcon } from "./icons";
-import { createPopover } from "../../components/popover";
 import { IconSvg } from "../../components/Icon";
+import { MenuItem, MenuPopover } from "../../components/Menu";
 
 export type MenuRow = {
   title: string;
@@ -26,21 +25,23 @@ export type MenuRow = {
 
 /** A menu under `anchor` (left edges aligned, or right edges with `alignEnd`). */
 export function Popup(props: { anchor: HTMLElement; alignEnd?: boolean; onClose: () => void; class?: string; label?: string; matchWidth?: boolean; children: JSX.Element }) {
-  const el = createPopover(() => props.anchor, {
-    onClose: () => props.onClose(),
-    placement: { align: props.alignEnd ? "end" : "start", gap: 4 },
-    on: { target: "window", capture: true },
-  });
   onMount(() => {
     window.addEventListener("resize", props.onClose);
     onCleanup(() => window.removeEventListener("resize", props.onClose));
   });
   return (
-    <Portal>
-      <div ref={el} class={`trd-menu ${props.class ?? ""}`} role="menu" aria-label={props.label} style={props.matchWidth ? { "min-width": `${props.anchor.offsetWidth}px` } : undefined}>
-        {props.children}
-      </div>
-    </Portal>
+    <MenuPopover
+      look="rounded"
+      anchor={() => props.anchor}
+      onClose={() => props.onClose()}
+      popoverOptions={{ placement: { align: props.alignEnd ? "end" : "start", gap: 4 }, on: { target: "window", capture: true } }}
+      class={props.class ? `trd-menu ${props.class}` : "trd-menu"}
+      role="menu"
+      aria-label={props.label}
+      style={props.matchWidth ? { "min-width": `${props.anchor.offsetWidth}px` } : undefined}
+    >
+      {props.children}
+    </MenuPopover>
   );
 }
 
@@ -55,33 +56,38 @@ export function MenuRows(props: { rows: MenuRow[]; onClose: () => void }) {
     <For each={props.rows}>
       {(r) => {
         const row = (
-          <button
-            type="button"
+          <MenuItem
             role="menuitemradio"
             aria-checked={!!r.selected}
-            class="trd-menu-row"
-            classList={{ "is-selected": !!r.selected, "is-disabled": !!r.disabled }}
+            selected={!!r.selected}
             aria-disabled={!!r.disabled}
+            // After the title: the info icon, then the value.
+            trailing={
+              r.info || r.value != null ? (
+                <>
+                  <Show when={r.info}>
+                    {(t) => (
+                      <Tooltip text={t()} side="top">
+                        <span class="trd-menu-info">
+                          <InfoIcon />
+                        </span>
+                      </Tooltip>
+                    )}
+                  </Show>
+                  <Show when={r.value != null}>
+                    <span class="trd-menu-value">{r.value}</span>
+                  </Show>
+                </>
+              ) : undefined
+            }
             onClick={() => {
               if (r.disabled) return;
               props.onClose();
               r.onSelect();
             }}
           >
-            <span class="trd-menu-title">{r.title}</span>
-            <Show when={r.info}>
-              {(t) => (
-                <Tooltip text={t()} side="top">
-                  <span class="trd-menu-info">
-                    <InfoIcon />
-                  </span>
-                </Tooltip>
-              )}
-            </Show>
-            <Show when={r.value != null}>
-              <span class="trd-menu-value">{r.value}</span>
-            </Show>
-          </button>
+            {r.title}
+          </MenuItem>
         );
         return r.disabled ? (
           <Tooltip text={r.disabled} side="end">

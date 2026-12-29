@@ -13,6 +13,7 @@ import { tradingUi } from "../../data/trading/trading-ui";
 import { ChevronIcon } from "./icons";
 import { Popup } from "./TicketMenus";
 import { IconSvg } from "../../components/Icon";
+import { MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 
 const DotsIcon = () => (
   <IconSvg name="ui-dots-three-18" />
@@ -52,41 +53,39 @@ export function TicketSettingsMenu() {
       <Show when={open()}>
         <Popup anchor={btn} alignEnd onClose={() => setOpen(false)} class="trd-menu-settings" label="Settings">
           <Show when={!tradingUi.orderDialog() && !domTab()}>
-            <button
-              type="button"
-              class="trd-menu-row"
+            <MenuItem
               role="menuitem"
+              icon={
+                <Show when={docked()} fallback={<DockIcon />}>
+                  <UndockIcon />
+                </Show>
+              }
               onClick={() => {
                 setOpen(false);
                 tradingUi.setTicketMode(docked() ? "popup" : "panel");
               }}
             >
-              <Show when={docked()} fallback={<DockIcon />}>
-                <UndockIcon />
-              </Show>
-              <span class="trd-menu-title">{docked() ? "Undock order ticket" : "Dock to right"}</span>
-            </button>
+              {docked() ? "Undock order ticket" : "Dock to right"}
+            </MenuItem>
           </Show>
           <Show when={domTab()}>
-            <div class="trd-menu-section">DOM panel settings</div>
+            <MenuTitle>DOM panel settings</MenuTitle>
             <CheckRow label="Show zero trade volume prices" on={prices().zeroVolume} onToggle={() => tradingUi.setDomPrices({ ...prices(), zeroVolume: !prices().zeroVolume })} />
             <CheckRow label="Show prices between the best bid/ask" on={prices().spread} onToggle={() => tradingUi.setDomPrices({ ...prices(), spread: !prices().spread })} />
-            <div class="trd-menu-divider" />
+            <MenuSeparator />
           </Show>
-          <button
-            type="button"
-            class="trd-menu-row"
+          <MenuItem
             role="menuitem"
+            icon={<SettingsIcon />}
             onClick={() => {
               setOpen(false);
               emitAppEvent("chart-open-settings", { tab: "trading" });
             }}
           >
-            <SettingsIcon />
-            <span class="trd-menu-title">Trading settings…</span>
-          </button>
+            Trading settings…
+          </MenuItem>
           <Show when={!domTab()}>
-            <div class="trd-menu-divider" />
+            <MenuSeparator />
             <CheckRow label="SL enables quantity in risk" on={tradingUi.slEnablesRisk()} onToggle={() => tradingUi.setSlEnablesRisk(!tradingUi.slEnablesRisk())} />
           </Show>
           {/* Only for a broker that previews orders (reference). */}
@@ -135,10 +134,9 @@ export function FieldTip(p: { anchor: HTMLElement | undefined; text: string; onC
 /** A checkbox row of the ⋯ menu. */
 function CheckRow(p: { label: string; on: boolean; onToggle: () => void }) {
   return (
-    <button type="button" class="trd-menu-row" role="menuitemcheckbox" aria-checked={p.on} onClick={() => p.onToggle()}>
-      <CheckMarkBox variant="ticket" checked={p.on} />
-      <span class="trd-menu-title">{p.label}</span>
-    </button>
+    <MenuItem role="menuitemcheckbox" aria-checked={p.on} icon={<CheckMarkBox variant="ticket" checked={p.on} />} onClick={() => p.onToggle()}>
+      {p.label}
+    </MenuItem>
   );
 }
 

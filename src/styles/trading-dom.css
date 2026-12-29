@@ -195,14 +195,14 @@ html.theme-light {
 .trd-dom-steps {
   min-width: 220px;
 }
-.trd-dom-steps .trd-menu-title {
+.trd-dom-steps .ot-menu-item__label {
   font-feature-settings: "tnum", "lnum";
 }
 .trd-dom-step-default {
   color: var(--trd-menu-muted);
   font-size: 12px;
 }
-.trd-menu-row.is-selected .trd-dom-step-default {
+.ot-menu-item--current .trd-dom-step-default {
   color: inherit;
 }
 .trd-dom-size {
