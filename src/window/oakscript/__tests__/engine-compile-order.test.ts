@@ -3,43 +3,33 @@
  * on its worker while the next is made on an idle one. The runs of the script run the one asked last that compiled.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeWorkers } from "../../../data/__tests__/fake-worker";
 
 type Msg = { id: number; type: string; scriptId: string; source?: string; bars?: unknown[] };
 
+vi.mock("../oakscript-worker?worker&url", () => ({ default: "oakscript-worker.js" }));
+
 /** Workers that work as a worker does: one message at a time, in order. A compile takes 1 ms; a run takes 1 ms per
  *  bar. Each remembers the source it compiled last and answers a run with it. */
-const fake = vi.hoisted(() => ({ workers: [] as { index: number; posted: Msg[] }[] }));
-vi.mock("../oakscript-worker?worker&url", () => ({ default: "oakscript-worker.js" }));
-vi.stubGlobal(
-  "Worker",
-  class {
-    onmessage: ((e: { data: unknown }) => void) | null = null;
-    onerror: (() => void) | null = null;
-    private readonly me = { index: fake.workers.length, posted: [] as Msg[] };
-    private freeAt = 0;
-    private compiled = new Map<string, string>();
-    constructor() {
-      fake.workers.push(this.me);
-    }
-    postMessage(msg: Msg) {
-      this.me.posted.push(msg);
-      const cost = msg.type === "compile" ? 1 : (msg.bars?.length ?? 1);
-      const start = Math.max(Date.now(), this.freeAt);
-      this.freeAt = start + cost;
-      setTimeout(() => {
-        if (msg.type === "compile") {
-          // A source that does not compile leaves the one before.
-          const ok = !msg.source?.startsWith("bad");
-          if (ok) this.compiled.set(msg.scriptId, msg.source ?? "");
-          this.onmessage?.({ data: { id: msg.id, type: "compile", ...(ok ? { ok, meta: { title: msg.source, overlay: true } } : { ok, error: { message: "bad" } }) } });
-        } else {
-          this.onmessage?.({ data: { id: msg.id, type: "run", ok: true, result: { ranSource: this.compiled.get(msg.scriptId) } } });
-        }
-      }, this.freeAt - Date.now());
-    }
-    terminate() {}
-  },
-);
+const fake = fakeWorkers<Msg>((worker) => {
+  let freeAt = 0;
+  const compiled = new Map<string, string>();
+  return (msg) => {
+    const cost = msg.type === "compile" ? 1 : (msg.bars?.length ?? 1);
+    const start = Math.max(Date.now(), freeAt);
+    freeAt = start + cost;
+    setTimeout(() => {
+      if (msg.type === "compile") {
+        // A source that does not compile leaves the one before.
+        const ok = !msg.source?.startsWith("bad");
+        if (ok) compiled.set(msg.scriptId, msg.source ?? "");
+        worker.reply({ id: msg.id, type: "compile", ...(ok ? { ok, meta: { title: msg.source, overlay: true } } : { ok, error: { message: "bad" } }) });
+      } else {
+        worker.reply({ id: msg.id, type: "run", ok: true, result: { ranSource: compiled.get(msg.scriptId) } });
+      }
+    }, freeAt - Date.now());
+  };
+});
 
 import { OakEngine } from "../engine";
 

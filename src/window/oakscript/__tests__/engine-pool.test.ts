@@ -4,43 +4,32 @@
  * workers keep their compiled scripts and runs, the requests behind it run again on a new worker.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeWorkers } from "../../../data/__tests__/fake-worker";
 
 type Msg = { id: number; type: string; scriptId: string; live?: { key: string; from: number } };
 
-/** The workers: each answers after `delay` ms; a run of script "loop" never ends (nor anything posted after it). */
-const fake = vi.hoisted(() => ({ workers: [] as { index: number; posted: Msg[]; terminated: boolean }[], delay: 1 }));
 vi.mock("../oakscript-worker?worker&url", () => ({ default: "oakscript-worker.js" }));
-vi.stubGlobal(
-  "Worker",
-  class {
-    onmessage: ((e: { data: unknown }) => void) | null = null;
-    onerror: (() => void) | null = null;
-    private readonly me = { index: fake.workers.length, posted: [] as Msg[], terminated: false };
-    private hung = false;
-    constructor() {
-      fake.workers.push(this.me);
+
+/** The workers: each answers after DELAY ms; a run of script "loop" never ends (nor anything posted after it). */
+const DELAY = 1;
+const fake = fakeWorkers<Msg>((worker) => {
+  let hung = false;
+  return (msg) => {
+    if (hung) return;
+    if (msg.type === "run" && msg.scriptId === "loop") {
+      hung = true;
+      return;
     }
-    postMessage(msg: Msg) {
-      this.me.posted.push(msg);
-      if (this.hung) return;
-      if (msg.type === "run" && msg.scriptId === "loop") {
-        this.hung = true;
-        return;
-      }
-      setTimeout(() => {
-        if (this.me.terminated) return;
-        const data =
-          msg.type === "compile"
-            ? { id: msg.id, type: "compile", ok: true, meta: { title: msg.scriptId, overlay: true } }
-            : { id: msg.id, type: "run", ok: true, result: { plots: {}, worker: this.me.index }, ...(msg.live ? { live: { id: msg.id, delta: false, fullRunReason: null } } : {}) };
-        this.onmessage?.({ data });
-      }, fake.delay);
-    }
-    terminate() {
-      this.me.terminated = true;
-    }
-  },
-);
+    setTimeout(() => {
+      if (worker.terminated) return;
+      worker.reply(
+        msg.type === "compile"
+          ? { id: msg.id, type: "compile", ok: true, meta: { title: msg.scriptId, overlay: true } }
+          : { id: msg.id, type: "run", ok: true, result: { plots: {}, worker: worker.index }, ...(msg.live ? { live: { id: msg.id, delta: false, fullRunReason: null } } : {}) },
+      );
+    }, DELAY);
+  };
+});
 
 import { OakEngine, OakEngineError } from "../engine";
 
