@@ -5,6 +5,7 @@
 import { For, Show, createMemo, createSignal } from "solid-js";
 import type { BacktestReport } from "../../backtester/types";
 import { translate, translatePlural, translateWith } from "../../i18n/translator";
+import { createRowWindow } from "../../components/row-window";
 import { inspectorValue } from "./LabPanel";
 import { KIND_TEXT, REASON_TEXT, orderLogRows, type OrderLogKind, type OrderLogRow } from "./order-log";
 import { numericDateText } from "./run-format";
@@ -22,9 +23,6 @@ const KINDS: OrderLogKind[] = ["placed", "changed", "filled", "cancelled", "refu
 export function OrderLogView(props: Props) {
   const [shownKinds, setShownKinds] = createSignal<Set<OrderLogKind>>(new Set(KINDS));
   const [query, setQuery] = createSignal("");
-  const [scrollTop, setScrollTop] = createSignal(0);
-  const [height, setHeight] = createSignal(400);
-  let scroller!: HTMLDivElement;
 
   const rows = createMemo(() => (props.report ? orderLogRows(props.report) : []));
   const shown = createMemo(() => {
@@ -37,11 +35,11 @@ export function OrderLogView(props: Props) {
     for (const r of rows()) c[r.kind] = (c[r.kind] ?? 0) + 1;
     return c;
   });
+  const list = createRowWindow({ count: () => shown().length, rowHeight: ROW, overscan: 10, firstHeight: 400 });
   const windowRows = createMemo(() => {
-    const first = Math.max(0, Math.floor(scrollTop() / ROW) - 10);
-    const last = Math.min(shown().length, Math.ceil((scrollTop() + height()) / ROW) + 10);
+    const { first, end } = list.range();
     return shown()
-      .slice(first, last)
+      .slice(first, end)
       .map((r, k) => ({ r, top: (first + k) * ROW }));
   });
 
@@ -115,11 +113,8 @@ export function OrderLogView(props: Props) {
         </div>
         <div
           class="lab-table__scroll"
-          ref={(el) => {
-            scroller = el;
-            new ResizeObserver(() => setHeight(scroller.clientHeight)).observe(el);
-          }}
-          onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+          ref={list.ref}
+          onScroll={list.onScroll}
         >
           <div class="lab-table__body" style={{ height: `${shown().length * ROW}px` }}>
             <For each={windowRows()}>

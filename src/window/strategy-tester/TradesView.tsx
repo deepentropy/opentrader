@@ -9,9 +9,10 @@
  * the reference app's file (trades-csv.ts): all 17 columns whatever the Column
  * setup, trade 1 first whatever the sort.
  */
-import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Show, createMemo, createSignal } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
+import { createRowWindow } from "../../components/row-window";
 import { Popover, PopItem } from "../screener/Popover";
 import type { BacktestReport, Trade } from "../../backtester/types";
 import { DASH, compact, count, money, percent, tone, tradeDate } from "./format";
@@ -67,13 +68,10 @@ type Props = {
 };
 
 export function TradesView(props: Props) {
-  let scroller!: HTMLDivElement;
   let setupRef: HTMLButtonElement | undefined;
   const [desc, setDesc] = createSignal(true);
   const [shown, setShown] = createSignal(new Set(COLUMNS.filter((c) => c.on).map((c) => c.name)));
   const [setupOpen, setSetupOpen] = createSignal(false);
-  const [scrollTop, setScrollTop] = createSignal(0);
-  const [viewH, setViewH] = createSignal(400);
 
   // Trade numbers follow the reference app: entry order, open trades last.
   const numbered = createMemo(() => props.report.trades.map((t, i) => ({ t, n: i + 1 })));
@@ -82,18 +80,9 @@ export function TradesView(props: Props) {
   const label = (name: OptionalCol) => (name === "Signal" && props.signalLabel ? props.signalLabel : COLUMN_LABELS[name]);
   const template = () => ["minmax(150px, 1.4fr)", "46px", "72px", ...cols().map((c) => c.width)].join(" ");
 
-  onMount(() => {
-    const ro = new ResizeObserver(() => setViewH(scroller.clientHeight));
-    ro.observe(scroller);
-    onCleanup(() => ro.disconnect());
-  });
-
-  const range = () => {
-    const first = Math.max(0, Math.floor(scrollTop() / ROW) - OVERSCAN);
-    const last = Math.min(ordered().length, Math.ceil((scrollTop() + viewH()) / ROW) + OVERSCAN);
-    return { first, last };
-  };
-  const visible = createMemo(() => ordered().slice(range().first, range().last));
+  const list = createRowWindow({ count: () => ordered().length, rowHeight: ROW, overscan: OVERSCAN, firstHeight: 400 });
+  const range = list.range;
+  const visible = createMemo(() => ordered().slice(range().first, range().end));
   const cur = () => props.report.currency;
   /** Exchange zone of the charted symbol (resolved with its bars). */
   const timeZone = () => cachedSymbolSessions(props.symbol ?? "")?.timeZone ?? null;
@@ -175,7 +164,7 @@ export function TradesView(props: Props) {
           </Tooltip>
         </div>
       </div>
-      <div class="st-trades-scroll" ref={scroller} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+      <div class="st-trades-scroll" ref={list.ref} onScroll={list.onScroll}>
         <div class="st-trades-head" style={{ "grid-template-columns": template() }} role="row">
           <button type="button" class="st-th st-th-sort" onClick={() => setDesc(!desc())}>
             Trade number <span class="st-sort-glyph">{desc() ? "↓" : "↑"}</span>

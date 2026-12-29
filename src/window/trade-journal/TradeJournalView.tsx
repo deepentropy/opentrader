@@ -6,7 +6,7 @@ import { numberFormat } from "../../i18n/format";
  * they are read. Ctrl / Shift + click picks several trades; a trade's, or a
  * group's, context menu shares it to the Community (trade-journal-share.ts).
  */
-import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, on } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { Popover, PopDivider, PopItem } from "../screener/Popover";
@@ -15,6 +15,7 @@ import { shareListSeed, shareTradeSeed } from "../../data/trade-journal-share";
 import { tradeJournal, type JournalTrade, type SortCol } from "../../data/trade-journal";
 import { GROUP_LABELS, durationText, groupTrades, groupsReversed, netByCurrency, tradeDatesText, type GroupBy } from "../../data/trade-journal-calc";
 import { SelectControl } from "../../components/form";
+import { createRowWindow } from "../../components/row-window";
 import { pickTradeFile } from "./ImportTradesDialog";
 import { translate, translatePlural, translateWith } from "../../i18n/translator";
 
@@ -25,6 +26,8 @@ type Props = {
 
 const ROW = 32;
 const OVERSCAN = 10;
+/** Height of the column titles, which stay over the rows. */
+const HEAD = 40;
 
 type Item = { kind: "group"; key: string; label: string; count: number; computed: number; wins: number; nets: Net[] } | { kind: "trade"; t: JournalTrade; n: number };
 
@@ -100,19 +103,10 @@ function sortValue(t: JournalTrade, col: SortCol): number | string {
 }
 
 export function TradeJournalView(props: Props) {
-  let scroller!: HTMLDivElement;
-  const [scrollTop, setScrollTop] = createSignal(0);
-  const [viewH, setViewH] = createSignal(300);
   /** Trades picked with Ctrl / Shift + click (a list to share). */
   const [picked, setPicked] = createSignal<Set<string>>(new Set());
   /** Context menu at the pointer: a trade's, or a group's. */
   const [menu, setMenu] = createSignal<{ x: number; y: number; trade?: JournalTrade; group?: { label: string; trades: JournalTrade[] } } | null>(null);
-
-  onMount(() => {
-    const ro = new ResizeObserver(() => setViewH(scroller.clientHeight));
-    ro.observe(scroller);
-    onCleanup(() => ro.disconnect());
-  });
 
   const journal = () => tradeJournal.active();
   const prefs = () => tradeJournal.prefs();
@@ -154,12 +148,9 @@ export function TradeJournalView(props: Props) {
   });
   /** Trades in the order shown (arrow keys step through them). */
   const shownTrades = createMemo(() => items().flatMap((i) => (i.kind === "trade" ? [i.t] : [])));
-  const range = createMemo(() => {
-    const first = Math.max(0, Math.floor(scrollTop() / ROW) - OVERSCAN);
-    const last = Math.min(items().length, Math.ceil((scrollTop() + viewH()) / ROW) + OVERSCAN);
-    return { first, last };
-  });
-  const visible = createMemo(() => items().slice(range().first, range().last));
+  const list = createRowWindow({ count: () => items().length, rowHeight: ROW, overscan: OVERSCAN, firstHeight: 300 });
+  const range = list.range;
+  const visible = createMemo(() => items().slice(range().first, range().end));
 
   const summary = createMemo(() => {
     const ts = journal()?.trades ?? [];
@@ -215,11 +206,8 @@ export function TradeJournalView(props: Props) {
   /** Scroll the selected trade into view. */
   function reveal(id: string) {
     const i = items().findIndex((x) => x.kind === "trade" && x.t.id === id);
-    if (i < 0) return;
-    const top = i * ROW;
-    const head = 40;
-    if (top < scroller.scrollTop) scroller.scrollTop = top;
-    else if (top + ROW > scroller.scrollTop + scroller.clientHeight - head) scroller.scrollTop = top + ROW - scroller.clientHeight + head;
+    // Clear of the column titles, which the range of rows made does not count.
+    if (i >= 0) list.reveal(i, HEAD);
   }
   function onKeyDown(e: KeyboardEvent) {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -300,9 +288,9 @@ export function TradeJournalView(props: Props) {
 
       <div
         class="tj-scroll"
-        ref={scroller}
+        ref={list.ref}
         tabIndex={0}
-        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+        onScroll={list.onScroll}
         onKeyDown={onKeyDown}
         onContextMenu={(e) => {
           // Rows and groups open their own menu; the rest of the list, the grouping's.

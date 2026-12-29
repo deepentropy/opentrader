@@ -13,7 +13,7 @@
  * Only the rows in view (+ overscan) are in the DOM: fixed 41 px rows with
  * spacer rows above and below keep scrolling at 60 fps with any match count.
  */
-import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, on, onMount, untrack } from "solid-js";
 import { Icon, IconSvg } from "../../components/Icon";
 import { LoadingWheel } from "../../components/LoadingWheel";
 import type { WheelText } from "../../data/screener-progress";
@@ -37,6 +37,7 @@ import { CategoryMenu } from "./CategoryMenu";
 import { EditorHeader } from "./FilterEditor";
 import { PopDivider, PopItem, Popover } from "./Popover";
 import { isRtl } from "../../components/reading-direction";
+import { createRowWindow, rowIndices } from "../../components/row-window";
 
 // Column widths: the reference app sizes its table columns to their content. Here a column
 // starts at its catalog width, widened so the header title fits on one line
@@ -89,53 +90,44 @@ type Props = {
 
 export function ScreenerTable(props: Props) {
   let scroller!: HTMLDivElement;
-  const [scrollTop, setScrollTop] = createSignal(0);
-  const [viewH, setViewH] = createSignal(600);
   const [scrolledX, setScrolledX] = createSignal(false);
   const [menu, setMenu] = createSignal<{ index: number; el: HTMLElement } | null>(null);
   const [setupOpen, setSetupOpen] = createSignal(false);
   let setupBtn!: HTMLButtonElement;
 
   const total = () => props.ctl.total() ?? 0;
-  const range = createMemo(() => {
-    const first = Math.max(0, Math.floor(scrollTop() / ROW_H) - OVERSCAN);
-    const last = Math.min(total() - 1, Math.ceil((scrollTop() + viewH() - HEAD_H) / ROW_H) + OVERSCAN);
-    return { first, last: Math.max(first - 1, last) };
-  });
-  const indices = createMemo(() => {
+  /** The rows made are the rows asked from the scan (at least the first one). */
+  const askVisible = () => {
     const r = range();
-    const out: number[] = [];
-    for (let i = r.first; i <= r.last; i++) out.push(i);
-    return out;
+    props.ctl.setVisible(r.first, Math.max(r.first, r.end - 1));
+  };
+  const rows = createRowWindow({
+    count: total,
+    rowHeight: ROW_H,
+    overscan: OVERSCAN,
+    overscanAfter: OVERSCAN + 1,
+    headHeight: HEAD_H,
+    firstHeight: 600,
+    onResize: askVisible,
   });
+  const range = rows.range;
+  const indices = createMemo(() => rowIndices(range()));
 
-  onMount(() => {
-    const ro = new ResizeObserver(() => {
-      setViewH(scroller.clientHeight);
-      props.ctl.setVisible(range().first, Math.max(range().first, range().last));
-    });
-    ro.observe(scroller);
-    onCleanup(() => ro.disconnect());
-    props.ctl.setVisible(0, Math.ceil(scroller.clientHeight / ROW_H));
-  });
+  onMount(() => props.ctl.setVisible(0, Math.ceil(scroller.clientHeight / ROW_H)));
 
   let lastReset = props.resetKey;
   const onScroll = () => {
-    setScrollTop(scroller.scrollTop);
+    rows.onScroll();
     // Right to left, scrollLeft runs from 0 to negative values.
     setScrolledX(Math.abs(scroller.scrollLeft) > 0);
-    const r = range();
-    props.ctl.setVisible(r.first, Math.max(r.first, r.last));
+    askVisible();
   };
   // Plan change → back to the top (read in a memo so it runs on change).
   createMemo(() => {
     const k = props.resetKey;
     if (k !== lastReset) {
       lastReset = k;
-      if (scroller) {
-        scroller.scrollTop = 0;
-        setScrollTop(0);
-      }
+      rows.toTop();
     }
   });
 
@@ -162,7 +154,7 @@ export function ScreenerTable(props: Props) {
     props.columns.forEach((c, ci) => {
       const def = COLUMN_BY_ID[c.id];
       let w = next[colKey(c)] ?? 0;
-      for (let i = r.first; i <= r.last; i++) {
+      for (let i = r.first; i < r.end; i++) {
         const row = untrack(() => props.ctl.row(i));
         if (!row) continue;
         const cur = extra(row, "currency");
@@ -284,7 +276,13 @@ export function ScreenerTable(props: Props) {
   };
 
   return (
-    <div class="scr-table-scroll" ref={scroller} onScroll={onScroll} classList={{ "is-scrolled-x": scrolledX() }}>
+    <div
+      class="scr-table-scroll"
+      ref={(el) => {
+        scroller = el;
+        rows.ref(el);
+      }}
+      onScroll={onScroll} classList={{ "is-scrolled-x": scrolledX() }}>
       <table class="scr-table" style={{ width: `max(${tableWidth()}px, 100%)` }}>
         <colgroup>
           <col style={{ width: `${symbolWidth()}px` }} />
@@ -371,7 +369,7 @@ export function ScreenerTable(props: Props) {
               );
             }}
           </For>
-          <tr class="scr-spacer" style={{ height: `${Math.max(0, total() - range().last - 1) * ROW_H}px` }} />
+          <tr class="scr-spacer" style={{ height: `${Math.max(0, total() - range().end) * ROW_H}px` }} />
         </tbody>
       </table>
       <Show when={!props.loading} fallback={<LoadingWheel label={props.wheel.label} caption={props.wheel.caption} />}>

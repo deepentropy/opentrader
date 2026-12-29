@@ -3,10 +3,11 @@
  * table, float and traded value from the themes, and the micro-tags the business is made of. Any column orders the
  * list. Only the rows in view are drawn: with no group picked the list is every company.
  */
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createMemo, For, on, Show } from "solid-js";
 import type { SortDir, ThemeGroup, Themes, ThemeStock } from "../../data/themes";
 import { translatePlural } from "../../i18n/translator";
 import { numberText } from "../../i18n/format";
+import { createRowWindow, rowIndices } from "../../components/row-window";
 import type { SortKey } from "./themes-prefs";
 import type { ThemeQuote } from "./theme-quotes";
 import { amountText, changeText, millionsText, moveClass, priceText, rangeText, shareText } from "./themes-format";
@@ -58,34 +59,18 @@ function purityHint(group: ThemeGroup | undefined): string {
 }
 
 export function CompanyTable(props: Props) {
-  let scroller!: HTMLDivElement;
-  const [scrollTop, setScrollTop] = createSignal(0);
-  const [viewH, setViewH] = createSignal(600);
-
-  onMount(() => {
-    const sized = new ResizeObserver(() => setViewH(scroller.clientHeight));
-    sized.observe(scroller);
-    onCleanup(() => sized.disconnect());
+  const rows = createRowWindow({
+    count: () => props.rows.length,
+    rowHeight: ROW_H,
+    overscan: OVERSCAN,
+    overscanAfter: OVERSCAN + 1,
+    headHeight: HEAD_H,
+    firstHeight: 600,
   });
   // Another group or another order: from the top.
-  createEffect(
-    on(
-      () => [props.group?.id, props.sort.key, props.sort.dir],
-      () => {
-        scroller.scrollTop = 0;
-        setScrollTop(0);
-      },
-      { defer: true },
-    ),
-  );
+  createEffect(on(() => [props.group?.id, props.sort.key, props.sort.dir], rows.toTop, { defer: true }));
 
-  const indices = createMemo(() => {
-    const first = Math.max(0, Math.floor(scrollTop() / ROW_H) - OVERSCAN);
-    const last = Math.min(props.rows.length - 1, Math.ceil((scrollTop() + viewH() - HEAD_H) / ROW_H) + OVERSCAN);
-    const out: number[] = [];
-    for (let i = first; i <= last; i++) out.push(i);
-    return out;
-  });
+  const indices = createMemo(() => rowIndices(rows.range()));
   const sortBy = (c: Column) => {
     const same = props.sort.key === c.key;
     // Numbers open largest first, names from A.
@@ -101,10 +86,7 @@ export function CompanyTable(props: Props) {
     e.preventDefault();
     const next = Math.max(0, Math.min(props.rows.length - 1, at + step));
     props.onPick(props.rows[next].stock.ticker);
-    const top = next * ROW_H;
-    const room = scroller.clientHeight - HEAD_H;
-    if (top < scroller.scrollTop) scroller.scrollTop = top;
-    else if (top + ROW_H > scroller.scrollTop + room) scroller.scrollTop = top + ROW_H - room;
+    rows.reveal(next);
   };
 
   return (
@@ -119,7 +101,7 @@ export function CompanyTable(props: Props) {
         </Show>
         <span class="themes-companies-count">{translatePlural(props.rows.length, { one: "{0} company", other: "{0} companies" }, numberText(props.rows.length))}</span>
       </div>
-      <div class="themes-table" ref={scroller} tabIndex={0} onScroll={() => setScrollTop(scroller.scrollTop)} onKeyDown={onKey}>
+      <div class="themes-table" ref={rows.ref} tabIndex={0} onScroll={rows.onScroll} onKeyDown={onKey}>
         <div class="themes-table-head themes-table-row">
           <For each={COLUMNS}>
             {(c) => (

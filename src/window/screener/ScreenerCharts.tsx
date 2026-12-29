@@ -34,6 +34,7 @@ import { removeChart } from "../chart/remove-chart";
 import { Icon } from "../../components/Icon";
 import { CheckMarkBox } from "../../components/form";
 import { LoadingWheel } from "../../components/LoadingWheel";
+import { createRowWindow, rowIndices } from "../../components/row-window";
 import { SquareTabs } from "./SquareTabs";
 import type { WheelText } from "../../data/screener-progress";
 import { getBars } from "../../data/datafeed";
@@ -295,7 +296,6 @@ type Props = {
 export function ScreenerCharts(props: Props) {
   let scroller!: HTMLDivElement;
   const [size, setSize] = createSignal({ w: 800, h: 600 });
-  const [scrollTop, setScrollTop] = createSignal(0);
   const grid = createMemo(() => {
     const g = screenerSettings().chartGrid ?? autoGrid(size().w, size().h);
     return { cols: g.cols, rows: g.rows };
@@ -303,13 +303,9 @@ export function ScreenerCharts(props: Props) {
   const cellH = () => Math.max(160, Math.floor((size().h - GAP) / grid().rows));
   const total = () => props.ctl.total() ?? 0;
   const lineCount = () => Math.ceil(total() / grid().cols);
-  const visibleLines = createMemo(() => {
-    const first = Math.max(0, Math.floor(scrollTop() / cellH()) - 1);
-    const last = Math.min(lineCount() - 1, Math.ceil((scrollTop() + size().h) / cellH()));
-    const out: number[] = [];
-    for (let i = first; i <= last; i++) out.push(i);
-    return out;
-  });
+  // The grid is laid out from the view's width and height: measured here, not by the window of lines.
+  const lineWindow = createRowWindow({ count: lineCount, rowHeight: cellH, overscan: 1, viewHeight: () => size().h });
+  const visibleLines = createMemo(() => rowIndices(lineWindow.range()));
   createEffect(() => {
     const lines = visibleLines();
     if (!lines.length) return props.ctl.setVisible(0, grid().cols * grid().rows);
@@ -318,10 +314,7 @@ export function ScreenerCharts(props: Props) {
   createEffect(
     on(
       () => props.resetKey,
-      () => {
-        if (scroller) scroller.scrollTop = 0;
-        setScrollTop(0);
-      },
+      lineWindow.toTop,
       { defer: true },
     ),
   );
@@ -333,7 +326,14 @@ export function ScreenerCharts(props: Props) {
   const descIndex = () => props.fields.indexOf("description");
 
   return (
-    <div class="scr-charts" ref={scroller} onScroll={() => setScrollTop(scroller.scrollTop)}>
+    <div
+      class="scr-charts"
+      ref={(el) => {
+        scroller = el;
+        lineWindow.ref(el);
+      }}
+      onScroll={lineWindow.onScroll}
+    >
       <div class="scr-charts-inner" style={{ height: `${lineCount() * cellH()}px` }}>
         <For each={visibleLines()}>
           {(line) => (

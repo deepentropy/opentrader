@@ -61,6 +61,7 @@ import { IndicatorsDialog } from "../header/IndicatorsDialog";
 import { IndicatorSettingsDialog } from "../chart/IndicatorSettingsDialog";
 import { PopDivider, PopItem, PopSearch, PopSectionTitle, Popover, SelectButton } from "./Popover";
 import { isRtl } from "../../components/reading-direction";
+import { createRowWindow } from "../../components/row-window";
 import { ValueInput } from "./FilterEditor";
 import { translatePlural, translateWith } from "../../i18n/translator";
 
@@ -442,20 +443,13 @@ export function ScriptScreener(props: Props) {
   const inactiveCount = () => screen().filters.filter((f) => !filterComplete(f)).length;
 
   // ── Table ──
-  let scroller!: HTMLDivElement;
-  const [scrollTop, setScrollTop] = createSignal(0);
-  const [viewH, setViewH] = createSignal(600);
   const [selected, setSelected] = createSignal<string | null>(null);
   const [headMenu, setHeadMenu] = createSignal<{ key: string; el: HTMLElement } | null>(null);
   let manageBtn!: HTMLButtonElement;
   const [manageOpen, setManageOpen] = createSignal(false);
-  const range = createMemo(() => {
-    const n = rows().length;
-    const first = Math.max(0, Math.floor(scrollTop() / ROW_H) - OVERSCAN);
-    const last = Math.min(n - 1, Math.ceil((scrollTop() + viewH()) / ROW_H) + OVERSCAN);
-    return { first, last: Math.max(first - 1, last) };
-  });
-  const shownRows = createMemo(() => rows().slice(range().first, range().last + 1));
+  const table = createRowWindow({ count: () => rows().length, rowHeight: ROW_H, overscan: OVERSCAN, overscanAfter: OVERSCAN + 1, firstHeight: 600 });
+  const range = table.range;
+  const shownRows = createMemo(() => rows().slice(range().first, range().end));
   const setColumns = (fn: (keys: string[]) => string[]) => update((s) => ({ ...s, columns: fn(visible().map((c) => c.key)) }));
   const sortBy = (key: string, order: "asc" | "desc") => update((s) => ({ ...s, sort: { key, order } }));
   const isSorted = (key: string) => (screen().sort ?? { key: SYMBOL_KEY }).key === key;
@@ -633,13 +627,8 @@ export function ScriptScreener(props: Props) {
       {/* Results */}
       <div
         class="scr-table-scroll sscr-table-scroll"
-        ref={(el) => {
-          scroller = el;
-          const ro = new ResizeObserver(() => setViewH(el.clientHeight));
-          ro.observe(el);
-          onCleanup(() => ro.disconnect());
-        }}
-        onScroll={() => setScrollTop(scroller.scrollTop)}
+        ref={table.ref}
+        onScroll={table.onScroll}
       >
         <table class="scr-table" classList={{ "is-scanning": scanning() }} style={{ width: `max(${SYMBOL_W + visible().length * COL_W + SETUP_W}px, 100%)` }}>
           <colgroup>
@@ -783,7 +772,7 @@ export function ScriptScreener(props: Props) {
                 );
               }}
             </For>
-            <tr class="scr-spacer" style={{ height: `${Math.max(0, rows().length - range().last - 1) * ROW_H}px` }} />
+            <tr class="scr-spacer" style={{ height: `${Math.max(0, rows().length - range().end) * ROW_H}px` }} />
           </tbody>
         </table>
         <Show when={!screen().indicatorId}>
