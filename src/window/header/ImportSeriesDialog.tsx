@@ -36,7 +36,7 @@ import { isTauri } from "../shell/window-bridge";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { translatePlural, translateWith } from "../../i18n/translator";
-import { SelectControl } from "../../components/form";
+import { CheckField, SelectControl } from "../../components/form";
 
 type SeedInfo = ReturnType<typeof parseSeedSymbolInfo>;
 /** A bar file to import: its text is read when needed. `text` is set for the
@@ -321,10 +321,14 @@ function ImportSeriesDialog(props: { picked: Picked; onClose: () => void }) {
               <TradingHoursField value={hours()} disabled={busy()} onChange={setHours} />
             </div>
             <Show when={isTauri() && props.picked.folder}>
-              <label class="ls-import-sync">
-                <input type="checkbox" checked={keepInSync()} disabled={busy()} onChange={(e) => setKeepInSync(e.currentTarget.checked)} />
-                Keep this folder in sync: new and changed files are imported again (Settings &gt; Local data)
-              </label>
+              <CheckField
+                variant="drawing"
+                class="ls-import-sync"
+                checked={keepInSync()}
+                disabled={busy()}
+                onChange={setKeepInSync}
+                label="Keep this folder in sync: new and changed files are imported again (Settings > Local data)"
+              />
             </Show>
             <div class="tj-import-note">
               Columns: time, open, high, low, close and volume (or one value). A header line is optional; dates, ISO times and UNIX times are read.

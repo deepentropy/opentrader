@@ -100,12 +100,14 @@
   color: var(--ot-text-muted);
   overflow-wrap: anywhere;
 }
+/* The kit's check row (drawing look): as high as its text, which may take two lines; greyed while importing. */
 .ls-import-sync {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  height: auto;
   margin-top: 12px;
-  cursor: pointer;
+}
+.ls-import-sync.disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .ls-import-list {
   max-height: 320px;
