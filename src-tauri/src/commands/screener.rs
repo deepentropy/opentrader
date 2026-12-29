@@ -33,7 +33,14 @@ pub async fn screener_close(screener: State<'_, Screener>, owner: String) -> Res
 #[tauri::command]
 #[specta::specta]
 pub async fn screener_scan(screener: State<'_, Screener>, req: ScanRequest) -> Result<ScanResult, String> {
-    Ok(core::screener_scan(&screener, &req)?)
+    let screener = screener.inner().clone();
+    computed(move || core::screener_scan(&screener, &req)).await
+}
+
+/// Run `work` over the whole table off the async threads: the other commands and the live events go through them
+/// while it runs.
+async fn computed<T: Send + 'static>(work: impl FnOnce() -> opentrader_core::error::Result<T> + Send + 'static) -> Result<T, String> {
+    Ok(tauri::async_runtime::spawn_blocking(work).await.map_err(|e| e.to_string())??)
 }
 
 /// Download progress of what the next complete table waits on (the loading wheel).
@@ -63,5 +70,20 @@ pub async fn screener_custom_fields(screener: State<'_, Screener>, ids: Vec<Stri
 #[tauri::command]
 #[specta::specta]
 pub async fn screener_values(screener: State<'_, Screener>, field: String) -> Result<Vec<String>, String> {
-    Ok(core::screener_values(&screener, &field)?)
+    let screener = screener.inner().clone();
+    computed(move || core::screener_values(&screener, &field)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::computed;
+    use opentrader_core::error::Error;
+
+    #[tokio::test]
+    async fn computed_work_runs_on_another_thread_and_keeps_its_answer() {
+        let here = std::thread::current().id();
+        assert_eq!(computed(move || Ok(std::thread::current().id() != here)).await, Ok(true));
+        let failed: Result<(), String> = computed(|| Err(Error::invalid("unknown field: x"))).await;
+        assert_eq!(failed, Err("unknown field: x".to_string()));
+    }
 }
