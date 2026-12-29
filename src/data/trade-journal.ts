@@ -25,6 +25,7 @@ import {
   type TradeCalc,
   type TradeInput,
 } from "./trade-journal-calc";
+import { bareTicker } from "./symbol-name";
 
 /** Currency of a symbol's prices; null when the reference data does not say,
  *  undefined when it could not be read (asked again at the next start). */
@@ -247,7 +248,7 @@ export const tradeJournal = createRoot(() => {
       const f = full.get(p.symbol) ?? null;
       trades.push({
         id: newId(),
-        symbol: f ? f.split(":").pop()! : p.symbol,
+        symbol: f ? bareTicker(f) : p.symbol,
         fullSymbol: f,
         zone,
         currency: f ? currencies.get(f) : null,

@@ -25,6 +25,7 @@ import { qtyMessage } from "./qty-message";
 import type { Tradability } from "./replay-broker";
 import { ORDER_LABEL, parentPosition, positionParent, type ExitLevel, type OrderRequest, type Side, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
 import { isTauri } from "../runtime";
+import { exchangeOf } from "../symbol-name";
 
 const POSITION_ID = "position";
 
@@ -826,8 +827,7 @@ export const pluginBroker = createRoot(() => {
       const st = status();
       if (st?.dataExchange) return `${st.dataExchange}:${ticker}`;
       // A plugin serving several exchanges names its own symbols whole ("NSE:RELIANCE").
-      const ex = ticker.split(":")[0].toUpperCase();
-      if (ticker.includes(":") && st?.dataExchanges.includes(ex)) return ticker;
+      if (ticker.includes(":") && st?.dataExchanges.includes(exchangeOf(ticker).toUpperCase())) return ticker;
       const s = chartSymbolOf(ticker);
       return s.includes(":") ? s : null;
     },

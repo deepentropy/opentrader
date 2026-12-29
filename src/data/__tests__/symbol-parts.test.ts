@@ -23,9 +23,9 @@ import { footprintIntervals, isClosedSymbol, isEconomicSymbol, isLocalSymbol, sy
 import { hasFundamentals } from "../fundamentals";
 import { hasLevel1 } from "../level1";
 import { ownersOf, servedAsBefore, sourceOf } from "../plugin-exchanges";
-import { bareTicker } from "../script-screen";
+import { bareTicker as tableKey } from "../script-screen";
 import { isSpreadSymbol } from "../spread-symbol";
-import { tickerOf } from "../symbol-name";
+import { bareTicker, dailyOnly, exchangeOf, hasLiveData, tickerOf } from "../symbol-name";
 import { fullSymbolFor } from "../../window/shell/tabs";
 
 const FULL = "NASDAQ:AAPL";
@@ -58,13 +58,14 @@ describe("the parts of a symbol", () => {
       [ECONOMIC_FORMULA]: "CPI",
       [LOCAL_FORMULA]: "B",
     });
+    expect(tableKey).toBe(bareTicker);
     // Not the ticker of a formula, which names every leg.
     expect(tickerOf(FULL_FORMULA)).toBe("AAPL/IBM");
   });
 
   // plugin-exchanges, diagnostics (in capitals), plugin-broker's chartSymbolFor.
   it("the text before the first colon, none for a bare ticker", () => {
-    const exchange = (symbol: string) => (symbol.includes(":") ? symbol.slice(0, symbol.indexOf(":")).toUpperCase() : "");
+    const exchange = (symbol: string) => exchangeOf(symbol).toUpperCase();
     expect(table(exchange)).toEqual({
       [FULL]: "NASDAQ",
       [BARE]: "",
@@ -78,6 +79,8 @@ describe("the parts of a symbol", () => {
       [LOCAL_FORMULA]: "LOCAL",
     });
     expect(exchange("nse:reliance")).toBe("NSE");
+    // As written: the capitals are the caller's.
+    expect(exchangeOf("nse:reliance")).toBe("nse");
   });
 
   it("who serves a symbol goes by that exchange", () => {
@@ -146,8 +149,8 @@ describe("the kind of a symbol", () => {
     const live = { [FULL]: true, [BARE]: true, [PLUGIN]: true };
     const expected = Object.fromEntries(ALL.map((s) => [s, s in live]));
     expect(table(hasLevel1)).toEqual(expected);
-    expect(hasLevel1(null)).toBe(false);
-    expect(hasLevel1("")).toBe(false);
+    expect(table(hasLiveData)).toEqual(expected);
+    for (const none of [null, undefined, ""]) expect([hasLevel1(none), hasLiveData(none)]).toEqual([false, false]);
     for (const s of ALL) {
       if (s in live) continue;
       expect(footprintIntervals(s, "5", false), s).toEqual([]);
@@ -158,6 +161,8 @@ describe("the kind of a symbol", () => {
   });
 
   it("daily bars only: an economic series and a closed listing", () => {
+    expect(ALL.filter(dailyOnly)).toEqual([ECONOMIC, CLOSED, ECONOMIC_FORMULA]);
+    expect(dailyOnly(null)).toBe(false);
     for (const s of [ECONOMIC, CLOSED, ECONOMIC_FORMULA]) {
       expect(symbolServesResolution(s, "5"), s).toBe(false);
       expect(symbolServesResolution(s, "1D"), s).toBe(true);

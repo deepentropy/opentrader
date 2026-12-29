@@ -8,13 +8,14 @@
 import { createEffect, onCleanup, untrack } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import { onScreenerUpdate, screenerClose, screenerOpen, screenerScan } from "./screener-api";
+import { bareTicker } from "./symbol-name";
 
 const OWNER = "watchlist:metrics";
 /** Field of "Rel Vol". */
 export const RVOL_FIELD = "relative_volume_10d_calc";
 /** Field of a row's currency (the unit of its prices and amounts). */
 const CURRENCY_FIELD = "currency";
-const bare = (s: string) => (s.split(":").pop() ?? s).toUpperCase();
+const bare = (s: string) => bareTicker(s).toUpperCase();
 
 type Value = number | string;
 /** field -> ticker -> value. */

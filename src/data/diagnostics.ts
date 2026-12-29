@@ -19,6 +19,7 @@ import type { AppTabs } from "../window/shell/app-tabs";
 import type { DrawingStore } from "../window/drawings/drawing-store";
 import type { PaneChart } from "../window/shell/tabs";
 import { isTauri } from "./runtime";
+import { exchangeOf } from "./symbol-name";
 
 /** What App hands the report: the tabs and the drawings. */
 export type DiagnosticsHost = {
@@ -68,7 +69,7 @@ const TIMING_NAMES: Record<string, string> = { bar: "Select bar", date: "Select 
 
 /** The plugins serving a symbol's exchange (`MT5:EURUSD`, `NSE:RELIANCE`). */
 function sourceOf(symbol: string, plugins: PluginInfo[]): string {
-  const exchange = symbol.includes(":") ? symbol.slice(0, symbol.indexOf(":")).toUpperCase() : "";
+  const exchange = exchangeOf(symbol).toUpperCase();
   if (exchange === "LOCAL") return "imported series (LOCAL)";
   if (isEconomicSymbol(symbol)) return "economic series";
   const plugin = plugins.find(

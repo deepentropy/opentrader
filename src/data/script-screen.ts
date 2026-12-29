@@ -16,6 +16,7 @@ import type { Bar } from "oakscriptjs";
 import type { Candle } from "../bindings";
 import { messageOutputs, outputKey, outputValue, type MessageOutput } from "./alert-outputs";
 import { studyConditions, conditionBars } from "./alert-study-conditions";
+import { bareTicker } from "./symbol-name";
 
 /** Intervals of the screener and of an indicator's own calculation timeframe (the reference list): minutes as chart
  *  ids ("60" = 1 hour), then 1D / 1W / 1M. */
@@ -138,8 +139,8 @@ export function withSession(daily: readonly Candle[], s: SessionBar | null | und
   return out;
 }
 
-/** Bare ticker of a symbol ("NASDAQ:AAPL" → "AAPL"), as the live table keys its rows. */
-export const bareTicker = (symbol: string) => symbol.split(":").pop() ?? symbol;
+// The live table keys its rows by bare ticker: the screener's files take it from here.
+export { bareTicker };
 
 // ── Filters and sort ──────────────────────────────────────────────────────
 

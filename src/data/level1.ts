@@ -10,8 +10,7 @@ import { createSignal, onCleanup, createEffect, on, type Accessor } from "solid-
 import { createStore, produce } from "solid-js/store";
 import { commands, events } from "../bindings";
 import { onChartQuote, onTicks, setTickSubscription } from "./datafeed-live";
-import { isClosedSymbol, isEconomicSymbol, isLocalSymbol } from "./datafeed";
-import { isSpreadSymbol } from "./spread-symbol";
+import { hasLiveData } from "./symbol-name";
 import { isTauri } from "./runtime";
 
 export type Level1 = {
@@ -66,7 +65,7 @@ export function level1For(symbol: string | null | undefined): Level1 | undefined
 
 /** Whether a symbol can have level 1: not an imported series, an economic one, a closed listing or a formula. */
 export function hasLevel1(symbol: string | null | undefined): symbol is string {
-  return !!symbol && !isLocalSymbol(symbol) && !isEconomicSymbol(symbol) && !isClosedSymbol(symbol) && !isSpreadSymbol(symbol);
+  return hasLiveData(symbol);
 }
 
 const declared = new Map<string, string>();

@@ -28,6 +28,7 @@ import { scriptIdOfStudy, withoutDeletedScripts } from "../chart/indicators/scri
 import { COMPARE_COLORS, reviveCompareStyle, type CompareStyleState } from "../chart/compare/compare-style";
 import { reviveScreen, type ScreenTab } from "../screens/screen-tab";
 import { reviveLayoutStep, type LayoutStep } from "./layout-step";
+import { exchangeOf } from "../../data/symbol-name";
 
 /** A study's persisted overrides — the inputs + plot styles the user set in the
  *  indicator Settings dialog. Keyed by indicator registry id on the pane. */
@@ -584,7 +585,7 @@ export function migrateTab(raw: any): TabChart {
 /** Full "EXCHANGE:TICKER" of a pane symbol (a bare ticker not migrated yet:
  *  the static catalog's listing, else the ticker). */
 export function fullSymbolFor(symbol: string): string {
-  if (symbol.includes(":")) return symbol;
+  if (exchangeOf(symbol)) return symbol;
   return SYMBOLS.find((s) => s.ticker === symbol)?.symbolName ?? symbol;
 }
 

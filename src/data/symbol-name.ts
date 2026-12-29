@@ -28,6 +28,43 @@ export function splitSymbol(symbol: string): { exchange: string; ticker: string 
   return { exchange: defaultExchange(), ticker: head };
 }
 
+/** The exchange a name starts with ("NASDAQ:AAPL" → "NASDAQ"), as written; "" for a bare ticker. The text before
+ *  the first colon: of a formula, its first leg's when that leg names one. Unlike {@link splitSymbol}, no default
+ *  exchange is given: who serves a symbol (a data plugin, the app's own source) goes by what its name says. */
+export function exchangeOf(symbol: string): string {
+  const colon = symbol.indexOf(":");
+  return colon >= 0 ? symbol.slice(0, colon) : "";
+}
+
+/** The text after the last colon ("NASDAQ:AAPL" → "AAPL"; a bare ticker as is), as the screener's live table and
+ *  the watchlist's values key their rows. Not {@link tickerOf}: of a formula it gives the last leg's ticker, where
+ *  tickerOf names every leg; those tables hold no formula. */
+export function bareTicker(symbol: string): string {
+  return symbol.split(":").pop() ?? symbol;
+}
+
+/** True for an imported series' symbol ("LOCAL:BTC_DEV", data/local-series). */
+export function isLocalSymbol(symbol: string | null | undefined): boolean {
+  return !!symbol && /^LOCAL:/i.test(symbol.trim());
+}
+
+/** True for an economic series symbol ("ECONOMICS:UNRATE"): one value per
+ *  observation date, daily or coarser intervals only, no live data. */
+export function isEconomicSymbol(symbol: string | null | undefined): boolean {
+  return !!symbol && /^ECONOMICS:/i.test(symbol.trim());
+}
+
+/** True for a symbol with live data of its own (trades and ticks, level 1): one listing of an exchange or of a data
+ *  plugin, not an imported series, an economic series, a closed listing or a formula (made from its legs' data). */
+export function hasLiveData(symbol: string | null | undefined): symbol is string {
+  return !!symbol && !isLocalSymbol(symbol) && !isEconomicSymbol(symbol) && !isClosedSymbol(symbol) && !isSpreadSymbol(symbol);
+}
+
+/** True for a symbol with daily bars only, loaded whole: an economic series, a closed listing. */
+export function dailyOnly(symbol: string | null | undefined): boolean {
+  return isEconomicSymbol(symbol) || isClosedSymbol(symbol);
+}
+
 /** True for a full name ("NASDAQ:AAPL"; a formula naming every leg in full). */
 export function isFullSymbol(symbol: string): boolean {
   if (isSpreadSymbol(symbol)) return spreadLegs(symbol).every((leg) => leg.includes(":"));

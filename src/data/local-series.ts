@@ -23,6 +23,7 @@ import { createSignal } from "solid-js";
 import * as kv from "./kv";
 import { persisted } from "./persisted";
 import { otherWindows } from "./window-events";
+import { isLocalSymbol } from "./symbol-name";
 import { commands, type Candle, type LocalSeries, type LocalSource, type SymbolSession, type TickerInfo } from "../bindings";
 import type { Snapshot } from "./datafeed-rest";
 import { localDay, localToUtc } from "./session/zone";
@@ -58,10 +59,7 @@ export type LocalSeriesInfo = {
 /** Exchange part of an imported series' symbol. */
 export const LOCAL_EXCHANGE = "LOCAL";
 
-/** True for an imported series' symbol ("LOCAL:BTC_DEV"). */
-export function isLocalSymbol(symbol: string | null | undefined): boolean {
-  return !!symbol && /^LOCAL:/i.test(symbol.trim());
-}
+export { isLocalSymbol };
 
 /** Symbol of a series name. */
 export function localSymbol(name: string): string {
@@ -617,7 +615,7 @@ export async function localSeriesHours(name: string): Promise<{ set: string | nu
 /** Set a series' trading hours ("HHMM-HHMM"), or follow its bars again (null); its charts read it again.
  *  `deferRefresh`: see importLocalSeries. */
 export async function setLocalSeriesHours(name: string, hours: string | null, opts: { deferRefresh?: boolean } = {}): Promise<void> {
-  const key = name.trim().replace(/^LOCAL:/i, "").toUpperCase();
+  const key = nameOf(name);
   if (hours !== null && !HOURS.test(hours)) throw new Error("Trading hours are HHMM-HHMM, from 0000 to 2359.");
   if ((setHours()[key] ?? null) === hours) return;
   keepHours(key, hours);

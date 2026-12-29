@@ -1,6 +1,7 @@
 /* The exchanges the connected data plugins serve now, and who serves each. */
 import { createSignal } from "solid-js";
 import { commands, events, type PluginInfo } from "../bindings";
+import { exchangeOf } from "./symbol-name";
 import { followCommand } from "./window-events";
 
 /** The exchanges (upper case) of `plugins`: enabled and connected data plugins whose chart data is on. */
@@ -35,11 +36,9 @@ export function ownersOf(plugins: readonly PluginInfo[]): ExchangeOwners {
   return { owner, named };
 }
 
-const exchangeOf = (symbol: string) => (symbol.includes(":") ? symbol.slice(0, symbol.indexOf(":")).toUpperCase() : "");
-
 /** Who serves `symbol` now: its exchange's plugin, "" for the app's own source. */
 export function sourceOf(owners: ExchangeOwners, symbol: string): string {
-  return owners.owner.get(exchangeOf(symbol)) ?? "";
+  return owners.owner.get(exchangeOf(symbol).toUpperCase()) ?? "";
 }
 
 /** Whether `symbol`, picked when `source` served it (undefined: not known, saved before sources were kept), is still
@@ -47,7 +46,7 @@ export function sourceOf(owners: ExchangeOwners, symbol: string): string {
  *  dropped when its exchange is a data plugin's that serves it no more (the plugin was turned off). */
 export function servedAsBefore(owners: ExchangeOwners, symbol: string, source: string | undefined): boolean {
   if (source !== undefined) return sourceOf(owners, symbol) === source;
-  const exchange = exchangeOf(symbol);
+  const exchange = exchangeOf(symbol).toUpperCase();
   return owners.owner.has(exchange) || !owners.named.has(exchange);
 }
 

@@ -16,6 +16,7 @@ import { screenerStore } from "./screener-store";
 import type { Screen } from "./screener-catalog";
 import { watchlistStore } from "./watchlist-store";
 import { serverNow } from "./server-clock";
+import { bareTicker } from "./symbol-name";
 
 const OWNER = "alerts:screener";
 /** Symbols moving in one update that fire one alert each; more fire one alert listing them. */
@@ -37,7 +38,7 @@ function watchlistTickers(id: string | null): string[] | null {
   if (!id) return null;
   const l = watchlistStore.lists().find((x) => x.id === id);
   if (!l) return null;
-  return [...new Set([...l.groups.flatMap((g) => g.rows), ...l.extras].map((r) => r.ticker.split(":").pop() ?? r.ticker))];
+  return [...new Set([...l.groups.flatMap((g) => g.rows), ...l.extras].map((r) => bareTicker(r.ticker)))];
 }
 
 /** Each rule's last results, and what they were computed for (a changed screen starts again). */
