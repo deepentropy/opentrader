@@ -26,6 +26,7 @@ import { BrokerEngine, brokerProperties, chartWithSymbols, DECLARATION_CHART, dr
 import { DEFAULT_SYMBOL } from "../../backtester/types";
 import { KeptRuns, type KeptStrategy } from "../../backtester/live-runs";
 import { runScriptRequest } from "../../backtester/script-request";
+import { missingOf, resendReply } from "../../backtester/worker-replies";
 import { updateLiveScript, type Compiled, type LiveScript, type UserModule } from "./live-script";
 import { instrumentSource } from "./profiler/instrument";
 import { ProfileCollector } from "./profiler/collect";
@@ -122,7 +123,7 @@ const liveKey = (scriptId: string, key: string) => `${scriptId}\n${key}`;
 
 /** The reply to a live request whose bars the worker no longer has. */
 function resend(id: number, type: "run" | "backtest"): OakResponse {
-  return { id, type, ok: false, resend: true, error: { message: "The worker no longer has the bars of this run." } };
+  return { ...resendReply(id), type };
 }
 
 /** The meta of a calculate() module; `source`: its source (a module says whether it reads the visible range, as the
@@ -297,7 +298,7 @@ function handleRun(req: Extract<OakRequest, { type: "run" }>): OakResponse {
     });
   } catch (err) {
     const error = toScriptError(err, entry.kind === "script" ? SCRIPT_LINE_OFFSET : 0);
-    if (err instanceof oakScript.MissingSymbolDataError) error.missing = err.requests.map((r) => ({ symbol: r.symbol, timeframe: r.timeframe, ...(r.events ? { events: true } : {}) }));
+    if (err instanceof oakScript.MissingSymbolDataError) error.missing = missingOf(err);
     return { id: req.id, type: "run", ok: false, error };
   } finally {
     setSourceResolver(null);
@@ -345,7 +346,7 @@ function handleBacktest(req: Extract<OakRequest, { type: "backtest" }>): OakResp
       return { id: req.id, type: "backtest", ok: false, error: { message: err.message, code: err.code, bar: err.bar } };
     }
     const error = toScriptError(err, SCRIPT_LINE_OFFSET);
-    if (err instanceof oakScript.MissingSymbolDataError) error.missing = err.requests.map((r) => ({ symbol: r.symbol, timeframe: r.timeframe, ...(r.events ? { events: true } : {}) }));
+    if (err instanceof oakScript.MissingSymbolDataError) error.missing = missingOf(err);
     return { id: req.id, type: "backtest", ok: false, error };
   }
 }

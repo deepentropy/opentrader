@@ -21,6 +21,7 @@ import { keepsOrderLog } from './types';
 // The chart's library studies calculate in this worker too (it carries the library already).
 import { calculateStudy, isStudyJob } from '../window/chart/indicators/study-calc';
 import { KeptRuns, type KeptStrategy, type LiveReply } from './live-runs';
+import { missingOf, resendReply } from './worker-replies';
 
 /** The strategies on the charts, by channel (a port keeps its bars only). */
 const live = new KeptRuns<KeptStrategy | null>();
@@ -67,7 +68,7 @@ self.onmessage = async (e: MessageEvent<BacktestRequest>) => {
     const out = runStrategy(req);
     res =
       out === null
-        ? { id: req.id, ok: false, resend: true, error: { message: 'The worker no longer has the bars of this run.' } }
+        ? resendReply(req.id)
         : typeof out === 'string'
           ? { id: req.id, ok: false, error: { message: out } }
           : { id: req.id, ok: true, ...out };
@@ -76,7 +77,7 @@ self.onmessage = async (e: MessageEvent<BacktestRequest>) => {
       err instanceof StrategyRuntimeError
         ? { id: req.id, ok: false, error: { message: err.message, code: err.code, bar: err.bar } }
         : err instanceof MissingSymbolDataError
-          ? { id: req.id, ok: false, error: { message: err.message, missing: err.requests.map((r) => ({ symbol: r.symbol, timeframe: r.timeframe, ...(r.events ? { events: true } : {}) })) } }
+          ? { id: req.id, ok: false, error: { message: err.message, missing: missingOf(err) } }
           : { id: req.id, ok: false, error: { message: err instanceof Error ? err.message : String(err) } };
   }
   (self as unknown as Worker).postMessage(res);
