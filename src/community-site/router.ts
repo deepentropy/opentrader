@@ -19,6 +19,7 @@
  */
 import { createSignal } from "solid-js";
 import { postIdOf } from "../community-shared/post-path";
+import { checkVersion, outdated } from "./new-version";
 
 export type Route =
   | { page: "home" }
@@ -85,11 +86,19 @@ const [route, setRoute] = createSignal<Route>(parseRoute(location.pathname, loca
 export { route };
 
 window.addEventListener("popstate", () => {
+  if (outdated()) return location.reload();
   setRoute(parseRoute(location.pathname, location.search));
   window.scrollTo(0, 0);
 });
 
 export function navigate(path: string, opts: { replace?: boolean; keepScroll?: boolean } = {}): void {
+  // A new version of the site is out: the move is a page load, which brings it.
+  if (outdated() && !opts.replace) {
+    if (path === location.pathname + location.search) location.reload();
+    else location.assign(path);
+    return;
+  }
+  void checkVersion();
   if (path !== location.pathname + location.search) {
     if (opts.replace) history.replaceState(null, "", path);
     else history.pushState(null, "", path);

@@ -34,6 +34,7 @@ import { TickersPage } from "./TickersPage";
 import { SuggestCompose, SuggestionsPage } from "./SuggestionsPage";
 import { go, navigate, route, type Route } from "./router";
 import { communityHref } from "./ui";
+import { watchVersion } from "./new-version";
 import "./site.css";
 
 const APP_URL = "https://opentrader.markets";
@@ -86,6 +87,7 @@ function Narrow(props: { children: any }) {
 
 function Site() {
   void initSession().then(startNotifications);
+  watchVersion();
   const r = route;
   const syncTitle = () => {
     const t = TITLES[r().page];

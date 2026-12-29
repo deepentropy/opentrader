@@ -71,7 +71,7 @@ function Editor(props: { post: Post }) {
 
   const cancel = () => {
     if (!dirty()) return navigate(back);
-    showConfirm({ title: "Discard changes", text: "Leave without saving your changes?", mainText: "Discard", cancelText: "Keep editing", intent: "danger", onConfirm: () => navigate(back) });
+    showConfirm({ title: "Discard changes", text: "Leave without saving your changes?", mainText: "Discard", cancelText: "Keep editing", intent: "danger", onConfirm: () => navigate(back, { replace: true }) });
   };
 
   const save = async () => {
