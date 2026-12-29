@@ -140,9 +140,8 @@
 }
 .drawing-tool-arrow svg { fill: currentColor; display: block; }
 
-/* Submenu — popover anchored to the right of the group.  Shell styles
- * (bg / radius / shadow / padding) come from the shared `.ot-popover`
- * class; we only own the positioning and minimum width. */
+/* Submenu — the app's rounded Menu (components/Menu.tsx) anchored to the right of the group: we only own the
+ * positioning and minimum width, the tool rows (a tool's button and its star) and the switch rows. */
 .drawing-tool-submenu {
   /* Fixed beside its button (placeFlyout): the toolbar scrolls and clips what it holds. */
   position: fixed;
@@ -158,21 +157,12 @@
   flex-shrink: 0;
 }
 
-/* Section header inside the popover — upper-case 11 px muted title in a
- * 24 px row ("LINES / CHANNELS / PITCHFORKS"), 8 px in from the rows. */
-.drawing-tool-submenu-section-header {
-  display: flex;
-  align-items: center;
-  height: 24px;
-  box-sizing: border-box;
-  padding: 0 8px;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 400;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--ot-text-muted);
-  pointer-events: none;
+/* A label too long for its flyout is cut and shows the overflow tooltip (overflow-tooltip.ts looks at the element
+ * that has the class): the cut is on that span. */
+.drawing-tool-submenu .ot-menu-item__label > .apply-overflow-tooltip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .drawing-tool-submenu-item {
@@ -323,26 +313,12 @@
   width: 100%;
 }
 
-/* ── Left toolbar menus: the reference's current menu design ─────────────
- * Rows sit 6 px in from the menu sides with 6 px corners: 32 px option rows
- * (2 px 4 px padding, 28 px icon slot, 14 px / 18 px title padded 5 px 4 px),
+/* ── Left toolbar menus: the rows the rounded Menu does not draw ─────────
+ * The tool rows and the switch rows keep the Menu's measures: 6 px corners,
+ * 2 px 4 px padding, 28 px icon slot, 14 px / 18 px title padded 5 px 4 px;
  * 40 px tool rows (and the magnet strengths); hover = toolbar hover fill;
- * the selected row (current tool of a group, magnet strength / sync mode in
- * use, hidden set) = the light fill with dark text and icon. Sections are
- * split by a 13 px divider with a 1 px line. Switch rows (Snap to
- * indicators) carry the switch at the right. */
-.drawing-tool-submenu {
-  padding: 6px;
-}
-.drawing-tool-submenu-divider {
-  padding: 6px 0;
-}
-.drawing-tool-submenu-divider::before {
-  content: "";
-  display: block;
-  height: 1px;
-  background-color: var(--ot-surface-mark);
-}
+ * the current tool of a group = the light fill with dark text and icon.
+ * Switch rows (Snap to indicators) carry the switch at the right. */
 .drawing-tool-submenu .drawing-tool-submenu-item {
   height: 32px;
   box-sizing: border-box;
@@ -352,8 +328,9 @@
   font-size: 14px;
   line-height: 18px;
 }
-.drawing-tool-submenu .drawing-tool-submenu-item.is-large {
-  height: 40px;
+/* The magnet strengths: rows of the Menu as tall as the tool rows. */
+.drawing-tool-submenu .ot-menu-item.is-large {
+  min-height: 40px;
 }
 .drawing-tool-submenu .drawing-tool-submenu-icon {
   width: 28px;
@@ -364,11 +341,6 @@
 }
 .drawing-tool-submenu .drawing-tool-submenu-item:hover {
   background-color: var(--ot-surface-hover);
-}
-.drawing-tool-submenu .drawing-tool-submenu-item.current,
-.drawing-tool-submenu .drawing-tool-submenu-item.current:hover {
-  background-color: var(--ot-surface-contrast);
-  color: var(--ot-text-on-strong);
 }
 .drawing-tool-submenu .drawing-tool-submenu-item.has-switch {
   justify-content: space-between;

@@ -15,6 +15,7 @@ import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid
 import { createPopover } from "../../components/popover";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
+import { Menu, MenuItem, MenuSeparator, MenuTitle } from "../../components/Menu";
 import { placeFlyout } from "../../components/menu-fit";
 import { ScrollStrip } from "../../components/ScrollStrip";
 import { SwitchMark } from "../../components/form";
@@ -298,24 +299,23 @@ export function DrawingToolbar(props: Props) {
         </Tooltip>
         <Show when={open()}>
           {/* The row of the button's mode is selected while that mode is on. */}
-          <div ref={placeFlyout} class="ot-popover drawing-tool-submenu" role="menu" aria-label={menuTitle}>
+          <Menu ref={placeFlyout} look="rounded" class="drawing-tool-submenu" role="menu" aria-label={menuTitle}>
             <For each={["drawings", "indicators", "all"] as const}>
               {(m) => (
-                <button
-                  type="button"
+                <MenuItem
                   role="menuitemcheckbox"
                   aria-checked={mode() === m && on()}
-                  class={"drawing-tool-submenu-item" + (mode() === m && on() ? " current" : "")}
+                  selected={mode() === m && on()}
                   onClick={() => {
                     setOpen(false);
                     toggle(m);
                   }}
                 >
-                  <span class="drawing-tool-submenu-label apply-overflow-tooltip">{OBJECTS_MODES[kind][m].label}</span>
-                </button>
+                  <span class="apply-overflow-tooltip">{OBJECTS_MODES[kind][m].label}</span>
+                </MenuItem>
               )}
             </For>
-          </div>
+          </Menu>
         </Show>
       </div>
     );
@@ -550,9 +550,10 @@ export function DrawingToolbar(props: Props) {
                       </button>
                     </Tooltip>
                     <Show when={isOpen()}>
-                      <div
+                      <Menu
                         ref={placeFlyout}
-                        class="ot-popover drawing-tool-submenu"
+                        look="rounded"
+                        class="drawing-tool-submenu"
                         role="menu"
                         aria-label={group.title}
                       >
@@ -560,15 +561,10 @@ export function DrawingToolbar(props: Props) {
                           {(section, si) => (
                             <>
                               <Show when={si() > 0}>
-                                <div class="drawing-tool-submenu-divider" role="separator" />
+                                <MenuSeparator role="separator" />
                               </Show>
                               <Show when={section.header}>
-                                <div
-                                  class="drawing-tool-submenu-section-header"
-                                  role="presentation"
-                                >
-                                  {section.header}
-                                </div>
+                                <MenuTitle role="presentation">{section.header}</MenuTitle>
                               </Show>
                               <For each={section.tools}>
                                 {(tool) => {
@@ -639,7 +635,7 @@ export function DrawingToolbar(props: Props) {
                             </>
                           )}
                         </For>
-                      </div>
+                      </Menu>
                     </Show>
                   </div>
                 </Show>
@@ -728,33 +724,28 @@ export function DrawingToolbar(props: Props) {
               </button>
             </Tooltip>
             <Show when={magnetMenuOpen()}>
-              <div ref={placeFlyout} class="ot-popover drawing-tool-submenu" role="menu" aria-label="Magnets">
+              <Menu ref={placeFlyout} look="rounded" class="drawing-tool-submenu" role="menu" aria-label="Magnets">
                 {/* Strength rows (40 px, with their icon): the one in use is
                  *  selected while the magnet is on; picking one turns it on. */}
                 <For each={[["weak", "Weak magnet", "draw-magnet-weak"], ["strong", "Strong magnet", "draw-magnet-strong"]] as const}>
                   {([id, label, icon]) => (
-                    <button
-                      type="button"
+                    <MenuItem
                       role="menuitemradio"
                       aria-checked={props.magnet && props.magnetMode === id}
-                      class={
-                        "drawing-tool-submenu-item is-large" +
-                        (props.magnet && props.magnetMode === id ? " current" : "")
-                      }
+                      class="is-large"
+                      icon={<Icon name={icon} size={28} />}
+                      selected={props.magnet && props.magnetMode === id}
                       onClick={() => {
                         props.setMagnetMode(id);
                         if (!props.magnet) props.setMagnet(true);
                         setMagnetMenuOpen(false);
                       }}
                     >
-                      <span class="drawing-tool-submenu-icon">
-                        <Icon name={icon} size={28} />
-                      </span>
-                      <span class="drawing-tool-submenu-label apply-overflow-tooltip">{label}</span>
-                    </button>
+                      <span class="apply-overflow-tooltip">{label}</span>
+                    </MenuItem>
                   )}
                 </For>
-                <div class="drawing-tool-submenu-divider" role="separator" />
+                <MenuSeparator role="separator" />
                 {/* "Snap to indicators": a switch, the menu stays open; off
                  *  while the magnet is off. */}
                 <button
@@ -768,7 +759,7 @@ export function DrawingToolbar(props: Props) {
                   <span class="drawing-tool-submenu-label apply-overflow-tooltip">Snap to indicators</span>
                   <SwitchMark variant="toolbar" on={props.magnetSnapsToIndicators} />
                 </button>
-              </div>
+              </Menu>
             </Show>
           </div>
           <Tooltip text="Keep drawing" side="right">
@@ -834,29 +825,26 @@ export function DrawingToolbar(props: Props) {
               </button>
             </Tooltip>
             <Show when={syncMenuOpen()}>
-              <div ref={placeFlyout} class="ot-popover drawing-tool-submenu" role="menu" aria-label="Sync drawings options">
+              <Menu ref={placeFlyout} look="rounded" class="drawing-tool-submenu" role="menu" aria-label="Sync drawings options">
                 {/* The two modes, with their icon; the mode in use is selected
                  *  while sync is on; picking one turns sync on. */}
                 <For each={["layout", "global"] as const}>
                   {(id) => (
-                    <button
-                      type="button"
+                    <MenuItem
                       role="menuitemradio"
                       aria-checked={syncMode() === id}
-                      class={"drawing-tool-submenu-item" + (syncMode() === id ? " current" : "")}
+                      icon={<Icon name={id === "layout" ? "draw-sync-layout" : "draw-sync-global"} size={28} />}
+                      selected={syncMode() === id}
                       onClick={() => {
                         pickSyncMode(id);
                         setSyncMenuOpen(false);
                       }}
                     >
-                      <span class="drawing-tool-submenu-icon">
-                        <Icon name={id === "layout" ? "draw-sync-layout" : "draw-sync-global"} size={28} />
-                      </span>
-                      <span class="drawing-tool-submenu-label apply-overflow-tooltip">{SYNC_LABELS[id]}</span>
-                    </button>
+                      <span class="apply-overflow-tooltip">{SYNC_LABELS[id]}</span>
+                    </MenuItem>
                   )}
                 </For>
-              </div>
+              </Menu>
             </Show>
           </div>
         </div>
@@ -901,34 +889,19 @@ export function DrawingToolbar(props: Props) {
               </button>
             </Tooltip>
             <Show when={removeMenuOpen()}>
-              <div ref={placeFlyout} class="ot-popover drawing-tool-submenu" role="menu" aria-label="Remove options">
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="drawing-tool-submenu-item"
-                  onClick={() => { setRemoveMenuOpen(false); props.onRemoveAll(); }}
-                >
-                  <span class="drawing-tool-submenu-label apply-overflow-tooltip">{translateWith("Remove {0}", drawingsText(props.drawingCount))}</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="drawing-tool-submenu-item"
-                  onClick={() => { setRemoveMenuOpen(false); props.onRemoveIndicators(); }}
-                >
-                  <span class="drawing-tool-submenu-label apply-overflow-tooltip">{translateWith("Remove {0}", indicatorsText(props.indicatorCount))}</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="drawing-tool-submenu-item"
-                  onClick={() => { setRemoveMenuOpen(false); props.onRemoveAllObjects(); }}
-                >
-                  <span class="drawing-tool-submenu-label apply-overflow-tooltip">
+              <Menu ref={placeFlyout} look="rounded" class="drawing-tool-submenu" role="menu" aria-label="Remove options">
+                <MenuItem role="menuitem" onClick={() => { setRemoveMenuOpen(false); props.onRemoveAll(); }}>
+                  <span class="apply-overflow-tooltip">{translateWith("Remove {0}", drawingsText(props.drawingCount))}</span>
+                </MenuItem>
+                <MenuItem role="menuitem" onClick={() => { setRemoveMenuOpen(false); props.onRemoveIndicators(); }}>
+                  <span class="apply-overflow-tooltip">{translateWith("Remove {0}", indicatorsText(props.indicatorCount))}</span>
+                </MenuItem>
+                <MenuItem role="menuitem" onClick={() => { setRemoveMenuOpen(false); props.onRemoveAllObjects(); }}>
+                  <span class="apply-overflow-tooltip">
                     {translateWith("Remove {0} & {1}", drawingsText(props.drawingCount), indicatorsText(props.indicatorCount))}
                   </span>
-                </button>
-                <div class="drawing-tool-submenu-divider" role="separator" />
+                </MenuItem>
+                <MenuSeparator role="separator" />
                 <button
                   type="button"
                   role="menuitemcheckbox"
@@ -939,7 +912,7 @@ export function DrawingToolbar(props: Props) {
                   <span class="drawing-tool-submenu-label apply-overflow-tooltip">Always remove locked drawings</span>
                   <SwitchMark variant="toolbar" on={props.alwaysRemoveLocked} />
                 </button>
-              </div>
+              </Menu>
             </Show>
           </div>
         </div>
