@@ -1,6 +1,6 @@
 import type { ChartContext } from 'oakscriptjs/script';
 import type { BacktestReport, Bar, StrategyProperties, SymbolInfo } from './types';
-import type { OtherSymbolData } from './oakscript';
+import type { OtherSymbolData } from './script-symbols';
 import type { LiveReply, LiveRequest } from './live-runs';
 
 /** Bar magnifier series: `bars` rides once per worker and version; later requests carry the key and version only. */
