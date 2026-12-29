@@ -1,0 +1,17 @@
+{
+  "method": "data.ticks",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "the newest before a time",
+      "request": {"jsonrpc":"2.0","id":35,"method":"data.ticks","params":{"ticker":"EURUSD","to":1730600123456,"countBack":20000}},
+      "answer": {"jsonrpc":"2.0","id":35,"result":{"ticks":[[1730600100015,1.08113,1],[1730600100230,1.08115,1]]}}
+    },
+    {
+      "name": "the first from a time",
+      "request": {"jsonrpc":"2.0","id":36,"method":"data.ticks","params":{"ticker":"EURUSD","to":1730600123456,"countBack":20000,"from":1730600100000}},
+      "answer": {"jsonrpc":"2.0","id":36,"result":{"ticks":[[1730600100015,1.08113,1]]}}
+    }
+  ]
+}

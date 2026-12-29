@@ -119,4 +119,16 @@ mod tests {
         let only = found_rows(&ex, &whole, "algo", Some("BSE"), vec![found("NSE:RELIANCE"), found("BSE:RELIANCE")]);
         assert_eq!(only.len(), 1);
     }
+
+    #[test]
+    fn the_fixtures_matches_read() {
+        use super::super::super::fixtures::{answered, case, cases, fixture};
+        let f = fixture("data.search");
+        for a in cases(&f).iter().filter_map(answered) {
+            let found: Vec<FoundSymbol> = serde_json::from_value(a["symbols"].clone()).unwrap();
+            assert_eq!(found.len(), a["symbols"].as_array().unwrap().len());
+        }
+        let found: Vec<FoundSymbol> = serde_json::from_value(answered(case(&f, "matches")).unwrap()["symbols"].clone()).unwrap();
+        assert_eq!((found[0].ticker.as_str(), found[0].description.as_str(), found[0].kind.as_str()), ("EURUSD", "Euro vs US Dollar", "forex"));
+    }
 }

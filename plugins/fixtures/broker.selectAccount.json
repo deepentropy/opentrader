@@ -1,0 +1,12 @@
+{
+  "method": "broker.selectAccount",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "another account",
+      "request": {"jsonrpc":"2.0","id":58,"method":"broker.selectAccount","params":{"account":"51234567"}},
+      "answer": {"jsonrpc":"2.0","id":58,"result":{}}
+    }
+  ]
+}

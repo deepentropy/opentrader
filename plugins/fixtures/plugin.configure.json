@@ -1,0 +1,10 @@
+{
+  "method": "plugin.configure",
+  "from": "app",
+  "kind": "notification",
+  "cases": [
+    { "name": "settings and uses", "message": {"jsonrpc":"2.0","method":"plugin.configure","params":{"settings":{"host":"127.0.0.1","port":"7497","clientId":"17"},"provides":["datafeed","broker"]}} },
+    { "name": "trading only", "message": {"jsonrpc":"2.0","method":"plugin.configure","params":{"settings":{"mode":"demo"},"provides":["broker"]}} },
+    { "name": "an app before Plugin API 3", "message": {"jsonrpc":"2.0","method":"plugin.configure","params":{"settings":{"mode":"demo"}}} }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "method": "broker.cancel",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "a working order",
+      "request": {"jsonrpc":"2.0","id":75,"method":"broker.cancel","params":{"orderId":"8813"}},
+      "answer": {"jsonrpc":"2.0","id":75,"result":{}}
+    },
+    {
+      "name": "refused",
+      "request": {"jsonrpc":"2.0","id":76,"method":"broker.cancel","params":{"orderId":"8813"}},
+      "answer": {"jsonrpc":"2.0","id":76,"error":{"code":-32000,"message":"The order is gone"}}
+    }
+  ]
+}

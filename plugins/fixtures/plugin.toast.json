@@ -1,0 +1,10 @@
+{
+  "method": "plugin.toast",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "whole", "message": {"jsonrpc":"2.0","method":"plugin.toast","params":{"level":"info","message":"Instrument list reloaded","sound":false,"position":"top-right"}} },
+    { "name": "level, message and sound", "message": {"jsonrpc":"2.0","method":"plugin.toast","params":{"level":"error","message":"Lost the connection to the broker. Reconnecting.","sound":true}} },
+    { "name": "message alone", "message": {"jsonrpc":"2.0","method":"plugin.toast","params":{"message":"Logged in"}} }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "method": "hello",
+  "from": "plugin",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "accepted",
+      "request": {"jsonrpc":"2.0","id":1,"method":"hello","params":{"plugin":"example","token":"3f9c…","api":3,"version":"1.0.0"}},
+      "answer": {"jsonrpc":"2.0","id":1,"result":{"app":"OpenTrader","api":12}}
+    },
+    {
+      "name": "without a version",
+      "request": {"jsonrpc":"2.0","id":1,"method":"hello","params":{"plugin":"example","token":"3f9c…","api":1}},
+      "answer": {"jsonrpc":"2.0","id":1,"result":{"app":"OpenTrader","api":12}}
+    },
+    {
+      "name": "refused",
+      "request": {"jsonrpc":"2.0","id":1,"method":"hello","params":{"plugin":"example","token":"wrong","api":3,"version":"1.0.0"}},
+      "answer": {"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"Wrong token: reinstall or re-enable the plugin in OpenTrader"}}
+    }
+  ]
+}

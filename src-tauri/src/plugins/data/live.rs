@@ -346,4 +346,19 @@ mod tests {
         // A volume that went down (a corrected bar) is no trade.
         assert_eq!(traded_since(Some(&at(10.0, 0.0, 500.0)), 11.0, Some((0.0, 450.0))), 0.0);
     }
+
+    #[test]
+    fn the_fixtures_quotes_read() {
+        use super::super::super::fixtures::{case, fixture, sent};
+        let f = fixture("data.quote");
+        let quote = |name: &str| serde_json::from_value::<super::Quote>(sent(case(&f, name))).unwrap();
+        let q = quote("price and bars");
+        assert_eq!((q.ticker.as_str(), q.price, q.prev_close, q.time), ("EURUSD", Some(1.08115), Some(1.079), Some(1730600123.0)));
+        assert_eq!((q.minute.map(|m| m[5]), q.day.map(|d| d[0])), (Some(12.0), Some(1730592000.0)));
+        let q = quote("bid and ask");
+        assert_eq!((q.bid, q.ask, q.bid_size, q.ask_size, q.minute), (Some(1.0811), Some(1.08118), Some(2500000.0), Some(1000000.0), None));
+        let q = quote("fields alone");
+        assert_eq!((q.price, q.fields.len()), (None, 2));
+        assert_eq!(quote("as the Interactive Brokers plugin sends it").day.map(|d| d[5]), Some(530.0));
+    }
 }

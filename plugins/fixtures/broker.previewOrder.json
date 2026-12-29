@@ -1,0 +1,27 @@
+{
+  "method": "broker.previewOrder",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "every field",
+      "request": {"jsonrpc":"2.0","id":66,"method":"broker.previewOrder","params":{"ticker":"AAPL","side":"buy","type":"limit","qty":100,"limitPrice":189.5,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{"outsideRth":"true"},"duration":"day"}},
+      "answer": {"jsonrpc":"2.0","id":66,"result":{"sections":[{"rows":[{"label":"Commission","value":"1.00","currency":"USD"}]},{"title":"Initial margin","rows":[{"label":"Current","value":"0.00"},{"label":"Change","value":"262.38"},{"label":"After","value":"262.38"}]}],"warnings":["Order can be executed outside regular trading hours."],"errors":[],"confirmId":"p-17"}}
+    },
+    {
+      "name": "nothing to say",
+      "request": {"jsonrpc":"2.0","id":67,"method":"broker.previewOrder","params":{"ticker":"AAPL","side":"buy","type":"market","qty":100,"limitPrice":null,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{}}},
+      "answer": {"jsonrpc":"2.0","id":67,"result":{}}
+    },
+    {
+      "name": "as the Interactive Brokers plugin answers",
+      "request": {"jsonrpc":"2.0","id":68,"method":"broker.previewOrder","params":{"ticker":"AAPL","side":"buy","type":"market","qty":100,"limitPrice":null,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{}}},
+      "answer": {"jsonrpc":"2.0","id":68,"result":{"sections":[{"rows":[{"label":"Commission","value":"1.00","currency":"USD"}]},{"title":"Initial margin","rows":[{"label":"Current","value":"0.00","currency":null},{"label":"Change","value":"262.38","currency":null},{"label":"After","value":"262.38","currency":null}]}],"warnings":[],"errors":[]}}
+    },
+    {
+      "name": "the broker would refuse it, as the Interactive Brokers plugin answers",
+      "request": {"jsonrpc":"2.0","id":69,"method":"broker.previewOrder","params":{"ticker":"AAPL","side":"buy","type":"market","qty":1000000,"limitPrice":null,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{}}},
+      "answer": {"jsonrpc":"2.0","id":69,"result":{"sections":[],"warnings":[],"errors":["Insufficient funds"]}}
+    }
+  ]
+}

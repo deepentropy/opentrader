@@ -1,0 +1,17 @@
+{
+  "method": "broker.closePosition",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "the whole position",
+      "request": {"jsonrpc":"2.0","id":77,"method":"broker.closePosition","params":{"positionId":"8812","qty":null}},
+      "answer": {"jsonrpc":"2.0","id":77,"result":{}}
+    },
+    {
+      "name": "a part",
+      "request": {"jsonrpc":"2.0","id":78,"method":"broker.closePosition","params":{"positionId":"8812","qty":400}},
+      "answer": {"jsonrpc":"2.0","id":78,"result":{}}
+    }
+  ]
+}

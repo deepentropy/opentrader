@@ -1,0 +1,18 @@
+{
+  "errors": [
+    { "code": -32700, "name": "parse error", "meaning": "The line is not JSON.",
+      "answer": {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}} },
+    { "code": -32601, "name": "unknown method", "meaning": "The method is not served. For an optional request (broker.getState, broker.instrument, data.events), the app does without.",
+      "answer": {"jsonrpc":"2.0","id":7,"error":{"code":-32601,"message":"Unknown method data.events"}} },
+    { "code": -32602, "name": "bad parameters", "meaning": "The request's params do not read.",
+      "answer": {"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"broker.place: missing field `side`"}} },
+    { "code": -32000, "name": "failed", "meaning": "Anything else. The message is shown to the user.",
+      "answer": {"jsonrpc":"2.0","id":7,"error":{"code":-32000,"message":"The order is gone"}} },
+    { "code": -32001, "name": "hello refused", "meaning": "The app's answer to a hello it refuses; it then closes the connection.",
+      "answer": {"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"The plugin example is not installed or not enabled in OpenTrader"}} },
+    { "code": -32004, "name": "unknown symbol", "meaning": "A symbol the plugin doesn't know (data.symbolInfo, data.bars, data.events). The app stops asking for it until the plugin connects again.",
+      "answer": {"jsonrpc":"2.0","id":7,"error":{"code":-32004,"message":"No such symbol"}} },
+    { "code": -32005, "name": "busy", "meaning": "The plugin's source is busy (rate limited). The app asks again later.",
+      "answer": {"jsonrpc":"2.0","id":7,"error":{"code":-32005,"message":"Too many requests"}} }
+  ]
+}

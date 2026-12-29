@@ -1,0 +1,9 @@
+{
+  "method": "data.watchTicks",
+  "from": "app",
+  "kind": "notification",
+  "cases": [
+    { "name": "the tickers of the tick charts", "message": {"jsonrpc":"2.0","method":"data.watchTicks","params":{"tickers":["EURUSD"]}} },
+    { "name": "none", "message": {"jsonrpc":"2.0","method":"data.watchTicks","params":{"tickers":[]}} }
+  ]
+}

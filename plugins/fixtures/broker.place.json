@@ -1,0 +1,32 @@
+{
+  "method": "broker.place",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "a market order",
+      "request": {"jsonrpc":"2.0","id":61,"method":"broker.place","params":{"ticker":"AAPL","side":"buy","type":"market","qty":100,"limitPrice":null,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{}}},
+      "answer": {"jsonrpc":"2.0","id":61,"result":{"orderId":"8813"}}
+    },
+    {
+      "name": "a limit order with exits, ticket fields and a duration",
+      "request": {"jsonrpc":"2.0","id":62,"method":"broker.place","params":{"ticker":"AAPL","side":"buy","type":"limit","qty":100,"limitPrice":189.5,"stopPrice":null,"takeProfit":195,"stopLoss":185,"fields":{"outsideRth":"true","route":"ARCA"},"duration":"gtc"}},
+      "answer": {"jsonrpc":"2.0","id":62,"result":{"orderId":"17:42"}}
+    },
+    {
+      "name": "a stop limit order the user confirmed",
+      "request": {"jsonrpc":"2.0","id":63,"method":"broker.place","params":{"ticker":"EURUSD","side":"sell","type":"stopLimit","qty":1000,"limitPrice":1.0795,"stopPrice":1.08,"takeProfit":null,"stopLoss":null,"fields":{"product":"CNC"},"duration":"day","confirmId":"p-17"}},
+      "answer": {"jsonrpc":"2.0","id":63,"result":{"orderId":"8814"}}
+    },
+    {
+      "name": "exit levels",
+      "request": {"jsonrpc":"2.0","id":64,"method":"broker.place","params":{"ticker":"EURUSD","side":"buy","type":"market","qty":1000,"limitPrice":null,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{},"exitLevels":[{"qty":500,"takeProfit":1.09,"stopLoss":1.07},{"qty":500,"takeProfit":1.1,"stopLoss":null}]}},
+      "answer": {"jsonrpc":"2.0","id":64,"result":{"orderId":"8815"}}
+    },
+    {
+      "name": "refused",
+      "request": {"jsonrpc":"2.0","id":65,"method":"broker.place","params":{"ticker":"AAPL","side":"buy","type":"limit","qty":100,"limitPrice":null,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{}}},
+      "answer": {"jsonrpc":"2.0","id":65,"error":{"code":-32000,"message":"The limit price is missing"}}
+    }
+  ]
+}

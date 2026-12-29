@@ -1,0 +1,12 @@
+{
+  "method": "broker.event",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "executed", "message": {"jsonrpc":"2.0","method":"broker.event","params":{"kind":"executed","ticker":"EURUSD","side":"buy","type":"market","qty":1000,"price":1.0811}} },
+    { "name": "rejected", "message": {"jsonrpc":"2.0","method":"broker.event","params":{"kind":"rejected","ticker":"EURUSD","side":"sell","type":"limit","qty":1000,"price":1.095,"message":"Not enough margin"}} },
+    { "name": "the least", "message": {"jsonrpc":"2.0","method":"broker.event","params":{"kind":"cancelled","ticker":"EURUSD","side":"sell","type":"stop","qty":1000}} },
+    { "name": "a market order placed, as the Interactive Brokers plugin sends it", "message": {"jsonrpc":"2.0","method":"broker.event","params":{"kind":"placed","ticker":"AAPL","side":"buy","type":"market","qty":100,"price":null}} },
+    { "name": "a rejected exit, as the Interactive Brokers plugin sends it", "message": {"jsonrpc":"2.0","method":"broker.event","params":{"kind":"rejected","ticker":"AAPL","side":"sell","type":"stop","qty":100,"price":185,"message":"Rejected by the broker"}} }
+  ]
+}

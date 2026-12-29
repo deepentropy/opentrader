@@ -1,0 +1,22 @@
+{
+  "method": "data.search",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "matches",
+      "request": {"jsonrpc":"2.0","id":21,"method":"data.search","params":{"query":"eur"}},
+      "answer": {"jsonrpc":"2.0","id":21,"result":{"symbols":[{"ticker":"EURUSD","description":"Euro vs US Dollar","type":"forex"},{"ticker":"EURJPY","description":"Euro vs Japanese Yen","type":"forex"}]}}
+    },
+    {
+      "name": "several exchanges",
+      "request": {"jsonrpc":"2.0","id":22,"method":"data.search","params":{"query":"rel"}},
+      "answer": {"jsonrpc":"2.0","id":22,"result":{"symbols":[{"ticker":"NSE:RELIANCE","description":"Reliance Industries","type":"stock"},{"ticker":"BSE:RELIANCE","description":"Reliance Industries","type":"stock"}]}}
+    },
+    {
+      "name": "none",
+      "request": {"jsonrpc":"2.0","id":23,"method":"data.search","params":{"query":"zzzz"}},
+      "answer": {"jsonrpc":"2.0","id":23,"result":{"symbols":[]}}
+    }
+  ]
+}

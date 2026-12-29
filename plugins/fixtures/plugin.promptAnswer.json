@@ -1,0 +1,9 @@
+{
+  "method": "plugin.promptAnswer",
+  "from": "app",
+  "kind": "notification",
+  "cases": [
+    { "name": "answered", "message": {"jsonrpc":"2.0","method":"plugin.promptAnswer","params":{"id":"p1","value":"123456"}} },
+    { "name": "cancelled", "message": {"jsonrpc":"2.0","method":"plugin.promptAnswer","params":{"id":"p1","value":null}} }
+  ]
+}

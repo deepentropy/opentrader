@@ -317,4 +317,18 @@ mod tests {
         assert!(lists[0].sections.is_empty());
         assert!(parse_watchlists(&ex, &whole, "algo", &json!({ "watchlists": "no" })).is_empty());
     }
+
+    #[test]
+    fn the_fixtures_watchlists_and_scripts_read() {
+        use super::super::super::fixtures::{case, fixture, sent};
+        let (ex, whole) = maps();
+        let lists = parse_watchlists(&ex, &whole, "algo", &sent(case(&fixture("data.watchlists"), "lists with sections")));
+        assert_eq!(lists.iter().map(|l| (l.id.as_str(), l.name.as_str(), l.symbols.len())).collect::<Vec<_>>(), [("nifty50", "NIFTY 50", 2), ("nifty-fut", "NIFTY futures", 2)]);
+        assert_eq!((lists[0].sections[0].name.as_str(), &lists[0].sections[0].symbols), ("BANKS", &vec!["NSE:HDFCBANK".to_string(), "NSE:ICICIBANK".to_string()]));
+        let f = fixture("data.scripts");
+        let scripts = parse_scripts(&sent(case(&f, "a study and a strategy")));
+        assert_eq!(scripts.iter().map(|s| (s.id.as_str(), s.name.as_str(), s.kind.as_deref())).collect::<Vec<_>>(), [("pivot-study", "Pivot levels", Some("indicator")), ("flow", "Flow", Some("strategy"))]);
+        let bare = parse_scripts(&sent(case(&f, "id and source alone")));
+        assert_eq!((bare[0].name.as_str(), bare[0].kind.as_deref(), bare[0].source.as_str()), ("flow", None, "strategy(\"Flow\");\n"));
+    }
 }

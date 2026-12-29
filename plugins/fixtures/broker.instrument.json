@@ -1,0 +1,32 @@
+{
+  "method": "broker.instrument",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "every field",
+      "request": {"jsonrpc":"2.0","id":53,"method":"broker.instrument","params":{"ticker":"NIFTY25NOVFUT"}},
+      "answer": {"jsonrpc":"2.0","id":53,"result":{"qtyMin":65,"qtyStep":65,"qtyMax":1800,"pointValue":1,"marginRate":0.05,"ticketFields":[{"id":"product","label":"Product","options":[{"value":"MIS","label":"Intraday"},{"value":"NRML","label":"Carry forward"}],"default":"MIS"}],"durations":[{"id":"day","label":"Day","default":true},{"id":"ioc","label":"Immediate or Cancel","orderTypes":["market","limit"]}]}}
+    },
+    {
+      "name": "nothing to say",
+      "request": {"jsonrpc":"2.0","id":54,"method":"broker.instrument","params":{"ticker":"EURUSD"}},
+      "answer": {"jsonrpc":"2.0","id":54,"result":{}}
+    },
+    {
+      "name": "a future with one venue, as the Interactive Brokers plugin answers",
+      "request": {"jsonrpc":"2.0","id":55,"method":"broker.instrument","params":{"ticker":"ESZ6"}},
+      "answer": {"jsonrpc":"2.0","id":55,"result":{"qtyMin":1,"qtyStep":1,"pointValue":50}}
+    },
+    {
+      "name": "a stock with several venues, as the Interactive Brokers plugin answers",
+      "request": {"jsonrpc":"2.0","id":56,"method":"broker.instrument","params":{"ticker":"AAPL"}},
+      "answer": {"jsonrpc":"2.0","id":56,"result":{"qtyMin":1,"qtyStep":1,"pointValue":1,"ticketFields":[{"id":"route","label":"Routing","type":"select","options":[{"value":"SMART","label":"SMART"},{"value":"ARCA","label":"ARCA"}],"default":"SMART"},{"id":"outsideRth","label":"Outside RTH","type":"checkbox","orderTypes":["limit","stop","stopLimit"]},{"id":"tpOutsideRth","label":"Outside RTH Take Profit","type":"checkbox","exit":"takeProfit"},{"id":"slOutsideRth","label":"Outside RTH Stop Loss","type":"checkbox","exit":"stopLoss"}]}}
+    },
+    {
+      "name": "a plugin without the request",
+      "request": {"jsonrpc":"2.0","id":57,"method":"broker.instrument","params":{"ticker":"EURUSD"}},
+      "answer": {"jsonrpc":"2.0","id":57,"error":{"code":-32601,"message":"Unknown method broker.instrument"}}
+    }
+  ]
+}

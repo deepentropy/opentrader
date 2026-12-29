@@ -1,0 +1,11 @@
+{
+  "method": "data.quote",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "price and bars", "message": {"jsonrpc":"2.0","method":"data.quote","params":{"ticker":"EURUSD","time":1730600123,"price":1.08115,"prevClose":1.079,"minute":[1730600100,1.0811,1.08118,1.081,1.08115,12],"day":[1730592000,1.079,1.083,1.0781,1.08115,15040]}} },
+    { "name": "bid and ask", "message": {"jsonrpc":"2.0","method":"data.quote","params":{"ticker":"EURUSD","price":1.08115,"bid":1.0811,"ask":1.08118,"bidSize":2500000,"askSize":1000000}} },
+    { "name": "fields alone", "message": {"jsonrpc":"2.0","method":"data.quote","params":{"ticker":"NIFTY26NOVFUT","fields":[{"name":"Upper circuit","value":3010},{"name":"Price band","value":null}]}} },
+    { "name": "as the Interactive Brokers plugin sends it", "message": {"jsonrpc":"2.0","method":"data.quote","params":{"ticker":"AAPL","time":1000000,"price":101,"prevClose":99,"minute":[999960,100,101,100,101,30],"day":[968400,100,101.5,99.5,101,530]}} }
+  ]
+}

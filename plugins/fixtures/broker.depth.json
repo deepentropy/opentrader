@@ -1,0 +1,11 @@
+{
+  "method": "broker.depth",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "the whole book", "message": {"jsonrpc":"2.0","method":"broker.depth","params":{"ticker":"EURUSD","snapshot":true,"bids":[{"price":1.09738,"qty":2475000},{"price":1.09737,"qty":3000000}],"asks":[{"price":1.0974,"qty":4000000},{"price":1.09741,"qty":4500000}]}} },
+    { "name": "the levels that changed", "message": {"jsonrpc":"2.0","method":"broker.depth","params":{"ticker":"EURUSD","snapshot":false,"bids":[{"price":1.09738,"qty":0}],"asks":[{"price":1.0974,"qty":3500000}]}} },
+    { "name": "without snapshot", "message": {"jsonrpc":"2.0","method":"broker.depth","params":{"ticker":"EURUSD","bids":[{"price":1.09738,"qty":2475000}],"asks":[]}} },
+    { "name": "the book stopped", "message": {"jsonrpc":"2.0","method":"broker.depth","params":{"ticker":"EURUSD","snapshot":true,"bids":[],"asks":[]}} }
+  ]
+}

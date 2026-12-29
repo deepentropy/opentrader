@@ -121,4 +121,14 @@ mod tests {
         let t = super::parse_ticks(&v);
         assert_eq!(t.iter().map(|t| (t.time_ms, t.price, t.volume)).collect::<Vec<_>>(), vec![(1000.0, 1.4, 0.0), (1000.0, 1.45, 2.0), (2000.0, 1.5, 1.0)]);
     }
+
+    #[test]
+    fn the_fixtures_ticks_read() {
+        use super::super::super::fixtures::{answered, case, fixture, sent};
+        let asked = answered(case(&fixture("data.ticks"), "the newest before a time")).unwrap();
+        let pushed = sent(case(&fixture("data.tick"), "new ticks"));
+        let read = |v: &serde_json::Value| super::parse_ticks(&v["ticks"]).iter().map(|t| (t.time_ms, t.price, t.volume)).collect::<Vec<_>>();
+        assert_eq!(read(&asked), vec![(1730600100015.0, 1.08113, 1.0), (1730600100230.0, 1.08115, 1.0)]);
+        assert_eq!(read(&pushed), vec![(1730600123500.0, 1.08116, 1.0), (1730600123512.0, 1.08117, 1.0)]);
+    }
 }

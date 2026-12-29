@@ -1,0 +1,12 @@
+{
+  "method": "ping",
+  "from": "plugin",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "ping",
+      "request": {"jsonrpc":"2.0","id":2,"method":"ping"},
+      "answer": {"jsonrpc":"2.0","id":2,"result":{}}
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "method": "plugin.promptDone",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "done", "message": {"jsonrpc":"2.0","method":"plugin.promptDone","params":{"id":"p2"}} }
+  ]
+}

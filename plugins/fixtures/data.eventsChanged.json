@@ -1,0 +1,9 @@
+{
+  "method": "data.eventsChanged",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "some symbols", "message": {"jsonrpc":"2.0","method":"data.eventsChanged","params":{"tickers":["RELIANCE"]}} },
+    { "name": "all symbols", "message": {"jsonrpc":"2.0","method":"data.eventsChanged","params":{}} }
+  ]
+}

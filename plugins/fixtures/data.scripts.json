@@ -1,0 +1,9 @@
+{
+  "method": "data.scripts",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "a study and a strategy", "message": {"jsonrpc":"2.0","method":"data.scripts","params":{"scripts":[{"id":"pivot-study","name":"Pivot levels","kind":"indicator","source":"indicator(\"Pivot levels\", { overlay: true });\nplot(close);"},{"id":"flow","name":"Flow","kind":"strategy","source":"strategy(\"Flow\");\n"}]}} },
+    { "name": "id and source alone", "message": {"jsonrpc":"2.0","method":"data.scripts","params":{"scripts":[{"id":"flow","source":"strategy(\"Flow\");\n"}]}} }
+  ]
+}

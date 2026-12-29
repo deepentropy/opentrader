@@ -327,6 +327,7 @@ pub struct PluginSymbolInfoChanged {
 
 #[cfg(test)]
 mod tests {
+    use super::super::super::fixtures::{answered, case, cases, fixture};
     use super::super::route::{route, route_in};
     use super::super::testing::{info_json, iv, maps, FakeFeed};
     use super::*;
@@ -434,5 +435,21 @@ mod tests {
         assert_eq!(origin_minutes("2400"), None);
         assert_eq!(origin_minutes("17:00"), None);
         assert_eq!(origin_minutes("930"), None);
+    }
+
+    #[test]
+    fn the_fixtures_symbol_infos_read() {
+        let f = fixture("data.symbolInfo");
+        let info = |name: &str| serde_json::from_value::<Info>(answered(case(&f, name)).unwrap()).unwrap();
+        for a in cases(&f).iter().filter_map(answered) {
+            serde_json::from_value::<Info>(a).unwrap();
+        }
+        let least = info("the least");
+        assert_eq!((least.minmov, least.intervals.len(), least.point_value), (1, 0, None));
+        let future = info("a future with every optional field");
+        assert_eq!((future.trade_ticker.as_deref(), future.series.len(), future.fields.len(), future.history.minute), (Some("NIFTY26NOVFUT"), 2, 2, Some(30.0)));
+        assert_eq!((future.bar_origin.as_deref(), future.point_value, future.volume_type.as_deref()), (Some("0915"), Some(65.0), Some("base")));
+        let stock = info("a stock as the Interactive Brokers plugin answers");
+        assert_eq!((stock.kind.as_str(), stock.extended.as_deref(), stock.history.minute, stock.history.day), ("stock", Some("0400-2000"), Some(365.0), None));
     }
 }

@@ -510,3 +510,28 @@ pub fn broker_set_symbol_map(app: AppHandle, id: String, map: std::collections::
     changed(&app);
     Ok(super::status(&app))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::fixtures::{case, cases, fixture, normal, sent};
+    use super::{BrokerDepth, BrokerQuote};
+    use serde_json::json;
+
+    #[test]
+    fn the_fixtures_quotes_and_order_books_read() {
+        for c in cases(&fixture("broker.quote")) {
+            let q: BrokerQuote = serde_json::from_value(sent(c)).unwrap();
+            assert_eq!(normal(&serde_json::to_value(q).unwrap()), normal(&sent(c)));
+        }
+        let f = fixture("broker.depth");
+        for c in cases(&f) {
+            let d: BrokerDepth = serde_json::from_value(sent(c)).unwrap();
+            // A book sent without `snapshot` is whole: the window always gets the word.
+            let mut whole = sent(c);
+            whole["snapshot"] = json!(whole.get("snapshot").and_then(|s| s.as_bool()).unwrap_or(true));
+            assert_eq!(normal(&serde_json::to_value(d).unwrap()), normal(&whole));
+        }
+        let d: BrokerDepth = serde_json::from_value(sent(case(&f, "the levels that changed"))).unwrap();
+        assert!(!d.snapshot && d.bids[0].qty == 0.0);
+    }
+}

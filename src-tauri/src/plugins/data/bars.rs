@@ -451,4 +451,15 @@ mod tests {
         assert_eq!(bars.iter().map(|b| b.time).collect::<Vec<_>>(), vec![60.0, 120.0]);
         assert_eq!(bars[0].volume, 0.0);
     }
+
+    #[test]
+    fn the_fixtures_bars_read() {
+        use super::super::super::fixtures::{answered, case, fixture};
+        let f = fixture("data.bars");
+        let bars = |name: &str| parse_bars(&answered(case(&f, name)).unwrap()).unwrap();
+        let b = bars("bars with volume");
+        assert_eq!((b.len(), b[0].time, b[0].close, b[1].volume), (2, 1730000100.0, 1.0811, 275.0));
+        assert_eq!(bars("bars without volume")[0].volume, 0.0);
+        assert!(bars("the start of the history").is_empty());
+    }
 }

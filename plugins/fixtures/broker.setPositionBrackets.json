@@ -1,0 +1,22 @@
+{
+  "method": "broker.setPositionBrackets",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "a take profit, no stop loss",
+      "request": {"jsonrpc":"2.0","id":81,"method":"broker.setPositionBrackets","params":{"positionId":"8812","takeProfit":1.09,"stopLoss":null}},
+      "answer": {"jsonrpc":"2.0","id":81,"result":{}}
+    },
+    {
+      "name": "no exit left",
+      "request": {"jsonrpc":"2.0","id":82,"method":"broker.setPositionBrackets","params":{"positionId":"8812","takeProfit":null,"stopLoss":null}},
+      "answer": {"jsonrpc":"2.0","id":82,"result":{}}
+    },
+    {
+      "name": "exit levels",
+      "request": {"jsonrpc":"2.0","id":83,"method":"broker.setPositionBrackets","params":{"positionId":"8812","takeProfit":null,"stopLoss":null,"exitLevels":[{"qty":500,"takeProfit":1.09,"stopLoss":1.07},{"qty":500,"takeProfit":1.1,"stopLoss":null}]}},
+      "answer": {"jsonrpc":"2.0","id":83,"result":{}}
+    }
+  ]
+}

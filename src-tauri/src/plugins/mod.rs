@@ -14,6 +14,8 @@ pub mod broker;
 pub mod data;
 pub mod events;
 pub mod fields;
+#[cfg(test)]
+mod fixtures;
 pub mod install;
 mod outbox;
 mod package;
@@ -668,5 +670,17 @@ mod tests {
         let t = toast(json!({"message":"é".repeat(400)})).unwrap();
         assert_eq!(t.message.chars().count(), 301);
         assert!(t.message.ends_with('…'));
+    }
+
+    #[test]
+    fn the_fixtures_toasts_read() {
+        use super::fixtures::{case, fixture, sent};
+        let f = fixture("plugin.toast");
+        let t = toast(sent(case(&f, "whole"))).unwrap();
+        assert_eq!((t.level.as_str(), t.message.as_str(), t.sound, t.position.as_deref()), ("info", "Instrument list reloaded", false, Some("top-right")));
+        let t = toast(sent(case(&f, "level, message and sound"))).unwrap();
+        assert_eq!((t.level.as_str(), t.sound, t.position), ("error", true, None));
+        let t = toast(sent(case(&f, "message alone"))).unwrap();
+        assert_eq!((t.level.as_str(), t.message.as_str(), t.sound), ("info", "Logged in", false));
     }
 }

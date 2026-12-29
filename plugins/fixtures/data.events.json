@@ -1,0 +1,22 @@
+{
+  "method": "data.events",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "a dividend, a split and earnings",
+      "request": {"jsonrpc":"2.0","id":41,"method":"data.events","params":{"ticker":"RELIANCE"}},
+      "answer": {"jsonrpc":"2.0","id":41,"result":{"events":[{"type":"dividend","date":"2024-08-19","amount":10,"payDate":"2024-09-06"},{"type":"split","date":"2024-10-28","from":1,"to":2},{"type":"earnings","date":"2025-01-16","fiscalPeriod":"Q3","fiscalYear":2025,"periodEnd":"2024-12-31","session":"amc","eps":13.7,"revenue":2400000000000,"currency":"INR"}]}}
+    },
+    {
+      "name": "none",
+      "request": {"jsonrpc":"2.0","id":42,"method":"data.events","params":{"ticker":"EURUSD"}},
+      "answer": {"jsonrpc":"2.0","id":42,"result":{"events":[]}}
+    },
+    {
+      "name": "a plugin without events",
+      "request": {"jsonrpc":"2.0","id":43,"method":"data.events","params":{"ticker":"EURUSD"}},
+      "answer": {"jsonrpc":"2.0","id":43,"error":{"code":-32601,"message":"Unknown method data.events"}}
+    }
+  ]
+}

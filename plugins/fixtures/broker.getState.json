@@ -1,0 +1,58 @@
+{
+  "method": "broker.getState",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "as the Interactive Brokers plugin answers",
+      "request": {"jsonrpc":"2.0","id":91,"method":"broker.getState","params":{}},
+      "answer": {"jsonrpc": "2.0", "id": 91, "result": {
+        "connected": true,
+        "accounts": [
+          {"id": "DU1234567", "name": "DU1234567"},
+          {"id": "DU7654321", "name": "DU7654321"}
+        ],
+        "account": {
+          "id": "DU1234567",
+          "name": "DU1234567",
+          "currency": "USD",
+          "isDemo": true,
+          "balance": 81300,
+          "equity": 100250.5,
+          "unrealizedPnl": 250.5,
+          "realizedPnl": 12.5,
+          "marginUsed": 4737.5,
+          "marginFree": 95513,
+          "values": [{"currency": "USD", "label": "Buying power", "value": "382052.00"}, {"currency": "USD", "label": "Available funds", "value": "95513.00"}, {"currency": "USD", "label": "Initial margin", "value": "4737.50"}, {"currency": null, "label": "Cushion", "value": "95.3%"}, {"currency": null, "label": "Day trades left", "value": "Unlimited"}]
+        },
+        "positionMode": "netting",
+        "capabilities": {
+          "orderTypes": ["market", "limit", "stop", "stopLimit"],
+          "brackets": true,
+          "positionBrackets": true,
+          "partialClose": true,
+          "modifyOrders": true,
+          "durations": [{"id": "day", "label": "Day", "default": true}, {"id": "gtc", "label": "Good Till Cancel"}, {"id": "opg", "orderTypes": ["market", "limit"], "label": "At The Opening"}, {"id": "ioc", "orderTypes": ["market", "limit"], "label": "Immediate or Cancel"}],
+          "orderPreview": true,
+          "ticketFields": [{"id": "outsideRth", "type": "checkbox", "orderTypes": ["limit", "stop", "stopLimit"], "label": "Outside RTH"}, {"id": "tpOutsideRth", "type": "checkbox", "label": "Outside RTH Take Profit", "exit": "takeProfit"}, {"id": "slOutsideRth", "type": "checkbox", "label": "Outside RTH Stop Loss", "exit": "stopLoss"}]
+        },
+        "positions": [
+          {"id": "265598", "ticker": "AAPL", "side": "buy", "qty": 100, "avgPrice": 187, "last": 189.5, "unrealizedPnl": 250, "realizedPnl": null, "takeProfit": 195, "stopLoss": 185},
+          {"id": "272093", "ticker": "MSFT", "side": "sell", "qty": 50, "avgPrice": 410, "last": null, "unrealizedPnl": null, "realizedPnl": 12.5, "takeProfit": null, "stopLoss": null}
+        ],
+        "orders": [
+          {"id": "17:6", "ticker": "MSFT", "side": "buy", "type": "market", "qty": 100, "filledQty": 0, "limitPrice": null, "stopPrice": null, "takeProfit": null, "stopLoss": null, "avgFillPrice": null, "status": "rejected", "duration": "day", "message": "Order rejected - reason: outside trading hours", "updatedMs": 1730600006000},
+          {"id": "17:3", "ticker": "NVDA", "side": "buy", "type": "limit", "qty": 100, "filledQty": 40, "limitPrice": 132, "stopPrice": null, "takeProfit": 140, "stopLoss": 125, "avgFillPrice": 131.9, "status": "working", "duration": "day", "message": null, "updatedMs": 1730600003000}
+        ],
+        "executions": [
+          {"id": "0000e0d5.1", "ticker": "NVDA", "side": "buy", "qty": 40, "price": 131.9, "realizedPnl": null, "orderId": "17:3", "timeMs": 1730600003500, "commission": 1}
+        ]
+      }}
+    },
+    {
+      "name": "a plugin without the request",
+      "request": {"jsonrpc":"2.0","id":92,"method":"broker.getState","params":{}},
+      "answer": {"jsonrpc":"2.0","id":92,"error":{"code":-32601,"message":"Unknown method broker.getState"}}
+    }
+  ]
+}

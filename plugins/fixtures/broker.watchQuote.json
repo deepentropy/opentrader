@@ -1,0 +1,9 @@
+{
+  "method": "broker.watchQuote",
+  "from": "app",
+  "kind": "notification",
+  "cases": [
+    { "name": "the order ticket's tickers", "message": {"jsonrpc":"2.0","method":"broker.watchQuote","params":{"tickers":["EURUSD"]}} },
+    { "name": "none", "message": {"jsonrpc":"2.0","method":"broker.watchQuote","params":{"tickers":[]}} }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "method": "broker.notice",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "warn", "message": {"jsonrpc":"2.0","method":"broker.notice","params":{"level":"warn","message":"The connection to the broker dropped. Retrying."}} },
+    { "name": "info", "message": {"jsonrpc":"2.0","method":"broker.notice","params":{"level":"info","message":"Connected (paper account DU1234567)"}} }
+  ]
+}

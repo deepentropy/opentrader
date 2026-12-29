@@ -1,0 +1,9 @@
+{
+  "method": "data.symbolInfoChanged",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "all symbols", "message": {"jsonrpc":"2.0","method":"data.symbolInfoChanged","params":{}} },
+    { "name": "some symbols", "message": {"jsonrpc":"2.0","method":"data.symbolInfoChanged","params":{"tickers":["NIFTY26NOVFUT"]}} }
+  ]
+}

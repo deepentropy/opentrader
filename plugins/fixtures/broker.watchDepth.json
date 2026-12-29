@@ -1,0 +1,9 @@
+{
+  "method": "broker.watchDepth",
+  "from": "app",
+  "kind": "notification",
+  "cases": [
+    { "name": "the DOM's tickers", "message": {"jsonrpc":"2.0","method":"broker.watchDepth","params":{"tickers":["EURUSD"]}} },
+    { "name": "none", "message": {"jsonrpc":"2.0","method":"broker.watchDepth","params":{"tickers":[]}} }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "method": "plugin.clock",
+  "from": "app",
+  "kind": "notification",
+  "cases": [
+    { "name": "the server's time", "message": {"jsonrpc":"2.0","method":"plugin.clock","params":{"time":1795783190223,"offset":3001,"source":"gateway"}} },
+    { "name": "the computer's clock", "message": {"jsonrpc":"2.0","method":"plugin.clock","params":{"time":1795783190223,"offset":0,"source":null}} }
+  ]
+}

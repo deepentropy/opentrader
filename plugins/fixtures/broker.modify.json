@@ -1,0 +1,27 @@
+{
+  "method": "broker.modify",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "a partly filled order",
+      "request": {"jsonrpc":"2.0","id":71,"method":"broker.modify","params":{"ticker":"AAPL","side":"buy","type":"limit","qty":120,"limitPrice":190,"stopPrice":null,"takeProfit":null,"stopLoss":185,"fields":{"outsideRth":"true"},"duration":"gtc","filledQty":40,"orderId":"17:42"}},
+      "answer": {"jsonrpc":"2.0","id":71,"result":{}}
+    },
+    {
+      "name": "nothing filled",
+      "request": {"jsonrpc":"2.0","id":72,"method":"broker.modify","params":{"ticker":"EURUSD","side":"sell","type":"stop","qty":1000,"limitPrice":null,"stopPrice":1.08,"takeProfit":null,"stopLoss":null,"fields":{},"filledQty":0,"orderId":"8813"}},
+      "answer": {"jsonrpc":"2.0","id":72,"result":{}}
+    },
+    {
+      "name": "an app older than filledQty",
+      "request": {"jsonrpc":"2.0","id":73,"method":"broker.modify","params":{"ticker":"AAPL","side":"buy","type":"limit","qty":60,"limitPrice":190,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{},"orderId":"17:42"}},
+      "answer": {"jsonrpc":"2.0","id":73,"result":{}}
+    },
+    {
+      "name": "refused",
+      "request": {"jsonrpc":"2.0","id":74,"method":"broker.modify","params":{"ticker":"AAPL","side":"buy","type":"limit","qty":30,"limitPrice":190,"stopPrice":null,"takeProfit":null,"stopLoss":null,"fields":{},"filledQty":40,"orderId":"17:42"}},
+      "answer": {"jsonrpc":"2.0","id":74,"error":{"code":-32000,"message":"40 of this order is already filled: its quantity must be above that"}}
+    }
+  ]
+}

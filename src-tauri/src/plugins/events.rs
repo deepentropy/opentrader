@@ -246,4 +246,15 @@ mod tests {
         assert!(parse(&json!({})).is_empty());
         assert!(parse(&json!([])).is_empty());
     }
+
+    #[test]
+    fn the_fixtures_events_read() {
+        use super::super::fixtures::{answered, case, fixture};
+        let f = fixture("data.events");
+        let e = parse(&answered(case(&f, "a dividend, a split and earnings")).unwrap());
+        assert_eq!(e.iter().map(|e| e.kind.as_str()).collect::<Vec<_>>(), ["dividend", "split", "earnings"]);
+        assert_eq!((e[0].amount, e[0].pay_date.is_some(), e[1].from, e[1].to), (Some(10.0), true, Some(1.0), Some(2.0)));
+        assert_eq!((e[2].fiscal_period.as_deref(), e[2].fiscal_year, e[2].session.as_deref(), e[2].eps, e[2].revenue, e[2].currency.as_deref()), (Some("Q3"), Some(2025), Some("amc"), Some(13.7), Some(2.4e12), Some("INR")));
+        assert!(parse(&answered(case(&f, "none")).unwrap()).is_empty());
+    }
 }

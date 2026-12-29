@@ -1,0 +1,9 @@
+{
+  "method": "broker.quote",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "bid and ask", "message": {"jsonrpc":"2.0","method":"broker.quote","params":{"ticker":"EURUSD","bid":1.0811,"ask":1.08118,"last":null}} },
+    { "name": "bid, ask and last", "message": {"jsonrpc":"2.0","method":"broker.quote","params":{"ticker":"AAPL","bid":189.49,"ask":189.51,"last":189.5}} }
+  ]
+}

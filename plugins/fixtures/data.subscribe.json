@@ -1,0 +1,9 @@
+{
+  "method": "data.subscribe",
+  "from": "app",
+  "kind": "notification",
+  "cases": [
+    { "name": "the tickers to stream", "message": {"jsonrpc":"2.0","method":"data.subscribe","params":{"tickers":["EURUSD","XAUUSD"]}} },
+    { "name": "none", "message": {"jsonrpc":"2.0","method":"data.subscribe","params":{"tickers":[]}} }
+  ]
+}

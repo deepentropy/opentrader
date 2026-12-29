@@ -5,6 +5,8 @@
  */
 pub mod datafeed;
 pub mod direct;
+#[cfg(test)]
+mod fixtures;
 pub mod ib;
 pub mod link;
 pub mod orders;

@@ -1,0 +1,8 @@
+{
+  "method": "data.serverTime",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "time", "message": {"jsonrpc":"2.0","method":"data.serverTime","params":{"time":1795783190223}} }
+  ]
+}

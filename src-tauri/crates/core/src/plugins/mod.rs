@@ -7,6 +7,8 @@
  * screen belong to the desktop app (src-tauri/src/plugins).
  */
 pub mod broker;
+#[cfg(test)]
+mod fixtures;
 pub mod hub;
 pub mod manifest;
 

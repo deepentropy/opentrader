@@ -1,0 +1,9 @@
+{
+  "method": "log",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "info", "message": {"jsonrpc":"2.0","method":"log","params":{"level":"info","message":"Connected to the terminal"}} },
+    { "name": "error", "message": {"jsonrpc":"2.0","method":"log","params":{"level":"error","message":"The symbol list did not load"}} }
+  ]
+}

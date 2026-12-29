@@ -1,0 +1,8 @@
+{
+  "method": "data.tick",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "new ticks", "message": {"jsonrpc":"2.0","method":"data.tick","params":{"ticker":"EURUSD","ticks":[[1730600123500,1.08116,1],[1730600123512,1.08117,1]]}} }
+  ]
+}

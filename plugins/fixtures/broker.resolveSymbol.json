@@ -1,0 +1,17 @@
+{
+  "method": "broker.resolveSymbol",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "traded",
+      "request": {"jsonrpc":"2.0","id":51,"method":"broker.resolveSymbol","params":{"symbol":"NASDAQ:AAPL","ticker":"AAPL"}},
+      "answer": {"jsonrpc":"2.0","id":51,"result":{"ticker":"AAPL.US"}}
+    },
+    {
+      "name": "not traded",
+      "request": {"jsonrpc":"2.0","id":52,"method":"broker.resolveSymbol","params":{"symbol":"BINANCE:BTCUSDT","ticker":"BTCUSDT"}},
+      "answer": {"jsonrpc":"2.0","id":52,"result":{"ticker":null}}
+    }
+  ]
+}

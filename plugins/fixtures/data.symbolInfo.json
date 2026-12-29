@@ -1,0 +1,32 @@
+{
+  "method": "data.symbolInfo",
+  "from": "app",
+  "kind": "request",
+  "cases": [
+    {
+      "name": "forex",
+      "request": {"jsonrpc":"2.0","id":24,"method":"data.symbolInfo","params":{"ticker":"EURUSD"}},
+      "answer": {"jsonrpc":"2.0","id":24,"result":{"description":"Euro vs US Dollar","type":"forex","currency":"USD","timezone":"America/New_York","session":"1700-1700:23456","extended":null,"holidays":"","pricescale":100000,"minmov":1,"intervals":["1","5","15","30","60","240","1D","1W","1M"]}}
+    },
+    {
+      "name": "the least",
+      "request": {"jsonrpc":"2.0","id":25,"method":"data.symbolInfo","params":{"ticker":"BTCUSD"}},
+      "answer": {"jsonrpc":"2.0","id":25,"result":{"timezone":"Etc/UTC","session":"24x7","pricescale":100}}
+    },
+    {
+      "name": "a future with every optional field",
+      "request": {"jsonrpc":"2.0","id":26,"method":"data.symbolInfo","params":{"ticker":"NFO:NIFTY1!"}},
+      "answer": {"jsonrpc":"2.0","id":26,"result":{"description":"NIFTY futures","type":"futures","currency":"INR","timezone":"Asia/Kolkata","session":"0915-1530","extended":"0900-1530","holidays":"20261109,20261225","barOrigin":"0915","pricescale":100,"minmov":5,"pointValue":65,"intervals":["1","5","60","1D","1T"],"history":{"second":3,"minute":30,"day":365},"series":["OI",{"name":"UC","description":"Upper circuit","intervals":["1D"],"pricescale":100}],"tradeTicker":"NIFTY26NOVFUT","fields":[{"name":"Upper circuit","value":2950.5},{"name":"Price band","value":"10%"}],"root":"NIFTY","expiration":"2026-11-25","isin":"INE000000000","baseCurrency":"INR","country":"IN","sector":"Index","industry":"Index","volumeType":"base"}}
+    },
+    {
+      "name": "a stock as the Interactive Brokers plugin answers",
+      "request": {"jsonrpc":"2.0","id":27,"method":"data.symbolInfo","params":{"ticker":"AAPL"}},
+      "answer": {"jsonrpc":"2.0","id":27,"result":{"description":"APPLE INC","type":"stock","currency":"USD","timezone":"America/New_York","session":"0930-1600","extended":"0400-2000","holidays":"20261225","pricescale":100,"minmov":1,"pointValue":1,"intervals":["1","5","15","30","60","1D"],"history":{"minute":365}}}
+    },
+    {
+      "name": "unknown symbol",
+      "request": {"jsonrpc":"2.0","id":28,"method":"data.symbolInfo","params":{"ticker":"ESZ2019"}},
+      "answer": {"jsonrpc":"2.0","id":28,"error":{"code":-32004,"message":"No such symbol"}}
+    }
+  ]
+}

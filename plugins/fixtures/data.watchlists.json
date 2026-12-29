@@ -1,0 +1,9 @@
+{
+  "method": "data.watchlists",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "lists with sections", "message": {"jsonrpc":"2.0","method":"data.watchlists","params":{"watchlists":[{"id":"nifty50","name":"NIFTY 50","symbols":["NSE:RELIANCE","NSE:TCS"],"sections":[{"name":"Banks","symbols":["NSE:HDFCBANK","NSE:ICICIBANK"]}]},{"id":"nifty-fut","name":"NIFTY futures","symbols":["NFO:NIFTY26NOVFUT","NFO:NIFTY26DECFUT"]}]}} },
+    { "name": "none", "message": {"jsonrpc":"2.0","method":"data.watchlists","params":{"watchlists":[]}} }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "method": "plugin.prompt",
+  "from": "plugin",
+  "kind": "notification",
+  "cases": [
+    { "name": "an answer field", "message": {"jsonrpc":"2.0","method":"plugin.prompt","params":{"id":"p1","title":"Login code","message":"Type the code sent to your phone.","input":"text","image":null}} },
+    { "name": "a message alone", "message": {"jsonrpc":"2.0","method":"plugin.prompt","params":{"id":"p2","title":"Approve the login","message":"Approve the login on your phone.","input":null,"image":null}} },
+    { "name": "a picture", "message": {"jsonrpc":"2.0","method":"plugin.prompt","params":{"id":"p3","title":"Scan the code","message":"Scan it with the broker's app.","input":"password","image":"iVBORw0KGgo="}} }
+  ]
+}
