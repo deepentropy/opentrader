@@ -6,11 +6,7 @@ import { describe, expect, it } from "vitest";
 import { StrategyRuntimeError, type Broker } from "../broker";
 import { runBacktest, type StrategyDefinition } from "../run";
 import type { Bar, StrategyProperties } from "../types";
-
-const DAY = 86_400;
-function bar(i: number, open: number, high: number, low: number, close: number): Bar {
-  return { time: 1_704_067_200 + i * DAY, open, high, low, close, volume: 1000 };
-}
+import { bar } from "./synthetic";
 
 function run(bars: Bar[], onBar: (i: number, s: Broker) => void, properties: Partial<StrategyProperties> = {}) {
   const def: StrategyDefinition = {

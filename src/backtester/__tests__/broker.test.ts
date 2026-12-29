@@ -6,17 +6,7 @@ import { describe, expect, it } from "vitest";
 import { StrategyRuntimeError, type Broker } from "../broker";
 import { binIntrabars, chartBars, heikinAshiBars, runBacktest, type StrategyDefinition } from "../run";
 import type { Bar, StrategyProperties, SymbolInfo } from "../types";
-
-const DAY = 86_400;
-/** Bar i of a test series: daily bars from 01/01/2024 00:00 UTC. */
-function bar(i: number, open: number, high: number, low: number, close: number): Bar {
-  return { time: 1_704_067_200 + i * DAY, open, high, low, close, volume: 1000 };
-}
-
-/** Rising bars: open 100 + 2i, high +1.5, low -1.5, close +1 (bar 0: 100 / 101.5 / 98.5 / 101). */
-function rising(n: number): Bar[] {
-  return Array.from({ length: n }, (_, i) => bar(i, 100 + 2 * i, 101.5 + 2 * i, 98.5 + 2 * i, 101 + 2 * i));
-}
+import { bar, rising } from "./synthetic";
 
 function strategy(onBar: (i: number, s: Broker) => void, properties: Partial<StrategyProperties> = {}): StrategyDefinition {
   return {
