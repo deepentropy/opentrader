@@ -18,7 +18,7 @@
  * The EMA and the RSI start at the first session of the file (two years):
  * close to the state's five-year values for lengths up to a few hundred.
  */
-use crate::data::gateway::{self, BASE, NO_TOKEN};
+use crate::data::gateway::{self, NO_TOKEN};
 use crate::data::market_rest::http;
 use crate::screener::state::StateFile;
 use anyhow::{anyhow, Context, Result};
@@ -85,7 +85,7 @@ pub fn read_cache() -> Option<Closes> {
 /// disk.
 pub async fn fetch(d: Option<&crate::screener::progress::Download>) -> Result<Option<Closes>> {
     let token = gateway::data_token().await.context(NO_TOKEN)?;
-    let resp = http().get(format!("{BASE}/screener/v1/closes")).bearer_auth(token).send().await.context("screener closes request")?;
+    let resp = http().get(format!("{}/screener/v1/closes", gateway::origin())).bearer_auth(token).send().await.context("screener closes request")?;
     let status = resp.status();
     if status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::FORBIDDEN {
         return Ok(None);
@@ -274,5 +274,24 @@ mod tests {
         assert!(!s.num.contains_key("nope"));
         let old = StateFile { asof: NaiveDate::from_ymd_opt(2026, 10, 30).unwrap(), ..state };
         assert!(with_custom(&old, &closes, &["SMA3".into()]).num.is_empty());
+    }
+
+    /// What a fetch does with the answers that carry no closes (a local listener stands for the gateway).
+    #[tokio::test]
+    async fn fetch_without_closes_to_read() {
+        use crate::data::test_gateway::{Answer, FakeGateway};
+        let gw = FakeGateway::start(vec![Answer::status(404), Answer::status(403), Answer::status(500), Answer::ok("not closes")]).await;
+        gw.run(async {
+            // Not served, or not to this plan: none.
+            assert!(fetch(None).await.is_ok_and(|c| c.is_none()));
+            assert!(fetch(None).await.is_ok_and(|c| c.is_none()));
+            // A failing gateway and a body that is not the closes are errors.
+            assert!(fetch(None).await.is_err());
+            assert!(fetch(None).await.is_err());
+        })
+        .await;
+        let asked = gw.asked();
+        assert_eq!(asked.len(), 4);
+        assert!(asked.iter().all(|a| a.path == "/screener/v1/closes" && a.header("authorization") == Some("Bearer test-token")));
     }
 }

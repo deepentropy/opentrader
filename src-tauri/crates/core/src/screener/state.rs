@@ -11,7 +11,7 @@
  * Until the gateway serves the endpoint (404), the state is `None` and every
  * state field reads as null ("—" in the table).
  */
-use crate::data::gateway::{self, BASE, NO_TOKEN};
+use crate::data::gateway::{self, NO_TOKEN};
 use crate::screener::progress::{self, Download};
 use anyhow::{anyhow, Context, Result};
 use chrono::NaiveDate;
@@ -240,7 +240,7 @@ pub async fn fetch_unless_cached(d: Option<&Download>, have: Option<NaiveDate>, 
 /// start.
 pub async fn fetch(d: Option<&Download>, have: Option<NaiveDate>) -> Result<Option<StateFile>> {
     let token = gateway::data_token().await.context(NO_TOKEN)?;
-    let url = format!("{BASE}/screener/v1/state");
+    let url = format!("{}/screener/v1/state", gateway::origin());
     let mut req = raw_http().get(&url).bearer_auth(token).header(reqwest::header::ACCEPT_ENCODING, "gzip");
     // The gateway tags the state with its session: the same session again is answered without a body.
     if let Some(day) = have {
@@ -306,5 +306,30 @@ mod tests {
         // A head cut inside the date, or none: no session.
         assert_eq!(asof_of(br#"{"version":1,"asof":"2026-11"#), None);
         assert_eq!(asof_of(b""), None);
+    }
+
+    /// What a fetch does with the answers that carry no state (a local listener stands for the gateway).
+    #[tokio::test]
+    async fn fetch_without_a_state_to_read() {
+        use crate::data::test_gateway::{Answer, FakeGateway};
+        let gw = FakeGateway::start(vec![Answer::status(404), Answer::status(403), Answer::status(304), Answer::status(500), Answer::ok("not a state")]).await;
+        let held = NaiveDate::from_ymd_opt(2026, 11, 25);
+        gw.run(async {
+            // Not served, not to this plan, or the session already held: none.
+            assert!(fetch(None, None).await.is_ok_and(|s| s.is_none()));
+            assert!(fetch(None, None).await.is_ok_and(|s| s.is_none()));
+            assert!(fetch(None, held).await.is_ok_and(|s| s.is_none()));
+            // A failing gateway and a body that is not a state are errors.
+            assert!(fetch(None, held).await.is_err());
+            assert!(fetch(None, None).await.is_err());
+        })
+        .await;
+        let asked = gw.asked();
+        assert_eq!(asked.len(), 5);
+        assert!(asked.iter().all(|a| a.path == "/screener/v1/state" && a.header("authorization") == Some("Bearer test-token")));
+        // The body is asked compressed, and the session held goes as the ETag.
+        assert!(asked.iter().all(|a| a.header("accept-encoding") == Some("gzip")));
+        let etags: Vec<Option<&str>> = asked.iter().map(|a| a.header("if-none-match")).collect();
+        assert_eq!(etags, [None, None, Some("\"2026-11-25\""), Some("\"2026-11-25\""), None]);
     }
 }
