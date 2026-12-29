@@ -83,10 +83,6 @@ const SELL_COLOR = "#f23645";
 
 /** A P&L text's colour, over the line's: green in profit, red in loss. */
 const toneClass = (tone: ReturnType<typeof plTone> | undefined) => ({ "is-profit": tone === "profit", "is-loss": tone === "loss" });
-/** The replay broker projects no market order (reference app: none on the
- *  chart while the ticket is on Market, whatever "Draft order for market
- *  orders" says; the setting adds Market to the draft order's types). */
-const MARKET_PROJECT = false;
 
 export interface TradingLinesApi {
   /** `epoch`: the chart's coord epoch (view changes re-project the lines). */
@@ -600,12 +596,14 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       const d = tradingUi.draft();
       if (!a || !d || d.editing || tradingUi.sent() || brokerOf(paneId).activePane() !== paneId) return null;
       const r = a.resolved();
-      if (r.orderType === "market" && !(MARKET_PROJECT && ta().projectMarket)) return null;
+      // No market order on the chart while the ticket is on Market, whatever "Draft order for market orders" says:
+      // that setting adds Market to the draft order's types.
+      if (r.orderType === "market") return null;
       const num = (v: string) => {
         const n = Number(v);
         return v !== "" && Number.isFinite(n) && n > 0 ? n : null;
       };
-      const main = r.orderType === "limit" ? num(r.limitPrice) : r.orderType === "market" ? broker.quote()?.last ?? null : num(r.stopPrice);
+      const main = r.orderType === "limit" ? num(r.limitPrice) : num(r.stopPrice);
       return {
         actions: a,
         side: r.side,
@@ -637,7 +635,6 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       const g = geom();
       const p = project();
       if (!g || !p) return;
-      const fixed = k === "main" && p.type === "market";
       const send = (price: number) => {
         if (k === "main") p.actions.setPrice(p.mainField, price);
         else if (k === "limit") p.actions.setPrice("limitPrice", price);
@@ -645,7 +642,6 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
       };
       let last = projectPrice(k);
       track(e, g, (price) => {
-        if (fixed) return;
         setDrag({ id: `project#${k}`, price });
         if (price !== last) send(price);
         last = price;
@@ -699,7 +695,6 @@ export function createTradingLines(cx: ChartCx): TradingLinesApi {
             />
             <div
               class="ot-trd-chip"
-              classList={{ "is-fixed": pr().type === "market" }}
               onPointerDown={(e) => onProjectDown(e, "main")}
               onMouseDown={stop}
               onContextMenu={(e) => {
