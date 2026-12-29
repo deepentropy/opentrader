@@ -27,7 +27,8 @@ import { numberText } from "../../i18n/format";
  * Placement (title menu, beyond the reference app which has the right panel
  * only): the right split view, the bottom panel under the charts (a 4 px seam
  * at its top edge, height persisted) or its own window (`dock` "window": the
- * header is the window's title bar, Close closes the window).
+ * header is the window's title bar, Close closes the window), or a tab ("Open in a tab", the tab bar's "+":
+ * `dock` "tab", the whole tab, no Collapse or Close: the tab closes it).
  *
  * Data: `screenerOpen(owner)` starts the backend's 10 s polling while the
  * panel is mounted; every `screener-update` re-runs the scan (visible pages),
@@ -95,14 +96,18 @@ type Props = {
   windowLabel: string;
   /** Same callback as the watchlist row pick (sets the chart symbol). */
   onSymbolPicked: (ticker: string) => void;
-  /** Where it is drawn: the right split view (default), the bottom panel, or a window of its own. */
-  dock?: "right" | "bottom" | "window";
+  /** Where it is drawn: the right split view (default), the bottom panel, a window of its own or a screen tab. */
+  dock?: "right" | "bottom" | "window" | "tab";
+  /** Tab dock: the tab's id (its own backend owner). */
+  tabId?: string;
+  /** The panel moved to a screener tab of this window (title menu; absent: not offered). */
+  onOpenInTab?: () => void;
   /** Window dock: close the window. */
   onCloseWindow?: () => void;
 };
 
 export function ScreenerPanel(props: Props) {
-  const owner = `${props.windowLabel}:screener`;
+  const owner = props.tabId ? `${props.windowLabel}:screener:${props.tabId}` : `${props.windowLabel}:screener`;
   const dock = () => props.dock ?? "right";
   const [fields, setFields] = createSignal<Map<string, FieldInfo> | null>(null);
   const has = (f: string) => fields()?.has(f) ?? false;
@@ -490,6 +495,7 @@ export function ScreenerPanel(props: Props) {
         "is-overlay": overlay(),
         "is-bottom": dock() === "bottom",
         "is-window": dock() === "window",
+        "is-tab": dock() === "tab",
       }}
       style={
         dock() === "bottom"
@@ -548,7 +554,7 @@ export function ScreenerPanel(props: Props) {
           </button>
           </div>
           <div class="scr-panel-buttons">
-            <Show when={dock() !== "window"}>
+            <Show when={dock() === "right" || dock() === "bottom"}>
               <button
                 type="button"
                 class="scr-light-btn scr-light-btn--ghost is-icon-only"
@@ -570,6 +576,7 @@ export function ScreenerPanel(props: Props) {
               <Icon name={screenerPanel.fullscreen() ? "scr-panel-restore" : "scr-panel-fullscreen"} size={28} />
             </button>
             </Show>
+            <Show when={dock() !== "tab"}>
             <button
               type="button"
               class="scr-light-btn scr-light-btn--ghost is-icon-only"
@@ -580,6 +587,7 @@ export function ScreenerPanel(props: Props) {
             >
               <Icon name="scr-panel-close" size={28} />
             </button>
+            </Show>
           </div>
         </header>
         <Show
@@ -756,12 +764,18 @@ export function ScreenerPanel(props: Props) {
           <PopItem title="Stock Screener" selected={!script() && screenerStore.type() === "stock"} onClick={() => { setTitleOpen(false); showScreener("stock"); }} />
           <PopItem title="ETF Screener" selected={!script() && screenerStore.type() === "etf"} onClick={() => { setTitleOpen(false); showScreener("etf"); }} />
           <PopItem title="Script Screener" selected={script()} onClick={() => { setTitleOpen(false); screenerStore.setKind("script"); }} />
+          {/* A screener tab is not a placement of the panel: the panel keeps its own. */}
+          <Show when={dock() !== "tab"}>
           <PopDivider />
           <PopSectionTitle title="Placement" />
           <PopItem title="Right panel" selected={screenerPanel.placement() === "right"} onClick={() => { setTitleOpen(false); place("right"); }} />
           <PopItem title="Bottom panel" selected={screenerPanel.placement() === "bottom"} onClick={() => { setTitleOpen(false); place("bottom"); }} />
           <Show when={isTauri()}>
             <PopItem title="Separate window" selected={screenerPanel.placement() === "window"} onClick={() => { setTitleOpen(false); place("window"); }} />
+          </Show>
+          <Show when={props.onOpenInTab}>
+            {(open) => <PopItem title="Open in a tab" onClick={() => { setTitleOpen(false); open()(); }} />}
+          </Show>
           </Show>
           <Show when={script()}>
             <PopDivider />

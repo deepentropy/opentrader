@@ -62,7 +62,7 @@ export function createAppTabs(windowLabel: string) {
   createEffect(() => {
     const tab = activeTab();
     if (tab?.lab) trackScreenShown("script_lab");
-    else if (tab?.screen) trackScreenShown(tab.screen.kind);
+    else if (tab?.screen && tab.screen.kind !== "screener") trackScreenShown(tab.screen.kind);
   });
   // Tabs whose chart grid is mounted. A tab mounts the first time it is shown
   // and then stays mounted while hidden (every tab page stays alive and a
@@ -246,10 +246,13 @@ export function createAppTabs(windowLabel: string) {
     setTabs(arr);
     activateTab(t.id);
   }
-  /** A Scalping Desk or Themes tab (the "+" menu): a screen tab of `kind`, after the active tab, shown. */
+  /** A Scalping Desk, Themes or Stock Screener tab (the "+" menu): a screen tab of `kind`, after the active tab, shown.
+   *  The screener has one screen for the app: the window's screener tab is shown when it has one. */
   function newScreenTab(kind: ScreenKind) {
+    const open = kind === "screener" ? tabs().find((x) => x.screen?.kind === "screener") : undefined;
+    if (open) return activateTab(open.id);
     const t: TabChart = { ...makeTab({ isChart: false }), screen: newScreen(kind) };
-    trackTabCreated(kind);
+    if (kind !== "screener") trackTabCreated(kind);
     const arr = tabs().slice();
     arr.splice(insertPosition(arr, false, arr.findIndex((x) => x.id === activeTabId()) + 1), 0, t);
     setTabs(arr);

@@ -41,7 +41,8 @@
   height: 100vh;
   width: 100vw;
 }
-.scr-split.is-window {
+.scr-split.is-window,
+.scr-split.is-tab {
   flex: 1 1 auto;
   width: 100%;
 }

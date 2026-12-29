@@ -603,7 +603,12 @@ function App() {
         if (link.study) void addLinkStudy(link.study, link.inputs ?? {});
       });
   };
-  /** "Open chart" of a screen tab (Scalping Desk, Themes): the symbol on this window's first chart tab, shown; on a
+  /** The screener panel's "Open in a tab": the panel closes, the window's screener tab shows the screener. */
+  const openScreenerTab = () => {
+    screenerPanel.setOpen(false);
+    appTabs.newScreenTab("screener");
+  };
+  /** "Open chart" of a screen tab (Scalping Desk, Themes, Stock Screener): the symbol on this window's first chart tab, shown; on a
    *  new tab when the window has none. */
   const openSymbolInChartTab = (full: string) => {
     batch(() => {
@@ -1083,7 +1088,7 @@ function App() {
           places right to left (ot-panel-row, styles/rtl.css). */}
       {/* An editor tab (#325) shows the editor in place of the layout below (kept mounted). */}
       <editorPlacements.EditorTabView theme={theme()} />
-      {/* A screen tab (Scalping Desk, Themes) shows its view in place of the layout below too. */}
+      {/* A screen tab (Scalping Desk, Themes, Stock Screener) shows its view in place of the layout below too. */}
       <ScreenTabView
         tab={activeTab()}
         theme={theme()}
@@ -1315,7 +1320,7 @@ function App() {
           </Show>
           {/* The screener placed in the bottom panel (its title menu, Placement). */}
           <Show when={screenerPanel.open() && screenerPanel.placement() === "bottom"}>
-            <ScreenerPanel windowLabel={windowLabel} onSymbolPicked={onSymbolPicked} dock="bottom" />
+            <ScreenerPanel windowLabel={windowLabel} onSymbolPicked={onSymbolPicked} dock="bottom" onOpenInTab={openScreenerTab} />
           </Show>
           {/* Bar Replay toolbar, above the bottom bar while replay is on. */}
           <Show when={replayToolbarShown()}>
@@ -1418,7 +1423,7 @@ function App() {
       </div>
       </div>
       <Show when={screenerPanel.open() && screenerPanel.placement() === "right"}>
-        <ScreenerPanel windowLabel={windowLabel} onSymbolPicked={onSymbolPicked} />
+        <ScreenerPanel windowLabel={windowLabel} onSymbolPicked={onSymbolPicked} onOpenInTab={openScreenerTab} />
       </Show>
       {/* AI assistant (desktop: its requests go through Rust). */}
       <Show when={assistantPanel.open() && isTauri()}>

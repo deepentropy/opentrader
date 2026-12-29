@@ -10,6 +10,7 @@ describe("screen tabs", () => {
     });
     const desk = reviveScreen({ kind: "desk", desk: { windows: [] } });
     expect(desk).toEqual({ kind: "desk", desk: { windows: [] } });
+    expect(reviveScreen({ kind: "screener", junk: 1 })).toEqual({ kind: "screener" });
     expect(reviveScreen({ kind: "radar" })).toBeUndefined();
     expect(reviveScreen(null)).toBeUndefined();
   });

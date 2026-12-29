@@ -312,7 +312,7 @@ export function TabPanel(props: Props) {
                       <span class="tab-part tab-part-editor" aria-hidden="true"><Icon name="script-lab" size={18} /></span>
                       <span class="tab-part tab-part-lab">Script Lab</span>
                     </Show>
-                    {/* A screen tab (Scalping Desk, Themes): its mark and its name. */}
+                    {/* A screen tab (Scalping Desk, Themes, Stock Screener): its mark and its name. */}
                     <Show when={tab.screen}>
                       {(screen) => (
                         <>
