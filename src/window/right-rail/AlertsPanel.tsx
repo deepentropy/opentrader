@@ -18,6 +18,7 @@ import { dateText } from "../../i18n/format";
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { tickerOf } from "../../data/symbol-name";
 import { Icon } from "../../components/Icon";
+import { Menu } from "../../components/Menu";
 import { Tooltip } from "../../components/Tooltip";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { PanelHeader } from "../../components/PanelHeader";
@@ -152,7 +153,7 @@ export function AlertsPanel(props: { symbol?: string; interval?: string; onShow?
             <OptionsButton name="alerts-log-actions-button" count={logFilterCount()} pressed={logMenu()} onClick={() => setLogMenu((o) => !o)} />
           </div>
           <Show when={logMenu()}>
-            <div class="ot-popover alerts-panel-menu" role="menu" aria-label="Alert log options">
+            <Menu textSize={14} class="alerts-panel-menu" role="menu" aria-label="Alert log options">
               <MenuAction
                 icon={GLYPH.download()}
                 label="Download log as CSV"
@@ -174,7 +175,7 @@ export function AlertsPanel(props: { symbol?: string; interval?: string; onShow?
                 <MenuToggle label="Instrument logo" checked={logFilters().logo} onSelect={() => flipLog("logo")} />
                 <MenuToggle label="Webhook status" checked={logFilters().webhook} onSelect={() => flipLog("webhook")} />
               </MenuSection>
-            </div>
+            </Menu>
           </Show>
         </div>
       </Show>

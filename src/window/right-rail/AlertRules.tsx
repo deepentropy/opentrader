@@ -29,6 +29,7 @@ import { translate, translateWith } from "../../i18n/translator";
 import { For, Show, createMemo, createSignal, type JSX } from "solid-js";
 import { tickerOf } from "../../data/symbol-name";
 import { Icon } from "../../components/Icon";
+import { Menu } from "../../components/Menu";
 import { Tooltip } from "../../components/Tooltip";
 import { IconButton } from "../../components/IconButton";
 import { alertStore, runsHere, type AlertRule, type Operand } from "../../data/alert-store";
@@ -301,7 +302,7 @@ export function AlertRulesToolbar(props: { ctx: AlertListContext; onOpenSettings
         <OptionsButton name="alerts-settings-button" count={filterCount()} pressed={menu() === "options"} onClick={() => toggle("options")} />
       </div>
       <Show when={menu() === "sort"}>
-        <div class="ot-popover alerts-panel-menu alerts-panel-menu--sort" role="menu" aria-label="Sort alerts">
+        <Menu textSize={14} class="alerts-panel-menu alerts-panel-menu--sort" role="menu" aria-label="Sort alerts">
           <For each={SORTS}>
             {(s, i) => (
               <>
@@ -315,10 +316,10 @@ export function AlertRulesToolbar(props: { ctx: AlertListContext; onOpenSettings
               </>
             )}
           </For>
-        </div>
+        </Menu>
       </Show>
       <Show when={menu() === "options"}>
-        <div class="ot-popover alerts-panel-menu" role="menu" aria-label="Alerts options">
+        <Menu textSize={14} class="alerts-panel-menu" role="menu" aria-label="Alerts options">
           <MenuAction icon={GLYPH.restart()} label="Restart as per filter" disabled={!shown().some((i) => !itemEnabled(i))} onSelect={close(() => restartShown(props.ctx))} />
           <MenuAction icon={GLYPH.pause()} label="Pause as per filter" disabled={!shown().some(itemEnabled)} onSelect={close(() => pauseShown(props.ctx))} />
           <MenuAction icon={GLYPH.trash()} label="Delete all inactive" disabled={!items().some((i) => !itemEnabled(i))} onSelect={close(deleteInactive)} />
@@ -347,7 +348,7 @@ export function AlertRulesToolbar(props: { ctx: AlertListContext; onOpenSettings
             <MenuSep />
             <MenuAction icon={GLYPH.edit()} label="Alerts settings..." onSelect={close(() => props.onOpenSettings!())} />
           </Show>
-        </div>
+        </Menu>
       </Show>
     </div>
   );
@@ -476,9 +477,10 @@ export function AlertRulesList(props: {
       </Show>
       <Show when={rowMenu()}>
         {(m) => (
-          <div
+          <Menu
             ref={rowMenuEl}
-            class="ot-popover alerts-panel-menu alerts-panel-row-menu"
+            textSize={14}
+            class="alerts-panel-menu alerts-panel-row-menu"
             role="menu"
             style={{ left: `${Math.min(m().x, window.innerWidth - 270)}px`, top: `${Math.min(m().y, window.innerHeight - 300)}px` }}
             onPointerDown={(e) => e.stopPropagation()}
@@ -499,7 +501,7 @@ export function AlertRulesList(props: {
             <MenuAction label="Pause as per filter" disabled={!items().some(itemEnabled)} onSelect={act(() => pauseShown(props.ctx))} />
             <MenuAction label="Delete as per filter" onSelect={act(() => deleteShown(props.ctx))} />
             <MenuAction label="Delete all inactive" disabled={!allItems().some((i) => !itemEnabled(i))} onSelect={act(deleteInactive)} />
-          </div>
+          </Menu>
         )}
       </Show>
       <Show when={editingList()}>

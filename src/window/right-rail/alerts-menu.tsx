@@ -1,30 +1,30 @@
 /*
  * Menu rows of the Alerts panel (the Sort and Options menus of both views and
- * the row menu), drawn as the reference app draws them: actions with an icon,
- * collapsible uppercase sections, radio and check rows with a count on the
- * right, sort rows with their direction icon (the current sort inverted).
+ * the row menu), rows of the shared menu (components/Menu.tsx): actions with an
+ * icon, collapsible uppercase sections, radio and check rows with a count on the
+ * right, sort rows with their direction icon (the current sort on the grey of a
+ * chosen row).
  */
 import { Show, createSignal, type JSX } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { MenuItem, MenuSeparator } from "../../components/Menu";
 import { iconBody, iconNode } from "../chart/inline-icon";
 
 export function MenuAction(props: { icon?: JSX.Element; label: string; disabled?: boolean; onSelect: () => void }) {
   return (
-    <button
-      type="button"
+    <MenuItem
       role="menuitem"
       aria-disabled={props.disabled || undefined}
-      class="alerts-menu-row alerts-menu-action"
-      classList={{ "is-disabled": !!props.disabled }}
+      icon={props.icon}
+      iconSpace
       onClick={() => { if (!props.disabled) props.onSelect(); }}
     >
-      <span class="alerts-menu-icon">{props.icon}</span>
-      <span class="alerts-menu-label">{props.label}</span>
-    </button>
+      {props.label}
+    </MenuItem>
   );
 }
 
-export const MenuSep = () => <div class="alerts-menu-sep" role="separator" />;
+export const MenuSep = () => <MenuSeparator role="separator" />;
 
 // Collapsed sections, by title, for the app session.
 const [collapsed, setCollapsed] = createSignal<ReadonlySet<string>>(new Set());
@@ -62,35 +62,29 @@ function Mark(props: { radio?: boolean; checked: boolean }) {
 /** A radio (`radio`) or check row; `count`: the figure on the right. */
 export function MenuToggle(props: { label: string; checked: boolean; radio?: boolean; count?: string | number; onSelect: () => void }) {
   return (
-    <button
-      type="button"
+    <MenuItem
       role={props.radio ? "menuitemradio" : "menuitemcheckbox"}
       aria-checked={props.checked}
-      class="alerts-menu-row alerts-menu-toggle"
+      icon={<Mark radio={props.radio} checked={props.checked} />}
+      trailing={props.count !== undefined ? <span class="alerts-menu-count">{props.count}</span> : undefined}
       onClick={() => props.onSelect()}
     >
-      <Mark radio={props.radio} checked={props.checked} />
-      <span class="alerts-menu-label">{props.label}</span>
-      <Show when={props.count !== undefined}>
-        <span class="alerts-menu-count">{props.count}</span>
-      </Show>
-    </button>
+      {props.label}
+    </MenuItem>
   );
 }
 
 export function MenuSort(props: { label: string; desc: boolean; selected: boolean; onSelect: () => void }) {
   return (
-    <button
-      type="button"
+    <MenuItem
       role="menuitemradio"
       aria-checked={props.selected}
-      class="alerts-menu-row alerts-menu-action alerts-menu-sort"
-      classList={{ "is-selected": props.selected }}
+      selected={props.selected}
+      icon={<Icon name={props.desc ? "scr-menu-sort-desc" : "scr-menu-sort-asc"} size={28} />}
       onClick={() => props.onSelect()}
     >
-      <span class="alerts-menu-icon"><Icon name={props.desc ? "scr-menu-sort-desc" : "scr-menu-sort-asc"} size={28} /></span>
-      <span class="alerts-menu-label">{props.label}</span>
-    </button>
+      {props.label}
+    </MenuItem>
   );
 }
 
