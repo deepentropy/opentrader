@@ -5,6 +5,7 @@
  */
 import { createEffect, createResource, createSignal, For, on, Show, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
+import { Button } from "../../../components/Button";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { chartBridge } from "../../../data/community/chart-share";
 import {
@@ -320,19 +321,21 @@ export function SymbolNotesPage(props: {
         </div>
         <Show when={focused()}>
           <div class="notes-composer-actions">
-            <button type="button" class="ot-dlg-btn is-secondary notes-btn" onClick={(e) => pressedHere(e) && reset()}>
+            <Button textSize={14} class="notes-btn" onClick={(e) => pressedHere(e) && reset()}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              class="ot-dlg-btn is-neutral notes-btn"
+              tone="primary"
+              textSize={14}
+              class="notes-btn"
               disabled={!draft().text.trim() || taking() || saving()}
               onClick={(e) => {
                 if (!pressedHere(e)) e.preventDefault();
               }}
             >
               {draft().editing ? "Save" : "Add"}
-            </button>
+            </Button>
           </div>
         </Show>
       </form>

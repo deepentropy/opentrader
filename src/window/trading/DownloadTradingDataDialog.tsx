@@ -4,6 +4,7 @@
  * its shown columns in its order and sort.
  */
 import { createSignal } from "solid-js";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { SelectControl } from "../../components/form";
 import { translate } from "../../i18n/translator";
@@ -45,12 +46,12 @@ export function DownloadTradingDataDialog(props: { broker: string; tabs: ExportT
         />
       </div>
       <div class="ot-dlg-footer">
-        <button type="button" class="ot-dlg-btn is-secondary" onClick={() => props.onClose()}>
+        <Button onClick={() => props.onClose()}>
           Cancel
-        </button>
-        <button type="button" class="ot-dlg-btn is-main is-neutral" data-name="download" onClick={submit}>
+        </Button>
+        <Button tone="primary" data-name="download" onClick={submit}>
           Download
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

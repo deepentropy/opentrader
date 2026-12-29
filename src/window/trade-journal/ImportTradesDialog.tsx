@@ -8,6 +8,7 @@ import { translate, translatePlural, translateWith } from "../../i18n/translator
  * menu); ImportTradesHost, mounted with the footer panel, shows the dialog.
  */
 import { For, Show, createMemo, createSignal } from "solid-js";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { SelectControl } from "../../components/form";
 import {
@@ -264,19 +265,18 @@ export function ImportTradesDialog(props: Props) {
         </Show>
       </div>
       <div class="ot-dlg-footer">
-        <button type="button" class="ot-dlg-btn is-secondary" onClick={props.onClose}>
+        <Button onClick={props.onClose}>
           Cancel
-        </button>
-        <button
-          type="button"
-          class="ot-dlg-btn is-main is-neutral"
+        </Button>
+        <Button
+          tone="primary"
           data-name="submit-button"
           aria-disabled={!canImport()}
           disabled={!canImport()}
           onClick={() => void submit()}
         >
           {busy() ? "Importing…" : "Import"}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

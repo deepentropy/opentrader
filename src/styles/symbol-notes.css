@@ -234,12 +234,6 @@
 }
 .notes-btn {
   flex: 1;
-  justify-content: center;
-  height: 34px;
-  font-size: 14px;
-}
-.notes-btn:disabled {
-  opacity: 0.4;
 }
 
 /* ── All notes ── */

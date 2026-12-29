@@ -10,6 +10,7 @@ import { translateWith } from "../../i18n/translator";
  */
 import { For, Show, createMemo, createSignal, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
+import { Button } from "../../components/Button";
 import { showConfirm } from "../../components/Dialogs";
 import { createDialogKeys } from "../../components/Dialog";
 import { EmojiSelect, separateEmoji } from "../../components/EmojiSelect";
@@ -437,10 +438,10 @@ function SavePresetDialog(props: { preset: Omit<OrderPreset, "id" | "title">; on
             <PresetDescription preset={props.preset} bullets info />
           </div>
           <div class="ot-dlg-footer">
-            <button type="button" class="ot-dlg-btn is-secondary" onClick={() => props.onClose()}>Cancel</button>
-            <button type="button" class="ot-dlg-btn is-main is-neutral" data-name="submit-button" disabled={!name().trim()} aria-disabled={!name().trim()} onClick={save}>
+            <Button onClick={() => props.onClose()}>Cancel</Button>
+            <Button tone="primary" data-name="submit-button" disabled={!name().trim()} aria-disabled={!name().trim()} onClick={save}>
               Save
-            </button>
+            </Button>
           </div>
         </div>
       </div>
