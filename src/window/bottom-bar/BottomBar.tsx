@@ -12,6 +12,7 @@
  */
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
+import { Menu, MenuItem, MenuTitle } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { isRtl } from "../../components/reading-direction";
 import { Tooltip } from "../../components/Tooltip";
@@ -443,31 +444,31 @@ function RangesMenu(props: {
   });
   return (
     <Portal>
-    <div
+    <Menu
       ref={(el) => { root = el; popover(el); }}
-      class="ot-popover session-menu context-menu"
+      textSize={14}
+      class="session-menu context-menu"
       role="menu"
       aria-label="Date range"
       style={{ position: "fixed", left: `${pos().left}px`, top: `${pos().top}px`, "z-index": 200 }}
     >
-      <div class="session-menu-title">Date Range</div>
+      <MenuTitle>Date Range</MenuTitle>
       <For each={DATE_RANGES}>
         {(r) => {
           const active = () => props.activeId === r.id && r.interval === props.interval;
           return (
-            <button
-              type="button"
+            <MenuItem
               role="menuitemradio"
               aria-checked={active()}
-              class={"session-menu-item" + (active() ? " is-active" : "")}
+              selected={active()}
               onClick={() => { props.onSelect(r); props.onClose(); }}
             >
               {r.tooltip}
-            </button>
+            </MenuItem>
           );
         }}
       </For>
-    </div>
+    </Menu>
     </Portal>
   );
 }

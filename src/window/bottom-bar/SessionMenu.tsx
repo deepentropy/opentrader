@@ -6,6 +6,7 @@
  */
 import { For, createSignal, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
+import { Menu, MenuItem, MenuTitle } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { isRtl } from "../../components/reading-direction";
 // Canonical session type lives in the data layer (where the filtering happens);
@@ -53,30 +54,28 @@ export function SessionMenu(props: Props) {
 
   return (
     <Portal>
-      <div
+      <Menu
         ref={(el) => { popupRef = el; popover(el); }}
-        class="ot-popover session-menu context-menu"
+        textSize={14}
+        class="session-menu context-menu"
         role="menu"
         aria-label="Session"
         style={pos() ? { left: `${pos()!.left}px`, top: `${pos()!.top}px` } : { left: "-9999px", top: "-9999px" }}
       >
-        <div class="session-menu-box">
-          <div class="session-menu-title">Session</div>
-          <For each={OPTIONS}>
-            {(o) => (
-              <button
-                type="button"
-                role="menuitemradio"
-                aria-checked={o.id === props.active}
-                class={`session-menu-item${o.id === props.active ? " is-active" : ""}`}
-                onClick={() => { props.onSelect(o.id); props.onClose(); }}
-              >
-                {o.label}
-              </button>
-            )}
-          </For>
-        </div>
-      </div>
+        <MenuTitle>Session</MenuTitle>
+        <For each={OPTIONS}>
+          {(o) => (
+            <MenuItem
+              role="menuitemradio"
+              aria-checked={o.id === props.active}
+              selected={o.id === props.active}
+              onClick={() => { props.onSelect(o.id); props.onClose(); }}
+            >
+              {o.label}
+            </MenuItem>
+          )}
+        </For>
+      </Menu>
     </Portal>
   );
 }
