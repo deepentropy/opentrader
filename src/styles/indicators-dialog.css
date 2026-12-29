@@ -284,19 +284,6 @@
 
 .indicators-empty-action {
   margin-top: 12px;
-  height: 32px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 8px;
-  background-color: var(--ot-blue-500);
-  color: var(--ot-white);
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.indicators-empty-action:hover {
-  background-color: var(--ot-blue-600);
 }
 
 .indicators-list {

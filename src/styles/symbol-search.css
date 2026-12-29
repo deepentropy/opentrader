@@ -538,7 +538,7 @@
    criteria" 18/28. Results in other markets only: "<query> not found in
    <tab> with such criteria" 18/24 600 (query #2962FF, tab 700, 12 below),
    "There are also N symbols in other markets" 14/18, "Show me" 16 below
-   (34 px, padding 0 11, r6, 16/24). */
+   (the shared soft button). */
 .symbol-search-none {
   box-sizing: border-box;
   min-height: 100%;
@@ -557,22 +557,7 @@
 .symbol-search-other b { font-weight: 700; }
 .symbol-search-other-token { color: var(--ot-accent); }
 .symbol-search-other-count { margin: 0 20px; font-size: 14px; line-height: 18px; }
-.symbol-search-show-me {
-  all: unset;
-  box-sizing: border-box;
-  margin-top: 16px;
-  height: 34px;
-  padding: 0 11px;
-  border-radius: 6px;
-  background: var(--ot-surface-press);
-  color: var(--ot-text);
-  font-size: 16px;
-  line-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  cursor: default;
-}
-.symbol-search-show-me:hover { background: var(--ot-surface-hover); }
+.symbol-search-show-me { margin-top: 16px; }
 
 .symbol-search-row {
   display: grid;

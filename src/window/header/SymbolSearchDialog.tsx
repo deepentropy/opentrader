@@ -9,6 +9,7 @@ import { translatePlural, translateWith } from "../../i18n/translator";
  * and recent-symbol pinning (handled in `filterSymbols`).
  */
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { CATEGORIES, TYPE_FILTERS, type FilteredRow } from "../../data/symbol-search";
 import { ECONOMIC_CATEGORIES } from "../../data/datafeed";
@@ -557,9 +558,9 @@ export function SymbolSearchDialog(props: Props) {
                     <div class="symbol-search-other-count">
                       {translatePlural(otherCount(), { one: "There is also {0} symbol in other markets", other: "There are also {0} symbols in other markets" })}
                     </div>
-                    <button type="button" class="symbol-search-show-me" onClick={() => setCategory("all")}>
+                    <Button tone="soft" class="symbol-search-show-me" onClick={() => setCategory("all")}>
                       Show me
-                    </button>
+                    </Button>
                   </div>
                 </Show>
               </Show>

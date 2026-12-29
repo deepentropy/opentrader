@@ -50,6 +50,7 @@ import { isStrategyId, strategyRows, userStrategyId } from "../../window/chart/i
 import { typeIdOf } from "../../data/studies/study-id";
 import { Tooltip } from "../../components/Tooltip";
 import { Icon, IconSvg } from "../../components/Icon";
+import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 
 type Props = {
@@ -483,7 +484,7 @@ export function IndicatorsDialog(props: Props) {
                         <div class="indicators-empty-body">{(c() as any).body}</div>
                       </Show>
                       <Show when={(c() as any).action}>
-                        <button type="button" class="indicators-empty-action">{(c() as any).action}</button>
+                        <Button size={32} tone="accent" textSize={14} class="indicators-empty-action">{(c() as any).action}</Button>
                       </Show>
                     </div>
                   </Show>
