@@ -127,7 +127,6 @@
 
 /* Key combinations read as typed ("Ctrl + /", not "/ + Ctrl"). */
 .ot-tooltip-hotkey-block:dir(rtl),
-.ot-chart-ctx-shortcut:dir(rtl),
 .drawing-tool-submenu-hotkey:dir(rtl),
 .ot-menu-item__hotkey:dir(rtl) {
   direction: ltr;

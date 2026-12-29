@@ -821,7 +821,7 @@ state("drawing › settings", {
   },
   tabs: ".drawing-settings-tab",
   close: async () => {
-    if (await exists(".drawing-settings-btn.secondary")) await click(".drawing-settings-btn.secondary");
+    if (await exists(".drawing-settings-btn.ot-btn--outline")) await click(".drawing-settings-btn.ot-btn--outline");
     await dismiss('[data-name="source-properties-editor"]');
   },
 });
