@@ -16,7 +16,7 @@ pub async fn get_ticker_info(app: AppHandle, provider: State<'_, Provider>, symb
     // A data plugin's symbol (plugins/data), here and in the commands below.
     let (feed, hub) = plugin::of(&app);
     if let Some(r) = plugin::route(feed, &symbol) {
-        return plugin::ticker_info(feed, hub, &r).await;
+        return Ok(plugin::ticker_info(feed, hub, &r).await?);
     }
     plugin::refuse_idle(feed, &symbol)?;
     Ok(core::ticker_info(&provider, &symbol).await?)
@@ -30,7 +30,7 @@ pub async fn get_ticker_info(app: AppHandle, provider: State<'_, Provider>, symb
 pub async fn get_symbol_session(app: AppHandle, provider: State<'_, Provider>, symbol: String) -> Result<SymbolSession, String> {
     let (feed, hub) = plugin::of(&app);
     if let Some(r) = plugin::route(feed, &symbol) {
-        return plugin::session(feed, hub, &r).await;
+        return Ok(plugin::session(feed, hub, &r).await?);
     }
     plugin::refuse_idle(feed, &symbol)?;
     Ok(core::symbol_session(&provider, &symbol).await?)
@@ -41,7 +41,7 @@ pub async fn get_symbol_session(app: AppHandle, provider: State<'_, Provider>, s
 pub async fn get_ticker_snapshot(app: AppHandle, provider: State<'_, Provider>, symbol: String) -> Result<Snapshot, String> {
     let (feed, hub) = plugin::of(&app);
     if let Some(r) = plugin::route(feed, &symbol) {
-        return plugin::snapshot(feed, hub, &r).await;
+        return Ok(plugin::snapshot(feed, hub, &r).await?);
     }
     plugin::refuse_idle(feed, &symbol)?;
     Ok(core::ticker_snapshot(&provider, &symbol).await?)

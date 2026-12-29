@@ -46,7 +46,8 @@ use bars::{PageKey, Recent, RecentKey};
 use info::Info;
 use lists::{PluginScript, PluginWatchlist};
 use live::{Subscriptions, Traded};
-use opentrader_core::plugins::hub::{Hub, HubEvent, PluginError};
+use opentrader_core::error::{Error, Result};
+use opentrader_core::plugins::hub::{Hub, HubEvent};
 use opentrader_core::sync::LockExt;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -57,8 +58,6 @@ use tauri_specta::Event;
 
 const BARS_TIMEOUT: Duration = Duration::from_secs(60);
 const INFO_TIMEOUT: Duration = Duration::from_secs(15);
-/// The error code of a plugin whose source is busy (rate limited): the window asks again later, waiting longer each time.
-const BUSY: i64 = -32005;
 
 #[derive(Default)]
 pub struct PluginData {
@@ -194,26 +193,16 @@ fn forget(app: &AppHandle, plugin: &str) {
 }
 
 /// The error of a symbol its plugin doesn't know: final, like the gateway's (the window doesn't retry it).
-fn unknown_symbol(symbol: &str) -> String {
-    format!("{symbol}: unknown symbol (NOT_FOUND)")
-}
-
-/// A plugin's error as the window reads it: a busy source, or a plugin not connected yet (its program still starting
-/// with the app, #371), is a failure of the moment, asked again (data/connection.ts).
-pub(crate) fn error_text(e: PluginError) -> String {
-    match e {
-        PluginError::Rpc { code: BUSY, message } => format!("{message} (RATE_LIMITED)"),
-        e @ PluginError::NotConnected(_) => format!("{e} (PLUGIN_OFFLINE)"),
-        e => e.to_string(),
-    }
+fn unknown_symbol(symbol: &str) -> Error {
+    Error::not_found(format!("{symbol}: unknown symbol (NOT_FOUND)"))
 }
 
 fn now() -> f64 {
     opentrader_core::clock::now()
 }
 
-async fn ask(hub: &Hub, r: &Route, method: &str, params: Value, timeout: Duration) -> Result<Value, String> {
-    hub.request(&r.plugin, method, params, timeout).await.map_err(error_text)
+async fn ask(hub: &Hub, r: &Route, method: &str, params: Value, timeout: Duration) -> Result<Value> {
+    Ok(hub.request(&r.plugin, method, params, timeout).await?)
 }
 
 #[cfg(test)]
@@ -279,17 +268,5 @@ mod tests {
         // An answer without bars, and a quote of a symbol that has none.
         assert_eq!(bars_of("FX:ODD2").await, "The plugin answered no bars");
         assert_eq!(text(snapshot(s, hub, &of("FX:EMPTY")).await), "FX:EMPTY: no bars");
-    }
-
-    #[test]
-    fn a_busy_source_is_asked_again() {
-        assert_eq!(error_text(PluginError::Rpc { code: BUSY, message: "Too many requests".into() }), "Too many requests (RATE_LIMITED)");
-        assert_eq!(error_text(PluginError::Rpc { code: -32000, message: "No data".into() }), "No data");
-    }
-
-    #[test]
-    fn a_plugin_not_connected_yet_is_asked_again() {
-        assert_eq!(error_text(PluginError::NotConnected("feed".into())), "The plugin feed is not connected (PLUGIN_OFFLINE)");
-        assert_eq!(error_text(PluginError::Timeout), "The plugin did not answer in time");
     }
 }

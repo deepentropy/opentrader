@@ -8,7 +8,7 @@
  */
 use super::{installed_manifest, Plugins};
 use opentrader_core::plugins::broker::{BrokerEvent, BrokerState, ExitLevel, Instrument, OrderPreview, OrderTicket};
-use opentrader_core::plugins::hub::{HubEvent, PluginError};
+use opentrader_core::plugins::hub::{HubEvent, PluginError, UNKNOWN_METHOD};
 use opentrader_core::plugins::manifest::Capability;
 use opentrader_core::sync::LockExt;
 use serde::{Deserialize, Serialize};
@@ -23,7 +23,6 @@ use tauri_specta::Event;
 const ORDER_TIMEOUT: Duration = Duration::from_secs(30);
 /// The optional requests (`broker.getState`, `broker.instrument`): a plugin that doesn't answer them in time has none.
 const OPTIONAL_TIMEOUT: Duration = Duration::from_secs(10);
-const UNKNOWN_METHOD: i64 = -32601;
 const NOTICES: usize = 200;
 
 #[derive(Clone, Serialize, Deserialize, specta::Type)]

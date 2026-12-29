@@ -9,7 +9,7 @@
 use super::data::{self, Route};
 use super::Plugins;
 use chrono::NaiveDate;
-use opentrader_core::plugins::hub::PluginError;
+use opentrader_core::plugins::hub::{PluginError, UNKNOWN_METHOD, UNKNOWN_SYMBOL};
 use opentrader_core::sync::LockExt;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -26,8 +26,6 @@ const FRESH: Duration = Duration::from_secs(3600);
 const KEPT: usize = 256;
 /// Events of one symbol at most.
 const MAX_EVENTS: usize = 5000;
-const UNKNOWN_METHOD: i64 = -32601;
-const UNKNOWN_SYMBOL: i64 = -32004;
 
 #[derive(Default)]
 pub struct PluginEvents {
@@ -142,7 +140,7 @@ pub fn parse(v: &Value) -> Vec<SymbolEvent> {
     out
 }
 
-async fn read(app: &AppHandle, r: &Route) -> Result<Vec<SymbolEvent>, String> {
+async fn read(app: &AppHandle, r: &Route) -> opentrader_core::error::Result<Vec<SymbolEvent>> {
     if state(app).unsupported.locked().contains(&r.plugin) {
         return Ok(Vec::new());
     }
@@ -155,7 +153,7 @@ async fn read(app: &AppHandle, r: &Route) -> Result<Vec<SymbolEvent>, String> {
             Ok(Vec::new())
         }
         Err(PluginError::Rpc { code: UNKNOWN_SYMBOL, .. }) => Ok(Vec::new()),
-        Err(e) => Err(data::error_text(e)),
+        Err(e) => Err(e.into()),
     }
 }
 

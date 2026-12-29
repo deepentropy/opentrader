@@ -93,7 +93,7 @@ pub async fn get_ticks(app: AppHandle, symbol: String, before_ms: Option<f64>, f
     let count = count.clamp(1, MAX_TICKS);
     let (feed, hub) = plugin::of(&app);
     if let Some(r) = plugin::route(feed, &symbol) {
-        return plugin::ticks(feed, hub, &r, before_ms, from_ms, count).await;
+        return Ok(plugin::ticks(feed, hub, &r, before_ms, from_ms, count).await?);
     }
     plugin::refuse_idle(feed, &symbol)?;
     opentrader_core::data::market_rest::fetch_ticks(&symbol, before_ms, from_ms, count).await.map_err(|e| e.to_string())
@@ -120,7 +120,7 @@ pub async fn get_second_history_tail(
     let (feed, hub) = plugin::of(&app);
     if let Some(r) = plugin::route(feed, &symbol) {
         let to = opentrader_core::clock::now();
-        return plugin::bars(feed, hub, &r, Timespan::Second, mult, since_sec + 1.0, to, 5_000).await;
+        return Ok(plugin::bars(feed, hub, &r, Timespan::Second, mult, since_sec + 1.0, to, 5_000).await?);
     }
     plugin::refuse_idle(feed, &symbol)?;
     Ok(history::get_second_history_tail(&provider, symbol, mult, since_sec, adjusted).await?)
@@ -149,7 +149,7 @@ pub async fn get_aggregates_before(
 ) -> Result<Vec<Candle>, String> {
     let (feed, hub) = plugin::of(&app);
     if let Some(r) = plugin::route(feed, &symbol) {
-        return plugin::before(feed, hub, &r, timespan, mult, before_sec, span_days).await;
+        return Ok(plugin::before(feed, hub, &r, timespan, mult, before_sec, span_days).await?);
     }
     plugin::refuse_idle(feed, &symbol)?;
     Ok(history::get_aggregates_before(&provider, symbol, timespan, mult, before_sec, span_days, adjusted).await?)
@@ -173,7 +173,7 @@ pub async fn get_daily_history_before(
 ) -> Result<Vec<Candle>, String> {
     let (feed, hub) = plugin::of(&app);
     if let Some(r) = plugin::route(feed, &symbol) {
-        return plugin::before(feed, hub, &r, Timespan::Day, 1, before_sec, span_days).await;
+        return Ok(plugin::before(feed, hub, &r, Timespan::Day, 1, before_sec, span_days).await?);
     }
     plugin::refuse_idle(feed, &symbol)?;
     Ok(history::get_daily_history_before(&provider, symbol, before_sec, span_days, adjusted).await?)

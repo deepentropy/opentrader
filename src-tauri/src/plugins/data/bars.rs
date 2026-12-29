@@ -6,6 +6,7 @@ use super::{ask, now, PluginData, BARS_TIMEOUT};
 use crate::data::calendar::SessionCalendar;
 use crate::data::types::{Candle, Snapshot, Timespan};
 use chrono::NaiveDate;
+use opentrader_core::error::{Error, Result};
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
 use serde_json::{json, Value};
@@ -37,7 +38,7 @@ pub(super) struct Recent {
 }
 
 /// The trading calendar of a plugin symbol: its days, holidays and hours size the windows asked of the plugin.
-async fn calendar(s: &PluginData, hub: &Hub, r: &Route) -> Result<SessionCalendar, String> {
+async fn calendar(s: &PluginData, hub: &Hub, r: &Route) -> Result<SessionCalendar> {
     Ok(SessionCalendar::new(&symbol_session(&*info(s, hub, r).await?)))
 }
 
@@ -62,8 +63,8 @@ fn pick(intervals: &[String], unit: Timespan, mult: u32) -> Option<(String, u64)
     (1..mult).rev().filter(|d| mult % d == 0).find_map(|d| served(d)).map(|n| (n, mult as u64 * step))
 }
 
-fn parse_bars(v: &Value) -> Result<Vec<Candle>, String> {
-    let rows = v.get("bars").and_then(Value::as_array).ok_or("The plugin answered no bars")?;
+fn parse_bars(v: &Value) -> Result<Vec<Candle>> {
+    let rows = v.get("bars").and_then(Value::as_array).ok_or_else(|| Error::upstream("The plugin answered no bars"))?;
     let mut bars: Vec<Candle> = rows
         .iter()
         .filter_map(|r| {
@@ -98,7 +99,7 @@ fn rebuild(bars: Vec<Candle>, bucket: u64) -> Vec<Candle> {
 
 /// Bars of `unit` × `mult` in [`from`, `to`] (UNIX seconds), at most `count` of them,
 /// the newest ones.
-pub async fn bars(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: u32, from: f64, to: f64, count: u64) -> Result<Vec<Candle>, String> {
+pub async fn bars(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: u32, from: f64, to: f64, count: u64) -> Result<Vec<Candle>> {
     let i = info(s, hub, r).await?;
     let Some((resolution, bucket)) = pick(&i.intervals, unit, mult.max(1)) else {
         return Ok(Vec::new());
@@ -159,7 +160,7 @@ fn window(cal: &SessionCalendar, unit: Timespan, mult: u32, first: NaiveDate, la
 /// The last `days` trading days of `unit` bars. A series read a moment ago answers at once; an older one asks only
 /// the bars from its last one on; one read over fewer days, or none, asks the whole window. The asks of a series that
 /// come while it is read wait for it.
-pub async fn recent(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: u32, days: u32) -> Result<Vec<Candle>, String> {
+pub async fn recent(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: u32, days: u32) -> Result<Vec<Candle>> {
     let key: RecentKey = (r.symbol.clone(), unit, mult.max(1));
     let gate = s.reading.locked().entry(key.clone()).or_default().clone();
     let read = {
@@ -174,7 +175,7 @@ pub async fn recent(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: 
     read
 }
 
-async fn read_recent(s: &PluginData, hub: &Hub, r: &Route, key: &RecentKey, unit: Timespan, mult: u32, days: u32) -> Result<Vec<Candle>, String> {
+async fn read_recent(s: &PluginData, hub: &Hub, r: &Route, key: &RecentKey, unit: Timespan, mult: u32, days: u32) -> Result<Vec<Candle>> {
     let to = now();
     // As the app's own history: the last `days` trading days before today, and today's bars.
     let cal = calendar(s, hub, r).await?;
@@ -239,7 +240,7 @@ fn window_of(bars: &[Candle], from: f64, count: u64) -> Vec<Candle> {
 
 /// Bars strictly before `before_sec`, over `span_days` trading days. Pages are past bars: one read a while ago answers
 /// the same page again (a chart loaded again asks the page it asked before).
-pub async fn before(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: u32, before_sec: f64, span_days: u32) -> Result<Vec<Candle>, String> {
+pub async fn before(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: u32, before_sec: f64, span_days: u32) -> Result<Vec<Candle>> {
     let key: PageKey = (r.symbol.clone(), unit, mult.max(1), before_sec as i64, span_days);
     let kept = s.pages.locked().get(&key).filter(|(at, _)| at.elapsed() < PAGE_KEPT_FOR).map(|(_, bars)| bars.clone());
     if let Some(bars) = kept {
@@ -267,9 +268,9 @@ pub async fn before(s: &PluginData, hub: &Hub, r: &Route, unit: Timespan, mult: 
 }
 
 /// The quote panel's numbers, from the last two daily bars.
-pub async fn snapshot(s: &PluginData, hub: &Hub, r: &Route) -> Result<Snapshot, String> {
+pub async fn snapshot(s: &PluginData, hub: &Hub, r: &Route) -> Result<Snapshot> {
     let daily = recent(s, hub, r, Timespan::Day, 1, 10).await?;
-    let last = daily.last().ok_or_else(|| format!("{}: no bars", r.symbol))?;
+    let last = daily.last().ok_or_else(|| Error::not_found(format!("{}: no bars", r.symbol)))?;
     let prev = daily.len().checked_sub(2).map(|i| daily[i].close).unwrap_or(last.open);
     let change = last.close - prev;
     Ok(Snapshot {

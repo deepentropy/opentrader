@@ -1,19 +1,17 @@
 //! What a plugin says of a symbol (`data.symbolInfo`): kept until the plugin connects again or says it changed.
 use super::live::push_subscriptions;
 use super::route::{exchanges_of, symbol_of_plugin, Route};
-use super::{error_text, unknown_symbol, PluginData, INFO_TIMEOUT};
+use super::{ask, unknown_symbol, PluginData, INFO_TIMEOUT};
 use crate::data::session::{Subsession, SymbolSession};
 use crate::data::types::{TickerInfo, Timespan};
-use opentrader_core::plugins::hub::{Hub, PluginError};
+use opentrader_core::error::{Error, Result};
+use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
 use tauri::AppHandle;
 use tauri_specta::Event;
-
-/// The error code of a plugin that doesn't know a symbol (an expired contract, a renamed ticker).
-const UNKNOWN_SYMBOL: i64 = -32004;
 
 /// What the plugin says of a symbol (`data.symbolInfo`).
 #[derive(Clone, Debug, Deserialize)]
@@ -171,7 +169,7 @@ fn one() -> u32 {
     1
 }
 
-pub async fn info(s: &PluginData, hub: &Hub, r: &Route) -> Result<Arc<Info>, String> {
+pub async fn info(s: &PluginData, hub: &Hub, r: &Route) -> Result<Arc<Info>> {
     if let Some(i) = s.infos.locked().get(&r.symbol) {
         return Ok(i.clone());
     }
@@ -188,29 +186,30 @@ pub async fn info(s: &PluginData, hub: &Hub, r: &Route) -> Result<Arc<Info>, Str
             }
         }
     }
-    let v = match hub.request(&r.plugin, "data.symbolInfo", json!({ "ticker": r.ticker }), INFO_TIMEOUT).await {
+    let v = match ask(hub, r, "data.symbolInfo", json!({ "ticker": r.ticker }), INFO_TIMEOUT).await {
         Ok(v) => v,
-        Err(PluginError::Rpc { code: UNKNOWN_SYMBOL, .. }) => {
+        // The plugin's "unknown symbol" answer.
+        Err(Error::NotFound(_)) => {
             s.unknown.locked().insert(r.symbol.clone());
             // Streamed no more.
             push_subscriptions(s, hub);
             return Err(unknown_symbol(&r.symbol));
         }
-        Err(e) => return Err(error_text(e)),
+        Err(e) => return Err(e),
     };
-    let info: Info = serde_json::from_value(v).map_err(|e| format!("{}: bad symbol info ({e})", r.symbol))?;
+    let info: Info = serde_json::from_value(v).map_err(|e| Error::upstream(format!("{}: bad symbol info ({e})", r.symbol)))?;
     if info.pricescale == 0 {
-        return Err(format!("{}: bad symbol info (pricescale 0)", r.symbol));
+        return Err(Error::upstream(format!("{}: bad symbol info (pricescale 0)", r.symbol)));
     }
     if info.bar_origin.as_deref().is_some_and(|o| origin_minutes(o).is_none()) {
-        return Err(format!("{}: bad symbol info (barOrigin is not HHMM)", r.symbol));
+        return Err(Error::upstream(format!("{}: bad symbol info (barOrigin is not HHMM)", r.symbol)));
     }
     let info = Arc::new(info);
     s.infos.locked().insert(r.symbol.clone(), info.clone());
     Ok(info)
 }
 
-pub async fn session(s: &PluginData, hub: &Hub, r: &Route) -> Result<SymbolSession, String> {
+pub async fn session(s: &PluginData, hub: &Hub, r: &Route) -> Result<SymbolSession> {
     Ok(symbol_session(&*info(s, hub, r).await?))
 }
 
@@ -243,7 +242,7 @@ fn origin_minutes(hhmm: &str) -> Option<u32> {
     (h < 24 && m < 60).then_some(h * 60 + m)
 }
 
-pub async fn ticker_info(s: &PluginData, hub: &Hub, r: &Route) -> Result<TickerInfo, String> {
+pub async fn ticker_info(s: &PluginData, hub: &Hub, r: &Route) -> Result<TickerInfo> {
     Ok(ticker_info_of(r, &*info(s, hub, r).await?))
 }
 
@@ -338,7 +337,7 @@ mod tests {
             Some("EURUSD") => Ok(info_json()),
             Some("ZERO") => Ok(json!({ "timezone": "UTC", "session": "24x7", "pricescale": 0 })),
             Some("LATE") => Ok(json!({ "timezone": "UTC", "session": "24x7", "pricescale": 100, "barOrigin": "25:00" })),
-            _ => Err((UNKNOWN_SYMBOL, "No such symbol")),
+            _ => Err((opentrader_core::plugins::hub::UNKNOWN_SYMBOL, "No such symbol")),
         })
         .await;
         let (s, hub) = (&feed.data, &feed.hub);
@@ -351,13 +350,13 @@ mod tests {
 
         // A symbol the plugin doesn't know is final for the window, and is not asked again.
         for _ in 0..2 {
-            assert_eq!(info(s, hub, &of("FX:GONE")).await.unwrap_err(), "FX:GONE: unknown symbol (NOT_FOUND)");
+            assert_eq!(info(s, hub, &of("FX:GONE")).await.unwrap_err().to_string(), "FX:GONE: unknown symbol (NOT_FOUND)");
         }
         assert_eq!(feed.got("data.symbolInfo").len(), 2);
 
         // An info the app can't use is refused, and asked again the next time.
-        assert_eq!(info(s, hub, &of("FX:ZERO")).await.unwrap_err(), "FX:ZERO: bad symbol info (pricescale 0)");
-        assert_eq!(info(s, hub, &of("FX:LATE")).await.unwrap_err(), "FX:LATE: bad symbol info (barOrigin is not HHMM)");
+        assert_eq!(info(s, hub, &of("FX:ZERO")).await.unwrap_err().to_string(), "FX:ZERO: bad symbol info (pricescale 0)");
+        assert_eq!(info(s, hub, &of("FX:LATE")).await.unwrap_err().to_string(), "FX:LATE: bad symbol info (barOrigin is not HHMM)");
         assert!(info(s, hub, &of("FX:ZERO")).await.is_err());
         assert_eq!(feed.got("data.symbolInfo").len(), 5);
     }

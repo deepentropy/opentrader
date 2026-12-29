@@ -10,6 +10,7 @@
  */
 use super::manifest::Capability;
 use super::API_VERSION;
+use crate::error::Error;
 use crate::sync::LockExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -73,6 +74,30 @@ impl std::fmt::Display for PluginError {
 }
 
 impl std::error::Error for PluginError {}
+
+/// The error codes of plugins/PROTOCOL.md that the app tells apart from a plain failure.
+pub const UNKNOWN_METHOD: i64 = -32601;
+/// A symbol the plugin doesn't know (an expired contract, a renamed ticker).
+pub const UNKNOWN_SYMBOL: i64 = -32004;
+/// The plugin's source is busy (rate limited).
+pub const BUSY: i64 = -32005;
+
+/// A data plugin's error as a command answers it. The window reads the code in brackets: a busy source, or a plugin
+/// not connected yet (its program still starting with the app, #371), is a failure of the moment, asked again
+/// (data/connection.ts). The rest is the plugin's message as it wrote it. The broker commands don't come through
+/// here: an order is never sent again by itself, so they answer the message alone.
+impl From<PluginError> for Error {
+    fn from(e: PluginError) -> Self {
+        match e {
+            PluginError::Rpc { code: BUSY, message } => Error::RateLimited(format!("{message} (RATE_LIMITED)")),
+            PluginError::Rpc { code: UNKNOWN_SYMBOL, message } => Error::NotFound(message),
+            PluginError::Rpc { message, .. } => Error::Upstream(message),
+            PluginError::NotConnected(_) => Error::Upstream(format!("{e} (PLUGIN_OFFLINE)")),
+            PluginError::NotProvided(_) => Error::InvalidInput(e.to_string()),
+            PluginError::Timeout => Error::Upstream(e.to_string()),
+        }
+    }
+}
 
 type Reply = oneshot::Sender<Result<Value, PluginError>>;
 
@@ -444,6 +469,18 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         panic!("{plugin} never connected");
+    }
+
+    #[test]
+    fn a_busy_source_and_a_plugin_not_connected_yet_are_asked_again() {
+        let text = |e: PluginError| Error::from(e).to_string();
+        assert_eq!(Error::from(PluginError::Rpc { code: BUSY, message: "Too many requests".into() }), Error::RateLimited("Too many requests (RATE_LIMITED)".into()));
+        assert_eq!(text(PluginError::NotConnected("feed".into())), "The plugin feed is not connected (PLUGIN_OFFLINE)");
+        // The others are final, in the plugin's or the hub's own words.
+        assert_eq!(Error::from(PluginError::Rpc { code: UNKNOWN_SYMBOL, message: "No such symbol".into() }), Error::NotFound("No such symbol".into()));
+        assert_eq!(text(PluginError::Rpc { code: -32000, message: "No data".into() }), "No data");
+        assert_eq!(text(PluginError::Timeout), "The plugin did not answer in time");
+        assert_eq!(text(PluginError::NotProvided("data.bars".into())), "The plugin does not provide data.bars");
     }
 
     #[tokio::test]

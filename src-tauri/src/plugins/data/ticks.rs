@@ -2,6 +2,7 @@
 use super::info::{info, Info};
 use super::route::{route, symbol_of, Route};
 use super::{ask, now, state, PluginData, BARS_TIMEOUT};
+use opentrader_core::error::Result;
 use opentrader_core::plugins::hub::Hub;
 use opentrader_core::sync::LockExt;
 use serde::Deserialize;
@@ -48,7 +49,7 @@ fn serves_ticks(i: &Info) -> bool {
 
 /// The newest `count` ticks of a plugin symbol before `before_ms` (none: up to now), oldest first; with `from_ms`, the
 /// first `count` ticks from then on (Bar Replay, #377). Empty when its plugin has no ticks.
-pub async fn ticks(s: &PluginData, hub: &Hub, r: &Route, before_ms: Option<f64>, from_ms: Option<f64>, count: u32) -> Result<Vec<Tick>, String> {
+pub async fn ticks(s: &PluginData, hub: &Hub, r: &Route, before_ms: Option<f64>, from_ms: Option<f64>, count: u32) -> Result<Vec<Tick>> {
     let i = info(s, hub, r).await?;
     if !serves_ticks(&i) {
         return Ok(Vec::new());

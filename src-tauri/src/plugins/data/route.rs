@@ -1,5 +1,6 @@
 //! Which data plugin serves a symbol, and how the plugin and the app name it.
 use super::{unknown_symbol, PluginData};
+use opentrader_core::error::Result;
 use opentrader_core::sync::LockExt;
 use std::collections::{HashMap, HashSet};
 
@@ -39,7 +40,7 @@ pub(super) fn symbol_of(exchanges: &HashMap<String, String>, whole: &HashSet<Str
 /// A symbol of an installed data plugin that serves no data now: unknown, not asked of the app's own source, which
 /// can't know it (a broker's `MT5:AMZN.US-24` was asked of the gateway in a loop). The window asks again when the
 /// plugins change.
-pub fn refuse_idle(s: &PluginData, symbol: &str) -> Result<(), String> {
+pub fn refuse_idle(s: &PluginData, symbol: &str) -> Result<()> {
     match idle_in(&s.idle.locked(), symbol) {
         true => Err(unknown_symbol(&symbol.trim().to_ascii_uppercase())),
         false => Ok(()),
