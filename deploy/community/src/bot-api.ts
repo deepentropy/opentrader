@@ -9,7 +9,8 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import { BOT } from "./bot";
-import { createComment, createPost, deleteComment, deletePost, editComment, editPost } from "./api";
+import { createComment, deleteComment, editComment } from "./comments";
+import { createPost, deletePost, editPost } from "./posts";
 import { editBacktest, parseBacktest, putFile } from "./backtests";
 import { ANNOUNCEMENTS, SUGGESTIONS } from "../../../src/community-shared/contract";
 import { HttpError, sha256Hex, timingSafeEqual } from "./util";

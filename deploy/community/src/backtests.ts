@@ -6,7 +6,7 @@
  */
 import { Env } from "./env";
 import { User } from "./auth";
-import { postRow } from "./api";
+import { postRow } from "./posts";
 import { HttpError, json } from "./util";
 
 const MAX_SUMMARY = 64 * 1024;

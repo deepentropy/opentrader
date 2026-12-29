@@ -13,7 +13,8 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import { SUGGESTIONS, SUGGESTION_STATUSES, type SuggestionStatus, type SuggestionsView } from "../../../src/community-shared/contract";
-import { POST_SELECT, createComment, createPost, getPost, postRow, postsOut } from "./api";
+import { createComment } from "./comments";
+import { POST_SELECT, createPost, getPost, postRow, postsOut } from "./posts";
 import { requireAdmin, writer } from "./guards";
 import { pageOf, readOffset } from "./paging";
 import { notBannedIn } from "./members";

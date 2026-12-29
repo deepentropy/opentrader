@@ -10,7 +10,7 @@
  */
 import { Env } from "./env";
 import { User } from "./auth";
-import { ensureCommunity, findCommunity } from "./api";
+import { ensureCommunity, findCommunity } from "./communities";
 import { requireAdmin, requireUser } from "./guards";
 import { notifyStatement } from "./notify";
 import { postPath } from "../../../src/community-shared/post-path";

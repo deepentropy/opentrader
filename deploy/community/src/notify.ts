@@ -13,7 +13,7 @@ import { json, newId, now } from "./util";
 const KEEP = 90 * 86_400;
 
 /** A notification for `userId` (none for one's own actions). One about a post is made only when the post is there: a
- *  new post and its notices are one batch, and the day's limit may refuse the post (api.ts createPost). */
+ *  new post and its notices are one batch, and the day's limit may refuse the post (posts.ts createPost). */
 export function notifyStatement(
   env: Env,
   userId: string | null | undefined,

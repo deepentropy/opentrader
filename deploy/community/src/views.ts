@@ -10,7 +10,8 @@
 import { Env } from "./env";
 import { User } from "./auth";
 import { GENERAL, POST_TYPES, SUGGESTIONS, type HomeView, type PostList, type Profile, type RecordTotals, type SearchView, type TickerView } from "../../../src/community-shared/contract";
-import { POST_SELECT, findCommunity, ideaOut, order, postsOut } from "./api";
+import { findCommunity } from "./communities";
+import { POST_SELECT, ideaOut, order, postsOut } from "./posts";
 import { requireUser } from "./guards";
 import { pageOf, readOffset } from "./paging";
 import { belled } from "./bells";

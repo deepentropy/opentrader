@@ -5,7 +5,7 @@
  */
 import { Env } from "./env";
 import { User } from "./auth";
-import { findCommunity } from "./api";
+import { findCommunity } from "./communities";
 import { isMod, requireUser } from "./guards";
 import { notifyStatement } from "./notify";
 import { HttpError, json, newId, now, str, type Row } from "./util";
