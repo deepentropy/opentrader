@@ -27,7 +27,7 @@ import type { IndicatorLegendPlot } from "./indicators/indicator-layer";
 import type { PaneOwner } from "./indicators/indicator-controller";
 import { FOOTPRINT_TABLE_ROWS } from "../../data/chart-properties";
 import { translate } from "../../i18n/translator";
-import { isDarkHexBySum, withMedia, type DrawTarget, type MediaScope } from "./canvas-util";
+import { isDarkBySum, withMedia, type DrawTarget, type MediaScope } from "./canvas-util";
 
 
 const CELL_HEIGHT = 20;
@@ -198,7 +198,7 @@ export class FootprintSummaryPane implements PaneOwner {
       ctx.lineTo(mediaSize.width, y);
     });
     ctx.stroke();
-    ctx.fillStyle = isDarkHexBySum(t.bg) ? "#DBDBDB" : "#0F0F0F";
+    ctx.fillStyle = isDarkBySum(t.bg) ? "#DBDBDB" : "#0F0F0F";
     ctx.font = `${MAX_FONT}px ${t.fontFamily}`;
     ctx.textBaseline = "middle";
     const right = this.scaleId() === "right";
@@ -209,7 +209,7 @@ export class FootprintSummaryPane implements PaneOwner {
 
   drawTable({ context: ctx, mediaSize }: MediaScope, data: PaneRendererCustomData<Time, Item>): void {
     const t = this.tokens();
-    const textColor = isDarkHexBySum(t.bg) ? "#DBDBDB" : "#0F0F0F";
+    const textColor = isDarkBySum(t.bg) ? "#DBDBDB" : "#0F0F0F";
     ctx.save();
     if (mediaSize.height < CELL_HEIGHT) {
       // A collapsed pane: its name only.

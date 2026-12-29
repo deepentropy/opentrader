@@ -13,7 +13,6 @@ import {
   isDarkBySum,
   isDarkColor,
   isDarkGrey,
-  isDarkHexBySum,
   mixColor,
   opaqueColor,
   rgbaOf,
@@ -114,11 +113,6 @@ const REPLACED: Replaced[] = [
     nowRead: { "#abcd": "#000000" },
   },
   {
-    was: "footprint-summary.ts isDark",
-    now: (c) => isDarkHexBySum(c),
-    measured: [true, true, false, false, false, false, true, false, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false],
-  },
-  {
     was: "footprint-view.ts textOn",
     now: (c) => textOnYiq(c),
     measured: ["#FFFFFF", "#FFFFFF", "#000000", "#000000", "#000000", "#000000", "#FFFFFF", "#000000", "#000000", "#000000", "#FFFFFF", "#FFFFFF", "#000000", "#FFFFFF", "#FFFFFF", "#000000", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#000000", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
@@ -184,10 +178,9 @@ describe("dark or light: four rules that do not agree", () => {
     expect([isDarkGrey("#ffff00"), isDarkColor("#ffff00"), isDarkBySum("#ffff00"), textOnYiq("#ffff00")]).toEqual([false, false, false, "#000000"]);
   });
 
-  it("the footprint table reads a hex only: a light rgba() background counts as dark", () => {
-    expect(isDarkHexBySum("#ffffff")).toBe(false);
-    expect(isDarkHexBySum("rgba(255, 255, 255, 1)")).toBe(true);
+  it("the footprint table reads a background written rgba() as its theme does", () => {
     expect(isDarkBySum("rgba(255, 255, 255, 1)")).toBe(false);
+    expect(isDarkBySum("rgba(19, 23, 34, 1)")).toBe(true);
   });
 
   it("text on a colour", () => {

@@ -91,19 +91,10 @@ export function isDarkColor(color: string): boolean {
   return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 < 0.5;
 }
 
-/** Dark by the sum of the channels (under 384, half of 3 × 255): the footprint's theme. */
+/** Dark by the sum of the channels (under 384, half of 3 × 255): the footprint's theme, cells and table. */
 export function isDarkBySum(color: string): boolean {
   const c = rgbaOf(color) ?? BLACK;
   return c[0] + c[1] + c[2] < 384;
-}
-
-/** The footprint table's reading of the sum rule: only a colour written as six hex digits is read, so a background
- *  written rgb() or rgba() counts as dark. */
-export function isDarkHexBySum(color: string): boolean {
-  const m = /^#?([0-9a-f]{6})/i.exec(color.trim());
-  if (!m) return true;
-  const [r, g, b] = hexToRgb(m[1]);
-  return r + g + b < 384;
 }
 
 /** Black or white text on `color` by perceived brightness ((299·R + 587·G + 114·B) / 1000, black text from 128):
