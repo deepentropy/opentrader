@@ -19,6 +19,7 @@
  */
 import { createSignal, For, onMount, Show } from "solid-js";
 import { FLAG_HEX } from "../../data/watchlist";
+import { Button } from "../../components/Button";
 import { WL_ICONS } from "./watchlist/ui";
 import { EmojiImage } from "../../components/emoji-images";
 import { EmojiSelect } from "../../components/EmojiSelect";
@@ -157,8 +158,8 @@ export function OpenListDialog(props: Props) {
         <Show when={confirmingId() !== l.id} fallback={
           <span class="wl-lm-confirm" onClick={(e) => e.stopPropagation()}>
             <span class="wl-dialog-confirm-text">{translateWith("Delete “{0}”?", l.name)}</span>
-            <button type="button" class="wl-dialog-confirm-btn wl-dialog-confirm-yes" onClick={() => { watchlistStore.deleteList(l.id); setConfirmingId(null); }}>Delete</button>
-            <button type="button" class="wl-dialog-confirm-btn" onClick={() => setConfirmingId(null)}>Cancel</button>
+            <Button size={24} tone="danger" onClick={() => { watchlistStore.deleteList(l.id); setConfirmingId(null); }}>Delete</Button>
+            <Button size={24} onClick={() => setConfirmingId(null)}>Cancel</Button>
           </span>
         }>
           <Show when={!isDeletedList(l.id)} fallback={<span class="wl-lm-star-plug" />}>
