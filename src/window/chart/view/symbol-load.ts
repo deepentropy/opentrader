@@ -53,9 +53,6 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
   // Session counts as a genuine series change (it refetches + re-buckets the
   // bars), so it resets paging and runs the swap transition just like interval.
   let lastClearedSess: SessionId | undefined;
-  // Wall-clock of the last genuine symbol/interval change, so the apply effect
-  // can log the true end-to-end (selection → painted) time.
-  let loadStartMs = 0;
 
   // Pre-switch bar spacing + right offset (bars between the last bar and the
   // right edge), captured when the interval/session changes on the SAME symbol.
@@ -115,12 +112,6 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
       return;
     }
     if (sym === lastClearedSym && int === lastClearedInt && sess === lastClearedSess) return;
-    loadStartMs = performance.now();
-    {
-      const w = window as unknown as { __clickT?: number };
-      const sinceClick = w.__clickT ? ` | select→symbol-effect ${(loadStartMs - w.__clickT).toFixed(0)}ms` : "";
-      console.log(`[symbol-effect] ${sym} ${int} ${sess}${sinceClick}`);
-    }
     // Interval/session switch on the SAME symbol: keep the bar spacing and the
     // right offset (see pendingScaleKeep). Captured now, while the old
     // interval is still painted. A symbol change frames its own window.
@@ -257,15 +248,12 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
       const index = (i: number) => (items.length ? (ts.timeToIndex(items[i].time, true) as number | null) : null);
       return restoredView(props.visibleLogicalRange, viewSeries(props.symbol, props.interval, props.session), index(0), index(items.length - 1), bricks);
     });
-    // Describes the framing applied, for the [apply] perf log below.
-    let framed: string;
     if (cx.pendingRangeSpan) {
       // Bottom-bar date-range tab: frame the preset span on the new interval
       // (overrides the interval-switch scale keep: the user asked for the span).
       const spanId = cx.pendingRangeSpan;
       cx.pendingRangeSpan = null;
       pendingScaleKeep = null;
-      framed = `span ${spanId}`;
       cx.applyRangeSpan(spanId);
     } else if (pendingScaleKeep) {
       // Interval/session switch on the same symbol: same bar spacing, same
@@ -280,7 +268,6 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
         // their own last item (no time of their own for a left edge).
         const to = (cx.mainLastIndex() ?? cx.raw.length - 1) + keep.rightOffset;
         ts.setVisibleLogicalRange({ from: to - barsSpan(ts.width(), keep.barSpacing), to });
-        framed = `keep bs=${keep.barSpacing.toFixed(2)} ro=${keep.rightOffset.toFixed(1)}`;
       } else if (keep.leftTime !== undefined || keep.rightTime !== undefined) {
         // A date kept at an edge, same bar spacing: framed as a Go to, which
         // loads the bars back to it first when they are not loaded (intraday).
@@ -290,18 +277,15 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
         const side = keep.leftTime !== undefined ? "left" : "right";
         const time = (keep.leftTime ?? keep.rightTime)!;
         void cx.goToTime(time, { alignIfVisible: true, driver: true, edge: { side, barSpacing: keep.barSpacing } });
-        framed = `keep-${side} bs=${keep.barSpacing.toFixed(2)} at=${time}`;
       } else {
         // A shorter history than the kept distance: its first bars stay in view.
         const ro = keep.symbol ? Math.max(keep.rightOffset, -(cx.raw.length - MIN_VISIBLE_BARS)) : keep.rightOffset;
         const to = cx.raw.length - 1 + ro;
         ts.setVisibleLogicalRange({ from: to - barsSpan(ts.width(), keep.barSpacing), to });
-        framed = `keep bs=${keep.barSpacing.toFixed(2)} ro=${ro.toFixed(1)}`;
       }
       if (keep.symbol) cx.fitPriceScaleOnce();
     } else if (saved) {
       cx.chart.timeScale().setVisibleLogicalRange(saved);
-      framed = `saved ${saved.from.toFixed(0)}..${saved.to.toFixed(0)}`;
     } else {
       // The daily family loads its full available history up-front, so frame the
       // most recent `view` bars (1D ≈ 1 year) with the rest preloaded behind, and
@@ -327,21 +311,10 @@ export function createSymbolLoad(cx: ChartCx): SymbolLoadApi {
           if (cx.raw === bars) fit();
         });
       }
-      framed = view === null ? "all" : String(view);
     }
     // The daily family's load is the whole history, except a data plugin's (its newest bars, older ones paged: #386).
     if (cx.rawDaily.length > 0 && dailyLoadIsWhole(props.symbol)) cx.historyExhausted = true;
     cx.updateHistoryEnd();
-    {
-      const _r = cx.chart.timeScale().getVisibleLogicalRange();
-      const now = performance.now();
-      const e2e = loadStartMs ? ` | symbol-effect→paint ${(now - loadStartMs).toFixed(0)}ms` : "";
-      const w = window as unknown as { __clickT?: number };
-      const click = w.__clickT ? ` | SELECT→paint ${(now - w.__clickT).toFixed(0)}ms` : "";
-      console.log(
-        `[apply] ${props.symbol} ${props.interval}: set ${cx.raw.length} bars (view=${framed}), hostW=${cx.host.clientWidth}, range=${_r ? `${_r.from.toFixed(0)}..${_r.to.toFixed(0)}` : "null"}${e2e}${click}`,
-      );
-    }
     // This framing is not a user change: keep it off the tab links.
     cx.holdLinkQuiet();
     // New data is painted — end the transition (drop the dim, re-enable the

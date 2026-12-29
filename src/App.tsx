@@ -312,13 +312,6 @@ function App() {
   };
   const symbol = () => activePaneState().symbol;
   const setSymbol = (v: string) => {
-    // Authoritative selection timestamp for the perf logs — every path (mouse
-    // click, keyboard ↓/Space, symbol search, link-sync) funnels through here,
-    // unlike the watchlist row click handler.
-    const w = window as unknown as { __clickT?: number; __clickSym?: string };
-    w.__clickT = performance.now();
-    w.__clickSym = v;
-    console.log(`[select] ${v} @ ${w.__clickT.toFixed(0)}ms`);
     undoablePaneChange("symbol", "change symbol", () => {
       if (layoutSync().symbol) patchSyncGroupPanes({ symbol: v });
       else patchActivePane({ symbol: v });
@@ -703,7 +696,7 @@ function App() {
   onCleanup(() => setNotesChartHost(null));
 
   // The order ticket's default symbol; it closes with Bar Replay.
-  createEffect(() => tradingUi.setActiveSymbol(activeFullSymbol() ?? symbol()));
+  createEffect(() => tradingUi.setActiveSymbol(symbol()));
   // A tab switch only hides it: the tab left keeps its replay.
   createEffect(
     on([activeTabId, replayEnabled], ([tab, on], prev) => {
@@ -1117,7 +1110,7 @@ function App() {
             ? {
                 symbolSearch: embed.allowSymbolChange,
                 snapshot: !embed.hideSnapshotButton,
-                onPopup: embed.popupButton ? () => openEmbedPopup(embed, activeFullSymbol() ?? symbol(), interval()) : undefined,
+                onPopup: embed.popupButton ? () => openEmbedPopup(embed, symbol(), interval()) : undefined,
               }
             : undefined
         }
@@ -1126,10 +1119,10 @@ function App() {
         interval={interval()}
         chartType={chartType()}
         onChartTypeChange={setChartType}
-        chartTypeAvailable={(id) => chartTypeAllowed(id, isEconomicSymbol(activeFullSymbol() ?? symbol()), tickCount(interval()))}
+        chartTypeAvailable={(id) => chartTypeAllowed(id, isEconomicSymbol(symbol()), tickCount(interval()))}
         layout={layout()}
         onIntervalChange={setInterval}
-        intervalAvailable={(id) => symbolServesResolution(activeFullSymbol() ?? symbol(), id)}
+        intervalAvailable={(id) => symbolServesResolution(symbol(), id)}
         onMenuOpen={openMenuAt}
         onSymbolSearch={() => openSymbolSearch(null)}
         onOpenIndicators={() => {
@@ -1301,7 +1294,7 @@ function App() {
                   split={lab().range ? lab().split : undefined}
                   onSplit={(split) => appTabs.patchTab(activeTab().id, { lab: { ...lab(), split } })}
                   intraday={isIntradayInterval(interval())}
-                  timeZone={displayTimeZone(timezone().label, timezone().iana, activeFullSymbol() ?? symbol())}
+                  timeZone={displayTimeZone(timezone().label, timezone().iana, symbol())}
                 />
               </LabSide>
             )}
@@ -1333,7 +1326,7 @@ function App() {
             session={session()}
             onSessionChange={setSession}
             timezoneLabel={timezone().label}
-            timezoneIana={displayTimeZone(timezone().label, timezone().iana, activeFullSymbol() ?? symbol())}
+            timezoneIana={displayTimeZone(timezone().label, timezone().iana, symbol())}
             onTimezoneChange={(e) => setTimezone({ label: e.label, iana: e.iana })}
             maximized={maximized()}
             onToggleMaximize={toggleMaximize}
@@ -1356,7 +1349,7 @@ function App() {
             intervalSec={intervalSeconds(interval())}
             interval={interval()}
             chartStyle={activePaneState().chartType}
-            symbol={activeFullSymbol() ?? symbol()}
+            symbol={symbol()}
             properties={(id) => ((activePaneState().indicatorSettings?.[id]?.inputs as Record<string, unknown> | undefined)?.[PROPERTIES_INPUT] ?? {}) as Record<string, unknown>}
             onPatchProperties={(id, patch) => {
               const cur = ((activePaneState().indicatorSettings?.[id]?.inputs as Record<string, unknown> | undefined)?.[PROPERTIES_INPUT] ?? {}) as Record<string, unknown>;
@@ -1367,13 +1360,11 @@ function App() {
             onAddStrategy={() => emitAppEvent("chart-open-indicators")}
             onShowOnChart={(time) => emitAppEvent("chart-link-time", { time })}
             onSymbol={setSymbol}
-            timeZone={{ label: timezone().label, iana: displayTimeZone(timezone().label, timezone().iana, activeFullSymbol() ?? symbol()) }}
+            timeZone={{ label: timezone().label, iana: displayTimeZone(timezone().label, timezone().iana, symbol()) }}
           />
         </div>
-        {/* activeSymbol falls back to the bare ticker: most watchlist symbols
-            aren't in the static SYMBOLS set, so activeFullSymbol() is undefined
-            for them — without this the WatchlistDetail panel gets no symbol and
-            stays blank. WatchlistDetail/Watchlist both accept the bare form. */}
+        {/* activeSymbol is the pane's symbol as it is, full name or bare ticker: the watchlist and its details
+            accept both. */}
         {/* Order ticket (paper trading in Bar Replay, or a connected broker plugin), docked left of the right rail. */}
         <Show when={replayEnabled() || !!pluginBroker.status()?.active}>
           <OrderTicket />
@@ -1386,7 +1377,7 @@ function App() {
                 watchlist={!!embed?.watchlist.length}
                 movers={!!embed?.movers}
                 details={!!embed?.details}
-                activeSymbol={activeFullSymbol() ?? symbol()}
+                activeSymbol={symbol()}
                 interval={interval()}
                 onSymbolSelect={onSymbolPicked}
                 onAddCompare={addCompareFromList}
@@ -1397,12 +1388,12 @@ function App() {
         <RightRail
           activeTab={activeRailTab()}
           setActiveTab={onRailTabSelect}
-          activeSymbol={activeFullSymbol() ?? symbol()}
+          activeSymbol={symbol()}
           activeTicker={symbol()}
           onSymbolSelect={onSymbolPicked}
           onAddCompare={addCompareFromList}
           interval={interval()}
-          timeZone={displayTimeZone(timezone().label, timezone().iana, activeFullSymbol() ?? symbol())}
+          timeZone={displayTimeZone(timezone().label, timezone().iana, symbol())}
           onIntervalSelect={setInterval}
           drawings={drawings()}
           selectedDrawingId={selectedDrawingId()}
@@ -1436,8 +1427,8 @@ function App() {
           menuId={openMenu()!}
           anchor={anchorRect()!}
           selectedRowId={selectedRowForOpenMenu()}
-          intervalAvailable={(id) => symbolServesResolution(activeFullSymbol() ?? symbol(), id)}
-          chartTypeAvailable={(id) => chartTypeAllowed(id as ChartTypeId, isEconomicSymbol(activeFullSymbol() ?? symbol()), tickCount(interval()))}
+          intervalAvailable={(id) => symbolServesResolution(symbol(), id)}
+          chartTypeAvailable={(id) => chartTypeAllowed(id as ChartTypeId, isEconomicSymbol(symbol()), tickCount(interval()))}
           onSelect={onMenuSelect}
           onClose={closeMenu}
         />
@@ -1524,7 +1515,7 @@ function App() {
           seed={activeSettingsDraft()}
           chartType={chartType()}
           intraday={isIntradayResolution(interval())}
-          symbol={activeFullSymbol() ?? symbol()}
+          symbol={symbol()}
           interval={interval()}
           onCommit={commitChartSettings}
         />

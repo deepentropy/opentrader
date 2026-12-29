@@ -274,19 +274,10 @@ export function ChartView(props: ChartViewProps) {
         if (given.series === `${sym} ${interval} ${session}`) return given.result;
       }
       try {
-        const t0 = performance.now();
-        {
-          const w = window as unknown as { __clickT?: number };
-          if (w.__clickT) console.log(`[fetch-start] ${sym} ${interval}: select→fetch-start ${(t0 - w.__clickT).toFixed(0)}ms`);
-        }
         // A server that cannot be reached (e.g. no network yet at app start)
         // is tried again until it answers, as long as the pane still shows
         // this series: the chart fills in by itself once connected.
-        const r = await getBars(sym, interval, session, () => untrack(historyKey) === key);
-        console.log(
-          `[history] ${sym} ${interval}: ${r.bars.length} bars (daily ${r.daily?.length ?? 0}) in ${(performance.now() - t0).toFixed(0)}ms`,
-        );
-        return r;
+        return await getBars(sym, interval, session, () => untrack(historyKey) === key);
       } catch (e) {
         console.warn("[chart] real history fetch failed; keeping synthetic", e);
         return null;
@@ -456,7 +447,6 @@ export function ChartView(props: ChartViewProps) {
       if (!cx.chart) return;
       cx.hostW = host.clientWidth;
       cx.hostH = host.clientHeight;
-      console.log(`[resize] hostW=${host.clientWidth} hostH=${host.clientHeight} raw=${cx.raw.length}`);
       cx.chart.applyOptions({
         width: host.clientWidth,
         height: host.clientHeight,

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Broker } from "../broker";
 import { runBacktest, type StrategyDefinition } from "../run";
 import type { Bar, StrategyProperties } from "../types";
-import { bar, rising } from "./synthetic";
+import { rising } from "./synthetic";
 
 function run(bars: Bar[], onBar: (i: number, s: Broker) => void, properties: Partial<StrategyProperties> = {}, orderLog = true) {
   const def: StrategyDefinition = {

@@ -325,18 +325,9 @@ export function createHistory(cx: ChartCx): HistoryApi {
     const buffered =
       prefetch && prefetch.gen === reqGen && prefetch.beforeSec === beforeSec ? prefetch.rows : null;
     prefetch = null;
-    const usedBuffer = buffered !== null;
-    const tFetch = performance.now();
-    console.log(
-      `[scrollback] TRIGGER fired (from=${range.from.toFixed(1)}, raw=${cx.raw.length}, beforeSec=${beforeSec}) — source: ${usedBuffer ? "prefetch buffer" : "INLINE fetch"}`,
-    );
     const source = buffered ?? fetchOlder(reqSym, reqInt, beforeSec);
     void source
       .then((rows) => {
-        const ms = (performance.now() - tFetch).toFixed(0);
-        console.log(
-          `[scrollback] page landed in ${ms}ms (${usedBuffer ? "buffered" : "inline"}, ${rows?.length ?? "null"} rows)`,
-        );
         // The series moved on while the page was in flight — discard it. We key
         // off the generation token, not a symbol/interval equality check: an
         // A→B→A switch re-matches the symbol and would let a stale page from
@@ -589,7 +580,6 @@ export function createHistory(cx: ChartCx): HistoryApi {
       if (!isCurrent()) return;
       const isDaily = whole.daily !== null && cx.rawDaily.length > 0;
       const added = mergeMissing(isDaily ? whole.daily! : whole.bars, isDaily, int);
-      console.log(`[history] ${sym} ${int}: read again, ${added} missing bars put at their place${whole.partial ? ", still partial" : ""}`);
       if (added > 0) updateHistoryEnd();
       if (!whole.partial) return;
     }
@@ -998,7 +988,6 @@ export function createHistory(cx: ChartCx): HistoryApi {
     if (gen !== fetchGen || !wanted() || !cx.chart || !cx.series) return false;
     // Nothing there (before the history floor) or an error: the loaded bars stay.
     if (!rows || rows.length === 0) return true;
-    console.log(`[goto] ${sym} ${int}: window of ${rows.length} bars (${side} days each side)${end < now ? "" : ", up to now"}`);
     // Applied as a load of the series, through the chart's data apply (the
     // studies, compared symbols, framing and Bar Replay of a symbol switch).
     const series = seriesKey();
