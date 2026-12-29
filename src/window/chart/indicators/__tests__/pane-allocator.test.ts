@@ -1,41 +1,14 @@
-// Pane numbering of a chart's studies (pane-allocator.ts) on a stand-in chart: a list of panes the allocator swaps
-// and removes, each with the series drawn in it.
+// Pane numbering of a chart's studies (pane-allocator.ts) on a stand-in chart (fake-chart.ts): panes the allocator
+// swaps and removes, each with the series drawn in it.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { IChartApi } from "lightweight-charts";
+import { fakeChart } from "../../__tests__/fake-chart";
 import { PaneAllocator, type PanedInstance } from "../pane-allocator";
 
-class FakePane {
-  series: unknown[] = [];
-  preserve = false;
-  constructor(readonly name: string) {}
-  getSeries() {
-    return this.series;
-  }
-  setPreserveEmptyPane(v: boolean) {
-    this.preserve = v;
-  }
-  preserveEmptyPane() {
-    return this.preserve;
-  }
-}
-
-/** A chart of panes named `names` (top to bottom); a name with a series drawn in it is not empty. */
-function fakeChart(names: string[]) {
-  const panes = names.map((n) => {
-    const p = new FakePane(n);
-    p.series.push({});
-    return p;
-  });
-  const chart = {
-    panes: () => panes.slice(),
-    swapPanes(a: number, b: number) {
-      [panes[a], panes[b]] = [panes[b], panes[a]];
-    },
-    removePane(i: number) {
-      panes.splice(i, 1);
-    },
-  };
-  return { chart: chart as unknown as IChartApi, panes, names: () => panes.map((p) => p.name) };
+/** A chart of panes named `names` (top to bottom), each with a series drawn in it. */
+function namedChart(names: string[]) {
+  const { chart, fake } = fakeChart();
+  const nameOf = new Map(names.map((n, i) => [fake.addSeries({ type: "Line" }, {}, i).getPane(), n]));
+  return { chart, fake, names: () => fake.panes().map((p) => nameOf.get(p)) };
 }
 
 /** A study in pane `paneIndex` (stacked unless `overlay`), recording where it is drawn. */
@@ -46,7 +19,7 @@ function study(paneIndex: number, group: string | null, overlay = false) {
 }
 
 function setup(names: string[], studies: Record<string, PanedInstance>, mainPane = 0) {
-  const c = fakeChart(names);
+  const c = namedChart(names);
   const instances = new Map(Object.entries(studies));
   const moved = vi.fn();
   const panes = new PaneAllocator(c.chart, instances, moved);
@@ -132,9 +105,9 @@ describe("PaneAllocator", () => {
   });
 
   it("closes the empty panes but the price pane", () => {
-    const { panes, chart, names } = setup(["price", "rsi", "gone"], {});
-    chart.panes()[0].getSeries().length = 0;
-    chart.panes()[2].getSeries().length = 0;
+    const { panes, fake, names } = setup(["price", "rsi", "gone"], {});
+    fake.panes()[0].series.length = 0;
+    fake.panes()[2].series.length = 0;
     panes.removeEmpty();
     expect(names()).toEqual(["price", "rsi"]);
   });
@@ -142,9 +115,9 @@ describe("PaneAllocator", () => {
   it("keeps the pane the series left for a compared symbol staying there", () => {
     vi.useFakeTimers();
     // The series moved from pane 0 into the study pane below.
-    const { panes, chart, names } = setup(["left", "rsi"], {}, 1);
+    const { panes, chart, fake, names } = setup(["left", "rsi"], {}, 1);
     const left = chart.panes()[0];
-    left.getSeries().length = 0;
+    fake.panes()[0].series.length = 0;
     panes.reserve("cmp", left);
     expect(left.preserveEmptyPane()).toBe(true);
     expect(panes.unreserve("cmp")).toBe(left);
@@ -156,9 +129,9 @@ describe("PaneAllocator", () => {
 
   it("closes a kept pane nobody took, and renumbers", () => {
     vi.useFakeTimers();
-    const { panes, chart, moved, names } = setup(["left", "rsi"], {}, 1);
+    const { panes, chart, fake, moved, names } = setup(["left", "rsi"], {}, 1);
     const left = chart.panes()[0];
-    left.getSeries().length = 0;
+    fake.panes()[0].series.length = 0;
     panes.reserve("cmp", left);
     vi.advanceTimersByTime(2999);
     expect(names()).toEqual(["left", "rsi"]);
