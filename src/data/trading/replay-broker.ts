@@ -29,10 +29,19 @@ import {
 import { symbolSessions } from "../session";
 import { ALL_CAPABILITIES, ANY_INSTRUMENT, type Instrument, type TradingCapabilities } from "./capabilities";
 import { DEFAULT_REPLAY_SETTINGS, ReplayAccount, type ReplayAccountSnapshot, type ReplaySettings } from "./replay-account";
-import { ORDER_LABEL, type ExitLevel, type OrderRequest, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
-
-/** What the order ticket shows instead of the form when trading is off. */
-export type Tradability = { ok: boolean; reason: "ok" | "launch" | "symbol" | "loading"; title: string; text: string };
+import {
+  ORDER_LABEL,
+  type Broker,
+  type ExitLevel,
+  type OrderRequest,
+  type Side,
+  type Tradability,
+  type TradingEvent,
+  type TradingExecution,
+  type TradingOrder,
+  type TradingPosition,
+  type TradingQuote,
+} from "./types";
 
 /** End of a session with trades: the "Congrats, trader!" / "Keep training" dialog. */
 export type SessionResult = {
@@ -303,7 +312,9 @@ export const replayBroker = createRoot(() => {
       const last = acc && acc.symbol === p.symbol ? acc.last : Math.round(p.last.close / tick) * tick;
       return { symbol: p.symbol, bid: last, ask: last, last, minTick: tick };
     },
-    currency: (paneId = activeId()): string => {
+    /** No order book: the replay quotes one price. */
+    depth: (): null => null,
+    currency: (paneId: number | null = activeId()): string => {
       version();
       if (paneId === null) return "USD";
       const acc = accounts.get(paneId);
@@ -338,6 +349,8 @@ export const replayBroker = createRoot(() => {
       const capital = (id === null ? readDefaults() : settingsOf(id)).initialCapital;
       return capital + (acc && acc.hasExecutions ? acc.report().performance.all.netProfit : 0);
     },
+    /** No free margin: the replay account trades without margin. */
+    marginFree: (): null => null,
     /** Report of the focused chart's account (Replay Trading panel). */
     report(): BacktestReport | null {
       version();
@@ -358,6 +371,13 @@ export const replayBroker = createRoot(() => {
       }),
     modify: (id: string, req: OrderRequest, paneId?: number) => withActive((a) => a.modify(id, req), paneId),
     cancel: (id: string, paneId?: number) => withActive((a) => a.cancel(id), paneId),
+    /** Cancel the orders and exits of a chart, of one side or all (the DOM's "CXL"). */
+    cancelAll(side: Side | null, paneId: number) {
+      // The account changes at once; cancelling an order takes its brackets along: skip the ones gone.
+      for (const o of this.orders(paneId)) {
+        if ((!side || o.side === side) && this.orders(paneId).some((x) => x.id === o.id)) this.cancel(o.id, paneId);
+      }
+    },
     closePosition: (qty: number | null = null, paneId?: number) => withActive((a) => a.closePosition(qty), paneId),
     reverse: (paneId?: number) => withActive((a) => a.reverse(), paneId),
     setPositionBrackets: (tp: number | null, sl: number | null, paneId?: number) => withActive((a) => a.setPositionBrackets(tp, sl), paneId),
@@ -405,4 +425,4 @@ export const replayBroker = createRoot(() => {
       setResults((r) => r.filter((x) => x.id !== id));
     },
   };
-});
+}) satisfies Broker;

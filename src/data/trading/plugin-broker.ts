@@ -22,8 +22,21 @@ import { applyDepth, type DepthBook } from "./depth-book";
 import { leftOf, wholeOf } from "./order-total";
 import { changesOf, createPendingChanges, GRACE_MS } from "./pending-changes";
 import { qtyMessage } from "./qty-message";
-import type { Tradability } from "./replay-broker";
-import { ORDER_LABEL, parentPosition, positionParent, type ExitLevel, type OrderRequest, type Side, type TradingEvent, type TradingExecution, type TradingOrder, type TradingPosition, type TradingQuote } from "./types";
+import {
+  ORDER_LABEL,
+  parentPosition,
+  positionParent,
+  type Broker,
+  type ExitLevel,
+  type OrderRequest,
+  type Side,
+  type Tradability,
+  type TradingEvent,
+  type TradingExecution,
+  type TradingOrder,
+  type TradingPosition,
+  type TradingQuote,
+} from "./types";
 import { isTauri } from "../runtime";
 import { exchangeOf } from "../symbol-name";
 
@@ -871,6 +884,6 @@ export const pluginBroker = createRoot(() => {
     selectAccount: (account: string) => void commands.brokerSelectAccount(account),
   };
   return api;
-});
+}) satisfies Broker;
 
 export type PluginBroker = typeof pluginBroker;

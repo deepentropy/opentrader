@@ -9,21 +9,16 @@ const world = vi.hoisted(() => {
   type Call = [who: string, op: string, args: unknown[]];
   const calls: Call[] = [];
   const listeners = { replay: new Set<unknown>(), plugin: new Set<unknown>() };
-  /** A broker whose every operation records its call and answers "<who>.<op>". */
-  const fake = (who: "replay" | "plugin", ops: string[]) => {
+  /** A broker whose every operation records its call and answers "<who>.<op>", or what `answers` gives for it. */
+  const fake = (who: "replay" | "plugin", ops: string[], answers: Record<string, unknown> = {}) => {
     const out: Record<string, (...args: unknown[]) => unknown> = {};
     for (const op of ops) {
       out[op] = (...args: unknown[]) => {
         calls.push([who, op, args]);
-        return `${who}.${op}`;
+        return op in answers ? answers[op] : `${who}.${op}`;
       };
     }
     out.version = () => (who === "replay" ? 10 : 3);
-    // The front reads a chart's orders to cancel them one by one in replay.
-    out.orders = (...args: unknown[]) => {
-      calls.push([who, "orders", args]);
-      return [];
-    };
     out.onEvent = (fn: unknown) => {
       listeners[who].add(fn);
       return () => listeners[who].delete(fn);
@@ -40,15 +35,19 @@ const world = vi.hoisted(() => {
     "iconUrl",
     "isStock",
     "quote",
+    "depth",
     "currency",
     "balance",
+    "marginFree",
     "position",
     "positions",
     "canReverse",
+    "orders",
     "executions",
     "place",
     "modify",
     "cancel",
+    "cancelAll",
     "closePosition",
     "reverse",
     "setPositionBrackets",
@@ -57,8 +56,9 @@ const world = vi.hoisted(() => {
   return {
     calls,
     listeners,
-    replay: fake("replay", both),
-    plugin: fake("plugin", [...both, "depth", "watchDepth", "marginFree", "preview", "cancelAll", "trades"]),
+    // The replay has no order book and its account no margin.
+    replay: fake("replay", both, { depth: null, marginFree: null }),
+    plugin: fake("plugin", [...both, "watchDepth", "preview", "trades"]),
     /** The charts in Bar Replay, replay on in the focused tab, and its focused chart. */
     inReplay: new Set<number>(),
     enabled: false,
@@ -122,9 +122,11 @@ const ofPane = (pane: number): Op[] => [
   ["position", () => broker.position(pane), [pane]],
   ["positions", () => broker.positions(pane), [pane]],
   ["canReverse", () => broker.canReverse(pane), []],
+  ["orders", () => broker.orders(pane), [pane]],
   ["executions", () => broker.executions(pane), [pane]],
   ["modify", () => broker.modify("o1", REQ, pane), ["o1", REQ, pane]],
   ["cancel", () => broker.cancel("o1", pane), ["o1", pane]],
+  ["cancelAll", () => broker.cancelAll("sell", pane), ["sell", pane]],
   ["reverse", () => broker.reverse(pane), [pane]],
   ["closePosition", () => broker.closePosition(2, pane, "p9"), [2, pane]],
   ["setPositionBrackets", () => broker.setPositionBrackets(110, 90, pane, "p9"), [110, 90, pane]],
@@ -170,7 +172,6 @@ describe("replay off", () => {
     for (const pane of [REPLAY_PANE, LIVE_PANE]) {
       expect(brokerOf(pane)).toBe(pluginBroker);
       expectRouted(ofPane(pane), "plugin");
-      expect(asked(() => broker.orders(pane))).toEqual({ answer: [], calls: [["plugin", "orders", [pane]]] });
     }
   });
 
@@ -210,28 +211,22 @@ describe("replay on, its chart focused", () => {
   it("sends the operations of the chart in replay to the replay broker", () => {
     expect(brokerOf(REPLAY_PANE)).toBe(replayBroker);
     expectRouted(ofPane(REPLAY_PANE), "replay");
-    expect(asked(() => broker.orders(REPLAY_PANE))).toEqual({ answer: [], calls: [["replay", "orders", [REPLAY_PANE]]] });
   });
 
   it("sends the operations of a chart out of replay to the broker plugin", () => {
     expect(brokerOf(LIVE_PANE)).toBe(pluginBroker);
     expectRouted(ofPane(LIVE_PANE), "plugin");
-    expect(asked(() => broker.orders(LIVE_PANE))).toEqual({ answer: [], calls: [["plugin", "orders", [LIVE_PANE]]] });
     expect(asked(() => broker.closePosition(2, LIVE_PANE, "p9")).calls).toEqual([["plugin", "closePosition", [2, LIVE_PANE, "p9"]]]);
     expect(asked(() => broker.cancelAll("buy", LIVE_PANE)).calls).toEqual([["plugin", "cancelAll", ["buy", LIVE_PANE]]]);
   });
 
-  it("has no order book and no free margin, and asks the broker plugin for neither", () => {
-    const depth = asked(() => broker.depth());
-    expect(depth.answer).toBeNull();
-    expect(depth.calls.filter(([who]) => who === "plugin")).toEqual([]);
-    const margin = asked(() => broker.marginFree());
-    expect(margin.answer).toBeNull();
-    expect(margin.calls.filter(([who]) => who === "plugin")).toEqual([]);
+  it("reads the order book and the free margin of the replay broker, which has none", () => {
+    expect(asked(() => broker.depth())).toEqual({ answer: null, calls: [["replay", "depth", []]] });
+    expect(asked(() => broker.marginFree())).toEqual({ answer: null, calls: [["replay", "marginFree", []]] });
   });
 
-  it("does not cancel the orders of the chart in replay through the broker plugin", () => {
-    expect(asked(() => broker.cancelAll(null, REPLAY_PANE)).calls.filter(([who]) => who === "plugin")).toEqual([]);
+  it("cancels the orders of the chart in replay through the replay broker", () => {
+    expect(asked(() => broker.cancelAll(null, REPLAY_PANE)).calls).toEqual([["replay", "cancelAll", [null, REPLAY_PANE]]]);
   });
 
   it("focuses the chart in replay in the replay, another chart in the charts' own focus", () => {

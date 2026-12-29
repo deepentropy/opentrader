@@ -1,8 +1,11 @@
 /*
  * Broker-neutral trading types: what the order ticket, the toasts, the chart
- * trading lines and the dialogs read from a broker. The replay broker (paper
- * trading in Bar Replay) is the one broker on this build.
+ * trading lines and the dialogs read from a broker, and what a broker must
+ * offer them (`Broker`): the replay broker (paper trading in Bar Replay) and
+ * a broker plugin's account both do.
  */
+import type { Instrument, TradingCapabilities } from "./capabilities";
+import type { DepthBook } from "./depth-book";
 
 export type Side = "buy" | "sell";
 export type OrderType = "market" | "limit" | "stop" | "stopLimit";
@@ -125,3 +128,65 @@ export const ORDER_LABEL: Record<OrderType, string> = {
   stop: "Stop",
   stopLimit: "Stop Limit",
 };
+
+/** What the order ticket shows instead of the form when trading is off. */
+export type Tradability = { ok: boolean; reason: "ok" | "launch" | "symbol" | "loading"; title: string; text: string };
+
+/**
+ * A broker, as the trading front asks it (broker.ts picks one per call: the chart's, else the focused chart's). A
+ * broker has its own focused chart; an operation without a chart is for that one. An operation added here must be
+ * given by both brokers: each is checked against this list where it is made.
+ */
+export interface Broker {
+  /** Bumped on every change its readers depend on. */
+  version: () => number;
+  /** Its focused chart. */
+  activePane: () => number | null;
+  /** Whether the focused chart can be traded; when not, what the ticket says. */
+  tradability: () => Tradability;
+  capabilities: () => TradingCapabilities;
+  /** How the ticker of a chart (none given: of the focused one) trades. */
+  instrument: (paneId?: number | null) => Instrument;
+  /** The focused chart's symbol. */
+  symbol: () => string | null;
+  description: (symbol: string) => string;
+  iconUrl: (symbol: string) => string | null;
+  /** A stock: the order ticket counts shares, else units. */
+  isStock: (symbol: string) => boolean;
+  /** The focused chart's bid, ask and last price. */
+  quote: () => TradingQuote | null;
+  /** The focused chart's order book; null when the broker has none. */
+  depth: () => DepthBook | null;
+  /** The account currency of a chart (none given: of the focused one). */
+  currency: (paneId?: number) => string;
+  /** The account's cash. */
+  balance: () => number;
+  /** The account's free margin; null when the broker doesn't say. */
+  marginFree: () => number | null;
+  /** The chart's position, as the ticket and the DOM read it: one, netted. */
+  position: (paneId: number) => TradingPosition | null;
+  /** The positions the chart draws, each on its own line (#446). */
+  positions: (paneId: number) => TradingPosition[];
+  /** A position may be reversed. */
+  canReverse: () => boolean;
+  /** The chart's working orders, each followed by its brackets, then the brackets of its positions. */
+  orders: (paneId: number) => TradingOrder[];
+  executions: (paneId: number) => TradingExecution[];
+
+  // Commands: for the given chart, else the focused one. What comes of one is in the account's state and the events.
+  /** Null: the focused chart is not tradable, nothing was sent and nothing refused. */
+  place: (req: OrderRequest) => string | null;
+  modify: (id: string, req: OrderRequest, paneId?: number) => void;
+  /** An order, or a bracket by its line's id (its take profit or stop loss goes, or its exit level). */
+  cancel: (id: string, paneId?: number) => void;
+  /** Cancel the orders and exits of a chart, of one side or all. */
+  cancelAll: (side: Side | null, paneId: number) => void;
+  /** `qty` null: all of it. `positionId`: one of the positions the chart draws; none, the chart's position. */
+  closePosition: (qty: number | null, paneId?: number, positionId?: string | null) => void;
+  reverse: (paneId?: number) => void;
+  setPositionBrackets: (tp: number | null, sl: number | null, paneId?: number, positionId?: string | null) => void;
+  /** The position's exit levels (#330), in place of its take profit / stop loss. */
+  setPositionExitLevels: (levels: ExitLevel[], paneId?: number, positionId?: string | null) => void;
+  /** Order notifications, until the returned function is called. */
+  onEvent: (fn: (e: TradingEvent) => void) => () => void;
+}
