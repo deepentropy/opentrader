@@ -12,12 +12,15 @@
  *
  * Only the rows in view (+ overscan) are in the DOM: fixed 41 px rows with
  * spacer rows above and below keep scrolling at 60 fps with any match count.
+ *
+ * The table's frame, its rows in view and a column's header cell are the pieces shared with the script screener's
+ * table (table-parts.tsx, which says what each table keeps for itself).
  */
 import { For, Show, createEffect, createMemo, createSignal, on, onMount, untrack } from "solid-js";
 import { Icon, IconSvg } from "../../components/Icon";
 import { LoadingWheel } from "../../components/LoadingWheel";
 import type { WheelText } from "../../data/screener-progress";
-import { FLAG_HEX, type FlagColor } from "../../data/watchlist";
+import type { FlagColor } from "../../data/watchlist";
 import {
   COLUMN_BY_ID,
   TICKER_COLUMN,
@@ -37,7 +40,8 @@ import { CategoryMenu } from "./CategoryMenu";
 import { EditorHeader } from "./FilterEditor";
 import { PopDivider, PopItem, Popover } from "../../components/PopoverMenu";
 import { isRtl } from "../../components/reading-direction";
-import { createRowWindow, rowIndices } from "../../components/row-window";
+import { rowIndices } from "../../components/row-window";
+import { ColumnHead, ROW_H, RowFlag, RowLogo, SetupButton, SortItems, TableFrame, TableRow, tableRows } from "./table-parts";
 
 // Column widths: the reference app sizes its table columns to their content. Here a column
 // starts at its catalog width, widened so the header title fits on one line
@@ -57,13 +61,10 @@ function headerWidth(c: ColumnRef): number {
   return Math.max(def?.width ?? 90, Math.ceil(textWidth(def?.short ?? c.id, `13px ${FONT}`)) + 18 + 2 + 20 + 2);
 }
 
-export const ROW_H = 41;
 const HEAD_H = 50;
-const OVERSCAN = 8;
 const SYMBOL_W = 144;
 /** Symbol column with the instrument name shown (Screener settings, Table: Name). */
 const SYMBOL_NAME_W = 320;
-const SETUP_W = 45;
 
 type Props = {
   ctl: ScanController;
@@ -101,15 +102,7 @@ export function ScreenerTable(props: Props) {
     const r = range();
     props.ctl.setVisible(r.first, Math.max(r.first, r.end - 1));
   };
-  const rows = createRowWindow({
-    count: total,
-    rowHeight: ROW_H,
-    overscan: OVERSCAN,
-    overscanAfter: OVERSCAN + 1,
-    headHeight: HEAD_H,
-    firstHeight: 600,
-    onResize: askVisible,
-  });
+  const rows = tableRows(total, { headHeight: HEAD_H, onResize: askVisible });
   const range = rows.range;
   const indices = createMemo(() => rowIndices(range()));
 
@@ -179,7 +172,6 @@ export function ScreenerTable(props: Props) {
     return Math.max(headerWidth(c), content);
   };
   const symbolWidth = () => (screenerSettings().showName ? SYMBOL_NAME_W : SYMBOL_W);
-  const tableWidth = () => symbolWidth() + props.columns.reduce((a, c) => a + columnWidth(c), 0) + SETUP_W;
 
   const isSorted = (c: ColumnRef) => sameColumn(props.sort.sortBy, c);
   const sortClick = (c: ColumnRef, e: MouseEvent) => {
@@ -205,27 +197,18 @@ export function ScreenerTable(props: Props) {
       </button>
     );
     return (
-      <th
-        class="scr-th"
-        classList={{ "is-right": right, "is-sorted": isSorted(c), "is-menu": menu()?.index === i }}
-        data-field={c.id}
-        onClick={(e) => setMenu({ index: i, el: e.currentTarget })}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          setMenu({ index: i, el: e.currentTarget });
-        }}
-      >
-        <div class="scr-th-wrap" title={configuredLong(c)}>
-          <Show when={right}>{arrow}</Show>
-          <div class="scr-th-title">
-            <div class="scr-th-upper">{def?.short ?? c.id}</div>
-            <Show when={lines.length}>
-              <div class="scr-th-lower">{lines.join(", ")}</div>
-            </Show>
-          </div>
-          <Show when={!right}>{arrow}</Show>
-        </div>
-      </th>
+      <ColumnHead
+        right={right}
+        sorted={isSorted(c)}
+        menuOpen={menu()?.index === i}
+        field={c.id}
+        hint={configuredLong(c)}
+        title={def?.short ?? c.id}
+        lower={lines.length ? lines.join(", ") : undefined}
+        arrow={arrow}
+        onMenu={(el) => setMenu({ index: i, el })}
+        menuOnRightClick
+      />
     );
   };
 
@@ -283,15 +266,12 @@ export function ScreenerTable(props: Props) {
         rows.ref(el);
       }}
       onScroll={onScroll} classList={{ "is-scrolled-x": scrolledX() }}>
-      <table class="scr-table" style={{ width: `max(${tableWidth()}px, 100%)` }}>
-        <colgroup>
-          <col style={{ width: `${symbolWidth()}px` }} />
-          <For each={props.columns}>{(c) => <col style={{ width: `${columnWidth(c)}px` }} />}</For>
-          {/* Last column takes the width left over (the reference app table fills the panel). */}
-          <col />
-        </colgroup>
-        <thead>
-          <tr>
+      <TableFrame
+        symbolWidth={symbolWidth()}
+        columns={props.columns}
+        columnWidth={columnWidth}
+        head={
+          <>
             <th class="scr-th scr-th-symbol" classList={{ "is-sorted": isSorted(TICKER_COLUMN) }} data-field="TickerUniversal">
               <div class="scr-th-wrap" title="Symbol">
                 <div class="scr-th-symbol-data">
@@ -312,66 +292,45 @@ export function ScreenerTable(props: Props) {
               </div>
             </th>
             <For each={props.columns}>{(c, i) => headCell(c, i())}</For>
-            <th class="scr-th scr-th-setup">
-              <button
-                ref={setupBtn}
-                type="button"
-                class="scr-setup-btn"
-                classList={{ "is-open": setupOpen() }}
-                title="Column setup"
-                aria-label="Column setup"
-                onClick={() => setSetupOpen(!setupOpen())}
+          </>
+        }
+        setup={<SetupButton ref={(el) => (setupBtn = el)} open={setupOpen()} title="Column setup" icon="scr-add" onClick={() => setSetupOpen(!setupOpen())} />}
+        range={range()}
+        count={total()}
+      >
+        <For each={indices()}>
+          {(i) => {
+            const row = () => props.ctl.row(i);
+            const ticker = () => row()?.s ?? "";
+            const flag = () => (ticker() ? props.flagOf(ticker()) : null);
+            const desc = () => extra(row(), "description");
+            return (
+              <TableRow
+                classList={{ "is-selected": !!ticker() && ticker() === props.selected, "is-skeleton": !row() }}
+                onClick={() => ticker() && props.onRowClick(ticker())}
+                symbol={
+                  <Show when={row()}>
+                    <span class="scr-ticker-cell">
+                      <RowFlag flag={flag()} />
+                      <Show when={screenerSettings().showLogo}>
+                        <RowLogo ticker={ticker()} />
+                      </Show>
+                      <Show when={screenerSettings().showSymbol}>
+                        <span class="scr-ticker-chip" data-no-translate title={desc() ? `${ticker()} − ${desc()}` : ticker()}>{ticker()}</span>
+                      </Show>
+                      <Show when={screenerSettings().showName}>
+                        <span class="scr-ticker-name" title={typeof desc() === "string" ? `${ticker()} − ${desc()}` : ticker()}>{desc() ?? ticker()}</span>
+                      </Show>
+                    </span>
+                  </Show>
+                }
               >
-                <Icon name="scr-add" size={28} />
-              </button>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="scr-spacer" style={{ height: `${range().first * ROW_H}px` }} />
-          <For each={indices()}>
-            {(i) => {
-              const row = () => props.ctl.row(i);
-              const ticker = () => row()?.s ?? "";
-              const flag = () => (ticker() ? props.flagOf(ticker()) : null);
-              const desc = () => extra(row(), "description");
-              return (
-                <tr
-                  class="scr-tr"
-                  classList={{ "is-selected": !!ticker() && ticker() === props.selected, "is-skeleton": !row() }}
-                  onClick={() => ticker() && props.onRowClick(ticker())}
-                >
-                  <td class="scr-td scr-td-symbol">
-                    <Show when={row()}>
-                      <span class="scr-ticker-cell">
-                        <Show when={flag()} keyed>
-                          {(fl) => (
-                            <span class="scr-row-flag" style={{ color: FLAG_HEX[fl] }}>
-                              <Icon name="scr-flag" />
-                            </span>
-                          )}
-                        </Show>
-                        <Show when={screenerSettings().showLogo}>
-                          <span class="ot-ticker-logo ot-ticker-logo--md scr-row-logo" aria-hidden="true">{ticker().charAt(0)}</span>
-                        </Show>
-                        <Show when={screenerSettings().showSymbol}>
-                          <span class="scr-ticker-chip" data-no-translate title={desc() ? `${ticker()} − ${desc()}` : ticker()}>{ticker()}</span>
-                        </Show>
-                        <Show when={screenerSettings().showName}>
-                          <span class="scr-ticker-name" title={typeof desc() === "string" ? `${ticker()} − ${desc()}` : ticker()}>{desc() ?? ticker()}</span>
-                        </Show>
-                      </span>
-                    </Show>
-                  </td>
-                  <For each={props.columns}>{(c, ci) => cell(c, row, ci)}</For>
-                  <td class="scr-td" />
-                </tr>
-              );
-            }}
-          </For>
-          <tr class="scr-spacer" style={{ height: `${Math.max(0, total() - range().end) * ROW_H}px` }} />
-        </tbody>
-      </table>
+                <For each={props.columns}>{(c, ci) => cell(c, row, ci)}</For>
+              </TableRow>
+            );
+          }}
+        </For>
+      </TableFrame>
       <Show when={!props.loading} fallback={<LoadingWheel label={props.wheel.label} caption={props.wheel.caption} />}>
         <Show when={props.ctl.total() === 0}>
           <div class="scr-empty">No symbols match your filters</div>
@@ -395,24 +354,12 @@ export function ScreenerTable(props: Props) {
               onParam={(col) => props.onReplaceColumn(x.m.index, col)}
             />
             <PopDivider />
-            <PopItem
-              title="Sort ascending"
-              icon="scr-menu-sort-asc"
-              selected={isSorted(x.c) && props.sort.sortOrder === "asc"}
-              onClick={() => {
+            <SortItems
+              order={isSorted(x.c) ? props.sort.sortOrder : null}
+              onSort={(order) => {
                 const c = x.c;
                 setMenu(null);
-                props.onSort(c, "asc");
-              }}
-            />
-            <PopItem
-              title="Sort descending"
-              icon="scr-menu-sort-desc"
-              selected={isSorted(x.c) && props.sort.sortOrder === "desc"}
-              onClick={() => {
-                const c = x.c;
-                setMenu(null);
-                props.onSort(c, "desc");
+                props.onSort(c, order);
               }}
             />
             <Show when={x.n > 1}>

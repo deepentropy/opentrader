@@ -21,6 +21,9 @@ import { numberFormat } from "../../i18n/format";
  * unflags every symbol or adds it to the active watchlist; the magnifier of
  * the Symbol header searches the rows. Shift+F: Add new filter, Shift+C:
  * Manage columns. Intraday intervals scan INTRADAY_MAX_SYMBOLS symbols at most.
+ *
+ * The scan itself (rows, progress, Stop, the notices) is script-scan.ts; the table is made of the pieces it shares
+ * with the live table (table-parts.tsx); a pill's popover is ScriptFilterEditor.tsx.
  */
 import { trackScreener } from "../../data/screener-telemetry";
 import { For, Show, batch, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
@@ -36,9 +39,7 @@ import {
   PRICE_TARGETS,
   INTRADAY_MAX_SYMBOLS,
   SCRIPT_INTERVALS,
-  SIGNAL_OPS,
   SYMBOL_KEY,
-  VALUE_OPS,
   bareTicker,
   declaredColumns,
   filterComplete,
@@ -46,7 +47,6 @@ import {
   screenRows,
   type ScriptColumn,
   type ScriptFilter,
-  type ScriptOp,
   type ScriptRow,
 } from "../../data/script-screen";
 import { indexTickers, runScriptScan, tickerNames } from "../../data/script-screener";
@@ -59,19 +59,16 @@ import { CheckBox, CheckMarkBox, SelectControl } from "../../components/form";
 import { defaultIndicatorOptions } from "../chart/indicators/indicator-options";
 import { IndicatorsDialog } from "../header/IndicatorsDialog";
 import { IndicatorSettingsDialog } from "../chart/IndicatorSettingsDialog";
-import { PopDivider, PopItem, PopSearch, PopSectionTitle, Popover, SelectButton } from "../../components/PopoverMenu";
+import { PopDivider, PopItem, PopSearch, PopSectionTitle, Popover } from "../../components/PopoverMenu";
 import { isRtl } from "../../components/reading-direction";
-import { createRowWindow } from "../../components/row-window";
-import { ValueInput } from "./FilterEditor";
+import { ScriptFilterEditor } from "./ScriptFilterEditor";
+import { blankFilter, hiddenPlots, initialFilters } from "./script-pills";
+import { createScriptScan } from "./script-scan";
+import { ColumnHead, RowFlag, RowLogo, SetupButton, SortItems, TableFrame, TableRow, tableRows } from "./table-parts";
 import { translatePlural, translateWith } from "../../i18n/translator";
 
-/** Pills a new indicator starts with (the reference: its first ten outputs). */
-const MAX_PILLS = 10;
-const ROW_H = 41;
-const OVERSCAN = 8;
 const SYMBOL_W = 300;
 const COL_W = 150;
-const SETUP_W = 45;
 const REPLACE_ASK_KEY = "ot:screener:script:replace-ask";
 const NOT_SUPPORTED = "Not supported in Script Screener";
 
@@ -92,27 +89,6 @@ export function scriptScreenerSupports(id: string): boolean {
   if (!e) return !user;
   if (e.usesVisibleRange) return false;
   return (e.plotConfig?.length ?? 0) > 0 || (e.alertConditions?.length ?? 0) > 0;
-}
-
-const newFilterId = () => `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-
-/** A pill of a column, not set: a value's "Above" with no value yet, a signal's with no operation. */
-const blankFilter = (c: Pick<ScriptColumn, "key" | "kind"> | undefined, key: string, id = newFilterId()): ScriptFilter => ({
-  id,
-  key,
-  op: c?.kind === "signal" ? null : "above",
-  value: null,
-});
-
-/** Plots an indicator keeps out of view (display none): not a column or a pill unless asked for. */
-function hiddenPlots(e: IndicatorRegistryEntry | undefined): Set<string> {
-  return new Set((e?.plotConfig ?? []).filter((p) => (p as { display?: string }).display === "none").map((p) => `out:${p.id}`));
-}
-
-/** The pills of a new indicator: one per output, up to ten, not set. */
-function initialFilters(e: IndicatorRegistryEntry | undefined, cols: ScriptColumn[]): ScriptFilter[] {
-  const hidden = hiddenPlots(e);
-  return cols.filter((c) => !hidden.has(c.key)).slice(0, MAX_PILLS).map((c) => blankFilter(c, c.key));
 }
 
 const numberFmt = () => numberFormat({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -141,7 +117,8 @@ export function ScriptScreener(props: Props) {
   };
 
   // ── Columns: declared outputs, then the marks met by the scans ──
-  const [marks, setMarks] = createSignal<ScriptColumn[]>([]);
+  const scanner = createScriptScan();
+  const { results, scanning, progress, toast, resultsKey, marks, showToast } = scanner;
   const declared = createMemo(() => {
     const e = entry();
     return e ? declaredColumns(e, inputs()) : [];
@@ -198,29 +175,13 @@ export function ScriptScreener(props: Props) {
   /** The interval the indicator runs on: its own calculation timeframe, else the screener's. */
   const runInterval = () => screen().calcInterval ?? screen().interval;
   const overCap = () => intradayMinutes(runInterval()) !== null && symbols().length > INTRADAY_MAX_SYMBOLS;
-  const [results, setResults] = createSignal<Map<string, ScriptRow>>(new Map());
-  const [scanning, setScanning] = createSignal(false);
-  const [progress, setProgress] = createSignal({ done: 0, total: 0 });
-  const [toast, setToast] = createSignal<"done" | "rescan" | null>(null);
   /** What the shown results were computed for: a change of it asks for a rescan. */
   const scanKey = () => JSON.stringify([screen().indicatorId, screen().inputs, runInterval(), screen().waitClose, screen().source]);
-  const [resultsKey, setResultsKey] = createSignal<string | null>(null);
-  let gen = 0;
-  let toastTimer: number | undefined;
-  const showToast = (t: "done" | "rescan" | null) => {
-    window.clearTimeout(toastTimer);
-    setToast(t);
-    if (t === "done") toastTimer = window.setTimeout(() => setToast((x) => (x === "done" ? null : x)), 3000);
-  };
-  onCleanup(() => {
-    gen++;
-    window.clearTimeout(toastTimer);
-  });
+  onCleanup(scanner.dispose);
 
   const scan = async () => {
     const e = entry();
     if (!e || scanning() || overCap()) return;
-    const my = ++gen;
     const list = symbols();
     const key = scanKey();
     const id = screen().indicatorId ?? "";
@@ -231,62 +192,15 @@ export function ScriptScreener(props: Props) {
       source: src.kind === "index" ? `index:${src.code}` : "watchlist",
       symbols: list.length,
     });
-    batch(() => {
-      setScanning(true);
-      setProgress({ done: 0, total: list.length });
-      setMarks([]);
-      showToast(null);
+    await scanner.start({
+      symbols: list,
+      key,
+      run: (events) => runScriptScan({ entry: e, inputs: inputs(), interval: runInterval(), closedOnly: screen().waitClose, symbols: list }, events),
     });
-    const next = new Map<string, ScriptRow>();
-    let pending: ScriptRow[] = [];
-    let flushTimer: number | undefined;
-    const flush = () => {
-      flushTimer = undefined;
-      if (my !== gen) return;
-      for (const r of pending) next.set(r.symbol, r);
-      pending = [];
-      batch(() => {
-        setResults(new Map(next));
-        setProgress({ done: next.size, total: list.length });
-      });
-    };
-    setResults(new Map());
-    setResultsKey(key);
-    try {
-      await runScriptScan(
-        { entry: e, inputs: inputs(), interval: runInterval(), closedOnly: screen().waitClose, symbols: list },
-        {
-          wanted: () => my === gen,
-          onRow: (row) => {
-            pending.push(row);
-            flushTimer ??= window.setTimeout(flush, 100);
-          },
-          onMark: (k, title) => {
-            if (!marks().some((m) => m.key === k)) setMarks([...marks(), { key: k, title, kind: "signal" }]);
-          },
-        },
-      );
-    } finally {
-      if (my === gen) {
-        window.clearTimeout(flushTimer);
-        flush();
-        setScanning(false);
-        showToast("done");
-      }
-    }
   };
-  const stop = () => {
-    gen++;
-    setScanning(false);
-  };
+  const stop = scanner.stop;
   // A change of what the results were computed for asks for a rescan.
-  createEffect(
-    on(scanKey, (k) => {
-      const done = resultsKey();
-      if (done !== null && done !== k && !scanning()) showToast("rescan");
-      else if (done === k && toast() === "rescan") showToast(null);
-    }, { defer: true }),
-  );
+  createEffect(on(scanKey, (k) => scanner.keyChanged(k), { defer: true }));
 
   // ── Rows shown ──
   const [search, setSearch] = createSignal<string | null>(null);
@@ -307,13 +221,8 @@ export function ScriptScreener(props: Props) {
     const apply = () => {
       const e = getIndicatorEntry(id);
       const cols = e ? declaredColumns(e, e.defaultInputs) : [];
-      gen++;
       batch(() => {
-        setScanning(false);
-        setResults(new Map());
-        setResultsKey(null);
-        setMarks([]);
-        showToast(null);
+        scanner.clear();
         update((s) => ({ ...s, indicatorId: id, inputs: {}, filters: initialFilters(e, cols), columns: null, sort: null }));
       });
     };
@@ -447,7 +356,7 @@ export function ScriptScreener(props: Props) {
   const [headMenu, setHeadMenu] = createSignal<{ key: string; el: HTMLElement } | null>(null);
   let manageBtn!: HTMLButtonElement;
   const [manageOpen, setManageOpen] = createSignal(false);
-  const table = createRowWindow({ count: () => rows().length, rowHeight: ROW_H, overscan: OVERSCAN, overscanAfter: OVERSCAN + 1, firstHeight: 600 });
+  const table = tableRows(() => rows().length);
   const range = table.range;
   const shownRows = createMemo(() => rows().slice(range().first, range().end));
   const setColumns = (fn: (keys: string[]) => string[]) => update((s) => ({ ...s, columns: fn(visible().map((c) => c.key)) }));
@@ -630,14 +539,13 @@ export function ScriptScreener(props: Props) {
         ref={table.ref}
         onScroll={table.onScroll}
       >
-        <table class="scr-table" classList={{ "is-scanning": scanning() }} style={{ width: `max(${SYMBOL_W + visible().length * COL_W + SETUP_W}px, 100%)` }}>
-          <colgroup>
-            <col style={{ width: `${SYMBOL_W}px` }} />
-            <For each={visible()}>{() => <col style={{ width: `${COL_W}px` }} />}</For>
-            <col />
-          </colgroup>
-          <thead>
-            <tr>
+        <TableFrame
+          classList={{ "is-scanning": scanning() }}
+          symbolWidth={SYMBOL_W}
+          columns={visible()}
+          columnWidth={() => COL_W}
+          head={
+            <>
               <th
                 class="scr-th scr-th-symbol"
                 classList={{ "is-sorted": isSorted(SYMBOL_KEY), "is-menu": headMenu()?.key === SYMBOL_KEY }}
@@ -688,93 +596,79 @@ export function ScriptScreener(props: Props) {
               </th>
               <For each={visible()}>
                 {(c) => (
-                  <th
-                    class="scr-th is-right"
-                    classList={{ "is-sorted": isSorted(c.key), "is-menu": headMenu()?.key === c.key }}
-                    onClick={(e) => setHeadMenu({ key: c.key, el: e.currentTarget })}
-                  >
-                    <div class="scr-th-wrap" title={c.title}>
+                  <ColumnHead
+                    right
+                    sorted={isSorted(c.key)}
+                    menuOpen={headMenu()?.key === c.key}
+                    hint={c.title}
+                    title={c.title}
+                    arrow={
                       <Show when={isSorted(c.key)}>
                         <span class="scr-sort-btn is-active" classList={{ "is-asc": sortOrder() === "asc" }}>
                           <Icon name="scr-sort-active" size={18} />
                         </span>
                       </Show>
-                      <div class="scr-th-title">
-                        <div class="scr-th-upper">{c.title}</div>
-                      </div>
-                    </div>
-                  </th>
+                    }
+                    onMenu={(el) => setHeadMenu({ key: c.key, el })}
+                  />
                 )}
               </For>
-              <th class="scr-th scr-th-setup">
-                <button
-                  ref={manageBtn}
-                  type="button"
-                  class="scr-setup-btn"
-                  classList={{ "is-open": manageOpen() }}
-                  title="Manage columns"
-                  aria-label="Manage columns"
-                  disabled={!allColumns().length}
-                  onClick={() => setManageOpen(!manageOpen())}
-                >
-                  <Icon name="sscr-columns" size={28} />
-                </button>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="scr-spacer" style={{ height: `${range().first * ROW_H}px` }} />
-            <For each={shownRows()}>
-              {(r) => {
-                const ticker = bareTicker(r.symbol);
-                const flag = () => props.flagOf(ticker);
-                return (
-                  <tr
-                    class="scr-tr"
-                    classList={{ "is-selected": selected() === r.symbol, "is-pending": scanning() && pending(r) }}
-                    onClick={() => {
-                      setSelected(r.symbol);
-                      props.onSymbolPicked(ticker);
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setSelected(r.symbol);
-                      setRowMenu({ x: e.clientX, y: e.clientY, symbol: r.symbol });
-                    }}
-                  >
-                    <td class="scr-td scr-td-symbol">
-                      <span class="scr-ticker-cell">
-                        <Show when={flag()} keyed>
-                          {(fl) => (
-                            <span class="scr-row-flag" style={{ color: FLAG_HEX[fl] }}>
-                              <Icon name="scr-flag" />
-                            </span>
-                          )}
-                        </Show>
-                        <span class="ot-ticker-logo ot-ticker-logo--md scr-row-logo" aria-hidden="true">{ticker.charAt(0)}</span>
-                        <span class="scr-ticker-chip" data-no-translate>{ticker}</span>
-                        <span class="sscr-name" title={r.error ?? names().get(ticker)}>
-                          {r.error ? r.error : names().get(ticker) ?? ""}
-                        </span>
+            </>
+          }
+          setup={
+            <SetupButton
+              ref={(el) => (manageBtn = el)}
+              open={manageOpen()}
+              title="Manage columns"
+              icon="sscr-columns"
+              disabled={!allColumns().length}
+              onClick={() => setManageOpen(!manageOpen())}
+            />
+          }
+          range={range()}
+          count={rows().length}
+        >
+          <For each={shownRows()}>
+            {(r) => {
+              const ticker = bareTicker(r.symbol);
+              const flag = () => props.flagOf(ticker);
+              return (
+                <TableRow
+                  classList={{ "is-selected": selected() === r.symbol, "is-pending": scanning() && pending(r) }}
+                  onClick={() => {
+                    setSelected(r.symbol);
+                    props.onSymbolPicked(ticker);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setSelected(r.symbol);
+                    setRowMenu({ x: e.clientX, y: e.clientY, symbol: r.symbol });
+                  }}
+                  symbol={
+                    <span class="scr-ticker-cell">
+                      <RowFlag flag={flag()} />
+                      <RowLogo ticker={ticker} />
+                      <span class="scr-ticker-chip" data-no-translate>{ticker}</span>
+                      <span class="sscr-name" title={r.error ?? names().get(ticker)}>
+                        {r.error ? r.error : names().get(ticker) ?? ""}
                       </span>
-                    </td>
-                    <For each={visible()}>
-                      {(c) => (
-                        <td class="scr-td is-right">
-                          <span style={{ color: c.kind === "value" && r.cells[c.key]?.value != null ? colorOf(c.key) : undefined }}>
-                            {cellText(c, r.cells[c.key]?.value)}
-                          </span>
-                        </td>
-                      )}
-                    </For>
-                    <td class="scr-td" />
-                  </tr>
-                );
-              }}
-            </For>
-            <tr class="scr-spacer" style={{ height: `${Math.max(0, rows().length - range().end) * ROW_H}px` }} />
-          </tbody>
-        </table>
+                    </span>
+                  }
+                >
+                  <For each={visible()}>
+                    {(c) => (
+                      <td class="scr-td is-right">
+                        <span style={{ color: c.kind === "value" && r.cells[c.key]?.value != null ? colorOf(c.key) : undefined }}>
+                          {cellText(c, r.cells[c.key]?.value)}
+                        </span>
+                      </td>
+                    )}
+                  </For>
+                </TableRow>
+              );
+            }}
+          </For>
+        </TableFrame>
         <Show when={!screen().indicatorId}>
           <div class="scr-empty">Add an indicator to scan the symbols</div>
         </Show>
@@ -871,7 +765,7 @@ export function ScriptScreener(props: Props) {
         {(id) => (
           <Show when={filterById(id)}>
             <Popover anchor={pillEls.get(id)} onClose={() => setOpenFilter(null)} width={300}>
-              <FilterEditor
+              <ScriptFilterEditor
                 filter={filterById(id)!}
                 column={columnByKey().get(filterById(id)!.key)}
                 valueColumns={allColumns().filter((c) => c.kind === "value" && c.key !== filterById(id)!.key)}
@@ -957,8 +851,7 @@ export function ScriptScreener(props: Props) {
           const close = () => setHeadMenu(null);
           return (
             <Popover anchor={m.el} onClose={close} width={240}>
-              <PopItem title="Sort ascending" icon="scr-menu-sort-asc" selected={isSorted(m.key) && sortOrder() === "asc"} onClick={() => { close(); sortBy(m.key, "asc"); }} />
-              <PopItem title="Sort descending" icon="scr-menu-sort-desc" selected={isSorted(m.key) && sortOrder() === "desc"} onClick={() => { close(); sortBy(m.key, "desc"); }} />
+              <SortItems order={isSorted(m.key) ? sortOrder() : null} onSort={(order) => { close(); sortBy(m.key, order); }} />
               <Show when={m.key !== SYMBOL_KEY}>
                 <PopDivider />
                 <Show when={at() < keys().length - 1}>
@@ -1023,84 +916,6 @@ export function ScriptScreener(props: Props) {
           />
         )}
       </Show>
-    </div>
-  );
-}
-
-/** The filter popover of a pill: title, Reset and remove, the condition, the right side. */
-function FilterEditor(props: {
-  filter: ScriptFilter;
-  column: ScriptColumn | undefined;
-  /** The other value columns a value can be compared with. */
-  valueColumns: ScriptColumn[];
-  onChange: (f: ScriptFilter) => void;
-  onRemove: () => void;
-  onReset: () => void;
-}) {
-  const f = () => props.filter;
-  const signal = () => props.column?.kind === "signal";
-  const ops = (): ScriptOp[] => (signal() ? SIGNAL_OPS : VALUE_OPS);
-  const range = () => f().op === "between" || f().op === "outside";
-  const targets = () => [
-    { value: "value", label: "Value" },
-    ...PRICE_TARGETS.map((p, i) => ({ value: p.key, label: p.title, divider: i === 0 })),
-    ...props.valueColumns.map((c, i) => ({ value: c.key, label: c.title, divider: i === 0 })),
-  ];
-  const targetLabel = () => (f().other ? targets().find((t) => t.value === f().other)?.label ?? f().other! : "Value");
-  const setOp = (op: string) => {
-    const next = op as ScriptOp;
-    const wantRange = next === "between" || next === "outside";
-    props.onChange({ ...f(), op: next, ...(wantRange ? { other: undefined } : {}), ...(next === "true" ? { value: null } : {}) });
-  };
-  return (
-    <div class="scr-editor sscr-editor">
-      <div class="scr-editor-header">
-        <div class="scr-editor-title">{props.column?.title ?? f().key}</div>
-        <div class="scr-editor-tools" role="toolbar">
-          <button type="button" class="scr-text-btn" classList={{ "is-hidden": !filterComplete(f()) }} onClick={props.onReset}>
-            Reset
-          </button>
-          <span class="scr-editor-tools-divider" classList={{ "is-hidden": !filterComplete(f()) }} />
-          <button type="button" class="scr-text-btn scr-icon-only" aria-label="Remove" onClick={props.onRemove}>
-            <Icon name="scr-trash" size={18} />
-          </button>
-        </div>
-      </div>
-      <div class="scr-manual">
-        <SelectButton
-          class="scr-select--stretch"
-          label={f().op ? FILTER_OPS[f().op!].label : "Select condition"}
-          options={ops().map((o) => ({ value: o, label: FILTER_OPS[o].label, icon: FILTER_OPS[o].icon ? `scr-op-lg-${FILTER_OPS[o].icon}` : undefined }))}
-          value={f().op ?? ""}
-          onChange={setOp}
-        />
-        <Show when={f().op === "trueWithin"}>
-          <ValueInput value={f().value ?? null} placeholder="Bars" unit="bars" onValue={(v) => props.onChange({ ...f(), value: v === null ? null : Math.max(0, Math.round(v)) })} />
-        </Show>
-        <Show when={!signal()}>
-          <Show when={!range()}>
-            <SelectButton
-              label={targetLabel()}
-              options={targets()}
-              value={f().other ?? "value"}
-              onChange={(t) => props.onChange({ ...f(), other: t === "value" ? undefined : t })}
-            />
-          </Show>
-          <Show
-            when={range()}
-            fallback={
-              <Show when={!f().other}>
-                <ValueInput value={f().value ?? null} placeholder="Enter value" unit={null} onValue={(v) => props.onChange({ ...f(), value: v })} />
-              </Show>
-            }
-          >
-            <div class="scr-range-values">
-              <ValueInput value={f().value ?? null} placeholder="From" unit={null} onValue={(v) => props.onChange({ ...f(), value: v })} />
-              <ValueInput value={f().value2 ?? null} placeholder="To" unit={null} onValue={(v) => props.onChange({ ...f(), value2: v })} />
-            </div>
-          </Show>
-        </Show>
-      </div>
     </div>
   );
 }
