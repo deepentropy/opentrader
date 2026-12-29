@@ -15,6 +15,7 @@ import { Portal } from "solid-js/web";
 import { ChartContextMenu, type CtxNode } from "../chart/ChartContextMenu";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
+import { createPointerDrag } from "../../components/resize-drag";
 import { TOP_TABS, type Tab } from "../../data/right-rail-tabs";
 import { COMMUNITY_ENABLED } from "../../data/community/api";
 import { ALERTS_AVAILABLE } from "../../data/alerts-available";
@@ -88,8 +89,8 @@ export function RightRailTabs(props: Props) {
   };
   /** A drag just ended on a button: its click is not a selection. */
   let swallowClick = false;
-  let stopDrag: (() => void) | null = null;
-  onCleanup(() => stopDrag?.());
+  const tabDrag = createPointerDrag({ threshold: DRAG_START, cursor: "grabbing" });
+  onCleanup(tabDrag.stop);
 
   const select = (id: string) => {
     if (swallowClick) return;
@@ -100,19 +101,15 @@ export function RightRailTabs(props: Props) {
    *  from the buttons' places when the drag starts. */
   function onPointerDown(e: PointerEvent, id: string) {
     if (e.button !== 0) return;
-    const x0 = e.clientX;
-    const y0 = e.clientY;
     let slots: { group: RailGroup; mid: number }[] = [];
     let split = 0;
-    let started = false;
     const target = (y: number): { group: RailGroup; index: number } => {
       const group: RailGroup = y > split ? "bottom" : "top";
       return { group, index: slots.filter((s) => s.group === group && s.mid < y).length };
     };
-    const onMove = (ev: PointerEvent) => {
-      if (!started) {
-        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START) return;
-        started = true;
+    const follow = (ev: PointerEvent) => setDrag({ id, x: ev.clientX, y: ev.clientY, ...target(ev.clientY) });
+    tabDrag.begin(e, {
+      onStart: (ev) => {
         const read = (el: HTMLElement, group: RailGroup) =>
           [...el.querySelectorAll<HTMLElement>("[data-rail-id]")]
             .filter((b) => b.dataset.railId !== id)
@@ -127,33 +124,18 @@ export function RightRailTabs(props: Props) {
         const topEnd = top.length ? top[top.length - 1].bottom : topRef.getBoundingClientRect().top;
         const bottomStart = bottom.length ? bottom[0].top : bottomRef.getBoundingClientRect().bottom;
         split = (topEnd + bottomStart) / 2;
-        document.body.style.cursor = "grabbing";
-      }
-      setDrag({ id, x: ev.clientX, y: ev.clientY, ...target(ev.clientY) });
-    };
-    const finish = (commit: boolean) => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("keydown", onKey, true);
-      stopDrag = null;
-      const d = drag();
-      setDrag(null);
-      if (!started) return;
-      document.body.style.cursor = "";
-      swallowClick = true;
-      setTimeout(() => (swallowClick = false), 0);
-      if (commit && d) setRailLayout(moveInLayout(layout(), d.id, d.group, d.index));
-    };
-    const onUp = () => finish(true);
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape" || !started) return;
-      ev.stopPropagation();
-      finish(false);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("keydown", onKey, true);
-    stopDrag = () => finish(false);
+        follow(ev);
+      },
+      onMove: follow,
+      onEnd: (commit, started) => {
+        const d = drag();
+        setDrag(null);
+        if (!started) return;
+        swallowClick = true;
+        setTimeout(() => (swallowClick = false), 0);
+        if (commit && d) setRailLayout(moveInLayout(layout(), d.id, d.group, d.index));
+      },
+    });
   }
 
   /** A group's buttons while dragging: the dragged one out, the placeholder in. */

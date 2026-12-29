@@ -19,6 +19,7 @@ import { basketFormula, groupCounts, groupsOf, loadThemes, members, searchThemes
 import { translateWith } from "../../i18n/translator";
 import { DEFAULT_WIDTHS, MIN_WIDTHS, setThemesPrefs, themesPrefs, type PaneWidths, type SortKey } from "./themes-prefs";
 import { inlineSign } from "../../components/reading-direction";
+import { createResizeDrag, within } from "../../components/resize-drag";
 import { heatTickers } from "./themes-heatmap";
 import { ThemesHeatmap } from "./ThemesHeatmap";
 import { dayText } from "./themes-format";
@@ -166,34 +167,25 @@ function ThemesBrowser(props: { host: ThemesScreenProps; themes: Themes }) {
   /** The table or heatmap keeps this much when a column grows. */
   const MIDDLE_MIN = 320;
   const Resizer = (r: { pane: keyof PaneWidths }) => {
-    let stop: (() => void) | null = null;
-    onCleanup(() => stop?.());
-    const begin = (e: MouseEvent) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      const startX = e.clientX;
-      const start = widths()[r.pane];
-      const middle = body.querySelector<HTMLElement>(":scope > .themes-companies, :scope > .themes-heatmap")?.offsetWidth ?? 0;
-      const max = Math.max(MIN_WIDTHS[r.pane], start + middle - MIDDLE_MIN);
+    const begin = createResizeDrag({
+      axis: "x",
       // The detail is on the end side: it grows when its edge moves toward the start.
-      const sign = inlineSign() * (r.pane === "detail" ? -1 : 1);
-      const at = (ev: MouseEvent) => Math.round(Math.min(max, Math.max(MIN_WIDTHS[r.pane], start + sign * (ev.clientX - startX))));
-      const move = (ev: MouseEvent) => setDragged({ [r.pane]: at(ev) });
-      const up = (ev: MouseEvent) => {
-        stop?.();
-        setThemesPrefs({ widths: { ...themesPrefs().widths, [r.pane]: at(ev) } });
+      direction: () => (r.pane === "detail" ? -inlineSign() : inlineSign()) as 1 | -1,
+      bodyClass: "themes-resizing",
+      start: (e) => {
+        if (e.button !== 0) return null;
+        const start = widths()[r.pane];
+        const middle = body.querySelector<HTMLElement>(":scope > .themes-companies, :scope > .themes-heatmap")?.offsetWidth ?? 0;
+        const limits = within(MIN_WIDTHS[r.pane], Math.max(MIN_WIDTHS[r.pane], start + middle - MIDDLE_MIN));
+        return { size: start, clamp: (w) => Math.round(limits(w)) };
+      },
+      onMove: (w) => setDragged({ [r.pane]: w }),
+      onCommit: (w) => {
+        setThemesPrefs({ widths: { ...themesPrefs().widths, [r.pane]: w } });
         setDragged({});
-      };
-      stop = () => {
-        window.removeEventListener("mousemove", move);
-        window.removeEventListener("mouseup", up);
-        document.body.classList.remove("themes-resizing");
-        stop = null;
-      };
-      document.body.classList.add("themes-resizing");
-      window.addEventListener("mousemove", move);
-      window.addEventListener("mouseup", up);
-    };
+      },
+    });
+    onCleanup(begin.stop);
     return (
       <div class="themes-resizer">
         <div

@@ -38,6 +38,7 @@ import { abbreviatedPrice } from "../chart/price-format";
 import { localNumber } from "../../i18n/format";
 import { fieldText, pluginFields } from "../../data/plugin-fields";
 import { createPopover } from "../../components/popover";
+import { createPointerDrag } from "../../components/resize-drag";
 import { translateWith } from "../../i18n/translator";
 import { lastNoteOf } from "../../data/symbol-notes";
 import { AllNotesPage, NotesCard, SymbolNotesPage } from "./notes/SymbolNotes";
@@ -224,8 +225,8 @@ export function WatchlistDetail(props: Props) {
   // Dragging a section by its heading: the section leaves the flow, a placeholder of its height shows where it lands.
   let bodyEl: HTMLDivElement | undefined;
   const [drag, setDrag] = createSignal<SectionDrag | null>(null);
-  let stopDrag: (() => void) | null = null;
-  onCleanup(() => stopDrag?.());
+  const sectionDrag = createPointerDrag({ threshold: DRAG_START, cursor: "grabbing" });
+  onCleanup(sectionDrag.stop);
   /** The order shown: while dragging, the dragged section where it would land. */
   const shownOrder = () => {
     const d = drag();
@@ -236,10 +237,7 @@ export function WatchlistDetail(props: Props) {
     if (e.button !== 0 || !heading || (e.target as HTMLElement).closest("button, a, input") || !bodyEl) return;
     e.preventDefault();
     const body = bodyEl;
-    const x0 = e.clientX;
-    const y0 = e.clientY;
-    let started = false;
-    let lastY = y0;
+    let lastY = e.clientY;
     let scrollTop0 = 0;
     let frame = 0;
     // The other sections' middles with the dragged one out of the flow, in body-scroll terms.
@@ -260,11 +258,9 @@ export function WatchlistDetail(props: Props) {
       }
       frame = requestAnimationFrame(scroll);
     };
-    const onMove = (ev: PointerEvent) => {
-      lastY = ev.clientY;
-      if (!started) {
-        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START) return;
-        started = true;
+    sectionDrag.begin(e, {
+      onStart: (ev) => {
+        lastY = ev.clientY;
         const blocks = [...body.querySelectorAll<HTMLElement>("[data-section]")];
         const own = blocks.find((b) => b.dataset.section === id);
         const height = own?.getBoundingClientRect().height ?? 0;
@@ -277,35 +273,20 @@ export function WatchlistDetail(props: Props) {
             const top = r.top > ownTop ? r.top - height : r.top;
             return { id: b.dataset.section as SectionId, mid: top + r.height / 2 };
           });
-        document.body.style.cursor = "grabbing";
         setDrag({ id, x: ev.clientX, y: ev.clientY, before: place(ev.clientY), label: (heading.firstElementChild ?? heading).textContent ?? "", height });
         frame = requestAnimationFrame(scroll);
-        return;
-      }
-      update(ev.clientX, ev.clientY);
-    };
-    const finish = (commit: boolean) => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("keydown", onKey, true);
-      cancelAnimationFrame(frame);
-      stopDrag = null;
-      const d = drag();
-      setDrag(null);
-      if (!started) return;
-      document.body.style.cursor = "";
-      if (commit && d) setPrefs((p) => ({ ...p, order: moveSection(p.order, d.id, d.before) }));
-    };
-    const onUp = () => finish(true);
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape" || !started) return;
-      ev.stopPropagation();
-      finish(false);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("keydown", onKey, true);
-    stopDrag = () => finish(false);
+      },
+      onMove: (ev) => {
+        lastY = ev.clientY;
+        update(ev.clientX, ev.clientY);
+      },
+      onEnd: (commit, started) => {
+        cancelAnimationFrame(frame);
+        const d = drag();
+        setDrag(null);
+        if (started && commit && d) setPrefs((p) => ({ ...p, order: moveSection(p.order, d.id, d.before) }));
+      },
+    });
   }
 
   // Outside-click / Esc closes any open header popover.

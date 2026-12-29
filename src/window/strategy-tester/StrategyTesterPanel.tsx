@@ -15,6 +15,7 @@
 import { Show, For, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
+import { createResizeDrag, within } from "../../components/resize-drag";
 import { Popover, PopItem, PopDivider } from "../screener/Popover";
 import { strategyTester } from "../../data/strategy-tester-store";
 import {
@@ -265,24 +266,15 @@ export function StrategyTesterPanel(props: Props) {
   const contentHeight = () => strategyTester.height() || DEFAULT_HEIGHT;
   const maxContent = () => Math.max(MIN_HEIGHT, (rootRef?.parentElement?.clientHeight ?? 0) - CHART_MIN - FOOTER);
 
-  function beginResize(e: MouseEvent) {
-    if (strategyTester.collapsed() || strategyTester.maximized()) return;
-    e.preventDefault();
-    const startY = e.clientY;
-    const startH = contentHeight();
-    const maxH = maxContent();
-    const next = (ev: MouseEvent) => Math.min(maxH, Math.max(MIN_HEIGHT, startH + (startY - ev.clientY)));
-    const onMove = (ev: MouseEvent) => strategyTester.setHeight(next(ev), false);
-    const onUp = (ev: MouseEvent) => {
-      strategyTester.setHeight(next(ev), true);
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-    };
-    document.body.style.cursor = "ns-resize";
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  }
+  const beginResize = createResizeDrag({
+    axis: "y",
+    direction: -1,
+    cursor: "ns-resize",
+    start: () =>
+      strategyTester.collapsed() || strategyTester.maximized() ? null : { size: contentHeight(), clamp: within(MIN_HEIGHT, maxContent()) },
+    onMove: (h) => strategyTester.setHeight(h, false),
+    onCommit: (h) => strategyTester.setHeight(h, true),
+  });
 
   const style = () => {
     if (strategyTester.maximized()) return { height: "100%" };

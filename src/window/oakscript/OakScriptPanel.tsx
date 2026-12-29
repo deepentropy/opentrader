@@ -33,6 +33,7 @@ import { requestPostUpdate, requestShare } from "../../data/community/share";
 import { newerCode, skipUpdate, takeUpdate, type PostScriptUpdate } from "../../data/community/post-scripts";
 import { date as dayText } from "../../community-shared/dates";
 import { Tooltip } from "../../components/Tooltip";
+import { createResizeDrag, within } from "../../components/resize-drag";
 import * as kv from "../../data/kv";
 import * as scripts from "../../data/oakscript-store";
 import { getOakEngine, OakEngineError } from "./engine";
@@ -620,23 +621,13 @@ export function OakScriptPanel(props: Props) {
   /** Parent is the chart-pane flex column (chart canvas + this + BottomBar). */
   const maxHeight = () => Math.max(MIN_HEIGHT, (rootRef?.parentElement?.clientHeight ?? 0) - CHART_MIN);
 
-  function beginResize(e: MouseEvent) {
-    if (minimized() || maximized()) return;
-    e.preventDefault();
-    const startY = e.clientY;
-    const startH = height();
-    const maxH = maxHeight();
-    const onMove = (ev: MouseEvent) =>
-      setHeight(Math.min(maxH, Math.max(MIN_HEIGHT, startH + (startY - ev.clientY))));
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-    };
-    document.body.style.cursor = "row-resize";
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  }
+  const beginResize = createResizeDrag({
+    axis: "y",
+    direction: -1,
+    cursor: "row-resize",
+    start: () => (minimized() || maximized() ? null : { size: height(), clamp: within(MIN_HEIGHT, maxHeight()) }),
+    onMove: setHeight,
+  });
 
   const styleHeight = () => {
     if (maximized() || fills()) return "100%";

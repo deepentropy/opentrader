@@ -27,6 +27,7 @@ import { For, Show, createSignal, onCleanup, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Icon, IconSvg } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
+import { createResizeDrag } from "../../components/resize-drag";
 import { broker, brokerOf } from "../../data/trading/broker";
 import { pluginBroker } from "../../data/trading/plugin-broker";
 import { tradingUi } from "../../data/trading/trading-ui";
@@ -162,22 +163,14 @@ function TicketTabs() {
 const DOM_MIN_WIDTH = 314;
 
 /** Left-edge resize of the docked ticket. */
-function beginResize(e: MouseEvent) {
-  e.preventDefault();
-  const startX = e.clientX;
-  const startW = tradingUi.ticketWidth();
-  const next = (ev: MouseEvent) => startW + (startX - ev.clientX);
-  const onMove = (ev: MouseEvent) => tradingUi.setTicketWidth(next(ev), false);
-  const onUp = (ev: MouseEvent) => {
-    tradingUi.setTicketWidth(next(ev), true);
-    window.removeEventListener("mousemove", onMove);
-    window.removeEventListener("mouseup", onUp);
-    document.body.style.cursor = "";
-  };
-  document.body.style.cursor = "ew-resize";
-  window.addEventListener("mousemove", onMove);
-  window.addEventListener("mouseup", onUp);
-}
+const beginResize = createResizeDrag({
+  axis: "x",
+  direction: -1,
+  cursor: "ew-resize",
+  start: () => ({ size: tradingUi.ticketWidth() }),
+  onMove: (w) => tradingUi.setTicketWidth(w, false),
+  onCommit: (w) => tradingUi.setTicketWidth(w, true),
+});
 
 /** The docked ticket on its DOM tab. */
 function DomShell() {

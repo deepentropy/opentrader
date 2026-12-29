@@ -7,6 +7,7 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import * as kv from "../../../data/kv";
 import { inlineSign } from "../../../components/reading-direction";
+import { createResizeDrag } from "../../../components/resize-drag";
 import { COL_WIDTHS_KEY, DEFAULT_COL_W, DEFAULT_SYMBOL_W, MAX_COL_W, MIN_COL_W, SYMBOL_COL_KEY, loadColWidths } from "./prefs";
 import { type WatchlistCx } from "./context";
 import { setWatchlistNeed, tableWidth } from "./need-width";
@@ -56,55 +57,62 @@ export function createColumns(cx: WatchlistCx): ColumnsApi {
   /** Drag a column's right-edge divider to resize that column (clamped);
    *  persists on release. The shared grid template repaints both header and
    *  rows; the guide line follows the divider while dragging. */
-  function startColResize(e: PointerEvent, key: string) {
-    e.preventDefault();
-    e.stopPropagation();
-    const handle = e.currentTarget as HTMLElement;
-    const startX = e.clientX;
-    const isSymbol = key === SYMBOL_COL_KEY;
-    const startW = colWidths()[key] ?? (isSymbol ? DEFAULT_SYMBOL_W : visibleCols().find((c) => c.key === key)?.width ?? DEFAULT_COL_W);
-    const min = isSymbol ? 60 : MIN_COL_W;
-    const max = isSymbol ? MAX_COL_W : MAX_COL_W;
-    resizing = true;
-    showGuide(handle);
-    const onMove = (ev: PointerEvent) => {
+  const colResize = (key: string) => {
+    let handle!: HTMLElement;
+    return createResizeDrag<PointerEvent>({
+      axis: "x",
       // The divider is at the column's end edge: the left one right to left.
-      const w = Math.max(min, Math.min(max, startW + (ev.clientX - startX) * inlineSign()));
-      setColWidths((prev) => ({ ...prev, [key]: w }));
-      showGuide(handle);
-    };
-    const onUp = (ev: PointerEvent) => {
-      document.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerup", onUp);
-      resizing = false;
-      // Released over the divider: it is still hovered, keep its guide.
-      if (!handle.contains(document.elementFromPoint(ev.clientX, ev.clientY))) setGuide(null);
-      try {
-        kv.setItem(COL_WIDTHS_KEY, JSON.stringify(colWidths()));
-      } catch {
-        /* best-effort */
-      }
-    };
-    document.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerup", onUp);
-  }
+      direction: inlineSign,
+      events: "pointer",
+      start: (e) => {
+        handle = e.currentTarget as HTMLElement;
+        const isSymbol = key === SYMBOL_COL_KEY;
+        const startW = colWidths()[key] ?? (isSymbol ? DEFAULT_SYMBOL_W : visibleCols().find((c) => c.key === key)?.width ?? DEFAULT_COL_W);
+        const min = isSymbol ? 60 : MIN_COL_W;
+        resizing = true;
+        showGuide(handle);
+        return { size: startW, clamp: (w) => Math.max(min, Math.min(MAX_COL_W, w)) };
+      },
+      onMove: (w) => {
+        setColWidths((prev) => ({ ...prev, [key]: w }));
+        showGuide(handle);
+      },
+      onCommit: (_w, ev) => {
+        resizing = false;
+        // Released over the divider: it is still hovered, keep its guide.
+        if (!handle.contains(document.elementFromPoint(ev.clientX, ev.clientY))) setGuide(null);
+        try {
+          kv.setItem(COL_WIDTHS_KEY, JSON.stringify(colWidths()));
+        } catch {
+          /* best-effort */
+        }
+      },
+    });
+  };
   /** Column divider in the header: the resize grab area plus the hover line.
    *  Hidden (CSS) on the last column: there is no divider there, so the
    *  last column is not resizable. */
-  const colResizeHandle = (key: string) => (
-    <span
-      class="watchlist-col-resize"
-      role="separator"
-      aria-orientation="vertical"
-      onPointerDown={(e) => startColResize(e, key)}
-      onPointerEnter={(e) => {
-        if (!resizing) showGuide(e.currentTarget);
-      }}
-      onPointerLeave={() => {
-        if (!resizing) setGuide(null);
-      }}
-    />
-  );
+  const colResizeHandle = (key: string) => {
+    const begin = colResize(key);
+    return (
+      <span
+        class="watchlist-col-resize"
+        role="separator"
+        aria-orientation="vertical"
+        onPointerDown={(e) => {
+          // The press is the divider's alone, not also the header cell's under it.
+          e.stopPropagation();
+          begin(e);
+        }}
+        onPointerEnter={(e) => {
+          if (!resizing) showGuide(e.currentTarget);
+        }}
+        onPointerLeave={() => {
+          if (!resizing) setGuide(null);
+        }}
+      />
+    );
+  };
 
   return {
     get asideEl() { return asideEl; }, set asideEl(v: HTMLElement) { asideEl = v; },

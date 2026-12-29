@@ -12,6 +12,7 @@
  */
 import { Match, Show, Switch, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
 import { EdgeToggle } from "../../components/EdgeToggle";
+import { createResizeDrag, within } from "../../components/resize-drag";
 import { RightRailTabs } from "./RightRailTabs";
 import { Watchlist } from "./Watchlist";
 import { WatchlistDetail } from "./WatchlistDetail";
@@ -107,24 +108,18 @@ export function RightRail(props: Props) {
     if (detailHeight() < px) setDetailHeight(Math.min(maxH, px));
   }
 
-  function beginDetailResize(e: MouseEvent) {
-    e.preventDefault();
-    const startY = e.clientY;
-    const startH = detailHeight();
-    // Drag UP grows the detail (it sits below the divider); cap so the
-    // watchlist keeps a usable minimum.
-    const maxH = Math.max(DETAIL_MIN, (stackRef?.clientHeight ?? 0) - WATCHLIST_MIN);
-    const onMove = (ev: MouseEvent) =>
-      setDetailHeight(Math.min(maxH, Math.max(DETAIL_MIN, startH + (startY - ev.clientY))));
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-    };
-    document.body.style.cursor = "row-resize";
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  }
+  // Drag UP grows the detail (it sits below the divider); cap so the
+  // watchlist keeps a usable minimum.
+  const beginDetailResize = createResizeDrag({
+    axis: "y",
+    direction: -1,
+    cursor: "row-resize",
+    start: () => ({
+      size: detailHeight(),
+      clamp: within(DETAIL_MIN, Math.max(DETAIL_MIN, (stackRef?.clientHeight ?? 0) - WATCHLIST_MIN)),
+    }),
+    onMove: setDetailHeight,
+  });
 
   // ── Panel width ─────────────────────────────────────────────────────────
   const [width, setWidth] = createSignal(loadWidth());
@@ -158,39 +153,35 @@ export function RightRail(props: Props) {
     ro.observe(row);
     onCleanup(() => ro.disconnect());
   });
-  function beginWidthResize(e: PointerEvent) {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const handle = e.currentTarget as HTMLElement;
-    handle.setPointerCapture(e.pointerId);
-    const startX = e.clientX;
-    const startW = props.activeTab && fits() ? shownWidth() : 0;
-    const max = Math.max(WIDTH_MIN, shared() - CHART_MIN);
-    const onMove = (ev: PointerEvent) => {
-      const w = startW - (ev.clientX - startX);
+  // The widest the panel goes in this drag, read at the press.
+  let dragMax = WIDTH_MIN;
+  const beginWidthResize = createResizeDrag<PointerEvent>({
+    axis: "x",
+    direction: -1,
+    cursor: "ew-resize",
+    events: "captured",
+    start: (e) => {
+      if (e.button !== 0) return null;
+      dragMax = Math.max(WIDTH_MIN, shared() - CHART_MIN);
+      return { size: props.activeTab && fits() ? shownWidth() : 0 };
+    },
+    // Not clamped before the test: a drag past the minimum width closes the panel.
+    onMove: (w) => {
       if (w < CLOSE_UNDER) {
         if (props.activeTab) props.setActiveTab(null);
         return;
       }
-      setWidth(Math.min(max, Math.max(minWidth(), w)));
+      setWidth(Math.min(dragMax, Math.max(minWidth(), w)));
       if (!props.activeTab) props.setActiveTab(lastTab);
-    };
-    const onUp = () => {
-      handle.removeEventListener("pointermove", onMove);
-      handle.removeEventListener("pointerup", onUp);
-      handle.removeEventListener("pointercancel", onUp);
-      document.body.style.cursor = "";
+    },
+    onCommit: () => {
       try {
         kv.setItem(WIDTH_KEY, String(Math.round(width())));
       } catch {
         /* best-effort */
       }
-    };
-    document.body.style.cursor = "ew-resize";
-    handle.addEventListener("pointermove", onMove);
-    handle.addEventListener("pointerup", onUp);
-    handle.addEventListener("pointercancel", onUp);
-  }
+    },
+  });
 
   return (
     <div

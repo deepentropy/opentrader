@@ -12,6 +12,7 @@ import { translate, translateWith } from "../../i18n/translator";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { confirmDelete } from "../../components/Dialogs";
+import { createResizeDrag } from "../../components/resize-drag";
 import { AnswerText, symbolsOf } from "./AnswerText";
 import { assistantPanel, ASSISTANT_MIN_WIDTH } from "../../data/assistant/panel";
 import { activeChat, answerConfirm, chats, codingAgentPrompt, HANDOFF, warmUp, deleteChat, newChat, openChat, rateAnswer, renameChat, running, send, stop, type AttachedFile, type ChatMessage, type ToolStep } from "../../data/assistant/session";
@@ -54,22 +55,15 @@ export function AssistantPanel(props: { ticker: string }) {
 
 
   // Resizer: drag the 4 px strip; the panel grows to the left.
-  const beginResize = (e: MouseEvent) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = assistantPanel.width();
-    const maxW = () => Math.max(ASSISTANT_MIN_WIDTH, document.documentElement.clientWidth - (overlay() ? 100 : 360));
-    const onMove = (ev: MouseEvent) => assistantPanel.setWidth(Math.min(maxW(), startW + (startX - ev.clientX)));
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-      assistantPanel.setWidth(assistantPanel.width(), true);
-    };
-    document.body.style.cursor = "ew-resize";
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  };
+  const maxW = () => Math.max(ASSISTANT_MIN_WIDTH, document.documentElement.clientWidth - (overlay() ? 100 : 360));
+  const beginResize = createResizeDrag({
+    axis: "x",
+    direction: -1,
+    cursor: "ew-resize",
+    start: () => ({ size: assistantPanel.width(), clamp: (w) => Math.min(maxW(), w) }),
+    onMove: (w) => assistantPanel.setWidth(w),
+    onCommit: () => assistantPanel.setWidth(assistantPanel.width(), true),
+  });
   // Escape closes the overlay, unless a menu or a field takes it.
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -5,6 +5,7 @@
 import { Show, createSignal, type JSX } from "solid-js";
 import * as kv from "../../data/kv";
 import { EdgeToggle } from "../../components/EdgeToggle";
+import { createResizeDrag, within } from "../../components/resize-drag";
 
 type Props = {
   /** Which side of the chart: "left" (the editor) or "right" (the Lab panel); the places keep their sides. */
@@ -32,29 +33,23 @@ export function LabSide(props: Props) {
   };
   let root!: HTMLDivElement;
 
-  function beginResize(e: MouseEvent) {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = width();
-    // The chart beside it gives the width (down to CHART_MIN).
-    const chart = root.parentElement?.querySelector<HTMLElement>(":scope > .lab-chart")?.offsetWidth ?? 0;
-    const max = Math.max(props.minWidth, startW + chart - CHART_MIN);
-    const next = (ev: MouseEvent) => {
-      const dx = ev.clientX - startX;
-      return Math.round(Math.min(max, Math.max(props.minWidth, startW + (props.side === "left" ? dx : -dx))));
-    };
-    const onMove = (ev: MouseEvent) => setWidth(next(ev));
-    const onUp = (ev: MouseEvent) => {
-      setWidth(next(ev));
+  const beginResize = createResizeDrag({
+    axis: "x",
+    direction: () => (props.side === "left" ? 1 : -1),
+    cursor: "col-resize",
+    start: () => {
+      const startW = width();
+      // The chart beside it gives the width (down to CHART_MIN).
+      const chart = root.parentElement?.querySelector<HTMLElement>(":scope > .lab-chart")?.offsetWidth ?? 0;
+      const limits = within(props.minWidth, Math.max(props.minWidth, startW + chart - CHART_MIN));
+      return { size: startW, clamp: (w) => Math.round(limits(w)) };
+    },
+    onMove: setWidth,
+    onCommit: (w) => {
+      setWidth(w);
       kv.setItem(props.storageKey, String(width()));
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-    };
-    document.body.style.cursor = "col-resize";
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  }
+    },
+  });
 
   return (
     <div

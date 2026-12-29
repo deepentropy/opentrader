@@ -82,6 +82,7 @@ import { scriptResultsCsv } from "./script-csv";
 import { csvFileName } from "./screener-csv";
 import { saveFile } from "../../data/save-file";
 import { showConfirm, showNotice, showRename } from "../../components/Dialogs";
+import { createResizeDrag } from "../../components/resize-drag";
 import { translateWith } from "../../i18n/translator";
 
 /** The view type menu (the reference app order). */
@@ -339,46 +340,39 @@ export function ScreenerPanel(props: Props) {
   });
 
   // Bottom panel: drag the 4 px strip at its top edge; the panel grows upward.
-  const beginResizeHeight = (e: MouseEvent) => {
-    e.preventDefault();
-    const startY = e.clientY;
-    const startH = screenerPanel.height();
-    const maxH = () => Math.max(PANEL_MIN_HEIGHT, document.documentElement.clientHeight - 200);
-    const onMove = (ev: MouseEvent) => screenerPanel.setHeight(Math.min(maxH(), startH + (startY - ev.clientY)));
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-      screenerPanel.setHeight(screenerPanel.height(), true);
-    };
-    document.body.style.cursor = "ns-resize";
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  };
+  const maxHeight = () => Math.max(PANEL_MIN_HEIGHT, document.documentElement.clientHeight - 200);
+  const beginResizeHeight = createResizeDrag({
+    axis: "y",
+    direction: -1,
+    cursor: "ns-resize",
+    start: () => ({ size: screenerPanel.height(), clamp: (h) => Math.min(maxHeight(), h) }),
+    onMove: (h) => screenerPanel.setHeight(h),
+    onCommit: () => screenerPanel.setHeight(screenerPanel.height(), true),
+  });
 
   // The right panel over the charts (the header's "Move split-view to overlay") instead of beside them.
   const overlay = () => dock() === "right" && screenerPanel.mode() === "overlay";
   /** The overlay's width: the one dragged last, else half the window (the reference app). */
   const overlayWidth = () => screenerPanel.overlayWidth() ?? Math.max(PANEL_MIN_WIDTH, Math.round(document.documentElement.clientWidth / 2));
   // Resizer: drag the 4 px strip; the panel grows to the left. The split view and the overlay keep their own widths.
-  const beginResize = (e: MouseEvent) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const over = overlay();
-    const startW = over ? overlayWidth() : screenerPanel.width();
-    const set = (px: number, commit = false) => (over ? screenerPanel.setOverlayWidth(px, commit) : screenerPanel.setWidth(px, commit));
-    const maxW = () => Math.max(over ? OVERLAY_MIN_WIDTH : PANEL_MIN_WIDTH, document.documentElement.clientWidth - (over ? 100 : 360));
-    const onMove = (ev: MouseEvent) => set(Math.min(maxW(), startW + (startX - ev.clientX)));
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-      set(over ? overlayWidth() : screenerPanel.width(), true);
-    };
-    document.body.style.cursor = "ew-resize";
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  };
+  // Which of the two a drag sizes is the one shown at its press.
+  let dragsOverlay = false;
+  const setDragged = (px: number, commit = false) =>
+    dragsOverlay ? screenerPanel.setOverlayWidth(px, commit) : screenerPanel.setWidth(px, commit);
+  const draggedWidth = () => (dragsOverlay ? overlayWidth() : screenerPanel.width());
+  const maxWidth = () =>
+    Math.max(dragsOverlay ? OVERLAY_MIN_WIDTH : PANEL_MIN_WIDTH, document.documentElement.clientWidth - (dragsOverlay ? 100 : 360));
+  const beginResize = createResizeDrag({
+    axis: "x",
+    direction: -1,
+    cursor: "ew-resize",
+    start: () => {
+      dragsOverlay = overlay();
+      return { size: draggedWidth(), clamp: (w) => Math.min(maxWidth(), w) };
+    },
+    onMove: (w) => setDragged(w),
+    onCommit: () => setDragged(draggedWidth(), true),
+  });
 
   // Maximize (the control panel's): the head folds into the topbar row, the results take the panel (the reference
   // app's in-panel full screen; the header's Fullscreen mode gives the panel the window). Escape inside the screener
