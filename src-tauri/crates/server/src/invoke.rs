@@ -17,7 +17,7 @@ use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use opentrader_core::commands::{self as core, args};
-use opentrader_core::data::types::SubscribeMsg;
+use opentrader_core::data::types::{SubscribeMsg, Timespan};
 use opentrader_core::error::Error;
 use opentrader_core::screener::fields::Field;
 use opentrader_core::screener::scan::Operand;
@@ -262,7 +262,7 @@ fn minutes(n: u32) -> u32 {
 }
 
 fn bar_secs(a: &args::AggregatesBefore) -> u32 {
-    if a.timespan == "second" { history_room::second_size(a.mult) } else { minutes(a.mult) }
+    if a.timespan == Timespan::Second { history_room::second_size(a.mult) } else { minutes(a.mult) }
 }
 
 /// One route per served command: `ROUTES` names them (checked against
@@ -346,7 +346,7 @@ async fn get_aggregates_before(state: &Shared, _: &HeaderMap, body: &Bytes) -> A
     // A window longer than one answer: its newest part, and where the rest starts.
     let days = max_days(bar_secs(&a));
     let rest = if a.span_days > days {
-        history::rest_of_window(&state.provider, &a.symbol, &a.timespan, a.before_sec, a.span_days.min(history_room::MAX_DAYS), days).await?
+        history::rest_of_window(&state.provider, &a.symbol, a.timespan, a.before_sec, a.span_days.min(history_room::MAX_DAYS), days).await?
     } else {
         None
     };

@@ -14,7 +14,7 @@ use crate::data::provider::{entitlements, Provider};
 use crate::data::market_rest::split_day;
 use crate::data::symbol::SymbolRef;
 use crate::data::calendar::SessionCalendar;
-use crate::data::types::Candle;
+use crate::data::types::{Candle, Timespan};
 use crate::error::{Error, Result};
 use crate::memo::Memo;
 use chrono::{Duration, NaiveDate};
@@ -324,7 +324,7 @@ fn recent_window(cal: &SessionCalendar, end: NaiveDate, days: u32) -> (NaiveDate
 pub async fn get_aggregates_before(
     provider: &Provider,
     symbol: String,
-    timespan: String,
+    timespan: Timespan,
     mult: u32,
     // Seconds since epoch. `f64` (not i64) because specta forbids exporting
     // 64-bit ints to TypeScript, and it matches `Candle.time`'s type anyway.
@@ -342,19 +342,19 @@ pub async fn get_aggregates_before(
         .date_of(before_sec as i64 - 1)
         .ok_or_else(|| invalid_before(before_sec))?;
     let (from, to) = aggregates_before_window(&cal, to, span_days);
-    let family = match timespan.as_str() {
-        "second" => BarFamily::Second,
-        _ => BarFamily::Minute,
+    let family = match timespan {
+        Timespan::Second => BarFamily::Second,
+        Timespan::Minute | Timespan::Day => BarFamily::Minute,
     };
     // Older than the key's history floor: exhausted, no request.
     let Some((from, to)) = clamp_to_floor(family, from, to).await else {
         return Ok(Vec::new());
     };
 
-    let span = match timespan.as_str() {
-        "second" => Span::Second(mult),
-        "minute" => Span::MinuteChunked(mult),
-        other => return Err(Error::invalid(format!("unsupported timespan for aggregates-before: {other}"))),
+    let span = match timespan {
+        Timespan::Second => Span::Second(mult),
+        Timespan::Minute => Span::MinuteChunked(mult),
+        Timespan::Day => return Err(Error::invalid(format!("unsupported timespan for aggregates-before: {}", timespan.as_str()))),
     };
     let (bars, partial) = chained_aggs(provider, &cal, &sym, span, from, to, true, false).await?;
     if partial {
@@ -380,7 +380,7 @@ pub struct Rest {
 pub async fn rest_of_window(
     provider: &Provider,
     symbol: &str,
-    timespan: &str,
+    timespan: Timespan,
     before_sec: f64,
     span_days: u32,
     days: u32,
@@ -390,7 +390,7 @@ pub async fn rest_of_window(
         return Ok(None);
     }
     let cal = calendar_of(provider, &sym).await?;
-    let floor = entitlements::history_floor(if timespan == "second" { BarFamily::Second } else { BarFamily::Minute }).await;
+    let floor = entitlements::history_floor(if timespan == Timespan::Second { BarFamily::Second } else { BarFamily::Minute }).await;
     Ok(rest_after(&cal, floor, before_sec, span_days, days))
 }
 

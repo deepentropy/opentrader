@@ -21,7 +21,7 @@ use super::outbox::{self, Out, Outbox};
 use super::Plugins;
 use crate::data::calendar::SessionCalendar;
 use crate::data::session::{Subsession, SymbolSession};
-use crate::data::types::{Candle, ChartAggregate, ChartQuote, Snapshot, SymbolSearchResult, TickerInfo, TradeTick};
+use crate::data::types::{Candle, ChartAggregate, ChartQuote, Snapshot, SymbolSearchResult, TickerInfo, Timespan, TradeTick};
 use opentrader_core::host::HostRef;
 use opentrader_core::plugins::hub::{HubEvent, PluginError};
 use opentrader_core::sync::LockExt;
@@ -194,11 +194,11 @@ pub struct HistoryDepth {
 
 impl HistoryDepth {
     /// The depth of a unit's bars (weeks and months are built from days).
-    fn of(&self, unit: &str) -> Option<f64> {
+    fn of(&self, unit: Timespan) -> Option<f64> {
         match unit {
-            "second" => self.second,
-            "minute" => self.minute,
-            _ => self.day,
+            Timespan::Second => self.second,
+            Timespan::Minute => self.minute,
+            Timespan::Day => self.day,
         }
         .filter(|d| d.is_finite() && *d > 0.0)
     }
@@ -217,9 +217,9 @@ struct Subscriptions {
 }
 
 /// A symbol's series of one bar size: the symbol, the unit and the multiplier.
-type RecentKey = (String, String, u32);
+type RecentKey = (String, Timespan, u32);
 /// A scroll-back page: the series' key, the time it ends before and its trading days.
-type PageKey = (String, String, u32, i64, u32);
+type PageKey = (String, Timespan, u32, i64, u32);
 
 /// The last `days` trading days of a symbol's bars, as read at `at` (and completed since by newer bars).
 struct Recent {
@@ -597,23 +597,23 @@ fn ticker_info_of(r: &Route, i: &Info) -> TickerInfo {
 }
 
 /// A resolution the plugin serves, and the bucket it is rebuilt to (seconds, 0 = as served).
-fn pick(intervals: &[String], unit: &str, mult: u32) -> Option<(String, u64)> {
+fn pick(intervals: &[String], unit: Timespan, mult: u32) -> Option<(String, u64)> {
     let served = |n: u32| {
         let name = match unit {
-            "second" => format!("{n}S"),
-            "minute" => n.to_string(),
-            _ => "1D".to_string(),
+            Timespan::Second => format!("{n}S"),
+            Timespan::Minute => n.to_string(),
+            Timespan::Day => "1D".to_string(),
         };
         intervals.iter().any(|i| i.eq_ignore_ascii_case(&name)).then_some(name)
     };
-    if unit == "day" {
+    if unit == Timespan::Day {
         return served(1).map(|n| (n, 0));
     }
     if let Some(n) = served(mult) {
         return Some((n, 0));
     }
     // The largest served size that divides it, rebuilt on the clock grid.
-    let step = if unit == "second" { 1 } else { 60 };
+    let step = if unit == Timespan::Second { 1 } else { 60 };
     (1..mult).rev().filter(|d| mult % d == 0).find_map(|d| served(d)).map(|n| (n, mult as u64 * step))
 }
 
@@ -651,9 +651,9 @@ fn rebuild(bars: Vec<Candle>, bucket: u64) -> Vec<Candle> {
     out
 }
 
-/// Bars of `unit` ("second", "minute", "day") × `mult` in [`from`, `to`] (UNIX seconds), at most `count` of them,
+/// Bars of `unit` × `mult` in [`from`, `to`] (UNIX seconds), at most `count` of them,
 /// the newest ones.
-pub async fn bars(app: &AppHandle, r: &Route, unit: &str, mult: u32, from: f64, to: f64, count: u64) -> Result<Vec<Candle>, String> {
+pub async fn bars(app: &AppHandle, r: &Route, unit: Timespan, mult: u32, from: f64, to: f64, count: u64) -> Result<Vec<Candle>, String> {
     let i = info(app, r).await?;
     let Some((resolution, bucket)) = pick(&i.intervals, unit, mult.max(1)) else {
         return Ok(Vec::new());
@@ -701,34 +701,25 @@ fn now() -> f64 {
 
 /// Bars of `unit` × `mult` in one trading day at most: its traded hours, and one more for a bar its open or close cuts
 /// (bars on a clock grid of their own).
-fn per_day(cal: &SessionCalendar, unit: &str, mult: u32) -> u64 {
-    if unit == "day" {
+fn per_day(cal: &SessionCalendar, unit: Timespan, mult: u32) -> u64 {
+    if unit == Timespan::Day {
         return 1;
     }
-    let bar = bar_seconds(unit, mult);
+    let bar = unit.bar_seconds(mult);
     (cal.day_minutes() as u64 * 60).div_ceil(bar).saturating_add(1).min(86_400u64.div_ceil(bar))
 }
 
 /// From the start of trading day `first` to the end of `last`: its start (UNIX seconds) and the bars it holds at most.
-fn window(cal: &SessionCalendar, unit: &str, mult: u32, first: NaiveDate, last: NaiveDate) -> (f64, u64) {
+fn window(cal: &SessionCalendar, unit: Timespan, mult: u32, first: NaiveDate, last: NaiveDate) -> (f64, u64) {
     let days = cal.trading_days_in_range(first, last).len().max(1) as u64;
     (cal.day_start(first) as f64, per_day(cal, unit, mult) * days)
-}
-
-/// Seconds of one bar of `unit` × `mult`.
-fn bar_seconds(unit: &str, mult: u32) -> u64 {
-    match unit {
-        "second" => mult.max(1) as u64,
-        "minute" => mult.max(1) as u64 * 60,
-        _ => 86_400,
-    }
 }
 
 /// The last `days` trading days of `unit` bars. A series read a moment ago answers at once; an older one asks only
 /// the bars from its last one on; one read over fewer days, or none, asks the whole window. The asks of a series that
 /// come while it is read wait for it.
-pub async fn recent(app: &AppHandle, r: &Route, unit: &str, mult: u32, days: u32) -> Result<Vec<Candle>, String> {
-    let key: RecentKey = (r.symbol.clone(), unit.to_string(), mult.max(1));
+pub async fn recent(app: &AppHandle, r: &Route, unit: Timespan, mult: u32, days: u32) -> Result<Vec<Candle>, String> {
+    let key: RecentKey = (r.symbol.clone(), unit, mult.max(1));
     let gate = state(app).reading.locked().entry(key.clone()).or_default().clone();
     let read = {
         let _turn = gate.lock().await;
@@ -742,7 +733,7 @@ pub async fn recent(app: &AppHandle, r: &Route, unit: &str, mult: u32, days: u32
     read
 }
 
-async fn read_recent(app: &AppHandle, r: &Route, key: &RecentKey, unit: &str, mult: u32, days: u32) -> Result<Vec<Candle>, String> {
+async fn read_recent(app: &AppHandle, r: &Route, key: &RecentKey, unit: Timespan, mult: u32, days: u32) -> Result<Vec<Candle>, String> {
     let to = now();
     // As the app's own history: the last `days` trading days before today, and today's bars.
     let cal = calendar(app, r).await?;
@@ -754,7 +745,7 @@ async fn read_recent(app: &AppHandle, r: &Route, key: &RecentKey, unit: &str, mu
         Some((at, _, series)) if at.elapsed() < RECENT_FRESH => series,
         Some((_, kept_days, series)) => {
             let last = series[series.len() - 1].time;
-            let newer_count = ((to - last) / bar_seconds(unit, mult) as f64).ceil().max(0.0) as u64 + 1;
+            let newer_count = ((to - last) / unit.bar_seconds(mult) as f64).ceil().max(0.0) as u64 + 1;
             let newer = bars(app, r, unit, mult, last, to, newer_count).await?;
             keep(app, key, kept_days, with_newer(&series, newer))
         }
@@ -762,7 +753,7 @@ async fn read_recent(app: &AppHandle, r: &Route, key: &RecentKey, unit: &str, mu
             let mut fresh = bars(app, r, unit, mult, from, to, count).await?;
             // No bars in the last sessions the calendar knows of (a holiday the plugin does not list): the newest bars
             // of the week before stand in for them, as a chart opened that day shows the last session (#429).
-            if fresh.is_empty() && unit != "day" {
+            if fresh.is_empty() && unit != Timespan::Day {
                 let earlier = cal.trading_days_before(first - chrono::Duration::days(1), STAND_IN_DAYS).first().copied();
                 if let Some(earlier) = earlier {
                     fresh = bars(app, r, unit, mult, cal.day_start(earlier) as f64, to, count).await?;
@@ -807,8 +798,8 @@ fn window_of(bars: &[Candle], from: f64, count: u64) -> Vec<Candle> {
 
 /// Bars strictly before `before_sec`, over `span_days` trading days. Pages are past bars: one read a while ago answers
 /// the same page again (a chart loaded again asks the page it asked before).
-pub async fn before(app: &AppHandle, r: &Route, unit: &str, mult: u32, before_sec: f64, span_days: u32) -> Result<Vec<Candle>, String> {
-    let key: PageKey = (r.symbol.clone(), unit.to_string(), mult.max(1), before_sec as i64, span_days);
+pub async fn before(app: &AppHandle, r: &Route, unit: Timespan, mult: u32, before_sec: f64, span_days: u32) -> Result<Vec<Candle>, String> {
+    let key: PageKey = (r.symbol.clone(), unit, mult.max(1), before_sec as i64, span_days);
     let kept = state(app).pages.locked().get(&key).filter(|(at, _)| at.elapsed() < PAGE_KEPT_FOR).map(|(_, bars)| bars.clone());
     if let Some(bars) = kept {
         return Ok(bars.to_vec());
@@ -819,7 +810,7 @@ pub async fn before(app: &AppHandle, r: &Route, unit: &str, mult: u32, before_se
         return Ok(Vec::new());
     };
     // The day of an intraday page's end is mostly after it (the chart's oldest bar opened it): one day more.
-    let n = span_days.max(1) as usize + usize::from(unit != "day");
+    let n = span_days.max(1) as usize + usize::from(unit != Timespan::Day);
     let first = cal.trading_days_before(last, n).first().copied().unwrap_or(last);
     let (from, count) = window(&cal, unit, mult, first, last);
     let page = bars(app, r, unit, mult, from, to, count).await?;
@@ -836,7 +827,7 @@ pub async fn before(app: &AppHandle, r: &Route, unit: &str, mult: u32, before_se
 
 /// The quote panel's numbers, from the last two daily bars.
 pub async fn snapshot(app: &AppHandle, r: &Route) -> Result<Snapshot, String> {
-    let daily = recent(app, r, "day", 1, 10).await?;
+    let daily = recent(app, r, Timespan::Day, 1, 10).await?;
     let last = daily.last().ok_or_else(|| format!("{}: no bars", r.symbol))?;
     let prev = daily.len().checked_sub(2).map(|i| daily[i].close).unwrap_or(last.open);
     let change = last.close - prev;
@@ -1712,17 +1703,17 @@ mod tests {
     #[test]
     fn picks_a_served_interval_or_a_divisor() {
         let served = iv(&["1", "5", "15", "60", "1D"]);
-        assert_eq!(pick(&served, "minute", 5), Some(("5".into(), 0)));
-        assert_eq!(pick(&served, "minute", 45), Some(("15".into(), 2700)));
-        assert_eq!(pick(&served, "minute", 7), Some(("1".into(), 420)));
-        assert_eq!(pick(&served, "day", 1), Some(("1D".into(), 0)));
-        assert_eq!(pick(&served, "second", 5), None);
-        assert_eq!(pick(&iv(&["1S"]), "second", 10), Some(("1S".into(), 10)));
+        assert_eq!(pick(&served, Timespan::Minute, 5), Some(("5".into(), 0)));
+        assert_eq!(pick(&served, Timespan::Minute, 45), Some(("15".into(), 2700)));
+        assert_eq!(pick(&served, Timespan::Minute, 7), Some(("1".into(), 420)));
+        assert_eq!(pick(&served, Timespan::Day, 1), Some(("1D".into(), 0)));
+        assert_eq!(pick(&served, Timespan::Second, 5), None);
+        assert_eq!(pick(&iv(&["1S"]), Timespan::Second, 10), Some(("1S".into(), 10)));
         // Hours only (#332): the chart asks the served size itself and builds 2 and 4 hours from it; nothing under it.
         let hours = iv(&["60", "1D"]);
-        assert_eq!(pick(&hours, "minute", 60), Some(("60".into(), 0)));
-        assert_eq!(pick(&hours, "minute", 240), Some(("60".into(), 14_400)));
-        assert_eq!(pick(&hours, "minute", 30), None);
+        assert_eq!(pick(&hours, Timespan::Minute, 60), Some(("60".into(), 0)));
+        assert_eq!(pick(&hours, Timespan::Minute, 240), Some(("60".into(), 14_400)));
+        assert_eq!(pick(&hours, Timespan::Minute, 30), None);
     }
 
     #[test]
@@ -1784,7 +1775,7 @@ mod tests {
         // No depth: the window as asked, the count kept when it fits.
         assert_eq!(reachable(None, now - 10.0 * day, now, 2880, 300, now), Some((now - 10.0 * day, 2880)));
         let depth = HistoryDepth { second: None, minute: Some(30.0), day: Some(0.0) };
-        assert_eq!((depth.of("minute"), depth.of("day"), depth.of("second")), (Some(30.0), None, None));
+        assert_eq!((depth.of(Timespan::Minute), depth.of(Timespan::Day), depth.of(Timespan::Second)), (Some(30.0), None, None));
     }
 
     fn cal(tz: &str, session: &str, extended: Option<&str>, holidays: &str) -> SessionCalendar {
@@ -1800,18 +1791,18 @@ mod tests {
         let d = |y, m, day| NaiveDate::from_ymd_opt(y, m, day).unwrap();
         // NSE (#363): 375 minutes a day, a holiday on Friday 20/11/2026: Monday 16 to Monday 23 is 5 trading days.
         let nse = cal("Asia/Kolkata", "0915-1530", None, "20261120");
-        assert_eq!(per_day(&nse, "minute", 1), 376);
-        assert_eq!(per_day(&nse, "minute", 5), 76);
-        assert_eq!(per_day(&nse, "second", 15), 1501);
-        assert_eq!(per_day(&nse, "day", 1), 1);
-        let (from, count) = window(&nse, "minute", 1, d(2026, 11, 16), d(2026, 11, 23));
+        assert_eq!(per_day(&nse, Timespan::Minute, 1), 376);
+        assert_eq!(per_day(&nse, Timespan::Minute, 5), 76);
+        assert_eq!(per_day(&nse, Timespan::Second, 15), 1501);
+        assert_eq!(per_day(&nse, Timespan::Day, 1), 1);
+        let (from, count) = window(&nse, Timespan::Minute, 1, d(2026, 11, 16), d(2026, 11, 23));
         assert_eq!((from as i64, count), (d(2026, 11, 16).and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp() - 19_800, 376 * 5));
         // Extended hours count; around the clock keeps whole days.
-        assert_eq!(per_day(&cal("America/New_York", "0930-1600", Some("0400-2000"), ""), "minute", 1), 961);
+        assert_eq!(per_day(&cal("America/New_York", "0930-1600", Some("0400-2000"), ""), Timespan::Minute, 1), 961);
         let crypto = cal("UTC", "24x7", None, "");
-        assert_eq!(per_day(&crypto, "minute", 1), 1440);
-        assert_eq!(per_day(&crypto, "minute", 7), 206);
-        assert_eq!(window(&crypto, "day", 1, d(2026, 11, 1), d(2026, 11, 30)).1, 30);
+        assert_eq!(per_day(&crypto, Timespan::Minute, 1), 1440);
+        assert_eq!(per_day(&crypto, Timespan::Minute, 7), 206);
+        assert_eq!(window(&crypto, Timespan::Day, 1, d(2026, 11, 1), d(2026, 11, 30)).1, 30);
     }
 
     fn c(t: f64, close: f64) -> Candle {

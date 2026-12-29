@@ -112,7 +112,7 @@ pub mod args {
     #[serde(rename_all = "camelCase")]
     pub struct AggregatesBefore {
         pub symbol: String,
-        pub timespan: String,
+        pub timespan: crate::data::types::Timespan,
         pub mult: u32,
         pub before_sec: f64,
         pub span_days: u32,

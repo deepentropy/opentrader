@@ -5,6 +5,7 @@ use super::cache::{persist_closed_days, persist_packed_days, read_day_cache, rea
 use super::corporate_actions::split_epoch;
 use super::{get_json, seg, Candle};
 use crate::data::trading_calendar;
+use crate::data::types::Timespan;
 use anyhow::Result;
 use chrono::{DateTime, Duration as ChronoDuration, NaiveDate};
 use serde::Deserialize;
@@ -64,13 +65,11 @@ impl BarsAnswer {
 }
 
 /// The `tf` of a bar request: `mult` and the unit letter of `timespan`.
-fn timeframe(mult: u32, timespan: &str) -> String {
+fn timeframe(mult: u32, timespan: Timespan) -> String {
     let unit = match timespan {
-        "second" => "s",
-        "minute" => "m",
-        "hour" => "h",
-        "week" => "w",
-        _ => "d",
+        Timespan::Second => "s",
+        Timespan::Minute => "m",
+        Timespan::Day => "d",
     };
     format!("{}{unit}", mult.max(1))
 }
@@ -81,15 +80,15 @@ const MAX_SECOND_PAGES: usize = 4;
 
 /// Fetch bars for `ticker` from `from`..`to` (inclusive, `YYYY-MM-DD` or
 /// unix-ms strings). `mult` is the bucket-width multiplier and `timespan` the
-/// unit ("second", "minute", "day"). One HTTP call (seconds: more when the
-/// answer is cut, see [`MAX_SECOND_PAGES`]); the gateway buckets server-side
+/// unit. One HTTP call (seconds: more when the answer is cut, see
+/// [`MAX_SECOND_PAGES`]); the gateway buckets server-side
 /// and returns only this ticker's bars. The returned bool is `true` when the
 /// answer was `truncated` (oldest bars cut) — the cache uses it to decide how
 /// far back it may safely sentinel no-trade days.
 async fn fetch_aggs(
     ticker: &str,
     mult: u32,
-    timespan: &str,
+    timespan: Timespan,
     from: &str,
     to: &str,
     adjusted: bool,
@@ -125,7 +124,7 @@ async fn fetch_aggs(
         out.extend(page);
         // Seconds: the next page ends just before the oldest bar received.
         match oldest {
-            Some(t) if answer.truncated && timespan == "second" && pages < MAX_SECOND_PAGES => {
+            Some(t) if answer.truncated && timespan == Timespan::Second && pages < MAX_SECOND_PAGES => {
                 to = ((t as i64) * 1000 - 1).to_string();
             }
             _ => break answer.truncated,
@@ -149,7 +148,7 @@ pub async fn fetch_second_aggs(
     to: NaiveDate,
     adjusted: bool,
 ) -> Result<Vec<Candle>> {
-    fetch_aggs_cached(ticker, mult, "second", from, to, true, adjusted).await
+    fetch_aggs_cached(ticker, mult, Timespan::Second, from, to, true, adjusted).await
 }
 
 /// Live-tail fetch: `mult`-second bars strictly newer than `since_sec` (UNIX
@@ -167,7 +166,7 @@ pub async fn fetch_second_tail(
     fetch_aggs(
         ticker,
         mult,
-        "second",
+        Timespan::Second,
         &from_ms.to_string(),
         &to_ms.to_string(),
         adjusted,
@@ -188,7 +187,7 @@ pub async fn fetch_minute_aggs(
     to: NaiveDate,
     adjusted: bool,
 ) -> Result<Vec<Candle>> {
-    fetch_aggs_cached(ticker, mult, "minute", from, to, true, adjusted).await
+    fetch_aggs_cached(ticker, mult, Timespan::Minute, from, to, true, adjusted).await
 }
 
 /// Fetch daily candles over `[from, to]` (inclusive calendar dates), served from
@@ -206,7 +205,7 @@ pub async fn fetch_daily_aggs(
     to: NaiveDate,
     adjusted: bool,
 ) -> Result<Vec<Candle>> {
-    fetch_aggs_cached(ticker, 1, "day", from, to, false, adjusted).await
+    fetch_aggs_cached(ticker, 1, Timespan::Day, from, to, false, adjusted).await
 }
 
 /// Entitlement probe: the oldest `timespan` bar the plan can read for
@@ -214,7 +213,7 @@ pub async fn fetch_daily_aggs(
 /// limit=1` over 30 years up to today), ~0.4 s. Use a ticker listed before any
 /// plan's history floor, so the first bar marks the plan floor and not the
 /// listing date. A range wholly outside the plan answers `NOT_ENTITLED`.
-pub async fn probe_oldest_bar(ticker: &str, timespan: &str) -> Result<(Option<NaiveDate>, bool)> {
+pub async fn probe_oldest_bar(ticker: &str, timespan: Timespan) -> Result<(Option<NaiveDate>, bool)> {
     let to = crate::clock::utc().date_naive();
     let from = to - ChronoDuration::days(30 * 366);
     let answer: BarsAnswer = get_json(
@@ -248,7 +247,7 @@ pub async fn probe_oldest_bar(ticker: &str, timespan: &str) -> Result<(Option<Na
 async fn fetch_aggs_cached(
     ticker: &str,
     mult: u32,
-    timespan: &str,
+    timespan: Timespan,
     from: NaiveDate,
     to: NaiveDate,
     with_live_tail: bool,
@@ -262,9 +261,9 @@ async fn fetch_aggs_cached(
     // Adjusted and raw bars are different series — namespace them apart so a
     // toggle never reads the other basis's cached sessions.
     let timespan_ns = if adjusted {
-        timespan.to_string()
+        timespan.as_str().to_string()
     } else {
-        format!("{timespan}-raw")
+        format!("{}-raw", timespan.as_str())
     };
     let timespan_ns = timespan_ns.as_str();
 
@@ -282,7 +281,7 @@ async fn fetch_aggs_cached(
     // Read every closed (< today) trading day from cache: daily bars from the series' one file, intraday bars from a
     // file per session. A long intraday range is ~1254 small files; reading them sequentially was the bulk of a warm
     // load, so fan the reads out (per-day files are independent) and reassemble in date order afterwards.
-    let packed = timespan == "day";
+    let packed = timespan == Timespan::Day;
     let mut by_day: HashMap<NaiveDate, Option<Vec<Candle>>> = HashMap::new();
     if packed {
         let days = read_packed_days(&ticker, &epoch, timespan_ns, mult).await;

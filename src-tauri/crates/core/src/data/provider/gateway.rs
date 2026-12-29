@@ -18,7 +18,7 @@ use super::entitlements;
 use super::{DataProvider, HistoryProvider, RealtimeProvider, ReferenceProvider, SymbolChange};
 use crate::data::types::{
     Candle, DividendEvent, FilingList, FilingQuery, FilingText, Fundamentals, NewsItem, RevenueBreakdown, Snapshot, SplitEvent, SymbolSearchResult, TickerInfo,
-    WsHandle,
+    Timespan, WsHandle,
 };
 use crate::data::session::{Subsession, SymbolSession};
 use crate::data::symbol::SymbolRef;
@@ -449,9 +449,9 @@ impl DataProvider for GatewayProvider {
 
     async fn probe_history(&self) -> Result<HistoryProbe> {
         let (day, minute, second) = tokio::join!(
-            market_rest::probe_oldest_bar(PROBE_TICKER, "day"),
-            market_rest::probe_oldest_bar(PROBE_TICKER, "minute"),
-            market_rest::probe_oldest_bar(PROBE_TICKER, "second"),
+            market_rest::probe_oldest_bar(PROBE_TICKER, Timespan::Day),
+            market_rest::probe_oldest_bar(PROBE_TICKER, Timespan::Minute),
+            market_rest::probe_oldest_bar(PROBE_TICKER, Timespan::Second),
         );
         let (day, delayed) = day?;
         let fmt = |d: Option<chrono::NaiveDate>| d.map(|d| d.format("%Y-%m-%d").to_string());
