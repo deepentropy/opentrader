@@ -1,13 +1,13 @@
 /*
  * ChartContextMenu — the menu that opens on right-clicking the chart pane.
- * Ported to SolidJS from the reference mock. Renders in the
- * chart page DOM (not a separate window): 32px rows, 36px icon cell, 14px text,
- * bg #1f1f1f, 6px radius. Items/order/separators/shortcuts/icons are static;
- * dynamic pieces are filled by buildChartContextMenu in ChartView.
+ * Renders in the chart page DOM (not a separate window), as the app's Menu
+ * (components/Menu.tsx) with 14px text. Items/order/separators/shortcuts/icons
+ * are static; dynamic pieces are filled by buildChartContextMenu in ChartView.
  *
  * Purely presentational: ChartView owns open/close + supplies the node list.
  */
 import { createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { fitMenuRef } from "../../components/menu-fit";
 import { endEdge, inlineSign } from "../../components/reading-direction";
@@ -60,14 +60,6 @@ export const CtxIcons = {
   check: iconNode("glyph-menu-check-18"),
 };
 
-// Fresh checkmark per row — `CtxIcons.check` is a single DOM node (made once
-// at module init), so reusing it across several checked rows would leave it
-// only in the LAST row that mounted it.
-const CheckGlyph = () => iconNode("glyph-menu-check-18");
-
-// The submenu chevron (a 6×10 glyph in the trailing cell).
-const SubmenuArrow = () => iconNode("glyph-caret-right-6x10", { class: "ot-chart-ctx-arrow ot-flip-rtl", "aria-hidden": "true" });
-
 type Props = {
   x: number;
   y: number;
@@ -108,17 +100,37 @@ export function ChartContextMenu(props: Props) {
 
   const renderItems = (list: CtxNode[], isSub: boolean) =>
     list.map((n, i) => {
-      if (n.kind === "separator") return <div class="ot-chart-ctx-separator" role="separator" data-sep={i} />;
+      if (n.kind === "separator") return <MenuSeparator role="separator" data-sep={i} />;
       const checked = () => (typeof n.checked === "function" ? n.checked() : n.checked);
-      // The CtxIcons are single DOM nodes: a copy per row, so rows sharing an
-      // icon (one alert row per source) each show it.
-      const leading = () => (checked() ? <CheckGlyph /> : n.icon instanceof Node ? n.icon.cloneNode(true) : n.icon);
       return (
-        <div
-          class={`ot-chart-ctx-item${n.disabled ? " is-disabled" : ""}${openSub() === n.id ? " is-active" : ""}`}
+        <MenuItem
+          as="div"
           role="menuitem"
           aria-disabled={n.disabled || undefined}
           aria-haspopup={n.submenu ? "menu" : undefined}
+          // The icon cell is kept even when empty, so the labels stay in one column; a checked row shows the tick
+          // in place of its icon. The CtxIcons are single DOM nodes: a copy per row, so rows sharing an icon (one
+          // alert row per source) each show it.
+          iconSpace
+          icon={n.icon instanceof Node ? n.icon.cloneNode(true) : n.icon}
+          checked={checked() ? true : undefined}
+          shortcut={n.shortcut}
+          submenu={!!n.submenu}
+          inactive={n.disabled}
+          selected={openSub() === n.id}
+          trailing={
+            n.onRemove && (
+              <button
+                type="button"
+                class="ot-chart-ctx-remove"
+                aria-label="Remove"
+                title="Remove"
+                onClick={(e) => { e.stopPropagation(); props.onClose(); n.onRemove!(); }}
+              >
+                {iconNode("glyph-trash-18", { "aria-hidden": "true" })}
+              </button>
+            )
+          }
           onMouseEnter={(e) => {
             if (n.submenu) {
               const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -131,22 +143,8 @@ export function ChartContextMenu(props: Props) {
           }}
           onClick={() => select(n)}
         >
-          <span class="ot-chart-ctx-icon">{leading()}</span>
-          <span class="ot-chart-ctx-label">{n.label}</span>
-          {n.shortcut && <span class="ot-chart-ctx-shortcut" data-no-translate>{n.shortcut}</span>}
-          {n.submenu && <SubmenuArrow />}
-          {n.onRemove && (
-            <button
-              type="button"
-              class="ot-chart-ctx-remove"
-              aria-label="Remove"
-              title="Remove"
-              onClick={(e) => { e.stopPropagation(); props.onClose(); n.onRemove!(); }}
-            >
-              {iconNode("glyph-trash-18", { "aria-hidden": "true" })}
-            </button>
-          )}
-        </div>
+          {n.label}
+        </MenuItem>
       );
     });
 
@@ -158,23 +156,25 @@ export function ChartContextMenu(props: Props) {
 
   return (
     <>
-      <div
+      <Menu
         ref={fitMenuRef(() => ({ x: props.x, y: props.y, endX: props.endX, endY: props.endY }))}
+        textSize={14}
         class="ot-chart-ctx-menu"
         role="menu"
         onContextMenu={(e) => e.preventDefault()}
       >
         {renderItems(props.nodes, false)}
-      </div>
+      </Menu>
       {subParent()?.submenu && (
-        <div
+        <Menu
           ref={fitMenuRef(() => ({ x: subPos().left, y: subPos().top }))}
+          textSize={14}
           class="ot-chart-ctx-menu ot-chart-ctx-submenu"
           role="menu"
           onContextMenu={(e) => e.preventDefault()}
         >
           {renderItems(subParent()!.submenu!, true)}
-        </div>
+        </Menu>
       )}
     </>
   );

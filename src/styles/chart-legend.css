@@ -474,9 +474,15 @@ html.theme-light .ot-ind-legend-row.is-selected {
 }
 
 /* "Chart syncing" menu (ChartSyncMenu): uppercase 11 px title, one row of
- * group icons (7 px padding, radius 4, hover / active background). */
+ * group icons (7 px padding, radius 4, hover / active background). A small panel, not a Menu: it draws its own
+ * shell, and takes its place over the chart from .ot-chart-ctx-menu (chart-context-menu.css). */
 .ot-chart-sync-menu {
-  padding: 4px 8px;
+  padding: 4px 0;
+  border-radius: 6px;
+  background: var(--ot-popover-bg);
+  box-shadow: 0 2px 4px var(--ot-shadow-40);
+  color: var(--ot-text);
+  font-size: 14px;
 }
 .ot-chart-sync-title {
   font-size: 11px;
