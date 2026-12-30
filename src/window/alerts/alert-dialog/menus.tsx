@@ -43,7 +43,7 @@ export function AdMenu(props: { variant: "box" | "inline"; value: string; option
           <>
             <Show when={o.right}><span class="ad-option-right">{o.right}</span></Show>
             <Show when={o.play}>
-              <Tooltip text="Play" side="bottom">
+              <Tooltip text="Play" side="start">
                 <span class="ad-option-play" role="button" aria-label="Play" onClick={(e) => { e.stopPropagation(); o.play!(); }}>
                   <IconSvg name="ui-play-circle-18" />
                 </span>

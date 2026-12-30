@@ -567,8 +567,11 @@
 .ad-field:last-child { margin-bottom: 0; }
 .ad-field > .ad-label { display: block; margin-bottom: 8px; }
 .ad-check { display: grid; grid-template-columns: 18px 1fr; column-gap: 8px; row-gap: 6px; align-items: center; margin-bottom: 20px; }
-/* The kit's drawn box is over the native check box: the ring of keyboard focus the native box had. */
-.ad-check .drawing-settings-checkbox-box:has(input:focus-visible) { outline: 2px solid var(--ot-line-accent); outline-offset: 2px; }
+/* The kit's drawn box (the dialogs' look) is over the native check box, which stays the control: it fills the box,
+   unseen, and its ring of keyboard focus is drawn around the box. */
+.ad-check .cp3-checkbox { cursor: default; }
+.ad-check .cp3-checkbox input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.ad-check .cp3-checkbox:has(input:focus-visible) { outline: 2px solid var(--ot-line-accent); outline-offset: 2px; }
 .ad-check-title { font-weight: 600; }
 .ad-check-desc { grid-column: 1 / -1; font-size: 13px; color: var(--ot-text-muted); }
 .ad-indent { margin: -10px 0 20px; }

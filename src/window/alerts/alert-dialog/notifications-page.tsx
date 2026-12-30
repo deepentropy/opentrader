@@ -34,10 +34,10 @@ export function notificationsPage(cx: NotificationsCx): JSX.Element {
     },
   ];
 
-  /** The box of a check row: the kit's drawn box over the native check box, which keeps the keys and the click on
-   *  the row's texts. */
+  /** The box of a check row: the kit's drawn box (the dialogs' look) over the native check box, which keeps the keys
+   *  and the click on the row's texts. */
   const checkBox = (checked: () => boolean, toggle: () => void) => (
-    <CheckMarkBox variant="drawing" checked={checked()}>
+    <CheckMarkBox variant="dialog" checked={checked()}>
       <input type="checkbox" checked={checked()} onChange={toggle} />
     </CheckMarkBox>
   );
