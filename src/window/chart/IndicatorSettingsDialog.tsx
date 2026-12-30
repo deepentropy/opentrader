@@ -23,6 +23,7 @@ import type { PlotDefaultVisible } from "./indicators/volume";
 import type { IndicatorStyleOverrides } from "./indicators/indicator-layer";
 import { Button } from "../../components/Button";
 import { Chevron } from "../../components/form/glyphs";
+import { Menu, MenuItem, MenuSeparator } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import { Dialog } from "../../components/Dialog";
 import type { IntervalVisibility, UnitVisibility } from "lightweight-charts-drawing/core/types";
@@ -348,23 +349,23 @@ export function IndicatorSettingsDialog(props: IndicatorSettingsProps) {
             Defaults <span class="cp3-select-caret"><Chevron /></span>
           </button>
           <Show when={defaultsOpen()}>
-            <div ref={defaultsMenu} class="cp3-menu settings-template-menu settings-defaults-menu" role="menu">
-              <div role="menuitem" class="cp3-menu-item" onClick={() => { reset(); setDefaultsOpen(false); }}>
-                <span class="cp3-menu-title">Reset settings</span>
-              </div>
+            <Menu ref={defaultsMenu} look="rounded" class="cp3-menu settings-template-menu settings-defaults-menu" role="menu">
+              <MenuItem as="div" role="menuitem" onClick={() => { reset(); setDefaultsOpen(false); }}>
+                Reset settings
+              </MenuItem>
               <Show when={!props.inputsOnly}>
-                <div role="menuitem" class="cp3-menu-item" onClick={() => { props.onSaveAsDefault(current()); setDefaultsOpen(false); }}>
-                  <span class="cp3-menu-title">Save as default</span>
-                </div>
+                <MenuItem as="div" role="menuitem" onClick={() => { props.onSaveAsDefault(current()); setDefaultsOpen(false); }}>
+                  Save as default
+                </MenuItem>
               </Show>
-              <div class="settings-popup-sep" role="separator" />
-              <div role="menuitem" class="cp3-menu-item" onClick={() => { exportSettings(); setDefaultsOpen(false); }}>
-                <span class="cp3-menu-title">Export settings…</span>
-              </div>
-              <div role="menuitem" class="cp3-menu-item" onClick={() => { importInput?.click(); setDefaultsOpen(false); }}>
-                <span class="cp3-menu-title">Import settings…</span>
-              </div>
-            </div>
+              <MenuSeparator role="separator" />
+              <MenuItem as="div" role="menuitem" onClick={() => { exportSettings(); setDefaultsOpen(false); }}>
+                Export settings…
+              </MenuItem>
+              <MenuItem as="div" role="menuitem" onClick={() => { importInput?.click(); setDefaultsOpen(false); }}>
+                Import settings…
+              </MenuItem>
+            </Menu>
           </Show>
           <input
             ref={importInput}

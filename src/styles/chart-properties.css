@@ -84,11 +84,6 @@
 .settings-template-menu { min-width: 180px; }
 /* A long template name is cut in a row of the shared Menu. */
 .settings-template-menu .ot-menu-item__label { max-width: 220px; }
-.settings-popup-sep {
-  height: 1px;
-  margin: 4px 0;
-  background: var(--ot-surface-hover);
-}
 /* Remove button: 22 px, r4, trash icon grey, hover #4A4A4A + #DBDBDB; shown
    while the row is hovered. */
 .settings-template-remove {
