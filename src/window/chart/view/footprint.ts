@@ -25,9 +25,8 @@ import type { OHLC } from "../chart-types";
 import type { FootprintStyle, IntrabarData, IntrabarLayer, IntrabarUnit } from "../footprint";
 import type { FootprintSource } from "../footprint-view";
 import { FOOTPRINT_SUMMARY_ID, FootprintSummaryPane } from "../footprint-summary";
-import { volumeFormat } from "../../../data/volume-format";
-import { localNumber } from "../../../i18n/format";
 import { toOHLC } from "./helpers";
+import { createSummaryPane } from "./summary-pane";
 import { type ChartCx } from "./context";
 
 /** What the legend's footprint status shows. */
@@ -86,41 +85,16 @@ export function createFootprint(cx: ChartCx): FootprintApi {
   onShownHooks.add(() => repaint(true));
 
   // The summary table, a pane under the chart while "Show summary info" is on with Table.
-  let summary: FootprintSummaryPane | null = null;
-  /** The chart the table was made on (a chart made again needs its own). */
-  let summaryChart: unknown = null;
-  const tableWanted = () => {
-    const st = style();
-    return isFootprint() && st.summary && st.summaryMode === "Table";
-  };
-  createEffect(() => {
-    cx.chartReady();
-    const want = tableWanted();
-    const controller = cx.controller;
-    const chart = cx.chart;
-    if (!want || !controller || !chart) {
-      if (summary && controller) controller.releasePane(FOOTPRINT_SUMMARY_ID);
-      summary = null;
-      return;
-    }
-    if (summary && summaryChart === chart) return;
-    summaryChart = chart;
-    summary = new FootprintSummaryPane(
-      chart,
-      currentTokens,
-      () => ({
-        volume: (v) => localNumber(volumeFormat(v, 0)),
-        price: (v) => cx.series?.priceFormatter().format(v) ?? String(v),
-      }),
-      () => ((cx.series?.options() as { priceScaleId?: string } | undefined)?.priceScaleId === "left" ? "left" : "right"),
-    );
-    summary.setPaneIndex(controller.claimPaneFor(FOOTPRINT_SUMMARY_ID, summary));
-    repaint(true);
-  });
-  onCleanup(() => {
-    if (summary) cx.controller?.releasePane(FOOTPRINT_SUMMARY_ID);
-    summary = null;
-  });
+  const summary = createSummaryPane(
+    cx,
+    FOOTPRINT_SUMMARY_ID,
+    () => {
+      const st = style();
+      return isFootprint() && st.summary && st.summaryMode === "Table";
+    },
+    (...parts) => new FootprintSummaryPane(...parts),
+    () => repaint(true),
+  );
 
   // Load the intrabar data when the chart, the data or the tick-based setting changes.
   createEffect(() => {
@@ -280,7 +254,7 @@ export function createFootprint(cx: ChartCx): FootprintApi {
       barSecs: unit === "month" ? null : intervalSeconds(iv),
       dayOf: intraday && spec ? (t) => spec.tradingDay(t) : null,
       volumePrecision: 0,
-      onBuilt: (items) => summary?.setItems(items, style()),
+      onBuilt: (items) => summary()?.setItems(items, style()),
     };
   }
 

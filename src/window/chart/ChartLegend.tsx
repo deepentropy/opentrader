@@ -15,7 +15,7 @@
  * Purely presentational: ChartView owns the crosshair subscription and hands
  * down a resolved `LegendValues` (or null while the pane is still loading).
  */
-import { Show, createSignal, type JSX } from "solid-js";
+import { For, Show, createSignal, type JSX } from "solid-js";
 import { iconMarkup } from "../../components/Icon";
 import { Tooltip } from "../../components/Tooltip";
 import { localNumber } from "../../i18n/format";
@@ -24,6 +24,9 @@ import { FOOTPRINT_ICON, STATUS_ITEMS, WARNING_ICON, pillStatus, type LegendFoot
 import { iconNode } from "./inline-icon";
 import { LegendStatusPopup } from "./LegendStatusPopup";
 import { legendHidesMinorValues, legendTitleParts } from "./legend-widths";
+
+/** A volume shown in place of O/H/L/C, in its colour. */
+export type LegendVolume = { value: number; color: string };
 
 /** Resolved, display-ready values for the legend's values line. Built by
  *  ChartView from the hovered (or latest) bar; see `buildLegend` there. */
@@ -48,6 +51,8 @@ export type LegendValues = {
   lastDayChangeAbs: number;
   lastDayChangePct: number;
   lastDayChangeDir: "up" | "down";
+  /** Session volume profile: the up, down and total volume of the bar's profile row. */
+  profileVolumes?: LegendVolume[];
 };
 
 type Props = {
@@ -57,6 +62,10 @@ type Props = {
   interval: string;
   /** Exchange prefix ("NASDAQ", "FX", "CRYPTOCAP"). */
   exchange: string;
+  /** Settings of the profiles a profile chart type draws ("TPO [...]"), after the exchange. */
+  profileTitle?: string | null;
+  /** Colour of a single value, its change and volume (the direction's when absent). */
+  valueColor?: string;
   /** Resolved O/H/L/C + change, or null while the pane is still loading. */
   values: LegendValues | null;
   /** Price text of the main series (its Precision format); magnitude-based
@@ -290,6 +299,9 @@ export function ChartLegend(props: Props) {
                     </Tooltip>
                   )}
                 </Show>
+                <Show when={props.profileTitle}>
+                  {(t) => <span class="ot-legend-title-piece ot-legend-dot" data-no-translate>{t()}</span>}
+                </Show>
               </Show>
             </div>
             <div class="ot-legend-actions" data-name="actions">
@@ -389,9 +401,26 @@ export function ChartLegend(props: Props) {
               <div class="ot-legend-values">
                 <Show when={props.showChartValues ?? true}>
                   <Show
-                    when={!v().single}
+                    when={!v().single && !v().profileVolumes}
                     fallback={
-                      <span class={`ot-legend-value-value ot-legend-${valueDir()}`}>{price(v().close)}</span>
+                      <Show
+                        when={v().profileVolumes}
+                        fallback={
+                          <span class="ot-legend-value-item">
+                            <span class={`ot-legend-value-value ot-legend-${valueDir()}`} style={{ color: props.valueColor }}>{price(v().close)}</span>
+                          </span>
+                        }
+                      >
+                        {(volumes) => (
+                          <For each={volumes()}>
+                            {(x) => (
+                              <span class="ot-legend-value-item">
+                                <span class="ot-legend-value-value" style={{ color: x.color }}>{fmtVolume(x.value)}</span>
+                              </span>
+                            )}
+                          </For>
+                        )}
+                      </Show>
                     }
                   >
                     <Show when={!legendHidesMinorValues(props.width)}>
@@ -403,12 +432,12 @@ export function ChartLegend(props: Props) {
                   </Show>
                 </Show>
                 <Show when={(props.showBarChange ?? true) && !props.hideChangeValues}>
-                  <span class={`ot-legend-change ot-legend-${valueDir()}`}>{changeText()}</span>
+                  <span class={`ot-legend-change ot-legend-${valueDir()}`} style={{ color: props.valueColor }}>{changeText()}</span>
                 </Show>
                 <Show when={(props.showVolume ?? false) && v().volume != null}>
                   <span class="ot-legend-value-item">
                     <span class="ot-legend-value-title">Vol</span>
-                    <span class={`ot-legend-value-value ot-legend-${v().barDir}`}>{fmtVolume(v().volume as number)}</span>
+                    <span class={`ot-legend-value-value ot-legend-${v().barDir}`} style={{ color: props.valueColor }}>{fmtVolume(v().volume as number)}</span>
                   </span>
                 </Show>
                 <Show when={(props.showLastDayChange ?? false) && !props.hideChangeValues}>

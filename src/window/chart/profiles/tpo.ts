@@ -92,7 +92,7 @@ function calcTpo(bars: Bar[], inputs: Record<string, unknown>, ctx: ProfileCalcC
     });
   }
   profiles.reverse();
-  return { plots: {}, tpo: { profiles, style } satisfies TpoDraw };
+  return { plots: {}, tpo: { profiles, style } satisfies TpoDraw, ticksPerRow: tpr };
 }
 
 // ── Split / merge ──────────────────────────────────────────────────────────

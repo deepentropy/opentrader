@@ -80,7 +80,6 @@ export function createSeries(cx: ChartCx): SeriesApi {
   const dataExtras = () => ({
     footprint: cx.footprintSource(),
     lastForming: lastBarForming(),
-    sessions: cx.sessions(),
     // Told with a report of bars out of time order, to find where they came from.
     context: { interval: cx.interval(), replay: !!cx.replayActive, sliced: cx.raw !== cx.allBars },
   });
@@ -89,13 +88,14 @@ export function createSeries(cx: ChartCx): SeriesApi {
     if (!cx.series) return;
     setDataForType(cx.series, cx.activeType, cx.raw, currentTokens(), dataExtras());
     // What depends on the series data: the Baseline base level, the gradient
-    // line's label colour, the end of history, the bars after the last one
-    // and the journal's marks.
+    // line's label colour, the end of history, the bars after the last one,
+    // the journal's marks and a profile chart's profiles.
     cx.syncBaseline();
     cx.syncGradientLabel();
     cx.updateHistoryEnd();
     cx.syncFutureBars();
     cx.syncJournalMarks();
+    cx.updateProfiles();
   }
 
   /** Time-scale index of the main series' last item. Price-based types have

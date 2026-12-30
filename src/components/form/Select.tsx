@@ -151,14 +151,17 @@ export function MenuSelect(props: { display: string; width: number; role: "listb
 }
 
 /** Closed-control text for a check list: checked options in catalog order,
- *  the first as is and the rest lower-cased ("Value, line"); none checked
- *  reads "Hidden". */
+ *  the first as is and the rest lower-cased ("Value, line") except their
+ *  abbreviations ("VAH, POC, IB high"); none checked reads "Hidden". */
 function multiSummary(options: string[], on: string[]): string {
   const picked = options.filter((o) => on.includes(o));
   if (picked.length === 0) return translate("Hidden");
   // Translated here, the words joined: the control shows the text as it is (data-no-translate).
-  return listText(picked.map((o, i) => (i === 0 ? translate(o) : lowerWord(translate(o)))));
+  return listText(picked.map((o, i) => (i === 0 ? translate(o) : lowerButAbbreviations(translate(o)))));
 }
+
+const lowerButAbbreviations = (text: string): string =>
+  text.split(" ").map((w) => (/^\p{Lu}{2,}$/u.test(w) ? w : lowerWord(w))).join(" ");
 
 /** Check-list select: toggling an option keeps the menu open. */
 export function MultiCheckSelect(props: { options: string[]; on: string[]; width: number; onChange: (on: string[]) => void }) {

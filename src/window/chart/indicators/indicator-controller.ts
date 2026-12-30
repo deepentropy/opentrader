@@ -27,6 +27,7 @@ import type { ScriptChartType } from '../chart-types';
 import { IndicatorLayer, type IndicatorLegendPlot, type IndicatorStyleOverrides, type StudyError } from './indicator-layer';
 import { OtherSymbolBars } from './other-symbols';
 import type { TpoBlockHit } from '../profiles/tpo-primitive';
+import type { ProfileCalcContext } from '../profiles/vbp-studies';
 import { intervalSeconds } from '../../../backtester/magnifier';
 import type { BackgroundAt } from '../selection-markers';
 import { isVisibleOnInterval } from 'lightweight-charts-drawing/core/types';
@@ -283,6 +284,13 @@ export class IndicatorController {
     const session = this.scriptChart?.sessionType === 'extended' ? 'ETH' : 'RTH';
     this.drawingKeys.add(this.otherSymbols.lowerKey(ticker, resolution, session));
     return this.otherSymbols.lowerBars(ticker, resolution, session, from);
+  }
+
+  /** The chart's context with its lower-timeframe bars, for the profiles a chart type draws (their bars are kept
+   *  loaded as the drawings' ones); undefined before the chart has one. */
+  profileContext(): ProfileCalcContext | undefined {
+    if (!this.scriptChart) return undefined;
+    return { ...this.scriptChart, chartId: this.host.chartId, lowerBars: (resolution, from) => this.drawingLowerBars(resolution, from) };
   }
 
   /** Bars of other symbols arrived or moved: the studies that read them calculate again (once per burst). */

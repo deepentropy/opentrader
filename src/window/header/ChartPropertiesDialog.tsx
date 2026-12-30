@@ -125,6 +125,9 @@ const SELECT_W: Record<string, number> = {
   "Currency and Unit": 180, "Scale modes (A and L)": 180, "Symbol value mode": 180,
   Navigation: 180, Pane: 180, "Time hours format": 100, Text: 100, Ideas: 100,
   Positions: 100, Brackets: 100, "Order and position alignment": 100,
+  // TPO: the selects that stand beside another control.
+  Period: 100, POC: 100, "Poor high": 100, "Poor low": 100, "Single prints": 100, VAH: 100, VAL: 100,
+  "Volume VAH": 100, "Volume VAL": 100, "Volume POC": 100,
 };
 const selectWidth = (rowId: string, c: Control) =>
   c.c === "multicheck" ? 180 : SELECT_W[rowId] ?? 150;
@@ -324,6 +327,10 @@ export function ChartPropertiesDialog(props: Props) {
     if (r.symbolEvents && !hasSymbolEvents(props.symbol ?? "")) return false;
     if (r.exitLevels && !broker.capabilities().exitLevels) return false;
     if (r.ticksOnly && !footprintTicksSupported(props.symbol, props.interval ?? "1D")) return false;
+    if (r.oneDayPeriod) {
+      const [count, unit] = draft[keyOf(tab, "Period")]?.controls ?? [];
+      if (unit?.kind !== "select" || unit.value !== "Day" || count?.kind !== "input" || parseFloat(count.value) !== 1) return false;
+    }
     if (!r.visibleWhen) return true;
     const when = r.visibleWhen;
     if (when.checked && !!draft[keyOf(tab, when.checked.id)]?.checked !== when.checked.on) return false;

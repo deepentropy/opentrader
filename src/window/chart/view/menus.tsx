@@ -607,9 +607,8 @@ export function createMenus(cx: ChartCx): MenusApi {
 
   function openTpoBlockMenu(id: string, hit: TpoBlockHit, x: number, y: number) {
     const nodes = studyMenuNodes(id);
-    if (!nodes) return;
-    const timeBased = !isTransformType(cx.activeType);
     const entry = getIndicatorEntry(id);
+    if (!nodes || !entry) return;
     const update = (fn: (list: SplitMergeAction[]) => SplitMergeAction[]) => {
       const inputs = { ...(cx.controller?.getInputs(id) ?? {}) };
       const key = splitMergeKey(props.symbol ?? "", inputs, id.startsWith("tpo-sessions"));
@@ -618,19 +617,23 @@ export function createMenus(cx: ChartCx): MenusApi {
       if (list.length) map[key] = list;
       else delete map[key];
       inputs.mergePoints = JSON.stringify(map);
-      cx.edits.editStudySettings(id, { inputs }, `change ${entry?.name ?? id} properties`);
+      cx.edits.editStudySettings(id, { inputs }, `change ${entry.name} properties`);
     };
-    if (!entry) return;
-    nodes.push(
-      { kind: "separator" },
+    nodes.push({ kind: "separator" }, ...tpoBlockRows(hit, update));
+    setCtxMenu({ x, y, nodes });
+  }
+
+  /** The block actions; `update` changes the splits and merges of the block's profiles. */
+  function tpoBlockRows(hit: TpoBlockHit, update: (fn: (list: SplitMergeAction[]) => SplitMergeAction[]) => void): CtxNode[] {
+    const timeBased = !isTransformType(cx.activeType);
+    return [
       { kind: "item", id: "tpo-split", label: "Split profile at this letter", disabled: !timeBased || hit.block === 0,
         onSelect: () => update((l) => [...l, { action: "split", time: hit.blockTime * 1000 }]) },
       { kind: "item", id: "tpo-merge", label: "Merge with previous profile", disabled: !timeBased || !hit.hasPrevious,
         onSelect: () => update((l) => [...l, { action: "merge", time: hit.profileStart * 1000 }]) },
       { kind: "item", id: "tpo-reset", label: "Reset all merges and splits", disabled: !timeBased,
         onSelect: () => update(() => []) },
-    );
-    setCtxMenu({ x, y, nodes });
+    ];
   }
 
   /** Legend compared-symbol "More" → its actions menu. Rows with no OT
@@ -808,6 +811,9 @@ export function createMenus(cx: ChartCx): MenusApi {
         settings: () => emitAppEvent("chart-open-settings"),
       },
     );
+    // On a block of a TPO chart: the block actions, as on the study's.
+    const block = cx.host && paneIdx === mainIdx ? cx.chartTpoBlockAt(e.clientX - cx.host.getBoundingClientRect().left - cx.leftAxisWidth(), yRel - mainTop) : null;
+    if (block) nodes.push({ kind: "separator" }, ...tpoBlockRows(block, cx.editChartTpoMerges));
     setCtxMenu({ x: e.clientX, y: e.clientY, nodes });
   }
 

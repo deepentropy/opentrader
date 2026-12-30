@@ -5,7 +5,7 @@
  * Every id in the union renders for real. The types without a built-in series
  * (kagi, pnf, svp, tpo, volFootprint, hlcArea, volCandles, hilo) are
  * lightweight-charts CUSTOM series — transforms + pane renderers live in
- * ./custom-series.ts.
+ * ./custom-series.ts and ./series-views.ts.
  *
  * Every type reads its Symbol-tab style rows from `tokens.styles`
  * (chart-settings SeriesStyles, factory defaults when uncommitted).
@@ -21,6 +21,9 @@
  *   • volFootprint — footprint-view.ts; its intrabar data comes through
  *                    setDataForType's `extras` (bars without it are plain
  *                    candles).
+ *   • svp / tpo    — the series gives the scale its range and draws at most
+ *                    the TPO's price line; the profiles are the studies'
+ *                    (view/profile-type.ts).
  */
 import { BaselineLines } from "./baseline-lines";
 import {
@@ -43,20 +46,19 @@ import type { ChartTokens } from "./chart-tokens";
 import * as kv from "../../data/kv";
 import { reportUnorderedBars } from "../../data/error-reports";
 import type { CandleStyleS } from "../header/chart-settings";
+import { opaqueColor } from "./canvas-util";
 import { FootprintPaneView, type FootprintSource } from "./footprint-view";
 import {
   HiLoPaneView,
   HlcAreaPaneView,
   KagiPaneView,
   PnfPaneView,
-  ProfilePaneView,
   VolCandlePaneView,
   toHiLo,
   toHlcArea,
-  toProfile,
   toVolCandles,
 } from "./custom-series";
-import { ColumnPaneView, GradientLinePaneView, type ColumnItem } from "./series-views";
+import { ColumnPaneView, GradientLinePaneView, RangedLinePaneView, RangePaneView, type ColumnItem, type RangedItem } from "./series-views";
 import {
   boxSize,
   priceOf,
@@ -190,7 +192,6 @@ export const CHART_TYPE_ICON: Record<ChartTypeId, string> = {
 
 export type { OHLC } from "lightweight-charts-drawing/core/coords";
 import type { OHLC } from "lightweight-charts-drawing/core/coords";
-import type { SymbolSessions } from "../../data/session";
 
 export type AnySeries = ISeriesApi<
   "Candlestick" | "Bar" | "Line" | "Area" | "Baseline" | "Histogram" | "Custom"
@@ -210,6 +211,7 @@ export function legendShowsSingleValue(type: ChartTypeId): boolean {
     case "hlcArea":
     case "baseline":
     case "column":
+    case "tpo":
       return true;
     default:
       return false;
@@ -332,9 +334,9 @@ export function createSeriesForType(
     case "pnf":
       return addCustom(new PnfPaneView(tokens), { priceLineVisible: true });
     case "svp":
-      return addCustom(new ProfilePaneView(tokens, "svp"), { priceLineVisible: true });
+      return addCustom(new RangePaneView(), { priceLineVisible: true });
     case "tpo":
-      return addCustom(new ProfilePaneView(tokens, "tpo"), { priceLineVisible: true });
+      return addCustom(new RangedLinePaneView(st.tpo.line), { priceLineVisible: true, color: st.tpo.line.color });
     case "volFootprint": {
       const view = new FootprintPaneView(tokens);
       const series = addCustom(view, { priceLineVisible: true });
@@ -447,7 +449,7 @@ export function setDataForType(
   type: ChartTypeId,
   bars: OHLC[],
   tokens: ChartTokens,
-  extras?: { footprint?: FootprintSource; lastForming?: boolean; sessions?: SymbolSessions | null; context?: BarsContext },
+  extras?: { footprint?: FootprintSource; lastForming?: boolean; context?: BarsContext },
 ): void {
   const raw = barsInTimeOrder(bars, type, extras?.context);
   if (raw.length > 0) lastTimeBySeries.set(series, raw[raw.length - 1].time as number);
@@ -474,9 +476,15 @@ export function setDataForType(
       custom.setData(items);
       return;
     }
-    case "svp":
+    case "svp": {
+      // Price label and line in the colour of the volume of the bar's side.
+      const up = opaqueColor(st.svp.upVolume);
+      const down = opaqueColor(st.svp.downVolume);
+      custom.setData(raw.map((r): RangedItem => ({ time: r.time, value: r.close, high: r.high, low: r.low, color: r.close >= r.open ? up : down })));
+      return;
+    }
     case "tpo":
-      custom.setData(toProfile(raw, type, st.svp, extras?.sessions ?? null));
+      custom.setData(raw.map((r): RangedItem => ({ time: r.time, value: priceOf(r, st.tpo.source), high: r.high, low: r.low })));
       return;
     case "volFootprint": {
       const view = footprintViews.get(series);

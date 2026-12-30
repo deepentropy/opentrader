@@ -11,7 +11,7 @@ import type { IPriceLine, Logical } from "lightweight-charts";
 import { readFontFamily } from "../chart-tokens";
 import { countdownText } from "../countdown";
 import { isEconomicSymbol, isIntradayInterval, isLocalSymbol, splitSymbol } from "../../../data/datafeed";
-import { heikinAshiLast, isTransformType } from "../chart-types";
+import { heikinAshiLast, isTransformType, legendShowsSingleValue } from "../chart-types";
 import { quoteFor } from "../../../data/quotes";
 import { bidAskFor } from "../../../data/bid-ask";
 import { marketSession as marketSessionOf } from "../../../data/market-session";
@@ -415,6 +415,16 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
       const ha = heikinAshiLast(cx.raw);
       if (ha) { labelPrice = ha.close; labelUp = ha.close >= ha.open; }
     }
+    // Types drawn from one value per bar, and the volume profile: the series' own value (its price source) and colour,
+    // not the bar's close and direction.
+    let ownColor = "";
+    if ((legendShowsSingleValue(cx.activeType) || cx.activeType === "svp") && cx.sliceAtEnd()) {
+      const own = cx.series?.lastValueData(true);
+      if (own && !own.noData) {
+        labelPrice = own.price;
+        ownColor = own.color;
+      }
+    }
     // "Price and percentage value": a second row with the change from the
     // first visible bar (regular scale).
     let pctText = "";
@@ -431,9 +441,9 @@ export function createDecorations(cx: ChartCx): DecorationsApi {
     // A window of past bars (Go to far back): its last bar is neither forming nor the last price.
     const past = cx.pastWindowEnd !== null && !cx.replayActive;
     const active = !past && last != null && (showCountdown || (labelOn && (pctText !== "" || haReal)));
-    // As the library label it replaces: the Symbol line colour picked in Scales, else the last bar's,
+    // As the library label it replaces: the Symbol line colour picked in Scales, else the series' or the last bar's,
     // without its transparency, and text in black or white to read on it (a white up bar takes black text).
-    const backColor = mixColor(t.symbolPriceLineColor || (labelUp ? t.up : t.down), "#000000", 0);
+    const backColor = mixColor(t.symbolPriceLineColor || ownColor || (labelUp ? t.up : t.down), "#000000", 0);
     countdown.setState({
       visible: active,
       price: labelPrice,

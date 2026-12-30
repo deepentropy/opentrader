@@ -124,6 +124,7 @@ export function createLegend(cx: ChartCx): LegendApi {
       : cx.activeType === "area" ? st.area.source
       : cx.activeType === "baseline" ? st.baseline.source
       : cx.activeType === "column" ? st.column.source
+      : cx.activeType === "tpo" ? st.tpo.source
       : "close";
   }
 
@@ -153,7 +154,10 @@ export function createLegend(cx: ChartCx): LegendApi {
       const hit = indexOfTime(bars, time);
       if (hit >= 0) idx = hit;
     }
-    setLegend(buildLegend(bars, idx, cx.activeType, bars === cx.raw ? (cx.prevDayClose[idx] ?? null) : null, mainPriceSource()));
+    setLegend({
+      ...buildLegend(bars, idx, cx.activeType, bars === cx.raw ? (cx.prevDayClose[idx] ?? null) : null, mainPriceSource()),
+      profileVolumes: cx.activeType === "svp" ? (cx.profileVolumesAt(bars[idx].time as number) ?? []) : undefined,
+    });
     publishDataWindowIfOwner(bars, idx, time);
   }
 
@@ -217,6 +221,8 @@ export function createLegend(cx: ChartCx): LegendApi {
               interval={intervalLabel(cx.interval())}
               exchange={isEconomicSymbol(props.symbol) ? cx.legendSource() : splitSymbol(props.symbol ?? "").exchange}
               logoUrl={isEconomicSymbol(props.symbol) ? flagUrl(economicCountry(props.symbol!)) : undefined}
+              profileTitle={cx.profileTitle()}
+              valueColor={(props.chartType ?? "candle") === "tpo" ? (appearance().styles ?? currentTokens().styles).tpo.line.color : undefined}
               values={legend()}
               formatPrice={cx.legendPriceFormat()}
               titleMode={appearance().legendTitleMode}

@@ -6,6 +6,11 @@
  *     height, start colour at the top and end colour at the bottom. Markers
  *     (with-markers style) are filled circles of radius lineWidth + 2, drawn
  *     only while 2 · radius < bar spacing.
+ *   • RangedLinePaneView — the price line of a TPO chart: a Line whose scale
+ *     fits the bars' high and low, so the profiles drawn over it are in view.
+ *   • RangePaneView — a Session volume profile chart: nothing is drawn (the
+ *     profiles are, view/profile-type.ts); the bars give the scale its range,
+ *     the last price its label and the crosshair its price.
  *   • ColumnPaneView — Columns: a column per bar from the value down to the
  *     BOTTOM of the pane (histogram base = pane height), so
  *     the price scale fits the values only (the library histogram would pull
@@ -96,6 +101,35 @@ export class GradientLinePaneView implements ICustomSeriesPaneView<Time, ValueIt
   update(data: PaneRendererCustomData<Time, ValueItem>): void {
     this.data = data;
   }
+  defaultOptions(): CustomSeriesOptions {
+    return customSeriesDefaultOptions;
+  }
+}
+
+/** A bar's range around its value; `color`: the library's colour of the item (price label and line). */
+export type RangedItem = ValueItem & { high: number; low: number; color?: string };
+
+export class RangedLinePaneView extends GradientLinePaneView {
+  constructor(line: { color: string; width: number; style: number }) {
+    super({ start: line.color, end: line.color, width: line.width, style: line.style, step: false, markers: false });
+  }
+  priceValueBuilder(item: ValueItem): CustomSeriesPricePlotValues {
+    const { low, high, value } = item as RangedItem;
+    return [low, high, value];
+  }
+}
+
+export class RangePaneView implements ICustomSeriesPaneView<Time, RangedItem, CustomSeriesOptions> {
+  priceValueBuilder(item: RangedItem): CustomSeriesPricePlotValues {
+    return [item.low, item.high, item.value];
+  }
+  isWhitespace(d: RangedItem | { time: Time }): d is { time: Time } {
+    return !("value" in d);
+  }
+  renderer(): ICustomSeriesPaneRenderer {
+    return { draw: () => {} };
+  }
+  update(): void {}
   defaultOptions(): CustomSeriesOptions {
     return customSeriesDefaultOptions;
   }

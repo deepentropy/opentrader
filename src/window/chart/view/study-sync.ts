@@ -63,7 +63,10 @@ export function createStudySync(cx: ChartCx): StudySyncApi {
         // A study drawn for the first time made its pane: it takes its saved size.
         cx.schedulePaneSizes();
       },
-      drawingsData: () => cx.setCoordEpoch((n) => n + 1),
+      drawingsData: () => {
+        cx.setCoordEpoch((n) => n + 1);
+        cx.updateProfiles();
+      },
       redrawn: legendAtCrosshair,
     });
   }

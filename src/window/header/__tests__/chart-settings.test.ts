@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { defaultTpoStyle } from "../../chart/profiles/tpo-style";
 
 const store = vi.hoisted(() => new Map<string, string>());
 vi.mock("../../../data/kv", () => ({
@@ -155,6 +156,38 @@ describe("patchDraftScales", () => {
   });
 });
 
+describe("TPO chart settings", () => {
+  const tpoOf = (d: ReturnType<typeof makeDefaultDraft>) => appearanceFrom(d).styles!.tpo;
+
+  it("factory values", () => {
+    const t = tpoOf(makeDefaultDraft("dark"));
+    expect(t).toMatchObject({ source: "close", line: { color: "#2962FF", width: 2, style: 0 }, periodsNum: 1, period: "Day", sessions: "All", blockSize: "30m", rowSize: "Auto", vaPercent: 70, summary: false, mergePoints: "{}" });
+    expect(t.summaryRows).toEqual(["vah", "val", "poc", "ibHigh", "ibLow", "ibRange"]);
+    // The study's own factory style, but for the volume profile's POC line.
+    const study = defaultTpoStyle();
+    expect(t.profile).toEqual({ ...study, volume: { ...study.volume, poc: { ...study.volume.poc, visible: false } } });
+    expect(Object.values(t.extend).some(Boolean)).toBe(false);
+  });
+
+  it("the light theme's level colours", () => {
+    const t = tpoOf(makeDefaultDraft("light"));
+    expect([t.profile.poc.color, t.profile.poorHigh.color, t.profile.volume.vah.color]).toEqual(["#0F0F0F", "#6200EA", "#0F0F0F"]);
+  });
+
+  it("a level extended, a split of the profiles", () => {
+    const d = patchDraftScales(makeDefaultDraft("dark"), { tpoMergePoints: '{"k":[]}' });
+    d["style.tpo:Volume VAH"].controls[0] = { kind: "select", value: "Extend" };
+    expect(tpoOf(d).mergePoints).toBe('{"k":[]}');
+    expect(tpoOf(d).extend).toMatchObject({ extendVolumeVah: true, extendTpoVah: false });
+  });
+
+  it("a draft without its rows takes the factory values", () => {
+    const d = makeDefaultDraft("dark");
+    for (const k of Object.keys(d)) if (k.startsWith("style.tpo:")) delete d[k];
+    expect(tpoOf(d)).toEqual(tpoOf(makeDefaultDraft("dark")));
+  });
+});
+
 describe("seedDraft", () => {
   it("folds the live timezone, ADJ flag, session and ratio in", () => {
     const d = seedDraft(undefined, { timezone: "UTC", adjusted: true, session: "ETH", scaleRatio: 0.5 });
@@ -245,6 +278,15 @@ describe("reviveDraft / persistence", () => {
     const old = appearanceFrom(reviveDraft(wm(["Ticker"]), SETTINGS_FINGERPRINT, 7)!);
     expect([old.watermarkTicker, old.watermarkReplay]).toEqual([true, true]);
     expect(appearanceFrom(reviveDraft(wm([]), SETTINGS_FINGERPRINT, SETTINGS_REV)!).watermarkReplay).toBe(false);
+  });
+
+  it("the session volume profile's lines follow the theme's text colour", () => {
+    // Rev < 10 stored the dark theme's colour whatever the theme; a colour of the user's stays.
+    const row = (color: string) => ({ checked: true, controls: [{ kind: "color", color, width: 3, style: 0 }] });
+    const old = reviveDraft({ "style.svp:VAH": row("#DBDBDB"), "style.svp:VAL": row("#FF0000") }, SETTINGS_FINGERPRINT, 9)!;
+    expect(ctrl(old, "style.svp", "VAH")).toEqual({ kind: "color", color: "#DBDBDB", width: 3, style: 0 });
+    expect(ctrl(old, "style.svp", "VAL")).toEqual({ kind: "color", color: "#FF0000", width: 3, style: 0 });
+    expect(ctrl(makeDefaultDraft("light"), "style.svp", "VAH")).toMatchObject({ color: "#0F0F0F" });
   });
 
   it("legacy index-keyed drafts are converted", () => {

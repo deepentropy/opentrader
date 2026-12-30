@@ -45,9 +45,9 @@ describe("chart type tables", () => {
     expect(CHART_TYPE_IDS.size).toBe(21);
   });
 
-  it("single-value legend for the line / area / column family", () => {
+  it("single-value legend for the line / area / column family and the TPO", () => {
     const single = [...CHART_TYPE_IDS].filter(legendShowsSingleValue);
-    expect(single.sort()).toEqual(["area", "baseline", "column", "hlcArea", "line", "lineWithMarkers", "stepline"]);
+    expect(single.sort()).toEqual(["area", "baseline", "column", "hlcArea", "line", "lineWithMarkers", "stepline", "tpo"]);
   });
 
   it("price-based transforms are rebuilt from the whole history", () => {

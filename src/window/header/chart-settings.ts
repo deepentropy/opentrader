@@ -14,9 +14,12 @@
 import {
   FOOTPRINT_TABLE_ROWS,
   LIGHT_FOOTPRINT_COLORS,
+  LIGHT_PROFILE_COLORS,
   LIGHT_PROJECTION_COLORS,
+  PROFILE_COLORS,
   PROJECTION_COLORS,
   STYLE_FORMS,
+  TPO_SUMMARY_ROWS,
   footprintTableRowId,
   TAB_FORMS,
   rowIdOf,
@@ -26,6 +29,7 @@ import {
   type StyleGroup,
 } from '../../data/chart-properties';
 import * as kv from '../../data/kv';
+import type { TpoChartStyle } from '../chart/profiles/chart-profile';
 import type { FootprintStyle, FootprintTableRow, FootprintType } from '../chart/footprint';
 
 /** Editable value for one control, by kind. */
@@ -99,6 +103,9 @@ export function makeDefaultDraft(theme: StdTheme = uiTheme()): Draft {
   return d;
 }
 
+/** Session volume profile rows whose colour is the theme's text colour. */
+const SVP_TEXT_ROWS = ['Values', 'VAH', 'VAL', 'POC', 'Developing POC'].map((id) => `${styleTab('svp')}:${id}`);
+
 /** Overwrite the factory (dark) values that differ in the light theme. */
 function paintLight(d: Draft): void {
   const setColor = (key: string, i: number, color: string) => {
@@ -121,6 +128,16 @@ function paintLight(d: Draft): void {
     ['Sell background', [L.sell]], ['Buy background', [L.buy]], ['Background', [L.total]], ['POC', [L.poc]],
   ];
   for (const [id, list] of footprintLight) list.forEach((c, i) => setColor(fp(id), i, c));
+  // Lines and labels of the profile chart types, in the text colour (and purple).
+  for (const key of SVP_TEXT_ROWS) setColor(key, 0, LIGHT_PROFILE_COLORS.text);
+  for (const key of Object.keys(d)) {
+    if (!key.startsWith(`${styleTab('tpo')}:`)) continue;
+    for (const c of d[key].controls) {
+      if (c.kind !== 'color') continue;
+      if (c.color === PROFILE_COLORS.text) c.color = LIGHT_PROFILE_COLORS.text;
+      else if (c.color === PROFILE_COLORS.poor) c.color = LIGHT_PROFILE_COLORS.poor;
+    }
+  }
   for (const [key, row] of Object.entries(d)) {
     if (!key.startsWith('style.') || !key.includes(':Projection ')) continue;
     for (const c of row.controls) {
@@ -277,8 +294,10 @@ function reviveCtrl(raw: unknown, def: CtrlValue): CtrlValue {
  *  (11/11/2026): Canvas → Watermark gained "Replay mode", on by default;
  *  earlier drafts stored the list without it. Rev 9 (16/12/2026): three rows
  *  took a new label (Scales → weekday and left edge, Trading → draft order);
- *  their stored values move to the new keys. */
-export const SETTINGS_REV = 9;
+ *  their stored values move to the new keys. Rev 10 (30/12/2026): the lines
+ *  and values of the Session volume profile follow the theme's text colour;
+ *  earlier light-theme drafts stored the dark theme's as the factory value. */
+export const SETTINGS_REV = 10;
 /** The up colour drafts before rev 6 stored as the alert-line factory colour. */
 const UP_DEFAULT = '#089981';
 
@@ -290,8 +309,14 @@ const RELABELLED: [string, string][] = [
 ];
 
 function migrateValues(rows: Record<string, StoredRow>, rev: number): Record<string, StoredRow> {
-  if (rev >= 9) return rows;
+  if (rev >= 10) return rows;
   const out = { ...rows };
+  for (const key of SVP_TEXT_ROWS) {
+    const [c, ...rest] = Array.isArray(out[key]?.controls) ? (out[key].controls as unknown[]) : [];
+    // Without a colour the row takes the theme's.
+    if (asObj(c)?.color === PROFILE_COLORS.text) out[key] = { ...out[key], controls: [{ ...asObj(c), color: undefined }, ...rest] };
+  }
+  if (rev >= 9) return out;
   for (const key of Object.keys(out)) {
     const to = RELABELLED.find(([from]) => key.startsWith(from))?.[1];
     if (!to) continue;
@@ -599,6 +624,7 @@ export type SeriesStyles = {
   };
   volFootprint: FootprintStyle;
   svp: SvpStyle;
+  tpo: TpoChartStyle;
 };
 export type SvpLine = LineSpec & { on: boolean; extend: boolean };
 export type SvpStyle = {
@@ -671,6 +697,79 @@ function seriesStylesFrom(d: Draft): SeriesStyles {
     rowsLayout: pick('svp', (r) => r.sel('Rows layout')) === 'Ticks Per Row' ? 'Ticks Per Row' : 'Number Of Rows',
     rows: pick('svp', (r) => r.num('Row size')),
   });
+  const tpoStyle = (): TpoChartStyle => {
+    const g = 'tpo';
+    const r = R(g);
+    // A draft written before #472 has no row of it: the factory values.
+    const on = (id: string) => (d[keyOf(styleTab(g), id)] ? r.checked(id) : def(g).checked(id));
+    const color = (id: string, i = 0) => pick(g, (x) => x.color(id, i));
+    const level = (id: string) => ({ visible: on(id), color: color(id, 1) });
+    const volumeLevel = (id: string) => {
+      const c = pick(g, (x) => x.colorCtl(id, 1));
+      return { visible: on(id), color: c.color, width: c.width ?? 2, style: c.style ?? 0 };
+    };
+    const extended = (id: string) => pick(g, (x) => x.sel(id)) === 'Extend';
+    const text = (id: string, fallback: string) => {
+      const c = d[keyOf(styleTab(g), id)]?.controls?.[0];
+      return c?.kind === 'input' ? c.value : fallback;
+    };
+    return {
+      source: src(g),
+      line: spec(g, 'Line'),
+      periodsNum: Math.max(1, Math.round(pick(g, (x) => x.num('Period')))),
+      period: pick(g, (x) => x.sel('Period', 1)) as TpoChartStyle['period'],
+      sessions: pick(g, (x) => x.sel('Sessions')),
+      customSession: text('Custom session', '0930-1600'),
+      blockSize: pick(g, (x) => x.sel('Block Size')),
+      rowSize: pick(g, (x) => x.sel('Row size')) === 'Manual' ? 'Manual' : 'Auto',
+      ticksPerRow: pick(g, (x) => x.num('Ticks per row')),
+      vaPercent: pick(g, (x) => x.num('Value area')),
+      profile: {
+        colors: [color('Gradient colors', 0), color('Gradient colors', 1), color('Gradient colors', 2), color('Gradient colors', 3)],
+        showBlocks: on('Blocks'),
+        showLetters: on('Letters'),
+        nonVaOpacity: pick(g, (x) => x.slider('Opacity outside VA')),
+        expand: on('Expand blocks'),
+        expandMode: pick(g, (x) => x.sel('Expand blocks')) === 'Last profile' ? 'Last profile' : 'All',
+        poc: level('POC'),
+        poorHigh: level('Poor high'),
+        poorLow: level('Poor low'),
+        singlePrints: level('Single prints'),
+        vah: level('VAH'),
+        val: level('VAL'),
+        midpoint: on('TPO Midpoint'),
+        open: on('Open'),
+        close: on('Close'),
+        initialBalance: on('Initial Balance Range'),
+        ibBlocks: pick(g, (x) => x.num('Initial Balance Range')),
+        volume: {
+          visible: on('Show volume profile'),
+          showValues: on('Values'),
+          valuesColor: color('Values'),
+          vah: volumeLevel('Volume VAH'),
+          val: volumeLevel('Volume VAL'),
+          poc: volumeLevel('Volume POC'),
+          nonVaColor: color('Volume'),
+          vaColor: color('Volume value area'),
+          placement: pick(g, (x) => x.sel('Placement')) === 'Right' ? 'Right' : 'Left',
+        },
+      },
+      extend: {
+        extendPOC: extended('POC'),
+        extendPoorHigh: extended('Poor high'),
+        extendPoorLow: extended('Poor low'),
+        extendSingleprints: extended('Single prints'),
+        extendTpoVah: extended('VAH'),
+        extendTpoVal: extended('VAL'),
+        extendVolumePoc: extended('Volume POC'),
+        extendVolumeVah: extended('Volume VAH'),
+        extendVolumeVal: extended('Volume VAL'),
+      },
+      summary: on('Show summary info'),
+      summaryRows: TPO_SUMMARY_ROWS.filter((t) => pick(g, (x) => x.member('Show summary info', t.label))).map((t) => t.id),
+      mergePoints: text('mergePoints', '{}'),
+    };
+  };
   const footprintStyle = (): FootprintStyle => {
     const g = 'volFootprint';
     const r = R(g);
@@ -770,6 +869,7 @@ function seriesStylesFrom(d: Draft): SeriesStyles {
     },
     volFootprint: footprintStyle(),
     svp: svpStyle(),
+    tpo: tpoStyle(),
   };
 }
 
@@ -1145,6 +1245,8 @@ export type ScaleMenuPatch = {
   alertLines?: boolean;
   /** Volume footprint "Tick-based calculation" (the legend's footprint status switch). */
   footprintTickData?: boolean;
+  /** Splits and merges of a TPO chart's profiles (its block menu). */
+  tpoMergePoints?: string;
 };
 
 /** Clone `d` (or the factory defaults) with the given scale-menu fields
@@ -1196,6 +1298,8 @@ export function patchDraftScales(d: Draft | undefined, p: ScaleMenuPatch): Draft
   if (al && p.alertLines !== undefined) al.checked = p.alertLines;
   const td = next[keyOf(styleTab('volFootprint'), 'Tick-based calculation')];
   if (td && p.footprintTickData !== undefined) td.checked = p.footprintTickData;
+  const mp = next[keyOf(styleTab('tpo'), 'mergePoints')]?.controls[0];
+  if (mp?.kind === 'input' && p.tpoMergePoints !== undefined) mp.value = p.tpoMergePoints;
   return next;
 }
 

@@ -51,6 +51,11 @@ export type TpoProfile = {
   volumeVal: number | null;
   open: number;
   close: number;
+  high: number;
+  low: number;
+  /** Rotation factor: +1 for each block with a higher high (and a higher low) than the block before it, -1 for each
+   *  lower one. */
+  rotation: number;
   /** Bar index where an extended level stops (-1: right edge; null: not extended). */
   extend: Partial<Record<"poc" | "vah" | "val" | "poorHigh" | "poorLow" | "volumePoc" | "volumeVah" | "volumeVal", number | null>>;
   singleExtend: (number | null)[];
@@ -79,8 +84,14 @@ export function buildTpo(bars: Bar[], idx: readonly number[], tick: number, tpr:
   if (idx.length === 0) return null;
   const marks = new Map<number, number[]>();
   const vol = new Map<number, number>();
+  let high = -Infinity;
+  let low = Infinity;
+  let rotation = 0;
   for (let k = 0; k < idx.length; k++) {
     const b = bars[idx[k]];
+    high = Math.max(high, b.high);
+    low = Math.min(low, b.low);
+    if (k > 0) rotation += Math.sign(b.high - bars[idx[k - 1]].high) + Math.sign(b.low - bars[idx[k - 1]].low);
     const lo = toTicks(b.low, tick);
     const hi = toTicks(b.high, tick);
     const r0 = Math.floor(lo / tpr);
@@ -155,6 +166,9 @@ export function buildTpo(bars: Bar[], idx: readonly number[], tick: number, tpr:
     volumeVal,
     open: bars[idx[0]].open,
     close: bars[idx[idx.length - 1]].close,
+    high,
+    low,
+    rotation,
   };
 }
 

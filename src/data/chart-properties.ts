@@ -10,6 +10,7 @@
  * the form of the pane's chart type above its own "Data modification" rows.
  */
 import type { ChartTypeId } from "../window/chart/chart-types";
+import type { TpoSummaryRow } from "../window/chart/profiles/chart-profile";
 import { TIMEZONES } from "./timezones";
 
 /** The name of the tab's icon (src/assets/icons). */
@@ -105,6 +106,8 @@ export type FormRow = {
   exitLevels?: boolean;
   /** Shown only while the chart's symbol has ticks on an interval of 1D or lower (footprint tick calculation). */
   ticksOnly?: boolean;
+  /** Shown only while the TPO period is one day (its profiles then follow the sessions). */
+  oneDayPeriod?: boolean;
   /** Shown disabled (greyed, not editable): no ported surface (e.g. Trading). */
   inert?: boolean;
   /** Stored chart setting with no dialog row (set from a chart menu). */
@@ -293,6 +296,83 @@ function footprintRows(): FormItem[] {
   ];
 }
 
+/** Rows of the TPO chart's summary table, with their factory state. */
+export const TPO_SUMMARY_ROWS: { id: TpoSummaryRow; label: string; on: boolean }[] = [
+  { id: 'hlRange', label: 'HL range', on: false },
+  { id: 'vaRange', label: 'VA range', on: false },
+  { id: 'vah', label: 'VAH', on: true },
+  { id: 'val', label: 'VAL', on: true },
+  { id: 'poc', label: 'POC', on: true },
+  { id: 'volume', label: 'Total volume', on: false },
+  { id: 'total', label: 'Total TPO', on: false },
+  { id: 'above', label: 'TPO above POC', on: false },
+  { id: 'below', label: 'TPO below POC', on: false },
+  { id: 'rotation', label: 'Rotation factor', on: false },
+  { id: 'ibHigh', label: 'IB high', on: true },
+  { id: 'ibLow', label: 'IB low', on: true },
+  { id: 'ibRange', label: 'IB range', on: true },
+];
+/** Text colour of the profile lines and labels in the standard themes, and the colour of poor highs and lows. */
+export const PROFILE_COLORS = { text: '#DBDBDB', poor: '#7C4DFF' };
+export const LIGHT_PROFILE_COLORS: typeof PROFILE_COLORS = { text: '#0F0F0F', poor: '#6200EA' };
+/** Settings of the TPO chart (four groups, no chart-type title): the inputs and style of the study it draws. */
+function tpoRows(): FormItem[] {
+  const extend: Control = { c: 'select', value: "Don't extend", options: ["Don't extend", 'Extend'] };
+  /** A level: shown, extended to the right, its colour. */
+  const level = (id: string, label: string, checked: boolean, color: Control) =>
+    row({ id, label, cb: true, checked, controls: [extend, color] });
+  const text = (width?: number, style?: number): Control => ({ c: 'color', color: PROFILE_COLORS.text, width, style });
+  const poor: Control = { c: 'color', color: PROFILE_COLORS.poor };
+  return [
+    section('Line'),
+    row({ label: 'Price source', controls: [{ c: 'select', value: 'Close', options: PRICE_SOURCES }] }),
+    row({ label: 'Line', controls: [{ c: 'color', color: '#2962FF', width: 2, style: 0 }] }),
+    section('Time price opportunity'),
+    row({ label: 'Period', controls: [num(1, 1, 1e6, 1, true), { c: 'select', value: 'Day', options: ['Day', 'Week', 'Month'] }] }),
+    row({
+      label: 'Sessions', oneDayPeriod: true,
+      controls: [{ c: 'select', value: 'All', options: ['All', 'Each (pre-market, market, post-market)', 'Pre-market only', 'Market only', 'Post-market only', 'Custom'] }],
+      info: 'Which part of each day makes a profile: All = one profile per day, Each = one per session (pre-market, market, post-market), Custom = the period set below; the other choices keep one session only.',
+    }),
+    row({ id: 'Custom session', label: null, child: true, oneDayPeriod: true, controls: [{ c: 'input', value: '0930-1600' }], visibleWhen: { id: 'Sessions', values: ['Custom'] } }),
+    row({ label: 'Block Size', controls: [{ c: 'select', value: '30m', options: ['5m', '10m', '15m', '30m', '1h', '2h', '4h'] }] }),
+    row({ label: 'Row size', controls: [{ c: 'select', value: 'Auto', options: ['Auto', 'Manual'] }] }),
+    row({ label: 'Ticks per row', controls: [num(100, 1, 1e6, 1, true)], visibleWhen: { id: 'Row size', values: ['Manual'] } }),
+    row({ label: 'Value area', controls: [num(70, 0, 100, 1, true, '%')] }),
+    row({ label: 'Gradient colors', controls: colors(['#E91E63', '#00C853', '#00BCD4', '#651FFF']) }),
+    row({ cb: true, checked: true, label: 'Blocks' }),
+    row({ cb: true, checked: true, label: 'Letters' }),
+    row({ label: 'Opacity outside VA', controls: [{ c: 'slider', value: 30 }] }),
+    row({ cb: true, checked: false, label: 'Expand blocks', controls: [{ c: 'select', value: 'All', options: ['All', 'Last profile'] }] }),
+    row({
+      cb: true, checked: false, label: 'Show summary info',
+      controls: [{ c: 'multicheck', options: TPO_SUMMARY_ROWS.map((r) => r.label), on: TPO_SUMMARY_ROWS.filter((r) => r.on).map((r) => r.label) }],
+    }),
+    section('Lines and labels'),
+    level('POC', 'POC', true, text()),
+    level('Poor high', 'Poor high', false, poor),
+    level('Poor low', 'Poor low', false, poor),
+    level('Single prints', 'Single prints', false, { c: 'color', color: 'rgba(224, 64, 251, 0.15)' }),
+    level('VAH', 'VAH', true, text()),
+    level('VAL', 'VAL', true, text()),
+    row({ cb: true, checked: false, label: 'TPO Midpoint' }),
+    row({ cb: true, checked: false, label: 'Open' }),
+    row({ cb: true, checked: false, label: 'Close' }),
+    row({ cb: true, checked: true, label: 'Initial Balance Range', controls: [num(2, 1, 1000, 1, true)] }),
+    section('Volume Profile'),
+    row({ cb: true, checked: true, label: 'Show volume profile' }),
+    row({ cb: true, checked: false, label: 'Values', controls: [text()] }),
+    level('Volume VAH', 'VAH', false, text(2, 0)),
+    level('Volume VAL', 'VAL', false, text(2, 0)),
+    level('Volume POC', 'POC', false, text(2, 0)),
+    row({ label: 'Volume', controls: [{ c: 'color', color: 'rgba(38, 198, 218, 0.5)' }] }),
+    row({ id: 'Volume value area', label: 'Value area', controls: [{ c: 'color', color: 'rgba(38, 198, 218, 0.75)' }] }),
+    row({ label: 'Placement', controls: [{ c: 'select', value: 'Left', options: ['Left', 'Right'] }] }),
+    // Splits and merges of the profiles (block context menu), by symbol and period settings.
+    row({ id: 'mergePoints', hidden: true, controls: [{ c: 'input', value: '{}' }] }),
+  ];
+}
+
 export const STYLE_FORMS: Record<StyleGroup, FormItem[]> = {
   bar: [
     prevCloseRow(),
@@ -382,9 +462,7 @@ export const STYLE_FORMS: Record<StyleGroup, FormItem[]> = {
   // Volume footprint (four groups, no chart-type title), factory
   // volFootprintStyle and its inputs.
   volFootprint: footprintRows(),
-  // TPO: its page needs renderers this app does not have (letters, blocks,
-  // initial balance). No rows until those exist.
-  tpo: [],
+  tpo: tpoRows(),
   // Session volume profile (three groups, no chart-type title), factory
   // svpStyle / VbPSessions inputs.
   svp: [

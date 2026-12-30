@@ -81,6 +81,7 @@ import { createSourceMenu } from "./view/source-menu";
 import { createSnapshot } from "./view/snapshot";
 import { createLive } from "./view/live";
 import { createFootprint } from "./view/footprint";
+import { createProfileType } from "./view/profile-type";
 import { emitAppEvent } from "../../data/app-events";
 import { createNews } from "./view/news";
 import { createEvents } from "./view/events";
@@ -568,6 +569,7 @@ export function ChartView(props: ChartViewProps) {
     createSnapshot,
     createLive,
     createFootprint,
+    createProfileType,
     createReplay,
     createPointPick,
     createStudyPoints,
