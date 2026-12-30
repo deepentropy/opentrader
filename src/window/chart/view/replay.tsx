@@ -35,6 +35,7 @@ import {
   symbolServesResolution,
   tickCount,
 } from "../../../data/datafeed";
+import { forwardPageEnd, getBarsBackTo } from "../../../data/bar-windows";
 import { intervalKind, intervalSeconds, isDwm } from "../../../data/interval";
 import { tickBarMs, tickBars, type TickRow } from "../../../data/tick-bars";
 import { TickReplayFeed } from "../tick-replay-feed";
@@ -218,8 +219,8 @@ export function createReplay(cx: ChartCx): ReplayApi {
     if (need === "full") {
       const days = chunkDays(interval());
       const from = fullFrom;
-      const before = from + days * 86400;
-      loading = getBarsBefore(sym, interval(), before, sess, days)
+      const before = forwardPageEnd(sym, interval(), from, from + days * 86400, sess);
+      loading = getBarsBackTo(sym, interval(), from, before, sess, days)
         .then((rows) => {
           if (g !== gen || f !== feed) return;
           f.appendFull(toOHLC(rows).filter((b) => (b.time as number) >= from));
@@ -248,8 +249,8 @@ export function createReplay(cx: ChartCx): ReplayApi {
     }
     const days = chunkDays(update);
     const from = nextFrom;
-    const before = from + days * 86400;
-    loading = getBarsBefore(sym, update, before, sess, days)
+    const before = forwardPageEnd(sym, update, from, from + days * 86400, sess);
+    loading = getBarsBackTo(sym, update, from, before, sess, days)
       .then((rows) => {
         if (g !== gen || f !== feed) return;
         f.push(toOHLC(rows).filter((b) => (b.time as number) >= from));
@@ -371,8 +372,8 @@ export function createReplay(cx: ChartCx): ReplayApi {
     if (!daily && (cx.raw.length === 0 || (cx.raw[0].time as number) > point || (open && point > lastLoaded))) {
       const back = windowDays(iv);
       const ahead = chunkDays(iv);
-      const before = point + ahead * 86400;
-      const rows = await getBarsBefore(props.symbol ?? "", iv, before, cx.session(), back + ahead).catch(() => null);
+      const before = forwardPageEnd(props.symbol ?? "", iv, point, point + ahead * 86400, cx.session());
+      const rows = await getBarsBackTo(props.symbol ?? "", iv, point, before, cx.session(), back + ahead).catch(() => null);
       if (g !== gen) return false;
       if (!rows) {
         active = false;
@@ -413,8 +414,8 @@ export function createReplay(cx: ChartCx): ReplayApi {
       } else if (from !== null) {
         nextFrom = from;
         const days = chunkDays(upd);
-        const before = from + days * 86400;
-        const rows = await getBarsBefore(props.symbol ?? "", upd, before, cx.session(), days).catch(() => null);
+        const before = forwardPageEnd(props.symbol ?? "", upd, from, from + days * 86400, cx.session());
+        const rows = await getBarsBackTo(props.symbol ?? "", upd, from, before, cx.session(), days).catch(() => null);
         if (g !== gen || f !== feed) return false;
         f.seed(toOHLC(rows ?? []).filter((b) => (b.time as number) >= from), point);
         nextFrom = before;

@@ -9,7 +9,8 @@ import type { CompareEntry } from "../../shell/tabs";
 import { CompareLayer } from "../compare/compare-layer";
 import { compareColor, type CompareStyleState } from "../compare/compare-style";
 import { isVisibleOnInterval } from "lightweight-charts-drawing/core/types";
-import { getBars, getBarsBefore, getTickerInfo, setLiveSymbol, splitSymbol, subscribeBars } from "../../../data/datafeed";
+import { getBarsBackTo } from "../../../data/bar-windows";
+import { getBars, getTickerInfo, setLiveSymbol, splitSymbol, subscribeBars } from "../../../data/datafeed";
 import { type OHLC } from "../chart-types";
 import { chartPriceFormat } from "../price-format";
 import { intervalKind } from "../../../data/interval";
@@ -195,7 +196,7 @@ export function createCompare(cx: ChartCx): CompareApi {
     covering.add(sym);
     const basis = compareBasis;
     const days = Math.ceil((to - from) / 86400) + 1;
-    getBarsBefore(sym, iv, to, cx.session(), days)
+    getBarsBackTo(sym, iv, from, to, cx.session(), days)
       .then((rows) => {
         if (basis !== compareBasis) return;
         const got = toOHLC(rows.filter((c) => c.time != null && c.close != null));

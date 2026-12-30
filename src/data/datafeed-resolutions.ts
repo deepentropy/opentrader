@@ -110,6 +110,19 @@ export function historyPageDays(resolution: string): number {
   return SECOND_INTERVALS[resolution]?.days ?? minuteConfig(resolution)?.days ?? dailyConfig(resolution).days;
 }
 
+/** Seconds of trading in one page of a data plugin's seconds bars: its broker may give little of them at a time
+ *  (#473: half an hour of 1S, an hour of 5S, four hours of 10S), so a page is short and a longer span is answered by its
+ *  newest bars only. A minute less than that, so one answer holds the first bar of the page and the one before. */
+const PLUGIN_SECONDS_PAGE: Record<string, number> = { "1S": 29 * 60, "5S": 59 * 60 };
+const PLUGIN_SECONDS_PAGE_MAX = 239 * 60;
+
+/** Seconds of trading in one page of `resolution` for a symbol whose source answers short pages; null for the
+ *  others, which answer the whole span asked. */
+export function shortPageSecs(symbol: string | null | undefined, resolution: string): number | null {
+  if (!isSecondResolution(resolution) || pluginIntervals(symbol) === null) return null;
+  return PLUGIN_SECONDS_PAGE[resolution] ?? PLUGIN_SECONDS_PAGE_MAX;
+}
+
 /** True when this resolution is served as second-granularity REST aggregates. */
 export function isSecondResolution(resolution: string): boolean {
   return resolution in SECOND_INTERVALS;

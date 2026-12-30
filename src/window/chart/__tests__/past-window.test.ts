@@ -35,6 +35,15 @@ describe("past window loads (#310)", () => {
     expect(wantsPastWindow({ ...tenSec, fromSec: later, toSec: later, olderMissing: false, inWindow: false })).toBe(false);
   });
 
+  it("a source of short pages: its pages count, not days", () => {
+    // Two hours a page.
+    const oneSec = { ...tenSec, pageDays: 1, pageSecs: 7200, olderMissing: true, inWindow: false };
+    const near = MON - 3 * 3600;
+    const far = MON - 5 * 3600;
+    expect(wantsPastWindow({ ...oneSec, fromSec: near, toSec: near })).toBe(false);
+    expect(wantsPastWindow({ ...oneSec, fromSec: far, toSec: far })).toBe(true);
+  });
+
   it("a synced range longer than the pane shows is loaded from where the pane shows it", () => {
     // A daily pane showing a year, followed by a 10S pane: 3000 bars fit, 2340 bars a day.
     const to = MON + 4 * DAY;

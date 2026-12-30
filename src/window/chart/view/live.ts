@@ -382,7 +382,16 @@ export function createLive(cx: ChartCx): LiveApi {
           if (stale()) return;
           const lastTime = cx.allBars.length > 0 ? (cx.allBars[cx.allBars.length - 1].time as number) : undefined;
           if (lastTime === undefined) return;
-          mergeRows(toOHLC(r.bars), lastTime);
+          const rows = toOHLC(r.bars);
+          // A source that gives its newest bars only (#473) has none back to the chart's last one after a long sleep:
+          // merged, they would leave a hole. The chart is loaded again.
+          if (rows.length > 0 && (rows[0].time as number) > lastTime) {
+            cx.fetchGen++;
+            cx.prefetch = null;
+            cx.setReloadTick((n) => n + 1);
+            return;
+          }
+          mergeRows(rows, lastTime);
         })
         .catch(() => { /* transient fetch failure — next poll retries */ });
     const timer = window.setInterval(() => {

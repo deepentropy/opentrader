@@ -190,7 +190,14 @@ async fn read_recent(s: &PluginData, hub: &Hub, r: &Route, key: &RecentKey, unit
             let last = series[series.len() - 1].time;
             let newer_count = ((to - last) / unit.bar_seconds(mult) as f64).ceil().max(0.0) as u64 + 1;
             let newer = bars(s, hub, r, unit, mult, last, to, newer_count).await?;
-            keep(s, key, kept_days, with_newer(&series, newer))
+            // The plugin gave the newest of them only (#473): bars are missing after the last one kept, so the window is
+            // read again.
+            if newer.first().is_some_and(|b| b.time > last) && newer.len() as u64 + 1 < newer_count {
+                let fresh = bars(s, hub, r, unit, mult, from, to, count).await?;
+                keep(s, key, days, fresh)
+            } else {
+                keep(s, key, kept_days, with_newer(&series, newer))
+            }
         }
         None => {
             let mut fresh = bars(s, hub, r, unit, mult, from, to, count).await?;
@@ -336,6 +343,25 @@ mod tests {
         // More days than the series kept: the whole window is read again.
         recent(s, hub, &r, Timespan::Minute, 1, 3).await.unwrap();
         assert_eq!(feed.got("data.bars").len(), 3);
+    }
+
+    #[tokio::test]
+    async fn a_series_is_read_again_when_only_its_newest_bars_came() {
+        let feed = minute_feed().await;
+        let (s, hub) = (&feed.data, &feed.hub);
+        let r = route(s, "FX:EURUSD").unwrap();
+        recent(s, hub, &r, Timespan::Minute, 1, 1).await.unwrap();
+        // The series is an hour old: the plugin answers the last three minutes of it.
+        let key: RecentKey = ("FX:EURUSD".into(), Timespan::Minute, 1);
+        {
+            let mut kept = s.recent.locked();
+            let k = kept.get_mut(&key).unwrap();
+            k.at = Instant::now().checked_sub(RECENT_FRESH).unwrap();
+            k.bars = Arc::new(k.bars.iter().map(|b| Candle { time: b.time - 3600.0, ..b.clone() }).collect());
+        }
+        let again = recent(s, hub, &r, Timespan::Minute, 1, 1).await.unwrap();
+        assert_eq!(feed.got("data.bars").len(), 3);
+        assert_eq!(again.iter().map(|b| b.close).collect::<Vec<_>>(), vec![3.0, 3.0, 3.0], "no bars from before the hole");
     }
 
     #[tokio::test]

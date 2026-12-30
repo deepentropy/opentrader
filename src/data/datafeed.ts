@@ -43,6 +43,7 @@ import { tickBarMs, tickBars, tickCount, ticksPerPage, type TickRow } from "./ti
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { combineSpreadBars, isSpreadSymbol, normalizeSpread, parseSpread, spreadLegs, SpreadLiveBars } from "./spread-symbol";
 import { dataOf, unwrap } from "./command-result";
+import { serverNow } from "./server-clock";
 import { promiseCache } from "./promise-cache";
 import { SECOND_INTERVALS, dailyConfig, dailyFamily, isSupportedResolution, minuteConfig, pluginBuilds, servesTicks, symbolMinutes } from "./datafeed-resolutions";
 import { inSession, sessionBaseMinutes, sessionBars } from "./datafeed-session-bars";
@@ -86,6 +87,7 @@ export {
   isSecondResolution,
   isSupportedResolution,
   setRealtimeData,
+  shortPageSecs,
   supportedResolutions,
   symbolServesResolution,
   unsupportedIntervalMessage,
@@ -272,7 +274,15 @@ async function getBarsOnce(symbol: string, resolution: string, session: SessionI
       symbolSessions(symbol),
     ]);
     // Second buckets divide every minute open, so an exact filter suffices.
-    return { bars: inSession(history.bars, sessions.spec(session)), daily: null, aggregate: null, partial: history.partial };
+    const spec = sessions.spec(session);
+    const bars = inSession(history.bars, spec);
+    const older = bars.length === 0 ? lastCloseBefore(history.bars, spec) : null;
+    return {
+      bars: older === null ? bars : await secondsBefore(symbol, second.mult, older, second.days, adjusted, spec),
+      daily: null,
+      aggregate: null,
+      partial: history.partial,
+    };
   }
   const intra = minuteConfig(resolution);
   if (intra) {
@@ -392,11 +402,8 @@ export async function getBarsBefore(
   const adjusted = isAdjusted();
   const second = SECOND_INTERVALS[resolution];
   if (second) {
-    const [rows, sessions] = await Promise.all([
-      getAggregatesBefore(symbol, "second", second.mult, beforeSec, spanDays ?? second.days, adjusted),
-      symbolSessions(symbol),
-    ]);
-    return inSession(rows, sessions.spec(session));
+    const spec = (await symbolSessions(symbol)).spec(session);
+    return secondsBefore(symbol, second.mult, beforeSec, spanDays ?? second.days, adjusted, spec);
   }
   const intra = minuteConfig(resolution);
   if (intra) {
@@ -412,27 +419,62 @@ export async function getBarsBefore(
   return getDailyHistoryBefore(symbol, beforeSec, spanDays ?? dailyConfig(resolution).days, adjusted);
 }
 
+/** The end of the last session before `rows`; null without rows or sessions before them. */
+function lastCloseBefore(rows: { time: number | null }[], spec: SessionSpec): number | null {
+  const first = rows[0]?.time;
+  return first == null ? null : (spec.previous(first)?.end ?? null);
+}
+
+/** Pages of seconds bars read at most to find some in the session. */
+const SECOND_SESSION_PAGES = 4;
+
+/** One page of seconds bars in `spec`'s sessions before `beforeSec`. A page that holds none (a source of short pages
+ *  gives the evening's bars to a regular-hours chart, #473) is followed by the one that ends at the last close. */
+async function secondsBefore(symbol: string, mult: number, beforeSec: number, days: number, adjusted: boolean, spec: SessionSpec): Promise<Candle[]> {
+  let before = beforeSec;
+  for (let page = 0; page < SECOND_SESSION_PAGES; page++) {
+    const rows = await getAggregatesBefore(symbol, "second", mult, before, days, adjusted);
+    const bars = inSession(rows, spec);
+    const close = bars.length === 0 ? lastCloseBefore(rows, spec) : null;
+    if (close === null) return bars;
+    before = close;
+  }
+  return [];
+}
+
+/** The end of the last session before a time out of the sessions; null in one, or without any before. */
+function lastCloseMs(spec: SessionSpec, ms: number): number | null {
+  const sec = Math.floor(ms / 1000);
+  const close = spec.contains(sec) ? undefined : spec.previous(sec)?.end;
+  return close === undefined ? null : close * 1000;
+}
+
 /** Pages of ticks read at most for one page of tick bars in a session. */
 const TICK_SESSION_PAGES = 6;
 
 /** Bars of `n` ticks of a symbol: one page of whole bars before
  *  `beforeMs` (none: up to now), in the chosen session. None for a symbol
- *  without ticks. */
+ *  without ticks. A source slow to give its ticks answers fewer than asked
+ *  while it has older ones (#473): the page is then what it gave, once that
+ *  makes a bar. */
 async function tickHistory(symbol: string, n: number, beforeMs: number | null, session: SessionId): Promise<Candle[]> {
   if (!servesTicks(symbol)) return [];
   const spec = (await symbolSessions(symbol)).spec(session);
   const want = ticksPerPage(n);
-  // Ticks out of the session are read past: a regular-session chart before the open, or after a holiday, finds
-  // only extended-hours trades in the newest pages.
+  // Ticks out of the session are passed over, from one close to read before to the next: a regular-session chart
+  // before the open, or after a holiday, finds only extended-hours trades in the newest ones, a night of them can be
+  // more than the pages read here.
   let kept: TickRow[] = [];
-  let before = beforeMs;
+  let before = beforeMs ?? lastCloseMs(spec, serverNow());
   for (let page = 0; page < TICK_SESSION_PAGES && kept.length < want; page++) {
     const ticks = (await unwrap(commands.getTicks(symbol, before, null, want))) as TickRow[];
     kept = [...ticks.filter((t) => spec.contains(Math.floor(t.timeMs / 1000))), ...kept];
-    if (ticks.length < want) break;
-    before = ticks[0].timeMs;
+    if (ticks.length === 0 || (ticks.length < want && kept.length >= n)) break;
+    before = lastCloseMs(spec, ticks[0].timeMs) ?? ticks[0].timeMs;
   }
-  const bars = tickBars(kept.slice(Math.max(0, kept.length - want)), n);
+  // Whole bars, counted from the newest tick: the ticks left over are the next page's newest.
+  const whole = Math.min(want, kept.length - (kept.length % n)) || kept.length;
+  const bars = tickBars(kept.slice(kept.length - whole), n);
   // A page before a loaded bar stays before it.
   return beforeMs === null ? bars : bars.filter((b) => tickBarMs(b.time as number) < beforeMs);
 }
@@ -442,14 +484,14 @@ const FOOTPRINT_MAX_TICKS = 500_000;
 const FOOTPRINT_TICK_PAGE = 100_000;
 
 /** The newest ticks of a symbol back to `sinceMs` (in the chosen session, oldest first), for footprints from tick
- *  data, and whether they reach it (not when the source has no older ones, or the read stopped at
+ *  data, and whether they reach it (not when the source gave no older ones, or the read stopped at
  *  FOOTPRINT_MAX_TICKS). */
 export async function getTicksSince(symbol: string, sinceMs: number, session: SessionId = "ETH"): Promise<{ ticks: TickRow[]; complete: boolean }> {
   if (!servesTicks(symbol)) return { ticks: [], complete: false };
   const spec = (await symbolSessions(symbol)).spec(session);
   const pages: TickRow[][] = [];
   let read = 0;
-  let before: number | null = null;
+  let before = lastCloseMs(spec, serverNow());
   let complete = false;
   while (read < FOOTPRINT_MAX_TICKS) {
     const ticks = (await unwrap(commands.getTicks(symbol, before, null, FOOTPRINT_TICK_PAGE))) as TickRow[];
@@ -459,7 +501,7 @@ export async function getTicksSince(symbol: string, sinceMs: number, session: Se
       complete = true;
       break;
     }
-    // The source has no older ticks.
+    // The source has no older ticks, or takes long to give them (#473): the footprints of the newest bars.
     if (ticks.length < FOOTPRINT_TICK_PAGE) break;
     before = ticks[0].timeMs;
   }
@@ -475,12 +517,16 @@ export type TickPage = { ticks: TickRow[]; more: boolean; lastMs: number | null;
 
 /** The first `count` ticks of a symbol from `fromMs` on, the
  *  first `skip` of that millisecond left out (read already: the last page
- *  ended there), for Bar Replay on a tick chart (#377). */
+ *  ended there), for Bar Replay on a tick chart (#377). Out of the session,
+ *  they are read from its next open. */
 export async function getTicksFrom(symbol: string, fromMs: number, count: number, session: SessionId = "ETH", skip = 0): Promise<TickPage> {
   if (!servesTicks(symbol)) return { ticks: [], more: false, lastMs: null, atLast: 0 };
-  const [res, sessions] = await Promise.all([commands.getTicks(symbol, null, fromMs, count), symbolSessions(symbol)]);
-  const all = dataOf(res) as TickRow[];
-  const spec = sessions.spec(session);
+  const spec = (await symbolSessions(symbol)).spec(session);
+  const open = (spec.currentOrNext(Math.floor(fromMs / 1000))?.start ?? 0) * 1000;
+  // The session has not opened yet: no ticks to come.
+  if (open > serverNow()) return { ticks: [], more: false, lastMs: null, atLast: 0 };
+  const from = Math.max(fromMs, open);
+  const all = (await unwrap(commands.getTicks(symbol, null, from, count))) as TickRow[];
   let k = 0;
   while (k < skip && k < all.length && all[k].timeMs === fromMs) k++;
   const lastMs = all.length ? all[all.length - 1].timeMs : null;

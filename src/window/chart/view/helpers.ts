@@ -16,6 +16,8 @@ import { type LegendValues } from "../ChartLegend";
 /** Scroll-back: when the visible range's left edge comes within this many bars
  *  of index 0, page one older window in and prepend it (mirrors the mock). */
 export const LOAD_MORE_THRESHOLD = 12;
+/** Older pages taken to fill the view of a chart whose first page leaves room in it (short pages, #473). */
+export const FILL_PAGES = 6;
 /** Length of the logical range that shows bars `spacing` px wide on a
  *  `width` px time scale: a range of length L draws L + 1 bars. */
 export const barsSpan = (width: number, spacing: number) => width / spacing - 1;

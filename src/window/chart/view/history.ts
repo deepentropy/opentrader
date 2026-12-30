@@ -18,8 +18,11 @@ import {
   getBarsBefore,
   historyPageDays,
   isSecondResolution,
+  shortPageSecs,
   splitSymbol,
+  tickCount,
 } from "../../../data/datafeed";
+import { forwardPageEnd, getBarsBackTo } from "../../../data/bar-windows";
 import { type Candle } from "../../../bindings";
 import { isTransformType, type OHLC } from "../chart-types";
 import { dayKeyer } from "../../../data/bars/day-key";
@@ -27,6 +30,7 @@ import {
   toOHLC,
   LOAD_MORE_THRESHOLD,
   SYNC_LOAD_MAX_BARS,
+  FILL_PAGES,
   GOTO_WINDOW_PAGES,
   INDICATOR_RENDER_DEBOUNCE_MS,
 } from "./helpers";
@@ -192,6 +196,11 @@ export function createHistory(cx: Needs): HistoryApi {
     return getBarsBefore(sym, int, beforeSec, cx.session(), spanDays).then((r) => r, () => null);
   }
 
+  /** The bars of a window that ends at `beforeSec`, whole back to `fromSec`; `null` as fetchOlder. */
+  function fetchWindow(sym: string, int: string, fromSec: number, beforeSec: number, spanDays: number): Promise<Candle[] | null> {
+    return getBarsBackTo(sym, int, fromSec, beforeSec, cx.session(), spanDays).then((r) => r, () => null);
+  }
+
   /** Indicator recompute after a history prepend, debounced. Every study
    *  recomputes over ALL bars, so running it on each landed page made a deep
    *  scroll-back O(n²); the older section shows without studies for a moment
@@ -259,7 +268,7 @@ export function createHistory(cx: Needs): HistoryApi {
     // suppressed paging — the very gesture meant to load older bars. Instead,
     // only block while the newest bar is still on-screen (right edge near the
     // last index); once the latest bars scroll off the right, page.
-    if (range.to >= cx.raw.length - 1 - LOAD_MORE_THRESHOLD) return;
+    if (range.to >= cx.raw.length - 1 - LOAD_MORE_THRESHOLD && !fillsView(range.from)) return;
 
     loadingMore = true;
     const reqSym = props.symbol ?? "";
@@ -298,22 +307,38 @@ export function createHistory(cx: Needs): HistoryApi {
       .finally(() => {
         loadingMore = false;
         updateHistoryEnd();
+        // A view with room left takes the next page (fillsView).
+        if (reqGen === fetchGen && (viewRange()?.from ?? 0) < 0) maybeLoadOlder();
       });
   }
 
+  /** Pages taken to fill the view of the load `gen`. */
+  let filled = { gen: -1, pages: 0 };
+
+  /** Whether an older page is taken although the newest bar is in view, whose left edge is at `from`: the first page
+   *  of a source of short ones (#473: a few bars of 1,000 ticks) can leave most of the chart empty. FILL_PAGES of them
+   *  for one load at most: scrolling back asks for more. */
+  function fillsView(from: number): boolean {
+    const int = cx.interval();
+    if (from >= 0 || cx.replayActive || (tickCount(int) === null && shortPageSecs(props.symbol, int) === null)) return false;
+    if (filled.gen !== fetchGen) filled = { gen: fetchGen, pages: 0 };
+    return filled.pages++ < FILL_PAGES;
+  }
+
   /** End of a whole newer page starting at `from`. */
-  const newerPageEnd = (int: string, from: number) => from + Math.ceil((historyPageDays(int) * 7) / 5 + 1) * 86400;
+  const newerPageEnd = (sym: string, int: string, from: number) =>
+    forwardPageEnd(sym, int, from, from + Math.ceil((historyPageDays(int) * 7) / 5 + 1) * 86400, cx.session());
 
   /** Newer page of a window of past bars: [from, to), `to` at most now (`toNow`: the page asked every bar up to the
    *  moment of the request, the clock has moved on when it lands). */
   function newerPage(sym: string, int: string, gen: number, from: number) {
     if (!newerPrefetch || newerPrefetch.gen !== gen || newerPrefetch.from !== from) {
       const now = serverNow() / 1000;
-      const end = newerPageEnd(int, from);
+      const end = newerPageEnd(sym, int, from);
       const toNow = end >= now;
       const to = toNow ? now : end;
       // The trading days from `from`'s day on, holidays counted in.
-      newerPrefetch = { gen, from, to, toNow, rows: fetchOlder(sym, int, to, tradingDaysBetween(from, to)) };
+      newerPrefetch = { gen, from, to, toNow, rows: fetchWindow(sym, int, from, to, tradingDaysBetween(from, to)) };
     }
     return newerPrefetch;
   }
@@ -321,8 +346,9 @@ export function createHistory(cx: Needs): HistoryApi {
   /** Read the newer page from `from` ahead. Not the one that reaches now: the live bars follow it, so it is asked
    *  when the view gets there (read ahead, it would miss the bars opened since). */
   function readNewerAhead(gen: number, from: number) {
+    const sym = props.symbol ?? "";
     const int = cx.interval();
-    if (newerPageEnd(int, from) < serverNow() / 1000) newerPage(props.symbol ?? "", int, gen, from);
+    if (newerPageEnd(sym, int, from) < serverNow() / 1000) newerPage(sym, int, gen, from);
   }
 
   /** The end of the window of past bars moves (null: the bars run to the latest one). The only place that sets it,
@@ -678,6 +704,7 @@ export function createHistory(cx: Needs): HistoryApi {
       inWindow: pastWindowEnd !== null,
       pageDays: historyPageDays(cx.interval()),
       maxPages: GOTO_WINDOW_PAGES,
+      pageSecs: shortPageSecs(props.symbol, cx.interval()),
     });
   }
 
@@ -727,7 +754,8 @@ export function createHistory(cx: Needs): HistoryApi {
   }
 
   /** Replace the bars by a window around [fromSec, toSec], half a page of the
-   *  interval on each side, in one request. Older bars come with the
+   *  interval on each side, in one request (a source of short pages: a page
+   *  after it, and the pages back to it). Older bars come with the
    *  scroll-back pager, newer ones with loadNewerIfNeeded; a window that reaches
    *  now is the live series again. False when the series changed underneath or
    *  a newer jump took over. */
@@ -738,12 +766,12 @@ export function createHistory(cx: Needs): HistoryApi {
     // Half a page of the interval on each side: about the bars of a first load.
     const side = Math.ceil(historyPageDays(int) / 2);
     const now = serverNow() / 1000;
-    const end = Math.min(now, toSec + Math.ceil((side * 7) / 5) * 86400);
+    const end = Math.min(now, forwardPageEnd(sym, int, toSec, toSec + Math.ceil((side * 7) / 5) * 86400, cx.session()));
     const rangeDays = Math.ceil(((toSec - fromSec) / 86400) * (5 / 7));
     loadingMore = true;
     let rows: Candle[] | null;
     try {
-      rows = await fetchOlder(sym, int, end, 2 * side + 1 + rangeDays);
+      rows = await fetchWindow(sym, int, fromSec, end, 2 * side + 1 + rangeDays);
     } finally {
       loadingMore = false;
     }

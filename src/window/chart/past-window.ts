@@ -17,7 +17,8 @@ export function tradingDaysBetween(fromSec: number, beforeSec: number): number {
  *  between the range and the loaded bars [firstSec, lastSec], before them
  *  (`olderMissing`: the range starts before them and older bars can load) or
  *  after them when they are a window of past bars (`inWindow`). Closer, the
- *  bars in between are loaded instead. */
+ *  bars in between are loaded instead. `pageSecs`: the seconds of a page when
+ *  the source answers short ones (shortPageSecs). */
 export function wantsPastWindow(r: {
   fromSec: number;
   toSec: number;
@@ -27,10 +28,12 @@ export function wantsPastWindow(r: {
   inWindow: boolean;
   pageDays: number;
   maxPages: number;
+  pageSecs?: number | null;
 }): boolean {
-  const far = (days: number) => days / r.pageDays > r.maxPages;
-  if (r.inWindow && r.toSec > r.lastSec && far(tradingDaysBetween(r.lastSec, r.toSec))) return true;
-  return r.olderMissing && far(tradingDaysBetween(r.fromSec, r.firstSec));
+  const far = (from: number, to: number) =>
+    (r.pageSecs ? (to - from) / r.pageSecs : tradingDaysBetween(from, to) / r.pageDays) > r.maxPages;
+  if (r.inWindow && r.toSec > r.lastSec && far(r.lastSec, r.toSec)) return true;
+  return r.olderMissing && far(r.fromSec, r.firstSec);
 }
 
 /** Start of the part of [fromSec, toSec] a pane can show: a range of more bars
