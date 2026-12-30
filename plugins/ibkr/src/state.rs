@@ -94,7 +94,35 @@ impl OrdRow {
 
     /// A bracket child or a position exit this plugin grouped: quiet when placed or cancelled.
     pub fn is_exit_leg(&self) -> bool {
-        self.parent_id > 0 || self.parent_perm != 0 || self.oca_group.starts_with(EXIT_GROUP)
+        !self.is_grouped_close() && (self.parent_id > 0 || self.parent_perm != 0 || self.oca_group.starts_with(EXIT_GROUP))
+    }
+
+    /// The order closing a whole position, in the one-cancels-all group of the position's exits (`Ibkr::close_position`).
+    pub fn is_grouped_close(&self) -> bool {
+        self.order_type == OrderType::Market && !self.oca_group.is_empty()
+    }
+
+    /// What is still to fill.
+    pub fn open_qty(&self) -> f64 {
+        (self.qty - self.filled).max(0.0)
+    }
+
+    /// What it filled: the status can come before the quantity.
+    pub fn filled_qty(&self) -> f64 {
+        if self.status == OrderStatus::Filled {
+            self.qty
+        } else {
+            self.filled
+        }
+    }
+
+    /// The orders that cancel or shrink each other with this one: its group, else its bracket.
+    fn pair(&self) -> (&str, i32, i64) {
+        if self.oca_group.is_empty() {
+            ("", self.parent_id, self.parent_perm)
+        } else {
+            (&self.oca_group, 0, 0)
+        }
     }
 
     pub fn event(&self, kind: &str, message: Option<String>) -> BrokerEvent {
@@ -160,6 +188,8 @@ pub struct Tables {
     pub awaiting: HashSet<String>,
     /// The exits of a bracket just sent: a refusal is not told, `Ibkr::mend_exits` puts the exit back or tells it.
     pub guarded: HashSet<String>,
+    /// The orders `Ibkr::follow` watches.
+    pub followed: HashSet<String>,
     /// Contract id → how many times the user changed or closed its orders or its position.
     pub changes: HashMap<i32, u64>,
     /// The app shows toasts (`plugin.toast`, Plugin API 8).
@@ -227,6 +257,7 @@ impl Tables {
         self.pnl = (None, None);
         self.positions.clear();
         self.orders.clear();
+        self.followed.clear();
         self.executions.clear();
     }
 
@@ -364,17 +395,46 @@ impl Tables {
         let mut legs: Vec<&OrdRow> = self
             .orders
             .values()
-            .filter(|o| o.status.active() && o.contract_id == p.contract_id && o.side == exit && self.of_account(&o.account))
-            .filter(|o| !o.oca_group.is_empty() || ((o.parent_id > 0 || o.parent_perm != 0) && !self.parent(o).is_some_and(|q| q.status.active())))
+            .filter(|o| o.status.active() && o.contract_id == p.contract_id && o.side == exit && o.order_type != OrderType::Market && self.of_account(&o.account))
+            .filter(|o| !o.oca_group.is_empty() || o.parent_id > 0 || o.parent_perm != 0)
+            // Not those of a bracket still waiting to fill: the broker groups them too.
+            .filter(|o| !self.parent(o).is_some_and(|q| q.status.active() && (o.oca_group.is_empty() || q.filled <= 0.0)))
             .collect();
         legs.sort_by(|a, b| a.key.cmp(&b.key));
         legs
     }
 
-    /// Order `key`, as large as the position `p` or larger and the other way, has filled that much: nothing of `p` is
-    /// left. Before that (refused, waiting for the market to open, filled in part) `p` still needs its exits.
+    /// Order `key`, which takes from the position `p`, has filled as much as `p`: nothing of it is left. Before that
+    /// (refused, waiting for the market to open, filled in part) `p` still needs its exits.
     pub fn turned_over(&self, p: &PosRow, key: &str) -> bool {
-        self.orders.get(key).is_some_and(|o| o.status == OrderStatus::Filled || o.filled >= p.qty.abs())
+        self.orders.get(key).is_some_and(|o| o.filled_qty() >= p.qty.abs())
+    }
+
+    /// The order closing the whole of `p` that waits in the group of its exits: cancelling one of them cancels it.
+    pub fn grouped_close(&self, p: &PosRow) -> Option<&OrdRow> {
+        let exit = p.side().opposite();
+        self.orders.values().find(|o| o.status.active() && o.is_grouped_close() && o.contract_id == p.contract_id && o.side == exit && self.of_account(&o.account))
+    }
+
+    /// The market orders of this plugin still working that take from a position: with each, the position and its exits as
+    /// they were before the order. What to follow after a connection, the tables being all there is to know it from.
+    pub fn waiting_closes(&self) -> Vec<(PosRow, String, Vec<OrdRow>)> {
+        let waits = self.orders.values().filter(|o| o.mine && o.status.active() && o.order_type == OrderType::Market && self.of_account(&o.account));
+        waits
+            .filter_map(|o| {
+                let p = self.positions.get(&o.contract_id).filter(|p| p.side() != o.side)?;
+                let mut exits: Vec<OrdRow> = self.exit_legs(p).into_iter().filter(|e| e.mine).cloned().collect();
+                // Exits short of the position by this very order: a partial close cut them.
+                let covered: f64 = pairs(&exits).iter().map(|(qty, _)| qty).sum();
+                let cut = o.open_qty() < p.qty.abs() && (covered + o.open_qty() - p.qty.abs()).abs() < 1e-9;
+                if cut {
+                    let first = exits.first()?.clone();
+                    exits.iter_mut().filter(|e| e.pair() == first.pair()).for_each(|e| e.qty += o.open_qty());
+                }
+                let before = PosRow { qty: p.qty + o.filled.copysign(p.qty), ..p.clone() };
+                Some((before, o.key.clone(), exits))
+            })
+            .collect()
     }
 
     /// The user changes or closes the orders or the position of a contract.
@@ -393,7 +453,7 @@ impl Tables {
 
     /// What a bracket's order filled: the status can come before the quantity.
     pub fn bracket_filled(&self, b: &Bracket) -> f64 {
-        self.orders.get(&b.order).map_or(0.0, |o| if o.status == OrderStatus::Filled { o.qty } else { o.filled })
+        self.orders.get(&b.order).map_or(0.0, OrdRow::filled_qty)
     }
 
     /// The exits of bracket `b` for what is held of it, one or both of them having been refused.
@@ -584,6 +644,34 @@ fn pick_legs(legs: Vec<&OrdRow>) -> (Option<&OrdRow>, Option<&OrdRow>) {
     let tp = legs.iter().find(|o| o.order_type == OrderType::Limit).copied();
     let sl = legs.iter().find(|o| matches!(o.order_type, OrderType::Stop | OrderType::StopLimit)).copied();
     (tp, sl)
+}
+
+/// Exits by pair, each with what it is still to close: a take profit and a stop loss of a pair close the same shares.
+pub fn pairs(exits: &[OrdRow]) -> Vec<(f64, Vec<&OrdRow>)> {
+    let mut out: Vec<(f64, Vec<&OrdRow>)> = Vec::new();
+    for e in exits {
+        match out.iter_mut().find(|(_, legs)| legs[0].pair() == e.pair()) {
+            Some((qty, legs)) => {
+                *qty = qty.max(e.open_qty());
+                legs.push(e);
+            }
+            None => out.push((e.open_qty(), vec![e])),
+        }
+    }
+    out
+}
+
+/// What each of the exits (by pair) keeps for a position of `left`: the first ones whole, and never more than they had.
+/// With it, what of `left` they don't cover.
+pub fn shares(exits: &[OrdRow], left: f64) -> (Vec<(OrdRow, f64)>, f64) {
+    let mut left = left.max(0.0);
+    let mut out = Vec::new();
+    for (qty, legs) in pairs(exits) {
+        let keep = qty.min(left);
+        left -= keep;
+        out.extend(legs.into_iter().map(|e| (e.clone(), keep)));
+    }
+    (out, left)
 }
 
 enum Kind {

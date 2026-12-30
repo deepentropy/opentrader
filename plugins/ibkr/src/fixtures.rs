@@ -170,10 +170,10 @@ fn what_the_app_sends_reads() {
     let brackets = |name: &str| rpc::params::<crate::BracketParams>("broker.setPositionBrackets", sent(case(&f, name))).unwrap();
     let b = brackets("a take profit, no stop loss");
     assert_eq!((b.position_id.as_str(), b.take_profit, b.stop_loss), ("8812", Some(1.09), None));
-    // The plugin declares no exit levels, so its reader has no field for them: such a request reads as one that
-    // removes every exit.
+    // The plugin declares no exit levels: it reads them to refuse the request, which has no prices of its own.
     let b = brackets("exit levels");
-    assert_eq!((b.take_profit, b.stop_loss), (None, None));
+    assert_eq!((b.take_profit, b.stop_loss, b.exit_levels.len()), (None, None, 2));
+    assert!(brackets("no exit left").exit_levels.is_empty());
 
     let f = fixture("broker.resolveSymbol");
     let r = rpc::params::<crate::ResolveParams>("broker.resolveSymbol", sent(case(&f, "traded"))).unwrap();

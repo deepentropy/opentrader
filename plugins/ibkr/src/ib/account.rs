@@ -212,6 +212,7 @@ impl Ibkr {
             }),
             Err(e) => println!("[warn] reading the executions failed: {e}"),
         }
+        self.follow_waiting(conn);
     }
 
     pub(super) async fn run_orders(self: Arc<Self>, conn: Arc<Conn>, mut stream: Feed<OrderUpdate>) {
@@ -289,9 +290,12 @@ impl Ibkr {
             return;
         }
         let key = n.request_id.map(|id| orders::order_key(conn.client_id, id, 0));
-        // "Cannot be cancelled, state: Cancelled": a leg its one-cancels-all group cancelled first (`cancel_all`).
-        let moot = n.code == 10148
-            && self.store.read(|t| key.as_ref().and_then(|k| t.orders.get(k)).is_some_and(|o| o.is_exit_leg()));
+        // "Cannot be cancelled, state: Cancelled": a leg its one-cancels-all group cancelled first (`cancel_all`). And
+        // what the cancel of a bracket's held legs is answered beside its confirmation (`withdraw`).
+        let moot = self.store.read(|t| {
+            let order = key.as_ref().and_then(|k| t.orders.get(k));
+            order.is_some_and(|o| n.code == 10148 && o.is_exit_leg() || matches!(n.code, 161 | 10147 | 10148) && o.status == OrderStatus::Rejected)
+        });
         if moot {
             return;
         }

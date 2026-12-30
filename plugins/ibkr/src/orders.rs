@@ -39,6 +39,9 @@ pub fn validate(t: &OrderTicket) -> Result<(), String> {
             price(t.limit_price, "limit")?;
         }
     }
+    if !t.exit_levels.is_empty() {
+        return Err("This plugin sends one take profit and one stop loss with an order, not several levels".into());
+    }
     for (p, what) in [(t.take_profit, "take profit"), (t.stop_loss, "stop loss")] {
         if p.is_some_and(|v| !(v.is_finite() && v > 0.0)) {
             return Err(format!("The {what} price must be above 0"));

@@ -3,19 +3,22 @@ use super::account::order_row;
 use super::{lock, Conn, Ibkr};
 use crate::link::Link;
 use crate::orders::{self, Leg, EXIT_GROUP};
-use crate::state::{Bracket, Mend, OrdRow, PosRow, Tables};
+use crate::state::{shares, Bracket, Mend, OrdRow, PosRow, Tables};
 use crate::symbols;
 use crate::turns::Held;
 use crate::wire::*;
 use ibapi::contracts::Contract;
-use ibapi::orders::Order as IbOrder;
+use ibapi::orders::{OcaType, Order as IbOrder};
 use std::sync::Arc;
 use std::time::Duration;
 
 /// How long a request waits for the broker to accept or refuse an order before answering anyway.
 const SETTLE: Duration = Duration::from_secs(8);
-/// How long a refused cancel of a closed position's exit waits for that exit to show as cancelled.
+/// How long the exits the broker cancels with an order of their group have to show as cancelled.
 const EXIT_GONE: Duration = Duration::from_secs(2);
+const CLOSE_WAITS: &str = "An order that closes this position is waiting to fill: cancel it first";
+/// How long a bracket's order has to show that it went although the leg that sends it was refused.
+const HELD_BACK: Duration = Duration::from_secs(1);
 /// How long an order waits for the broker's rules of its contract (`learn_rules`).
 const RULES_WAIT: Duration = Duration::from_secs(3);
 
@@ -45,21 +48,43 @@ impl Ibkr {
     }
 
     async fn submit_and_settle(&self, conn: &Conn, contract: &Contract, legs: &[IbOrder], keys: &[String]) -> Result<(), String> {
-        for o in legs {
+        for (i, o) in legs.iter().enumerate() {
             if let Err(e) = conn.client.submit_order(contract, o).await {
                 let msg = format!("The order was not sent: {e}");
                 self.store.update(|t| keys.iter().for_each(|k| t.reject(k, &msg)));
+                self.withdraw(conn, contract, &legs[..i]).await;
                 return Err(msg);
             }
         }
-        let first = &keys[0];
-        self.store
-            .wait_until(SETTLE, |t| t.orders.get(first).is_none_or(|o| o.status != OrderStatus::Placing))
-            .await;
+        let (first, last) = (&keys[0], &keys[keys.len() - 1]);
+        let settled = |t: &Tables| t.orders.get(first).is_none_or(|o| o.status != OrderStatus::Placing);
+        // The last leg sends the bracket: refused itself, it leaves the others held at the broker, which says nothing
+        // of them.
+        let refused = |t: &Tables| t.orders.get(last).filter(|o| o.status == OrderStatus::Rejected).map(|o| o.message.clone().unwrap_or_else(|| "Rejected by the broker".into()));
+        self.store.wait_until(SETTLE, |t| settled(t) || refused(t).is_some()).await;
+        if let Some(why) = self.store.read(|t| refused(t).filter(|_| !settled(t))) {
+            if !self.store.wait_until(HELD_BACK, settled).await {
+                self.store.update(|t| keys.iter().for_each(|k| t.reject(k, &why)));
+                self.withdraw(conn, contract, &legs[..legs.len() - 1]).await;
+                return Err(why);
+            }
+        }
         self.store.read(|t| match t.orders.get(first) {
             Some(o) if o.status == OrderStatus::Rejected => Err(o.message.clone().unwrap_or_else(|| "Rejected by the broker".into())),
             _ => Ok(()),
         })
+    }
+
+    /// Take back the first legs of a bracket that did not go whole: the broker holds them, and a held leg is in no list of
+    /// orders. "Not found" is as good as cancelled.
+    async fn withdraw(&self, conn: &Conn, contract: &Contract, legs: &[IbOrder]) {
+        for o in legs {
+            if let Err(e) = conn.client.cancel_order(o.order_id).await {
+                return self.store.update(|t| {
+                    t.alarm("warn", format!("{}: a part of the order that was not sent may be held in IB, and could not be cancelled ({e}): check it in TWS", symbols::ticker_of(contract)))
+                });
+            }
+        }
     }
 
     /// `held`: a market order's turn, kept until the position it changes shows it.
@@ -98,7 +123,7 @@ impl Ibkr {
             self.mend_exits(conn.clone(), contract.clone(), account.clone(), bracket, changes, held.clone());
         }
         match before {
-            Some(p) if orders::turns_over(&ticket, p.qty) => self.drop_exits_after(conn, account, p, key.clone(), held),
+            Some(p) if orders::turns_over(&ticket, p.qty) => self.follow(conn, account, p, key.clone(), Vec::new(), held),
             Some(p) => self.keep_turn(p, key.clone(), held),
             None => {}
         }
@@ -154,8 +179,21 @@ impl Ibkr {
         if !self.store.read(refused) {
             return;
         }
-        self.store.wait_until(SETTLE, |t| answered(t) && ended(t)).await;
+        let resting = self.store.read(|t| t.orders.get(&b.order).is_some_and(|o| o.order_type != OrderType::Market));
+        self.store.wait_until(if resting { HELD_BACK } else { SETTLE }, |t| answered(t) && ended(t)).await;
         let ticker = symbols::ticker_of(contract);
+        // An order waiting for its price would fill without the exit it was sent with: it is taken back.
+        let waits = |t: &Tables| t.orders.get(&b.order).filter(|o| o.status.active() && o.filled <= 0.0 && t.change_count(contract.contract_id) == changes).cloned();
+        if let Some(order) = self.store.read(waits).filter(|_| resting && self.is_current(conn.generation)) {
+            if let Err(e) = self.cancel_row(conn, &order).await {
+                println!("[warn] {ticker}: {e}");
+            }
+            self.store.wait_until(SETTLE, ended).await;
+            if self.store.read(|t| ended(t) && t.bracket_filled(b) <= 0.0) {
+                self.tell_refused(b);
+                return self.store.update(|t| t.alarm("warn", format!("{ticker}: the order was cancelled, as IB refused an exit it was sent with")));
+            }
+        }
         if self.store.read(ended) && self.store.read(|t| t.bracket_filled(b) <= 0.0) {
             // The order itself came to nothing, which was told.
             return println!("[info] {ticker}: the exits went with their order");
@@ -232,50 +270,181 @@ impl Ibkr {
         });
     }
 
-    /// Order `key` turns the position `p` over (the app's Reverse): once it filled, the exits of `p` are cancelled, or
-    /// they would add to the new position. Not before: a refused order, or one waiting for the market to open, leaves
-    /// the position as it was, and its stop loss with it.
-    fn drop_exits_after(self: &Arc<Self>, conn: Arc<Conn>, account: String, p: PosRow, key: String, held: Option<Arc<Held>>) {
+    /// Follow the market order `key`, which takes from the position `p` (a close, the app's Reverse), until it ends. The
+    /// exits of a position that is gone are cancelled, or they would open a new one or add to it; not before the order
+    /// filled: refused, or waiting for the market to open, it leaves the position as it was, and its stop loss with it.
+    /// Those of a position still held are fitted to what is left (`fit_exits`).
+    /// `before`: the exits as they were before the order.
+    fn follow(self: &Arc<Self>, conn: Arc<Conn>, account: String, p: PosRow, key: String, before: Vec<OrdRow>, held: Option<Arc<Held>>) {
+        if !self.store.update(|t| t.followed.insert(key.clone())) {
+            return;
+        }
         let me = self.clone();
         tokio::spawn(async move {
-            let ended = |t: &Tables| t.turned_over(&p, &key) || t.orders.get(&key).is_none_or(|o| !o.status.active());
-            // The tables are the selected account's: another one selected meanwhile has its own exits.
-            let same_account = |t: &Tables| t.account.as_deref() == Some(account.as_str());
-            let mut held = held;
-            if !me.store.wait_until(SETTLE, ended).await {
-                // It waits (the market is closed): so do the exits, and other requests may run.
-                held = None;
-                while !me.store.wait_until(Duration::from_secs(60), ended).await {
-                    if !me.is_current(conn.generation) {
-                        return;
-                    }
-                }
-                if me.store.read(|t| same_account(t) && t.turned_over(&p, &key)) {
-                    held = me.turns.queue(&p.ticker).come(Duration::from_secs(60)).await.ok().map(Arc::new);
-                    // The position may have changed since the order was sent: only one that is gone needs no exits.
-                    if !me.store.wait_until(SETTLE, |t| t.off_side(&p)).await {
-                        return me.store.update(|t| {
-                            t.alarm("warn", format!("{}: the take profit and stop loss were kept after the reversing order filled: check them", p.ticker))
-                        });
-                    }
-                }
-            }
-            if !me.is_current(conn.generation) || !me.store.read(|t| same_account(t) && t.turned_over(&p, &key)) {
-                return;
-            }
-            let (mine, others): (Vec<OrdRow>, Vec<OrdRow>) = me.store.read(|t| t.exit_legs(&p).into_iter().cloned().partition(|o| o.mine));
-            if !others.is_empty() {
-                me.store.update(|t| {
-                    t.alarm("warn", format!("{}: the previous position's take profit or stop loss was placed in TWS or by another program and is still working: cancel it there", p.ticker))
-                });
-            }
-            if !mine.is_empty() {
-                if let Err(e) = me.cancel_all(&conn, &mine).await {
-                    me.store.update(|t| t.alarm("error", format!("{}: the previous position's take profit or stop loss may still be working: {e}", p.ticker)));
-                }
-            }
-            me.keep_turn(p, key, held);
+            me.follow_to_end(&conn, &account, &p, &key, before, held).await;
+            me.store.update(|t| t.followed.remove(&key));
         });
+    }
+
+    /// Follow the orders that were already waiting when the plugin connected: IB Gateway restarts every night, while a
+    /// close sent in the evening waits for the morning.
+    pub(super) fn follow_waiting(self: &Arc<Self>, conn: &Arc<Conn>) {
+        let (me, conn) = (self.clone(), conn.clone());
+        tokio::spawn(async move {
+            // The positions come on their own. A market order that opens one has none.
+            let shown = |t: &Tables| t.orders.values().filter(|o| o.mine && o.status.active() && o.order_type == OrderType::Market).all(|o| t.positions.contains_key(&o.contract_id));
+            me.store.wait_until(SETTLE, shown).await;
+            let (account, orders) = me.store.read(|t| (t.account.clone(), t.waiting_closes()));
+            let Some(account) = account.filter(|_| me.is_current(conn.generation)) else { return };
+            for (p, key, before) in orders {
+                me.follow(conn.clone(), account.clone(), p, key, before, None);
+            }
+        });
+    }
+
+    async fn follow_to_end(self: &Arc<Self>, conn: &Conn, account: &str, p: &PosRow, key: &str, before: Vec<OrdRow>, mut held: Option<Arc<Held>>) {
+        let ended = |t: &Tables| t.turned_over(p, key) || t.orders.get(key).is_none_or(|o| !o.status.active());
+        // The tables are the selected account's: another one selected meanwhile has its own exits.
+        let mine = |t: &Tables| t.account.as_deref() == Some(account) && t.orders.contains_key(key);
+        let waited = !self.store.wait_until(SETTLE, ended).await;
+        if waited {
+            // It waits (the market is closed): so do the exits, and other requests may run.
+            held = None;
+            while !self.store.wait_until(Duration::from_secs(60), ended).await {
+                if !self.is_current(conn.generation) {
+                    return;
+                }
+            }
+        }
+        if held.is_none() {
+            held = self.turns.queue(&p.ticker).come(Duration::from_secs(60)).await.ok().map(Arc::new);
+        }
+        if !self.is_current(conn.generation) || !self.store.read(mine) {
+            return;
+        }
+        if self.store.read(|t| t.turned_over(p, key)) {
+            self.drop_exits(conn, p, key, waited).await;
+        } else {
+            self.fit_exits(conn, account, p, key, &before).await;
+        }
+        self.keep_turn(p.clone(), key.to_string(), held);
+    }
+
+    /// Order `key` closed the whole of `p`: cancel the exits that are left. `waited`: long after it was sent.
+    async fn drop_exits(&self, conn: &Conn, p: &PosRow, key: &str, waited: bool) {
+        // The broker cancels those of the order's own group.
+        self.group_gone(p, key).await;
+        if self.store.read(|t| t.exit_legs(p).is_empty()) {
+            return;
+        }
+        // The position may have changed since the order was sent: only one that is gone needs no exits.
+        if waited && !self.store.wait_until(SETTLE, |t| t.off_side(p)).await {
+            return self.store.update(|t| {
+                t.alarm("warn", format!("{}: the take profit and stop loss were kept after the order that closes the position filled: check them", p.ticker))
+            });
+        }
+        let (mine, others): (Vec<OrdRow>, Vec<OrdRow>) = self.store.read(|t| t.exit_legs(p).into_iter().cloned().partition(|o| o.mine));
+        if !others.is_empty() {
+            self.store.update(|t| {
+                t.alarm("warn", format!("{}: the previous position's take profit or stop loss was placed in TWS or by another program and is still working: cancel it there", p.ticker))
+            });
+        }
+        if !mine.is_empty() {
+            if let Err(e) = self.cancel_all(conn, &mine).await {
+                self.store.update(|t| t.alarm("error", format!("{}: the previous position's take profit or stop loss may still be working: {e}", p.ticker)));
+            }
+        }
+    }
+
+    /// Wait for the broker to cancel the exits in the group of order `key`, which ended.
+    async fn group_gone(&self, p: &PosRow, key: &str) {
+        let group = self.store.read(|t| t.orders.get(key).map(|o| o.oca_group.clone())).unwrap_or_default();
+        if !group.is_empty() {
+            self.store.wait_until(EXIT_GONE, |t| t.exit_legs(p).iter().all(|o| o.oca_group != group)).await;
+        }
+    }
+
+    /// Order `key` ended and a part of the position `p`, or all of it, is still held: its exits are to be for that. Those
+    /// cut for a close that did not fill are whole again, and those the broker cancelled with a close of their group are
+    /// placed again.
+    async fn fit_exits(&self, conn: &Conn, account: &str, p: &PosRow, key: &str, before: &[OrdRow]) {
+        self.group_gone(p, key).await;
+        let Some(order) = self.store.read(|t| t.orders.get(key).cloned()) else { return };
+        let since = |t: &Tables, e: &OrdRow| t.orders.get(&e.key).map_or(0.0, |o| (o.filled_qty() - e.filled).max(0.0));
+        let exited = self.store.read(|t| before.iter().map(|e| since(t, e)).sum::<f64>());
+        let taken = order.filled_qty() + exited;
+        if taken > 0.0 {
+            self.store.wait_until(SETTLE, |t| t.positions.get(&p.contract_id).is_none_or(|now| now.qty != p.qty)).await;
+        }
+        let (working, lost, cut) = self.store.read(|t| {
+            let whole = |e: &OrdRow| before.iter().find(|b| b.key == e.key).map_or(e.qty, |b| b.qty.max(e.qty));
+            let working: Vec<OrdRow> = t.exit_legs(p).into_iter().filter(|e| e.mine).map(|e| OrdRow { qty: whole(e), ..e.clone() }).collect();
+            // As they were last: a price may have been moved while the order waited.
+            let gone = before.iter().filter(|b| order.is_grouped_close() && b.oca_group == order.oca_group).filter_map(|b| t.orders.get(&b.key));
+            let lost: Vec<OrdRow> = gone.filter(|o| o.status == OrderStatus::Cancelled).cloned().collect();
+            let cut = working.iter().any(|e| t.orders[&e.key].qty < e.qty);
+            (working, lost, cut)
+        });
+        // An order that came to nothing and had changed nothing.
+        if order.filled_qty() <= 0.0 && lost.is_empty() && !cut {
+            return;
+        }
+        let now = self.store.read(|t| t.positions.get(&p.contract_id).map_or(0.0, |now| if now.qty * p.qty > 0.0 { now.qty.abs() } else { 0.0 }));
+        let left = (p.qty.abs() - taken).min(now);
+        if left <= 0.0 {
+            return;
+        }
+        let contract = match self.contract_by_id(conn, p.contract_id).await {
+            Ok(c) => c,
+            Err(e) => return self.store.update(|t| t.alarm("error", format!("{}: the take profit and stop loss were not updated: {e}", p.ticker))),
+        };
+        let (kept, rest) = shares(&working, left);
+        self.resize(conn, &contract, &p.ticker, &kept).await;
+        let surplus: Vec<OrdRow> = kept.into_iter().filter(|(_, keep)| *keep <= 0.0).map(|(e, _)| e).collect();
+        if !surplus.is_empty() {
+            if let Err(e) = self.cancel_all(conn, &surplus).await {
+                self.store.update(|t| t.alarm("error", format!("{}: exit orders for more than the position may still be working: {e}", p.ticker)));
+            }
+        }
+        if !lost.is_empty() && rest > 0.0 {
+            self.place_again(conn, &contract, account, p, &lost, rest).await;
+        }
+    }
+
+    /// Give each exit its share of the position (`shares`), in place. One without a share is left as it is.
+    async fn resize(&self, conn: &Conn, contract: &Contract, ticker: &str, exits: &[(OrdRow, f64)]) {
+        for (exit, keep) in exits.iter().filter(|(_, keep)| *keep > 0.0) {
+            let Some(now) = self.store.read(|t| t.orders.get(&exit.key).filter(|o| o.status.active()).cloned()) else { continue };
+            let total = orders::exit_total(*keep, exit.qty, now.filled);
+            if now.qty == total {
+                continue;
+            }
+            if let Err(e) = self.resubmit(conn, contract, &now, |o| o.total_quantity = total).await {
+                self.store.update(|t| t.alarm("warn", format!("{ticker}: the exit order {} was not updated: {e}", exit.key)));
+            }
+        }
+    }
+
+    /// Place the exits the broker cancelled with the order closing the position again, for `left` at most.
+    async fn place_again(&self, conn: &Conn, contract: &Contract, account: &str, p: &PosRow, lost: &[OrdRow], left: f64) {
+        let group = format!("{EXIT_GROUP}{}-{}", p.contract_id, orders::now_ms() as u64);
+        self.store.update(|t| lost.iter().for_each(|e| if let Some(o) = t.orders.get_mut(&e.key) { o.detached = true }));
+        // The stop loss first: nothing protects the position meanwhile.
+        let (stops, limits): (Vec<_>, Vec<_>) = shares(lost, left).0.into_iter().partition(|(e, _)| e.order_type != OrderType::Limit);
+        for (e, qty) in stops.into_iter().chain(limits) {
+            let (leg, price) = if e.order_type == OrderType::Limit { (Leg::TakeProfit, e.limit) } else { (Leg::StopLoss, e.stop) };
+            let Some(price) = price else { continue };
+            let order_id = conn.client.next_order_id().await;
+            let exit = IbOrder { order_id, outside_rth: e.outside_rth, ..orders::grouped_exit(leg, e.side, qty, price, account, &group) };
+            if let Err(why) = self.send(conn, contract, &[exit]).await {
+                let what = orders::missing_exits(leg == Leg::TakeProfit, leg == Leg::StopLoss).unwrap_or_default();
+                self.store.update(|t| t.alarm("error", format!("{}: the position has {what}. IB cancelled it with the order that closes the position, and refused it when it was placed again: {why}", p.ticker)));
+            }
+        }
+        let works = self.store.read(|t| t.orders.values().any(|o| o.oca_group == group && o.status.active()));
+        if works {
+            self.store.update(|t| t.notice("info", format!("{}: the order that closes the position did not fill whole; the take profit and stop loss IB cancelled with it are placed again", p.ticker)));
+        }
     }
 
     /// What an order would do (`broker.previewOrder`): the broker's what-if answer for the order itself (its take profit
@@ -365,6 +534,9 @@ impl Ibkr {
         let ticket = orders::rounded(&ticket, self.tick_of(row.contract_id));
         // A price under half a tick rounds to 0.
         orders::validate(&ticket)?;
+        if row.is_grouped_close() {
+            return Err("This order closes the position together with its take profit and stop loss, and can't be changed: cancel it and close the position again".into());
+        }
         self.store.update(|t| t.changed(row.contract_id));
         let built = orders::build_order(&ticket, &row.account);
         let target = OrdRow { order_type: ticket.order_type, side: ticket.side, ..row.clone() };
@@ -516,9 +688,11 @@ impl Ibkr {
         Ok((tp, sl))
     }
 
-    /// `broker.closePosition`: a market order the other way. Once the broker takes it, the position's exit orders
-    /// are cancelled (whole close) or cut to what is left (partial close), so none is left to open a new position.
-    /// `held_turn`: the request's turn, kept until the position shows the close (`keep_turn`).
+    /// `broker.closePosition`: a market order the other way. The exits protect the position until it fills, which may be
+    /// at the next open. An order closing the whole position joins the one-cancels-all group of its exits: the broker
+    /// cancels them as it fills, also when the plugin does not run by then. One closing a part would take them along
+    /// whole: it stays out, and the exits are cut to what it leaves as soon as the broker takes it.
+    /// `held_turn`: the request's turn, kept until the position shows the close (`follow`).
     pub async fn close_position(self: &Arc<Self>, id: &str, qty: Option<f64>, held_turn: Option<Held>) -> Result<(), String> {
         let conn = self.current()?;
         let account = self.account()?;
@@ -541,33 +715,37 @@ impl Ibkr {
             exit_levels: Vec::new(),
             filled_qty: None,
         };
+        if self.store.read(|t| t.grouped_close(&p).is_some()) {
+            return Err(CLOSE_WAITS.into());
+        }
         let mut order = orders::build_order(&ticket, &account);
         order.order_id = conn.client.next_order_id().await;
         self.store.update(|t| t.changed(p.contract_id));
-        let key = self.send(&conn, &contract, &[order]).await?;
-
-        let (tp, sl) = self.store.read(|t| {
-            let (tp, sl) = t.exits(&p);
-            (tp.filter(|o| o.mine).cloned(), sl.filter(|o| o.mine).cloned())
-        });
+        let exits: Vec<OrdRow> = self.store.read(|t| t.exit_legs(&p).into_iter().filter(|o| o.mine).cloned().collect());
         let left = held - qty;
-        for exit in tp.into_iter().chain(sl) {
-            let done = if left <= 0.0 {
-                self.cancel_row(&conn, &exit).await
-            } else {
-                let total = orders::exit_total(left, exit.qty, exit.filled);
-                self.resubmit(&conn, &contract, &exit, |o| o.total_quantity = total).await
-            };
-            if let Err(e) = done {
-                // Cancelling one exit cancels the other (one-cancels-all): refused, as it is gone already.
-                let gone = |t: &Tables| t.orders.get(&exit.key).is_some_and(|o| o.status == OrderStatus::Cancelled);
-                if left <= 0.0 && self.store.wait_until(EXIT_GONE, gone).await {
-                    continue;
-                }
-                self.store.update(|t| t.alarm("warn", format!("{}: the exit order {} was not updated: {e}", p.ticker, exit.key)));
-            }
+        // Of several groups, one with a stop loss.
+        let grouped = || exits.iter().filter(|o| !o.oca_group.is_empty() && o.oca_type != OcaType::None);
+        let group = grouped().find(|o| o.order_type != OrderType::Limit).or(grouped().next()).filter(|_| left <= 0.0);
+        if let Some(e) = group {
+            // The type is the group's too: another one is refused.
+            (order.oca_group, order.oca_type) = (e.oca_group.clone(), e.oca_type);
         }
-        self.keep_turn(p, key, held_turn.map(Arc::new));
+        let key = match self.send(&conn, &contract, &[order.clone()]).await {
+            // Refused for its group: the close matters more. The exits are cancelled once it filled (`follow`).
+            Err(e) if group.is_some() && e.contains("OCA") => {
+                println!("[warn] {}: the closing order goes without the group of the exits: {e}", p.ticker);
+                let refused = orders::order_key(conn.client_id, order.order_id, 0);
+                self.store.update(|t| if let Some(o) = t.orders.get_mut(&refused) { o.detached = true });
+                order.order_id = conn.client.next_order_id().await;
+                (order.oca_group, order.oca_type) = Default::default();
+                self.send(&conn, &contract, &[order]).await?
+            }
+            sent => sent?,
+        };
+        if left > 0.0 {
+            self.resize(&conn, &contract, &p.ticker, &shares(&exits, left).0).await;
+        }
+        self.follow(conn, account, p, key, exits, held_turn.map(Arc::new));
         Ok(())
     }
 
@@ -588,6 +766,10 @@ impl Ibkr {
         let account = self.account()?;
         let p = self.position(id)?;
         let have = self.own_exits(&p)?;
+        // Adding or removing an exit cancels the others of its group.
+        if (take_profit.is_some(), stop_loss.is_some()) != (have.0.is_some(), have.1.is_some()) && self.store.read(|t| t.grouped_close(&p).is_some()) {
+            return Err(CLOSE_WAITS.into());
+        }
         let contract = self.contract_by_id(&conn, p.contract_id).await?;
         let tick = self.tick_of(p.contract_id);
         let want = (orders::on_tick(take_profit, tick), orders::on_tick(stop_loss, tick));
@@ -694,6 +876,16 @@ mod tests {
             self.ib.set_position_brackets(AAPL, Some(195.0), Some(185.0)).await.unwrap();
             assert_eq!(self.broker.sent().len(), 2);
             assert_eq!(self.told(), NONE);
+        }
+
+        /// An order ended, filled or cancelled, and the broker cancelled the others of its group with it.
+        fn ends_with_group(&self, id: i32, filled: bool, others: &[i32]) {
+            if filled {
+                self.broker.fills(id, 189.0);
+            } else {
+                self.broker.cancels(id);
+            }
+            others.iter().for_each(|o| self.broker.cancels(*o));
         }
 
         /// Every wait of the requests' follow-ups has passed.
@@ -811,6 +1003,27 @@ mod tests {
         let e = d.ib.place(with_exits(limit(Side::Buy, 100.0, 187.0), Some(195.0), None), None).await.unwrap_err();
         assert_eq!(e, "The order was not sent: the socket is closed");
         assert_eq!((d.status("17:4"), d.status("17:5")), (OrderStatus::Rejected, OrderStatus::Rejected));
+        // The broker holds the order already sent: it is taken back.
+        assert_eq!(
+            d.broker.sent(),
+            ["place 4 buy 100 LMT limit 187 GoodTillCanceled held", "place 5 sell 100 LMT limit 195 GoodTillCanceled parent 4", "cancel 4"]
+        );
+
+        // The leg that sends the bracket is refused: the broker holds the others and says nothing of them.
+        d.told();
+        d.broker.will("place 6", Answer::Silent);
+        d.broker.will("place 7", Answer::Silent);
+        d.broker.will("place 8", Answer::Refuses("The price does not conform"));
+        let e = d.ib.place(with_exits(limit(Side::Buy, 100.0, 187.0), Some(195.0), Some(185.0)), None).await.unwrap_err();
+        assert_eq!(e, "The price does not conform");
+        assert_eq!(d.broker.sent()[3..], ["cancel 6", "cancel 7"]);
+        assert_eq!(["17:6", "17:7", "17:8"].map(|k| d.status(k)), [OrderStatus::Rejected; 3]);
+        // Not even the cancel leaves: said.
+        d.broker.will("place 10", Answer::NotSent("the socket is closed"));
+        d.broker.will("cancel 9", Answer::NotSent("the socket is closed"));
+        d.told();
+        d.ib.place(with_exits(limit(Side::Buy, 100.0, 187.0), Some(195.0), None), None).await.unwrap_err();
+        assert_eq!(d.told(), ["warn: AAPL: a part of the order that was not sent may be held in IB, and could not be cancelled (the socket is closed): check it in TWS"]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -984,6 +1197,14 @@ mod tests {
         assert_eq!(d.told(), [format!("error: {REFUSAL} (code 201)"), format!("error: AAPL: there is no stop loss any more, the new one was refused: {REFUSAL}")]);
         assert_eq!(d.exits(), (None, None));
 
+        // Several exit levels are not this plugin's: refused, not read as "no exits".
+        let levels = json!({ "positionId": AAPL, "takeProfit": null, "stopLoss": null, "exitLevels": [{ "qty": 50, "takeProfit": 195, "stopLoss": 185 }] });
+        d.ib.set_position_brackets(AAPL, Some(195.0), None).await.unwrap();
+        d.broker.sent();
+        let e = crate::request(&d.ib, "broker.setPositionBrackets", levels, None).await.unwrap_err();
+        assert!(e.message.contains("the exits were left as they are"));
+        assert_eq!((d.broker.sent(), d.exits()), (vec![], (Some(195.0), None)));
+
         // Exits placed by another program are not this plugin's to change.
         d.ib.set_position_brackets(AAPL, Some(195.0), None).await.unwrap();
         d.ib.store.update(|t| t.orders.get_mut("17:6").unwrap().mine = false);
@@ -992,27 +1213,39 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn a_closed_position_takes_its_exits_with_it() {
+    async fn a_closed_position_takes_its_exits_with_it_once_the_order_fills() {
         let mut d = desk().await;
         d.protected().await;
         // A part: the exits are cut to what is left.
         d.ib.close_position(AAPL, Some(40.0), None).await.unwrap();
         assert_eq!(
             d.broker.sent(),
-            ["place 3 sell 40 MKT Day", "place 2 sell 60 LMT limit 195 GoodTillCanceled grouped", "place 1 sell 60 STP stop 185 GoodTillCanceled grouped"]
+            ["place 3 sell 40 MKT Day", "place 1 sell 60 STP stop 185 GoodTillCanceled grouped", "place 2 sell 60 LMT limit 195 GoodTillCanceled grouped"]
         );
         assert_eq!(d.told(), ["placed AAPL sell market 40"]);
-        // The whole, also when more than is held is asked: the exits are cancelled once the broker took the order.
+        d.broker.fills(3, 189.0);
         d.holds(60.0);
+        d.later().await;
+        assert_eq!(d.broker.sent(), NONE);
+        // The whole, also when more than is held is asked: the order joins the exits, which work until it fills.
         d.ib.close_position(AAPL, Some(500.0), None).await.unwrap();
-        assert_eq!(d.broker.sent(), ["place 4 sell 60 MKT Day", "cancel 2", "cancel 1"]);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 4 sell 60 MKT Day grouped"]);
+        assert_eq!((d.broker.group_of(4), d.exits()), (d.broker.group_of(1), (Some(195.0), Some(185.0))));
+        // It is an order like any other to the user.
         assert_eq!(d.told(), ["placed AAPL sell market 60"]);
-        assert_eq!(d.status("17:4"), OrderStatus::Working);
+        assert_eq!(d.ib.store.read(|t| t.snapshot().orders.iter().filter(|o| o.status.active()).map(|o| o.id.clone()).collect::<Vec<_>>()), ["17:4"]);
+        // Filled: the broker cancels its group, and nothing is left to do.
+        d.ends_with_group(4, true, &[1, 2]);
+        d.holds(0.0);
+        d.later().await;
+        assert_eq!((d.broker.sent(), d.told()), (vec![], vec![]));
 
         // A short position is bought back; no quantity is the whole.
         d.holds(-30.0);
         d.ib.close_position(AAPL, None, None).await.unwrap();
         assert_eq!(d.broker.sent(), ["place 5 buy 30 MKT Day"]);
+        d.broker.fills(5, 189.0);
         d.holds(0.0);
         assert_eq!(d.ib.close_position(AAPL, None, None).await.unwrap_err(), "The position is closed");
     }
@@ -1023,25 +1256,134 @@ mod tests {
         d.protected().await;
         d.broker.will("place 3", Answer::Refuses(REFUSAL));
         assert_eq!(d.ib.close_position(AAPL, None, None).await.unwrap_err(), REFUSAL);
-        assert_eq!(d.broker.sent(), ["place 3 sell 100 MKT Day"]);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 3 sell 100 MKT Day grouped"]);
         assert_eq!(d.exits(), (Some(195.0), Some(185.0)));
+        assert_eq!(d.told(), [format!("error: {REFUSAL} (code 201)")]);
+
+        // Refused for its group: it goes without, and the exits are cancelled once it filled.
+        d.broker.will("place 4", Answer::Refuses("Order rejected - reason:OCA handling method mismatch."));
+        d.ib.close_position(AAPL, None, None).await.unwrap();
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 4 sell 100 MKT Day grouped", "place 5 sell 100 MKT Day"]);
+        assert_eq!(d.exits(), (Some(195.0), Some(185.0)));
+        d.broker.fills(5, 189.0);
+        d.holds(0.0);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["cancel 1", "cancel 2"]);
+        assert_eq!(d.told(), ["error: Order rejected - reason:OCA handling method mismatch. (code 201)", "placed AAPL sell market 100"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_close_cancelled_before_it_fills_gives_the_position_its_exits_back() {
+        let mut d = desk().await;
+        d.protected().await;
+        d.ib.store.update(|t| t.orders.get_mut("17:2").unwrap().outside_rth = true);
+        d.ib.close_position(AAPL, None, None).await.unwrap();
+        d.later().await;
+        d.broker.sent();
         d.told();
 
-        // A refused cancel of an exit its group cancelled meanwhile is no trouble; of one still working, it is told.
-        d.broker.will("cancel 1", Answer::Refuses("Cannot cancel the order"));
-        let group = async {
-            tokio::time::sleep(Duration::from_secs(1)).await;
-            d.broker.cancels(1);
-        };
-        let (closed, _) = tokio::join!(d.ib.close_position(AAPL, None, None), group);
-        closed.unwrap();
-        assert_eq!(d.broker.sent(), ["place 4 sell 100 MKT Day", "cancel 2", "cancel 1"]);
-        assert_eq!(d.told(), ["placed AAPL sell market 100"]);
+        // While it waits: a price is moved in place; what would take the order along, or close twice, is refused.
+        d.ib.set_position_brackets(AAPL, Some(195.0), Some(186.0)).await.unwrap();
+        assert_eq!(d.ib.set_position_brackets(AAPL, Some(195.0), None).await.unwrap_err(), CLOSE_WAITS);
+        assert_eq!(d.ib.close_position(AAPL, Some(10.0), None).await.unwrap_err(), CLOSE_WAITS);
+        assert!(d.ib.modify("17:3", market(Side::Sell, 50.0), Some(0.0)).await.unwrap_err().starts_with("This order closes the position"));
+        assert_eq!(d.broker.sent(), ["place 1 sell 100 STP stop 186 GoodTillCanceled grouped"]);
 
-        d.ib.set_position_brackets(AAPL, None, Some(185.0)).await.unwrap();
-        d.broker.will("cancel 5", Answer::Refuses("Cannot cancel the order"));
+        // The broker cancels the exits with it.
+        d.ib.cancel("17:3").await.unwrap();
+        d.ends_with_group(3, false, &[1, 2]);
+        d.later().await;
+        assert_eq!(
+            d.broker.sent(),
+            ["cancel 3", "place 4 sell 100 STP stop 186 GoodTillCanceled grouped", "place 5 sell 100 LMT limit 195 GoodTillCanceled outside RTH grouped"]
+        );
+        assert_eq!(d.exits(), (Some(195.0), Some(186.0)));
+        let again = "info: AAPL: the order that closes the position did not fill whole; the take profit and stop loss IB cancelled with it are placed again";
+        assert_eq!(d.told(), ["cancelled AAPL sell market 100", again]);
+
+        // Filled in part before: the exits are for the rest.
         d.ib.close_position(AAPL, None, None).await.unwrap();
-        assert_eq!(d.told(), ["placed AAPL sell market 100", "warn: AAPL: the exit order 17:5 was not updated: Cannot cancel the order"]);
+        d.broker.fills_some(6, 30.0, 189.0);
+        d.holds(70.0);
+        d.ends_with_group(6, false, &[4, 5]);
+        d.broker.will("place 7", Answer::Refuses(REFUSAL));
+        d.later().await;
+        assert_eq!(
+            d.broker.sent(),
+            ["place 6 sell 100 MKT Day grouped", "place 7 sell 70 STP stop 186 GoodTillCanceled grouped", "place 8 sell 70 LMT limit 195 GoodTillCanceled outside RTH grouped"]
+        );
+        let gone = format!("error: AAPL: the position has no stop loss. IB cancelled it with the order that closes the position, and refused it when it was placed again: {REFUSAL}");
+        assert!(d.told().contains(&gone));
+
+        // An exit that fills takes the order away: nothing to put back.
+        d.ib.close_position(AAPL, None, None).await.unwrap();
+        d.broker.fills(8, 195.0);
+        d.ends_with_group(9, false, &[]);
+        d.holds(0.0);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 9 sell 70 MKT Day grouped"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_partial_close_that_does_not_fill_leaves_the_exits_whole() {
+        let mut d = desk().await;
+        d.protected().await;
+        d.ib.close_position(AAPL, Some(40.0), None).await.unwrap();
+        d.later().await;
+        assert_eq!(d.broker.sent().len(), 3);
+        // 10 of the 40 filled.
+        d.broker.fills_some(3, 10.0, 189.0);
+        d.holds(90.0);
+        d.broker.cancels(3);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 1 sell 90 STP stop 185 GoodTillCanceled grouped", "place 2 sell 90 LMT limit 195 GoodTillCanceled grouped"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_position_of_several_brackets_keeps_exits_for_what_is_left() {
+        let d = desk().await;
+        // Two pairs, of 60 and 40.
+        for (qty, id) in [(60.0, 1), (40.0, 4)] {
+            d.broker.will(&format!("place {id} "), Answer::Fills(187.0));
+            d.ib.place(with_exits(market(Side::Buy, qty), Some(195.0), Some(185.0)), None).await.unwrap();
+        }
+        d.holds(100.0);
+        d.later().await;
+        d.broker.sent();
+        // 50 are left: the first pair is cut to that, the second goes once the order filled.
+        d.ib.close_position(AAPL, Some(50.0), None).await.unwrap();
+        d.later().await;
+        assert_eq!(
+            d.broker.sent(),
+            ["place 7 sell 50 MKT Day", "place 2 sell 50 LMT limit 195 GoodTillCanceled parent 1", "place 3 sell 50 STP stop 185 GoodTillCanceled parent 1"]
+        );
+        d.broker.fills(7, 189.0);
+        d.holds(50.0);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["cancel 5", "cancel 6"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_waiting_close_is_followed_again_after_a_reconnection() {
+        let mut d = desk().await;
+        d.protected().await;
+        d.ib.close_position(AAPL, Some(40.0), None).await.unwrap();
+        d.later().await;
+        d.broker.sent();
+        d.told();
+        // The connection is another: the first one's tasks end, the tables are read again.
+        let conn = Arc::new(Conn::new(Link::Fake(d.broker.clone()), "the tests' broker".into(), 2, 17));
+        d.ib.generation.store(2, Ordering::SeqCst);
+        *lock(&d.ib.conn) = Some(conn.clone());
+        d.later().await;
+        d.ib.follow_waiting(&conn);
+        d.later().await;
+        assert_eq!(d.broker.sent(), NONE);
+        d.broker.cancels(3);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 1 sell 100 STP stop 185 GoodTillCanceled grouped", "place 2 sell 100 LMT limit 195 GoodTillCanceled grouped"]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1121,6 +1463,38 @@ mod tests {
                 "rejected AAPL sell limit 100 at 195: Parent order is being cancelled",
             ]
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_order_waiting_for_its_price_is_cancelled_when_one_of_its_exits_is_refused() {
+        let mut d = desk().await;
+        d.protected().await;
+        d.broker.will("place 5", Answer::Refuses(REFUSAL));
+        let t = with_exits(limit(Side::Buy, 100.0, 187.0), Some(196.0), Some(184.0));
+        assert_eq!(d.ib.place(t.clone(), None).await.unwrap(), "17:3");
+        d.later().await;
+        assert_eq!(d.broker.sent()[3..], ["cancel 3"]);
+        d.broker.cancels(4);
+        assert_eq!(
+            d.told(),
+            [
+                "placed AAPL buy limit 100 at 187".to_string(),
+                "cancelled AAPL buy limit 100 at 187".into(),
+                format!("error: AAPL: IB refused the stop loss, which is not in place: {REFUSAL}"),
+                format!("rejected AAPL sell stop 100 at 184: {REFUSAL}"),
+                "warn: AAPL: the order was cancelled, as IB refused an exit it was sent with".into(),
+            ]
+        );
+        // The position's exits are its own, not those of an order still waiting.
+        d.ib.place(t, None).await.unwrap();
+        d.ib.store.update(|t| ["17:7", "17:8"].iter().for_each(|k| t.orders.get_mut(*k).unwrap().oca_group = "1006".into()));
+        assert_eq!(d.exits(), (Some(195.0), Some(185.0)));
+        d.broker.sent();
+        d.ib.close_position(AAPL, None, None).await.unwrap();
+        d.broker.fills(9, 189.0);
+        d.holds(0.0);
+        d.later().await;
+        assert_eq!(d.broker.sent(), ["place 9 sell 100 MKT Day grouped", "cancel 1", "cancel 2"]);
     }
 
     #[tokio::test(start_paused = true)]

@@ -368,9 +368,15 @@ impl Link {
         }
     }
 
+    /// The next order's number. IB Gateway and TWS refuse one under the highest they showed this client ("Duplicate order
+    /// id"), and the list of open orders shows those of every program: they are asked each time, which raises the
+    /// client's own count. Without an answer, that count.
     pub async fn next_order_id(&self) -> i32 {
         match self {
-            Link::Gateway(c) => c.next_order_id(),
+            Link::Gateway(c) => {
+                let _ = tokio::time::timeout(Duration::from_secs(2), c.next_valid_order_id()).await;
+                c.next_order_id()
+            }
             Link::Direct(d) => d.next_order_id().await,
             #[cfg(test)]
             Link::Fake(f) => f.next_order_id(),

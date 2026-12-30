@@ -163,6 +163,10 @@ struct BracketParams {
     take_profit: Option<f64>,
     #[serde(default)]
     stop_loss: Option<f64>,
+    /// Not declared by this plugin: read to refuse them, as such a request has no price of its own and would otherwise
+    /// remove every exit.
+    #[serde(default)]
+    exit_levels: Vec<Value>,
 }
 
 #[derive(Deserialize)]
@@ -297,6 +301,9 @@ async fn request(ib: &Arc<Ibkr>, method: &str, p: Value, held: Option<Held>) -> 
         }
         methods::BROKER_SET_POSITION_BRACKETS => {
             let r: BracketParams = params(method, p)?;
+            if !r.exit_levels.is_empty() {
+                return Err("This plugin sets one take profit and one stop loss on a position, not several levels: the exits were left as they are".to_string().into());
+            }
             ib.set_position_brackets(&r.position_id, r.take_profit, r.stop_loss).await?;
             Ok(json!({}))
         }
