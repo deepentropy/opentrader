@@ -12,6 +12,7 @@ import { compareIntervals, longIntervalLabel } from "../../chart/interval-favori
 import { createPopover } from "../../../components/popover";
 import { IconSvg } from "../../../components/Icon";
 import { Button } from "../../../components/Button";
+import { Tooltip } from "../../../components/Tooltip";
 import { Menu, MenuItem, MenuSeparator } from "../../../components/Menu";
 import { openPlaceholderGroups, saveOpenPlaceholderGroups } from "../alert-form";
 
@@ -42,9 +43,11 @@ export function AdMenu(props: { variant: "box" | "inline"; value: string; option
           <>
             <Show when={o.right}><span class="ad-option-right">{o.right}</span></Show>
             <Show when={o.play}>
-              <span class="ad-option-play" role="button" title="Play" onClick={(e) => { e.stopPropagation(); o.play!(); }}>
-                <IconSvg name="ui-play-circle-18" />
-              </span>
+              <Tooltip text="Play" side="bottom">
+                <span class="ad-option-play" role="button" aria-label="Play" onClick={(e) => { e.stopPropagation(); o.play!(); }}>
+                  <IconSvg name="ui-play-circle-18" />
+                </span>
+              </Tooltip>
             </Show>
           </>
         ) : undefined

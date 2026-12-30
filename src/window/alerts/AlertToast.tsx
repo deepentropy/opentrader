@@ -19,6 +19,7 @@ import { tickerOf } from "../../data/symbol-name";
 import { stopAlertSound } from "../../data/alert-sounds";
 import { alertPile } from "../shell/toast-stack";
 import { IconSvg } from "../../components/Icon";
+import { Tooltip } from "../../components/Tooltip";
 
 export type AlertToastData = {
   /** One per fire. */
@@ -170,9 +171,11 @@ export function AlertToasts(props: {
             <span>{expanded() ? "Show less" : "Show more"}</span>
             <span class="alert-toasts-count">{shown().length}</span>
           </button>
-          <button type="button" class="alert-toasts-btn is-icon" title="Close all" aria-label="Close all" onClick={() => close(props.toasts.map((t) => t.id))}>
-            <IconSvg name="ui-x-18-9" />
-          </button>
+          <Tooltip text="Close all" side="top">
+            <button type="button" class="alert-toasts-btn is-icon" aria-label="Close all" onClick={() => close(props.toasts.map((t) => t.id))}>
+              <IconSvg name="ui-x-18-9" />
+            </button>
+          </Tooltip>
         </div>
         <div
           class="alert-toasts-list"

@@ -59,6 +59,7 @@ import {
 import { tickerOf } from "../../data/symbol-name";
 import { IconSvg } from "../../components/Icon";
 import { Button } from "../../components/Button";
+import { Tooltip } from "../../components/Tooltip";
 import type { AlertDialogProps, ConditionDraft } from "./alert-dialog/context";
 import { AdMenu, AdPlaceholders, type MenuOption } from "./alert-dialog/menus";
 import { arrow } from "./alert-dialog/icons";
@@ -383,9 +384,11 @@ export function AlertDialog(props: AlertDialogProps) {
                             <button type="button" class="ad-cond-edit" data-name="edit-condition-button" title={conditionText(c)} onClick={() => editCondition(k())}>
                               {conditionTokens(c)}
                             </button>
-                            <button type="button" class="ad-cond-delete" data-name="delete-condition-button" title="Delete condition" aria-label="Delete condition" onClick={() => removeCondition(k())}>
-                              {trashIcon()}
-                            </button>
+                            <Tooltip text="Delete condition" side="bottom">
+                              <button type="button" class="ad-cond-delete" data-name="delete-condition-button" aria-label="Delete condition" onClick={() => removeCondition(k())}>
+                                {trashIcon()}
+                              </button>
+                            </Tooltip>
                           </div>
                         </>
                       )}
@@ -401,9 +404,11 @@ export function AlertDialog(props: AlertDialogProps) {
                     <span>Add condition</span>
                   </button>
                   <Show when={addConditionBlock() === "strategy"}>
-                    <span class="ad-add-cond-hint" role="img" aria-label={MULTI_CONDITION_STRATEGY_HINT} title={MULTI_CONDITION_STRATEGY_HINT}>
-                      {hintIcon()}
-                    </span>
+                    <Tooltip text={MULTI_CONDITION_STRATEGY_HINT} side="bottom">
+                      <span class="ad-add-cond-hint" role="img" aria-label={MULTI_CONDITION_STRATEGY_HINT}>
+                        {hintIcon()}
+                      </span>
+                    </Tooltip>
                   </Show>
                 </div>
               </Show>
@@ -491,9 +496,11 @@ export function AlertDialog(props: AlertDialogProps) {
             <div class="ad-body">{conditionEditor(model)}</div>
             <footer class="ad-footer">
               <Show when={draft()?.saved}>
-                <button type="button" class="ad-icon-btn ad-cond-remove" data-name="delete-condition" title="Delete condition" aria-label="Delete condition" onClick={() => removeCondition(draft()!.index)}>
-                  {trashIcon()}
-                </button>
+                <Tooltip text="Delete condition" side="top">
+                  <button type="button" class="ad-icon-btn ad-cond-remove" data-name="delete-condition" aria-label="Delete condition" onClick={() => removeCondition(draft()!.index)}>
+                    {trashIcon()}
+                  </button>
+                </Tooltip>
               </Show>
               <span class="ad-spacer" />
               <Button data-name="cancel" onClick={abortDraft}>Cancel</Button>
@@ -518,9 +525,11 @@ export function AlertDialog(props: AlertDialogProps) {
                 <div class="ad-message-buttons">
                   <AdPlaceholders groups={placeholderMenu()} onPick={(v) => msg.edit({ message: appendPlaceholder(msg.draft().message, v) })} />
                   <Show when={msg.draft().message !== preview()}>
-                    <button type="button" class="ad-small-btn" data-name="alert-message-reset-button" title="Reset to default" aria-label="Reset to default" onClick={() => msg.edit({ message: preview() })}>
-                      <IconSvg name="ui-reset-18" />
-                    </button>
+                    <Tooltip text="Reset to default" side="bottom">
+                      <button type="button" class="ad-small-btn" data-name="alert-message-reset-button" aria-label="Reset to default" onClick={() => msg.edit({ message: preview() })}>
+                        <IconSvg name="ui-reset-18" />
+                      </button>
+                    </Tooltip>
                   </Show>
                 </div>
               </div>
