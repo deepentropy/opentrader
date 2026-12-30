@@ -37,6 +37,8 @@ if ($Compiled) {
   $result = (Get-Content $log -Encoding Unicode | Select-String "Result:").Line
   Write-Host $result
   if ($result -notmatch "Result: 0 errors") { throw "The Expert Advisor did not compile (see $log)" }
+  # MetaEditor exits with 1 when it compiled: left as it is, a workflow step would fail on it.
+  $global:LASTEXITCODE = 0
   Move-Item -Force "$here\OpenTraderBridge.ex5" "$stage\OpenTraderBridge.ex5"
 }
 if ($CompileOnly) {
