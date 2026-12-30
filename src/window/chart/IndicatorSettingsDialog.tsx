@@ -21,6 +21,7 @@ import { createStore, reconcile } from "solid-js/store";
 import type { PlotConfig } from "lightweight-charts-indicators";
 import type { PlotDefaultVisible } from "./indicators/volume";
 import type { IndicatorStyleOverrides } from "./indicators/indicator-layer";
+import { Button } from "../../components/Button";
 import { Chevron } from "../../components/form/glyphs";
 import { createPopover } from "../../components/popover";
 import { Dialog } from "../../components/Dialog";
@@ -378,8 +379,8 @@ export function IndicatorSettingsDialog(props: IndicatorSettingsProps) {
           />
         </div>
         <div class="cp3-footer-actions">
-          <button type="button" class="cp3-btn" onClick={() => cancel()}>Cancel</button>
-          <button type="button" class="cp3-btn is-primary" data-qa-id="submit-button" onClick={ok}>{props.inputsOnly ? "Apply" : "Ok"}</button>
+          <Button tone="outline" textSize={14} onClick={() => cancel()}>Cancel</Button>
+          <Button tone="primary" textSize={14} data-qa-id="submit-button" onClick={ok}>{props.inputsOnly ? "Apply" : "Ok"}</Button>
         </div>
       </footer>
       <Show when={symbolSearch()} keyed>

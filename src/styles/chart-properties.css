@@ -426,22 +426,6 @@ html.theme-light .cp3-card { background: var(--ot-white); color: var(--ot-gray-9
   cursor: pointer;
 }
 .cp3-template:hover { border-color: var(--ot-line-mid); }
-.cp3-btn {
-  height: 34px;
-  box-sizing: border-box;
-  padding: 0 11px;
-  border: 1px solid var(--ot-line-strong);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ot-text-max);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  cursor: pointer;
-}
-.cp3-btn:hover { background-color: var(--ot-surface-hover); }
-.cp3-btn.is-primary { background-color: var(--ot-surface-contrast); border-color: var(--ot-strong); color: var(--ot-text-inverse); }
-.cp3-btn.is-primary:hover { background-color: var(--ot-surface-contrast-max); }
 
 /* ── Colour panel inside the chart Settings dialog (Canvas → Crosshair):
  * 250 wide, no border, r6, shadow 0 2px 4px; body padding 12 (6 + 6 menu
