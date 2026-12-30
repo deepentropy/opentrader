@@ -3,7 +3,7 @@
     {
       "id": "mt5",
       "name": "MetaTrader 5",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "publisher": "OpenTrader",
       "description": "Your MetaTrader 5 broker in OpenTrader: its symbols and live prices on the charts, your account and trading from the charts.",
       "provides": [
@@ -15,9 +15,9 @@
         "windows"
       ],
       "homepage": "https://opentrader.markets/plugin-metatrader.html",
-      "url": "https://github.com/deepentropy/opentrader/releases/download/plugin-mt5-v0.4.1/mt5-0.4.1.zip",
-      "sha256": "7d994769dbd7e24d3b3f12111d3527a45ab08c12cc6d4254dc3a7a4c0abf5578",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdGx6RUJ3cGVSM3RESEtBbUZ0dnpwOGpkdUFzbnRFY09uMFEvSWp5UHJ3a3M2ay9mZXlGcm04Y3ZmUFZjRktOTHo5dHNyZ3Radm12eUJBM2ZLSDN3eUc1K21zOFZObFFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1NjI2MTc0CWZpbGU6bXQ1LTAuNC4xLnppcAo2bXFQUDh2bnAvN0h6cVQvb0wxNEhvdjUzd2dsTmlBYUFDZ21KK0hjSXAzaHF3MzJQeEZSZGdZNDBXMFV1eEFtUzZ6MkExVmx2clpEOElwMnd6eFhDQT09Cg=="
+      "url": "https://github.com/deepentropy/opentrader/releases/download/plugin-mt5-v0.4.2/mt5-0.4.2.zip",
+      "sha256": "c75b4a3101c7f8d5c58527d66847431c8b7d182b5b2926774f7d2d904272c3be",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdGx6RUJ3cGVSM21acTlDUUtiZmhpVFEzbXhQVTdzNWFQZjRZZkhXQzlabGJCSXJtcTBQeVRXNHVramlSbFhMdlVMMitWY0pzK1h6RUM1K1dabVlXSXBVT0RDV2UzSWdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjU0MTU5CWZpbGU6bXQ1LTAuNC4yLnppcAoybUt1L2hLbEFlZXJNQ0dqZUduSkxwcU5Tc2pmV0tQeEJRYzRVQy9Pay8rc2ZtVk0wVFJrbVZIKzBtVnR5TE4rUFNlWnRTNHV1VGRCNFVpS2liUmVCZz09Cg=="
     },
     {
       "id": "ibkr",
