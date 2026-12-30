@@ -96,17 +96,17 @@ export function buildChartContextMenu(ctx: ChartMenuCtx, a: ChartMenuActions): C
   // Without a price (an empty chart) there is nothing to copy, set an alert at or trade at.
   const priceRows: CtxNode[] = p == null ? [] : [
     ...(ctx.noAlerts ? [] : [
-      { kind: "item", id: "alert", label: ctx.alertLabel ?? translateWith("Add alert on {0} at {1}…", ctx.study ?? sym, p), shortcut: "Alt + A", icon: CtxIcons.alert, onSelect: a.addAlert } as CtxNode,
+      { kind: "item", id: "alert", label: ctx.alertLabel ?? translateWith("Add alert on {0} at {1}…", ctx.study ?? sym, p), clip: ctx.study ?? sym, shortcut: "Alt + A", icon: CtxIcons.alert, onSelect: a.addAlert } as CtxNode,
     ]),
     // Above the last price the limit order is a sale (first, with its hotkey) and the buy a stop; else the reverse.
     ...(ctx.study ? [] : ctx.aboveLast ? [
-      { kind: "item", id: "sell", label: translateWith("Sell 1 {0} @ {1} limit", sym, p), shortcut: "Alt + Shift + S", icon: CtxIcons.sell, onSelect: a.sell },
-      { kind: "item", id: "buy", label: translateWith("Buy 1 {0} @ {1} stop", sym, p), icon: CtxIcons.buy, onSelect: a.buy },
-      { kind: "item", id: "order", label: translateWith("Add order on {0} at {1}…", sym, p), shortcut: "Shift + T", icon: CtxIcons.order, onSelect: a.addOrder },
+      { kind: "item", id: "sell", label: translateWith("Sell 1 {0} @ {1} limit", sym, p), clip: sym, shortcut: "Alt + Shift + S", icon: CtxIcons.sell, onSelect: a.sell },
+      { kind: "item", id: "buy", label: translateWith("Buy 1 {0} @ {1} stop", sym, p), clip: sym, icon: CtxIcons.buy, onSelect: a.buy },
+      { kind: "item", id: "order", label: translateWith("Add order on {0} at {1}…", sym, p), clip: sym, shortcut: "Shift + T", icon: CtxIcons.order, onSelect: a.addOrder },
     ] as CtxNode[] : [
-      { kind: "item", id: "buy", label: translateWith("Buy 1 {0} @ {1} limit", sym, p), shortcut: "Alt + Shift + B", icon: CtxIcons.buy, onSelect: a.buy },
-      { kind: "item", id: "sell", label: translateWith("Sell 1 {0} @ {1} stop", sym, p), icon: CtxIcons.sell, onSelect: a.sell },
-      { kind: "item", id: "order", label: translateWith("Add order on {0} at {1}…", sym, p), shortcut: "Shift + T", icon: CtxIcons.order, onSelect: a.addOrder },
+      { kind: "item", id: "buy", label: translateWith("Buy 1 {0} @ {1} limit", sym, p), clip: sym, shortcut: "Alt + Shift + B", icon: CtxIcons.buy, onSelect: a.buy },
+      { kind: "item", id: "sell", label: translateWith("Sell 1 {0} @ {1} stop", sym, p), clip: sym, icon: CtxIcons.sell, onSelect: a.sell },
+      { kind: "item", id: "order", label: translateWith("Add order on {0} at {1}…", sym, p), clip: sym, shortcut: "Shift + T", icon: CtxIcons.order, onSelect: a.addOrder },
     ] as CtxNode[]),
   ];
   const nodes: CtxNode[] = [
@@ -380,9 +380,9 @@ export function createMenus(cx: ChartCx): MenusApi {
       },
     }));
     const nodes: CtxNode[] = [
-      ...(ALERTS_AVAILABLE ? [{ kind: "item", id: "alert", label: translateWith("Add alert on {0} at {1}…", sym, localNumber(p)), shortcut: "Alt + A", icon: CtxIcons.alert,
+      ...(ALERTS_AVAILABLE ? [{ kind: "item", id: "alert", label: translateWith("Add alert on {0} at {1}…", sym, localNumber(p)), clip: sym, shortcut: "Alt + A", icon: CtxIcons.alert,
         onSelect: () => emitAppEvent("chart-open-alert-dialog", { symbol: full, price: last ?? undefined }) } as CtxNode] : []),
-      { kind: "item", id: "add-indicator", label: translateWith("Add indicator/strategy on {0}…", sym), icon: CtxIcons.addIndicator,
+      { kind: "item", id: "add-indicator", label: translateWith("Add indicator/strategy on {0}…", sym), clip: sym, icon: CtxIcons.addIndicator,
         onSelect: () => emitAppEvent("chart-open-indicators") },
       { kind: "separator" },
       symbolInfoRow(full),
@@ -396,7 +396,7 @@ export function createMenus(cx: ChartCx): MenusApi {
       { kind: "item", id: "hide", label: hidden ? "Show" : "Hide", icon: hidden ? CtxIcons.show : CtxIcons.hide,
         onSelect: () => cx.edits.toggleSeriesHidden() },
       { kind: "separator" },
-      { kind: "item", id: "watchlist", label: translateWith("Add {0} to watchlist", sym), submenu: [
+      { kind: "item", id: "watchlist", label: translateWith("Add {0} to watchlist", sym), clip: sym, submenu: [
         ...listRows,
         { kind: "separator" },
         { kind: "item", id: "wl-create", label: "Create new list…", onSelect: () => promptNewWatchlist((name) => watchlistStore.createListWith(row, name)) },
@@ -467,7 +467,7 @@ export function createMenus(cx: ChartCx): MenusApi {
     const title = studyMenuTitle(row);
     const label = value != null && plain && fmt ? translateWith("Add alert on {0} at {1}…", title, fmt.format(value)) : translateWith("Add alert on {0}…", title);
     return {
-      kind: "item", id: "alert", label, shortcut: "Alt + A", icon: CtxIcons.alert,
+      kind: "item", id: "alert", label, clip: title, shortcut: "Alt + A", icon: CtxIcons.alert,
       onSelect: () => emitAppEvent("chart-open-alert-dialog", { symbol: props.symbol ?? "", price: value ?? undefined, indicatorId: id }),
     };
   }
@@ -479,8 +479,8 @@ export function createMenus(cx: ChartCx): MenusApi {
     const side = currentTokens().scalesPlacement;
     const mainIdx = cx.mainPane();
     const plainScale = (mode: PriceScaleMode | undefined) => mode !== PriceScaleMode.Percentage && mode !== PriceScaleMode.IndexedTo100;
-    const row = (id: string, label: string, detail: Record<string, unknown>): CtxNode => ({
-      kind: "item", id: `plus-alert-${id}`, label, shortcut: "Alt + A", icon: CtxIcons.alert,
+    const row = (id: string, label: string, clip: string, detail: Record<string, unknown>): CtxNode => ({
+      kind: "item", id: `plus-alert-${id}`, label, clip, shortcut: "Alt + A", icon: CtxIcons.alert,
       onSelect: () => emitAppEvent("chart-open-alert-dialog", detail),
     });
     if (paneIdx === mainIdx && cx.series && !props.seriesHidden && plainScale(cx.series.priceScale().options().mode)) {
@@ -488,7 +488,8 @@ export function createMenus(cx: ChartCx): MenusApi {
       if (p != null) {
         const fmt = cx.series.priceFormatter();
         const v = roundedPrice(p as number, (n) => fmt.format(n));
-        out.push(row(MAIN_SOURCE_ID, translateWith("Add alert on {0} at {1}", splitSymbol(props.symbol ?? "").ticker, fmt.format(v)), { symbol: props.symbol ?? "", price: v }));
+        const ticker = splitSymbol(props.symbol ?? "").ticker;
+        out.push(row(MAIN_SOURCE_ID, translateWith("Add alert on {0} at {1}", ticker, fmt.format(v)), ticker, { symbol: props.symbol ?? "", price: v }));
       }
     }
     for (const r of cx.controller?.getLegend() ?? []) {
@@ -504,7 +505,7 @@ export function createMenus(cx: ChartCx): MenusApi {
       const name = splitTitle(r.title).name;
       // Price in the label for a study with plots (not a strategy).
       const usual = !isStrategyId(r.id) && (getIndicatorEntry(r.id)?.plotConfig?.length ?? 0) > 0;
-      out.push(row(r.id, usual ? translateWith("Add alert on {0} at {1}", name, fmt.format(v)) : translateWith("Add alert on {0}", name),
+      out.push(row(r.id, usual ? translateWith("Add alert on {0} at {1}", name, fmt.format(v)) : translateWith("Add alert on {0}", name), name,
         { symbol: props.symbol ?? "", price: v, indicatorId: r.id }));
     }
     // The compared symbols on that scale (not on a % / indexed scale).
@@ -515,7 +516,7 @@ export function createMenus(cx: ChartCx): MenusApi {
       const p = s.coordinateToPrice(y);
       if (p == null) continue;
       const v = roundedPrice(p as number, c.format);
-      out.push(row(c.id, translateWith("Add alert on {0} at {1}", c.description, c.format(v)), { symbol: props.symbol ?? "", price: v, compareSymbol: c.symbol }));
+      out.push(row(c.id, translateWith("Add alert on {0} at {1}", c.description, c.format(v)), c.description, { symbol: props.symbol ?? "", price: v, compareSymbol: c.symbol }));
     }
     return out;
   }
@@ -529,7 +530,7 @@ export function createMenus(cx: ChartCx): MenusApi {
     const value = v == null ? null : roundedPrice(v, c.format);
     return {
       kind: "item", id: "alert", label: value != null ? translateWith("Add alert on {0} at {1}…", c.description, c.format(value)) : translateWith("Add alert on {0}…", c.description),
-      shortcut: "Alt + A", icon: CtxIcons.alert,
+      clip: c.description, shortcut: "Alt + A", icon: CtxIcons.alert,
       onSelect: () => emitAppEvent("chart-open-alert-dialog", { symbol: props.symbol ?? "", price: value ?? undefined, compareSymbol: c.symbol }),
     };
   }

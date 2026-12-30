@@ -10,6 +10,17 @@
   user-select: none;
 }
 
+/* The name inside a row's text (a symbol, a basket's formula, a study's title): cut past this width, so a long one
+   does not stretch the menu and the price after it stays in view. */
+.ot-chart-ctx-clip {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 /* Remove button of a removable row (saved chart templates), shown on hover. */
 .ot-chart-ctx-remove {
   all: unset;

@@ -12,6 +12,8 @@ import { createPopover } from "../../components/popover";
 import { fitMenuRef } from "../../components/menu-fit";
 import { endEdge, inlineSign } from "../../components/reading-direction";
 import { Tooltip } from "../../components/Tooltip";
+import { formatted } from "../../i18n/translator";
+import { clipLabel } from "./clip-label";
 import { contextMenuShown } from "./menu-escape";
 import { iconNode } from "./inline-icon";
 
@@ -22,6 +24,9 @@ export type CtxNode =
       kind: "item";
       id: string;
       label: string;
+      /** The part of the label that is a name (a symbol, a basket's formula, a study's title): shown within a width,
+       *  so a long one does not stretch the menu. */
+      clip?: string;
       shortcut?: string;
       icon?: JSX.Element;
       /** A function keeps the check live while the menu stays open. */
@@ -99,6 +104,20 @@ export function ChartContextMenu(props: Props) {
     if (!n.keepOpen) props.onClose();
   };
 
+  /** The row's text, its name part cut with an ellipsis past a width (the whole name shows as a hint when cut). The
+   *  texts around it are pieces of a translated sentence: written as they are. */
+  const labelOf = (n: Extract<CtxNode, { kind: "item" }>): JSX.Element => {
+    const parts = clipLabel(n.label, n.clip);
+    if (!parts) return n.label;
+    return (
+      <>
+        {formatted(parts[0])}
+        <span class="ot-chart-ctx-clip apply-overflow-tooltip" data-no-translate>{parts[1]}</span>
+        {formatted(parts[2])}
+      </>
+    );
+  };
+
   const renderItems = (list: CtxNode[], isSub: boolean) =>
     list.map((n, i) => {
       if (n.kind === "separator") return <MenuSeparator role="separator" data-sep={i} />;
@@ -145,7 +164,7 @@ export function ChartContextMenu(props: Props) {
           }}
           onClick={() => select(n)}
         >
-          {n.label}
+          {labelOf(n)}
         </MenuItem>
       );
     });
