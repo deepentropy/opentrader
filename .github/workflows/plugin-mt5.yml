@@ -1,0 +1,125 @@
+name: MT5 plugin
+
+# Compiles, signs and (when ticked) publishes the MetaTrader 5 plugin package: plugins/mt5/build.ps1 on Windows
+# runners. The version is the one of plugins/mt5/opentrader-plugin.json. Users get it once plugins/catalog.json names
+# it: copy the entry of the run's artifact there.
+#
+# Two jobs: the compiler comes with MetaTrader 5, whose installer runs on a machine without any secret; the release key
+# is on the other one, which only gets the compiled file.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Create the release plugin-mt5-v<version> (unticked, build only)
+        type: boolean
+        default: false
+      notes:
+        description: Release notes (with publish)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The terminal unpacks the standard library (MQL5\Include) when it first starts.
+      - name: Install MetaTrader 5
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP "mt5setup.exe"
+          Invoke-WebRequest "https://download.mql5.com/cdn/web/metaquotes.software.corp/mt5/mt5setup.exe" -OutFile $setup
+          $signature = Get-AuthenticodeSignature $setup
+          Write-Host "Signed by: $($signature.SignerCertificate.Subject)"
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "MetaQuotes") {
+            throw "The installer is not signed by its publisher ($($signature.Status))"
+          }
+          Start-Process $setup -ArgumentList "/auto"
+          $folder = "C:\Program Files\MetaTrader 5"
+          $until = (Get-Date).AddMinutes(8)
+          $started = $false
+          while (-not (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal\*\MQL5\Include\Trade\Trade.mqh" -ErrorAction SilentlyContinue)) {
+            if ((Get-Date) -gt $until) { throw "MetaTrader 5 was not ready in time" }
+            Start-Sleep -Seconds 3
+            $installed = (Test-Path "$folder\terminal64.exe") -and (Test-Path "$folder\MetaEditor64.exe") -and -not (Get-Process mt5setup -ErrorAction SilentlyContinue)
+            if ($installed -and -not $started) {
+              $started = $true
+              if (-not (Get-Process terminal64 -ErrorAction SilentlyContinue)) { Start-Process "$folder\terminal64.exe" }
+            }
+          }
+          Start-Sleep -Seconds 10
+
+      - name: Compile
+        shell: pwsh
+        run: ./plugins/mt5/build.ps1 -CompileOnly
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: plugin-mt5-compiled
+          path: |
+            plugins/mt5/dist/OpenTraderBridge.ex5
+            plugins/mt5/dist/compile.log
+
+  package:
+    needs: compile
+    runs-on: windows-latest
+    permissions:
+      contents: write   # the release
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install the signer
+        run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin-mt5-compiled
+          path: compiled
+
+      - name: Package and sign
+        shell: pwsh
+        run: |
+          $key = Join-Path $env:RUNNER_TEMP "release.key"
+          try {
+            Set-Content -NoNewline -Path $key -Value $env:KEY
+            ./plugins/mt5/build.ps1 -Compiled (Resolve-Path compiled/OpenTraderBridge.ex5).Path -Key $key
+          } finally {
+            Remove-Item -Force $key -ErrorAction SilentlyContinue
+          }
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-mt5
+          path: |
+            plugins/mt5/dist/*.zip
+            plugins/mt5/dist/*.sig
+            plugins/mt5/dist/catalog-entry.json
+
+      # Not the latest release: the website and the app's updater read that one.
+      - name: Publish
+        if: inputs.publish
+        shell: bash
+        run: |
+          version=$(node -p "require('./plugins/mt5/opentrader-plugin.json').version")
+          gh release create "plugin-mt5-v$version" plugins/mt5/dist/mt5-$version.zip plugins/mt5/dist/mt5-$version.zip.sig \
+            --target "$GITHUB_SHA" --latest=false --title "MetaTrader 5 plugin $version" --notes "$NOTES"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}

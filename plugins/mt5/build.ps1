@@ -3,30 +3,48 @@
 #
 #   ./build.ps1 [-MetaEditor "C:\Program Files\MetaTrader 5\MetaEditor64.exe"] [-Key ~/.tauri/opentrader-updater.key]
 #
-# Out: plugins/mt5/dist/mt5-<version>.zip, .zip.sig and catalog-entry.json. MetaEditor runs on Windows only, so this runs locally, not in CI.
+# Out: plugins/mt5/dist/mt5-<version>.zip, .zip.sig and catalog-entry.json. MetaEditor runs on Windows only.
+#
+# In two parts, as .github/workflows/plugin-mt5.yml runs it (the terminal is not on the machine that has the key):
+#   ./build.ps1 -CompileOnly              compiles to plugins/mt5/dist/OpenTraderBridge.ex5
+#   ./build.ps1 -Compiled <the .ex5>      packages and signs that file
 param(
   [string]$MetaEditor = "C:\Program Files\MetaTrader 5\MetaEditor64.exe",
+  [switch]$CompileOnly,
+  [string]$Compiled = "",
   [string]$Key = "$HOME\.tauri\opentrader-updater.key"
 )
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
 $manifest = Get-Content "$here\opentrader-plugin.json" -Raw | ConvertFrom-Json
 $version = $manifest.version
+$eaVersion = (Select-String -Path "$here\OpenTraderBridge.mq5" -Pattern '^#define PLUGIN_VERSION "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+if ($eaVersion -ne $version) { throw "OpenTraderBridge.mq5 says $eaVersion, opentrader-plugin.json says $version" }
 $dist = "$here\dist"
 $stage = "$dist\stage"
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 
-# MetaEditor finds <Trade/Trade.mqh> in a terminal's MQL5 folder.
-$terminal = Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { Test-Path "$($_.FullName)\MQL5\Include\Trade\Trade.mqh" } | Select-Object -First 1
-if (-not $terminal) { throw "No MetaTrader 5 data folder with MQL5\Include found" }
-$log = "$dist\compile.log"
-& $MetaEditor "/compile:$here\OpenTraderBridge.mq5" "/inc:$($terminal.FullName)\MQL5" "/log:$log" | Out-Null
-Start-Sleep -Seconds 1
-$result = (Get-Content $log -Encoding Unicode | Select-String "Result:").Line
-Write-Host $result
-if ($result -notmatch "Result: 0 errors") { throw "The Expert Advisor did not compile (see $log)" }
-Move-Item -Force "$here\OpenTraderBridge.ex5" "$stage\OpenTraderBridge.ex5"
+if ($Compiled) {
+  Copy-Item $Compiled "$stage\OpenTraderBridge.ex5"
+} else {
+  # MetaEditor finds <Trade/Trade.mqh> in a terminal's MQL5 folder.
+  $terminal = Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { Test-Path "$($_.FullName)\MQL5\Include\Trade\Trade.mqh" } | Select-Object -First 1
+  if (-not $terminal) { throw "No MetaTrader 5 data folder with MQL5\Include found" }
+  $log = "$dist\compile.log"
+  & $MetaEditor "/compile:$here\OpenTraderBridge.mq5" "/inc:$($terminal.FullName)\MQL5" "/log:$log" | Out-Null
+  Start-Sleep -Seconds 1
+  $result = (Get-Content $log -Encoding Unicode | Select-String "Result:").Line
+  Write-Host $result
+  if ($result -notmatch "Result: 0 errors") { throw "The Expert Advisor did not compile (see $log)" }
+  Move-Item -Force "$here\OpenTraderBridge.ex5" "$stage\OpenTraderBridge.ex5"
+}
+if ($CompileOnly) {
+  Move-Item -Force "$stage\OpenTraderBridge.ex5" "$dist\OpenTraderBridge.ex5"
+  Remove-Item -Recurse -Force $stage
+  Write-Host "Compiled: $dist\OpenTraderBridge.ex5"
+  return
+}
 Copy-Item "$here\opentrader-plugin.json" "$stage\opentrader-plugin.json"
 
 $zip = "$dist\mt5-$version.zip"
