@@ -4,6 +4,7 @@
  */
 import { For, Show, createSignal } from "solid-js";
 import { SwitchMark } from "../../../components/form";
+import { Menu, MenuItem, MenuSeparator } from "../../../components/Menu";
 import { createPopover } from "../../../components/popover";
 import { iconMarkup } from "../../../components/Icon";
 
@@ -25,8 +26,8 @@ const PLOT_TYPES: ReadonlyArray<{ id: string; label: string; icon: string }> = [
 const plotTypeOf = (id: string) => PLOT_TYPES.find((t) => t.id === id) ?? PLOT_TYPES[0];
 
 /** Plot-type button (34 x 34 box, the current type's 28 px icon) and its
- *  menu: "Price line" switch row, separator, the plot types (selected row
- *  #F2F2F2 / black). Menu under the button, kept inside the window. */
+ *  menu: "Price line" switch row, separator, the plot types (the app's
+ *  Menu). Menu under the button, kept inside the window. */
 export function PlotTypeControl(props: { value: string; priceLine: boolean; onPick: (t: string) => void; onPriceLine: (v: boolean) => void }) {
   let btn: HTMLButtonElement | undefined;
   let menu: HTMLDivElement | undefined;
@@ -66,28 +67,29 @@ export function PlotTypeControl(props: { value: string; priceLine: boolean; onPi
       </button>
       <Show when={pos()}>
         {(p) => (
-          <div ref={(el) => { menu = el; popover(el); }} class="ind3-plottype-menu" role="listbox" style={{ left: `${p().left}px`, top: `${p().top}px` }}>
+          <Menu ref={(el) => { menu = el; popover(el); }} textSize={14} class="ind3-plottype-menu" role="listbox" style={{ left: `${p().left}px`, top: `${p().top}px` }}>
             <label class="ind3-plottype-switch-row">
               <span class="ind3-plottype-switch-label">Price line</span>
               <SwitchMark variant="toolbar" on={props.priceLine}>
                 <input type="checkbox" role="switch" checked={props.priceLine} onChange={(e) => props.onPriceLine(e.currentTarget.checked)} />
               </SwitchMark>
             </label>
-            <div class="ind3-plottype-sep" role="separator" />
+            <MenuSeparator role="separator" />
             <For each={PLOT_TYPES}>
               {(t) => (
-                <div
+                <MenuItem
+                  as="div"
                   role="option"
                   aria-selected={t.id === props.value}
-                  class={`ind3-plottype-item${t.id === props.value ? " is-selected" : ""}`}
+                  icon={<span class="ind3-plottype-icon" innerHTML={t.icon} />}
+                  selected={t.id === props.value}
                   onClick={() => { props.onPick(t.id); close(); }}
                 >
-                  <span class="ind3-plottype-icon" innerHTML={t.icon} />
-                  <span class="ind3-plottype-label">{t.label}</span>
-                </div>
+                  {t.label}
+                </MenuItem>
               )}
             </For>
-          </div>
+          </Menu>
         )}
       </Show>
     </>

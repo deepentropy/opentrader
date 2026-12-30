@@ -652,12 +652,10 @@ html.theme-light .cp3-card { background: var(--ot-white); color: var(--ot-gray-9
 }
 
 
-/* Indicator Style: plot-type button + menu: button 34 x 34, 1 px #575757 r8, 28 px icon; menu #1F1F1F r6, shadow
-   0 2px 4px rgba(0,0,0,.4), padding 6 0; "Price line" row 32 px (padding
+/* Indicator Style: plot-type button + menu: button 34 x 34, 1 px #575757 r8, 28 px icon; the menu is the app's
+   Menu (components/Menu.tsx), placed by its script; "Price line" row 32 px (padding
    6 10 2 12) with a 38 x 20 switch (off: #636363 track; on: #F2F2F2 track,
-   thumb right; thumb 14 px #2E2E2E, 3 px inset); 1 px #4A4A4A separator
-   with 6 px around; rows 32 px (padding 2 10 2 0, icon at 4, label 6 px
-   after it, 14 px), selected #F2F2F2 / black. */
+   thumb right; thumb 14 px #2E2E2E, 3 px inset); then the plot types, each with its 28 px icon. */
 .ind3-plottype {
   width: 34px;
   height: 34px;
@@ -677,13 +675,6 @@ html.theme-light .cp3-card { background: var(--ot-white); color: var(--ot-gray-9
 .ind3-plottype-menu {
   position: fixed;
   z-index: 300;
-  box-sizing: border-box;
-  padding: 6px 0;
-  border-radius: 6px;
-  background: var(--ot-surface-raised);
-  box-shadow: 0 2px 4px var(--ot-shadow-40);
-  color: var(--ot-text);
-  font-size: 14px;
 }
 .ind3-plottype-switch-row {
   display: flex;
@@ -694,6 +685,7 @@ html.theme-light .cp3-card { background: var(--ot-white); color: var(--ot-gray-9
   box-sizing: border-box;
   padding-block: 6px 2px;
   padding-inline: 12px 10px;
+  font-size: 14px;
   cursor: default;
 }
 .ind3-plottype-switch-label { line-height: 16px; }
@@ -729,26 +721,11 @@ html.theme-light .cp3-card { background: var(--ot-white); color: var(--ot-gray-9
 }
 .ind3-switch.is-on { background: var(--ot-surface-contrast); border-color: var(--ot-strong); }
 .ind3-switch.is-on .ind3-switch-thumb { transform: translateX(18px); }
-.ind3-plottype-sep { height: 1px; margin: 6px 0; background: var(--ot-surface-mark); }
-.ind3-plottype-item {
-  display: flex;
-  align-items: center;
-  height: 32px;
-  box-sizing: border-box;
-  padding-block: 2px;
-  padding-inline: 4px 10px;
-  white-space: nowrap;
-  cursor: default;
-}
-.ind3-plottype-item:hover { background: var(--ot-surface-hover); }
-.ind3-plottype-item.is-selected { background: var(--ot-surface-contrast); color: var(--ot-text-on-contrast); }
-.ind3-plottype-label { padding-inline-start: 6px; line-height: 16px; }
 
 /* Indicator Style: other outputs (StyleOutputRows). Shape button 34 x 34 with an 18 px glyph (no arrow), menu rows
    glyph + name; character field 34 x 34 (28 px input, centred); a part title under an output check ("Body" of
    candles with a palette) 32 px; 8 px after an output group (palette / arrow / candle rows). */
 .ind3-shape-btn:disabled { opacity: 0.5; }
-.ind3-shape-icon { display: inline-flex; width: 28px; height: 28px; flex: none; align-items: center; justify-content: center; }
 .cp3-number.ind3-char { width: 34px; }
 .cp3-number.ind3-char input { margin: 0 2px; padding: 0; text-align: center; }
 .cp3-label.ind3-part-title { padding-top: 0; padding-bottom: 0; }

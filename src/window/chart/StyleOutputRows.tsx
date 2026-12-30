@@ -9,6 +9,7 @@ import { translateWith } from "../../i18n/translator";
  */
 import { For, Show, createSignal, type JSX } from "solid-js";
 import { CheckBox, ColorControl, NumberField, SelectControl } from "../../components/form";
+import { Menu, MenuItem } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
 import type { PlotStyleOverride } from "./indicators/indicator-layer";
 import type { ShapeLocation, ShapeStyle, StyleItem } from "./indicators/style-outputs";
@@ -106,21 +107,22 @@ function ShapeControl(props: { value: ShapeStyle; disabled?: boolean; onPick: (s
       </button>
       <Show when={pos()}>
         {(p) => (
-          <div ref={place} class="ind3-plottype-menu ind3-shape-menu" role="listbox" style={{ left: `${p().left}px`, top: `${p().top}px` }}>
+          <Menu ref={place} textSize={14} class="ind3-plottype-menu ind3-shape-menu" role="listbox" style={{ left: `${p().left}px`, top: `${p().top}px` }}>
             <For each={SHAPES}>
               {(s) => (
-                <div
+                <MenuItem
+                  as="div"
                   role="option"
                   aria-selected={s.id === props.value}
-                  class={`ind3-plottype-item${s.id === props.value ? " is-selected" : ""}`}
+                  icon={<ShapeGlyph shape={s.id} />}
+                  selected={s.id === props.value}
                   onClick={() => { props.onPick(s.id); close(); }}
                 >
-                  <span class="ind3-shape-icon"><ShapeGlyph shape={s.id} /></span>
-                  <span class="ind3-plottype-label">{s.label}</span>
-                </div>
+                  {s.label}
+                </MenuItem>
               )}
             </For>
-          </div>
+          </Menu>
         )}
       </Show>
     </>
