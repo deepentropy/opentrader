@@ -22,7 +22,7 @@
     {
       "id": "ibkr",
       "name": "Interactive Brokers",
-      "version": "0.6.3",
+      "version": "0.7.0",
       "publisher": "OpenTrader",
       "description": "Your Interactive Brokers account in OpenTrader, through IB Gateway or TWS or by logging in directly (beta): balances, positions, orders and trading from the charts, and IBKR: chart symbols with the broker's own data (US stocks and funds, forex, futures).",
       "provides": [
@@ -34,9 +34,9 @@
         "windows"
       ],
       "homepage": "https://opentrader.markets/plugin-interactive-brokers.html",
-      "url": "https://github.com/deepentropy/opentrader/releases/download/plugin-ibkr-v0.6.3/ibkr-0.6.3.zip",
-      "sha256": "b3ce03e7d371073901aa54101491a332645255e41a4099069b0504d7ff55a147",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdGx6RUJ3cGVSM3BrM3dPbEV3VUpFTHNuZlJxWVJZUXdLQ0lCY1MyeW8vL2l0K0phZHdiakxDb1FyN1ZkbW5TRUxDR3Q1S1FZYXgreGxYdmhsaWZuY1k3VEc2bFpCblFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTY4ODE4CWZpbGU6aWJrci0wLjYuMy56aXAKV1pUL012L3JwTnREOERqdnVZRVd2a1JON3RSTVJJblVUR0VBcytEbzA0OXdDZ1VKN2FOUnJXc2h3OHgzT2g3Q1BzUno2cC9UZnZPUzVjRWJKWlJCQ3c9PQo="
+      "url": "https://github.com/deepentropy/opentrader/releases/download/plugin-ibkr-v0.7.0/ibkr-0.7.0.zip",
+      "sha256": "647304cc142e5bacbc6dafc507f9a4810ac965a558f5a617a6e26f520d4d66cd",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdGx6RUJ3cGVSM25QNkZSWDY4ekNselpGN0pjTmpzNE53Q24xQlc5UjI5ZEF4Sk5SRlBVQ1pHWGNDOGRRWkZGNEQwNDRVWjRvdUt4YnJxR05meDhCT3pjelNTY0ZySndZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjMwMDIxCWZpbGU6aWJrci0wLjcuMC56aXAKeTAyQ3NielZEYUx5MnBMcktJOWVObUxOb0UydTluVE5wNWN1NFIzWU5jMCs4L2lpUklSdUNiQnBFbWxTWnRFMHhlKzVKaDJKMXdFc2VVTXE2ZFFSQWc9PQo="
     },
     {
       "id": "ninjatrader",
