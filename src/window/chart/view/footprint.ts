@@ -19,6 +19,7 @@ import {
 import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
 import { cachedSymbolSessions } from "../../../data/session";
 import { intervalSeconds, parseInterval } from "../../../data/interval";
+import { loadedSpan, mergeLiveBar, type LiveVolumeBase } from "../../../data/live-merge";
 import { serverNow } from "../../../data/server-clock";
 import type { OHLC } from "../chart-types";
 import type { FootprintStyle, IntrabarData, IntrabarLayer, IntrabarUnit } from "../footprint";
@@ -165,6 +166,7 @@ export function createFootprint(cx: ChartCx): FootprintApi {
         if (!alive) return;
         const layers = read.map((r) => r.layer).filter((l) => l.units.length > 0);
         data = { layers, ticks, incomplete: ticks && !read[0].complete };
+        unitsRead();
         setStatus({ intervals: layers.map((l) => l.interval), loading: false, ticks, incomplete: data.incomplete, unavailable: null, ticksSupported });
         repaint(true);
       });
@@ -181,6 +183,7 @@ export function createFootprint(cx: ChartCx): FootprintApi {
           const end = fresh.length ? fresh[fresh.length - 1].time : -Infinity;
           // Live bars newer than the read stay.
           finest.units = [...fresh, ...finest.units.filter((u) => u.time > end)];
+          unitsRead();
           repaint();
         })
         .catch(() => { /* the next refresh tries again */ });
@@ -199,21 +202,26 @@ export function createFootprint(cx: ChartCx): FootprintApi {
     });
   });
 
+  /** The live-volume baseline of the finest layer's last unit, and when that layer was read (UNIX seconds). */
+  let unitVolBase: LiveVolumeBase | null = null;
+  let unitsLoadedAt = 0;
+  function unitsRead() {
+    unitVolBase = null;
+    unitsLoadedAt = serverNow() / 1000;
+  }
+
   /** A live bar of the finest layer's interval: it extends that layer's last unit or adds one. */
   function onSubBar(bar: LiveBar) {
     const layer = data && !data.ticks ? data.layers[0] : null;
     if (!layer || !isFootprint()) return;
     const units = layer.units;
     const last = units[units.length - 1];
-    if (last && last.time === bar.time) {
-      last.high = Math.max(last.high, bar.high);
-      last.low = Math.min(last.low, bar.low);
-      last.close = bar.close;
-      // A part of the bar adds to it; a whole bar's volume replaces it (as the chart's own live bars).
-      last.volume = bar.volumeIsIncrement ? last.volume + bar.volume : bar.volume;
-    } else if (!last || bar.time > last.time) {
-      units.push({ time: bar.time, open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume });
-    } else return;
+    // As the chart's own live bars.
+    const merged = mergeLiveBar(last, bar, layer.interval, unitVolBase, { ...loadedSpan(props.symbol, unitsLoadedAt), todayVolume: () => 0 });
+    if (!merged) return;
+    unitVolBase = merged.volBase;
+    if (merged.appended) units.push(merged.bar);
+    else Object.assign(last, merged.bar);
     repaint();
   }
 

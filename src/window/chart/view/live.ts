@@ -16,7 +16,7 @@ import {
   type LiveBar,
 } from "../../../data/datafeed";
 import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
-import { mergeLiveBar, type LiveVolumeBase } from "../../../data/live-merge";
+import { loadedSpan, mergeLiveBar, type LiveVolumeBase } from "../../../data/live-merge";
 import { mergeTick, type TickFill } from "../../../data/tick-bars";
 import { cachedSymbolSessions } from "../../../data/session";
 import { noteSeriesUpdate, seriesLastTime, type OHLC } from "../chart-types";
@@ -62,10 +62,12 @@ export function createLive(cx: ChartCx): LiveApi {
   let liveDirty = false;
   let liveAppendedWhileHidden = false;
 
-  /** 1W/1M live-volume baseline: the forming bar's cumulative volume BEFORE the
-   *  current trading day's ticks (the tick's day volume is added on top). Reset
-   *  when the tick's day advances, the bar rolls over, or the series reloads. */
+  /** Live-volume baseline of the bars wider than what a tick covers: the forming bar's volume BEFORE the current
+   *  trading day (1W/1M) or minute (5m, 1h…), whose volume is added on top. Taken again when the day or minute
+   *  advances, the bar rolls over, or the series reloads (set to null). */
   let liveVolBase: LiveVolumeBase | null = null;
+  /** When the bars were loaded (UNIX seconds): the baseline was last reset then. */
+  let loadedAt = serverNow() / 1000;
 
   // ── Live ticks from the live feed ─────────────────────────────
   // Mirror the chart's `symbol` into the Rust WS task's subscription set,
@@ -257,7 +259,7 @@ export function createLive(cx: ChartCx): LiveApi {
       // Cold daily loads include today's PARTIAL bar in the aggregate: it is
       // taken off the baseline. (The warm path excludes today, so the lookup
       // simply misses.)
-      (day) => cx.rawDaily.find((c) => (c.time as number) === day)?.volume ?? 0,
+      { ...loadedSpan(props.symbol, loadedAt), todayVolume: (day) => cx.rawDaily.find((c) => (c.time as number) === day)?.volume ?? 0 },
     );
     if (!merged) return null; // stale bar (older than last) — ignore
     liveVolBase = merged.volBase;
@@ -444,6 +446,7 @@ export function createLive(cx: ChartCx): LiveApi {
     },
     set liveVolBase(v: typeof liveVolBase) {
       liveVolBase = v;
+      if (v === null) loadedAt = serverNow() / 1000;
     },
     paintLive,
     withCrosshairParked,

@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Live = { time: number; open: number; high: number; low: number; close: number; volume: number; dayTime?: number; volumeIsIncrement?: boolean };
+type Live = { time: number; open: number; high: number; low: number; close: number; volume: number; dayTime?: number; minuteTime?: number; volumeIsIncrement?: boolean };
 type TickEvent = { symbol: string; ticks: { timeMs: number | null; price: number | null; volume: number | null }[] };
 type Merged = { next: unknown; appended: boolean } | null;
 const feed = vi.hoisted(() => ({ onBar: null as ((bar: Live) => Merged) | null, onTicks: null as ((e: TickEvent) => void) | null }));
@@ -146,14 +146,25 @@ describe("volume of the forming bar", () => {
     expect(c.volumes()).toEqual([110]);
   });
 
-  it("other minute bars: the largest volume seen", async () => {
+  it("other minute bars: the minutes add up on the loaded bar (#475)", async () => {
     for (const iv of ["5", "60", "240"]) {
-      const c = await chart(iv, [bar(300, 100)]);
-      c.update({ time: 300, volume: 80 });
-      expect(c.volumes()).toEqual([100]);
-      c.update({ time: 300, volume: 130 });
-      expect(c.volumes()).toEqual([130]);
+      // A minute that was over at the load is in the bar; those that start after it come on top.
+      const t = (Math.floor(Date.now() / 14_400_000) + 1) * 14_400;
+      const c = await chart(iv, [bar(t, 100)]);
+      for (const [minute, volume] of [[-120, 30], [1, 20], [1, 50], [2, 60], [2, 60]]) c.update({ time: t, minuteTime: minute < 0 ? t - 86_400 : t + minute * 60, volume });
+      expect(c.volumes()).toEqual([210]);
     }
+  });
+
+  it("a reload takes the baseline from the new bars", async () => {
+    const c = await chart("5", [bar(300, 100)]);
+    c.update({ time: 300, minuteTime: 360, volume: 30 });
+    c.update({ time: 300, minuteTime: 420, volume: 20 });
+    c.all[0] = bar(300, 125);
+    c.live.liveVolBase = null;
+    c.update({ time: 300, minuteTime: 420, volume: 28 });
+    c.update({ time: 300, minuteTime: 420, volume: 40 });
+    expect(c.volumes()).toEqual([137]);
   });
 
   it("week bars: the day's volume on top of the days before, today's loaded part taken off once", async () => {
@@ -164,7 +175,7 @@ describe("volume of the forming bar", () => {
     expect(c.volumes()).toEqual([5_300]);
     c.update({ time: W0, dayTime: today, volume: 1_650 });
     expect(c.volumes()).toEqual([5_450]);
-    expect(c.live.liveVolBase).toEqual({ barTime: W0, dayTime: today, base: 3_800 });
+    expect(c.live.liveVolBase).toEqual({ barTime: W0, part: today, base: 3_800 });
     // The next day comes on top of the whole of the days before.
     c.update({ time: W0, dayTime: today + DAY, volume: 40 });
     c.update({ time: W0, dayTime: today + DAY, volume: 60 });

@@ -42,7 +42,7 @@ describe("bucketTrade", () => {
 
   it("adds its volume to the minute bars", async () => {
     await symbolSessions(SYM);
-    expect(bucketTrade("5", trade(at(15, 3, 7), true))).toEqual({ time: at(15, 0), open: 11, high: 12, low: 10, close: 11, volume: 300, volumeIsIncrement: true });
+    expect(bucketTrade("5", trade(at(15, 3, 7), true))).toEqual({ time: at(15, 0), open: 11, high: 12, low: 10, close: 11, volume: 300, volumeIsIncrement: true, minuteTime: at(15, 3) });
     expect(bucketTrade("1", trade(at(15, 3, 59), true))?.time).toBe(at(15, 3));
   });
 

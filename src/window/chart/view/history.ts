@@ -94,7 +94,7 @@ export interface BarLoader {
 type Needs = Pick<
   ChartCx,
   "activeType" | "allBars" | "appendBars" | "chart" | "controller" | "crosshairActive" | "currentTokens"
-  | "dropFutureSeries" | "hidden" | "history" | "historyEnd" | "interval" | "lastLegendTime"
+  | "dropFutureSeries" | "hidden" | "history" | "historyEnd" | "interval" | "lastLegendTime" | "liveVolBase"
   | "mainLastIndex" | "nextBars" | "prependBars" | "props" | "raw" | "rawDaily" | "refreshControlBars"
   | "refreshIndicatorLegend" | "refreshLegend" | "renderCompareAll" | "replaceBars" | "replayActive"
   | "replayOnPrepend" | "series" | "seriesId" | "session" | "sessions" | "setReloadTick" | "setSeriesData"
@@ -416,6 +416,8 @@ export function createHistory(cx: Needs): HistoryApi {
     const newer = rows.filter((r) => (r.time as number) > lastSec);
     // As asked, not by the clock now: the request took time, and no page would ever reach now.
     setPastWindowEnd(page.toNow ? null : page.to);
+    // Live bars come again on the bars just read: their volume baseline is taken from them.
+    if (page.toNow) cx.liveVolBase = null;
     if (newer.length > 0) appendNewer(newer);
     if (pastWindowEnd === null) {
       cx.refreshControlBars();

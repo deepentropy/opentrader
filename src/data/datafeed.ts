@@ -45,7 +45,7 @@ import { combineSpreadBars, isSpreadSymbol, normalizeSpread, parseSpread, spread
 import { dataOf, unwrap } from "./command-result";
 import { serverNow } from "./server-clock";
 import { promiseCache } from "./promise-cache";
-import { SECOND_INTERVALS, dailyConfig, dailyFamily, isSupportedResolution, minuteConfig, pluginBuilds, servesTicks, symbolMinutes } from "./datafeed-resolutions";
+import { SECOND_INTERVALS, dailyConfig, dataDelaySec, dailyFamily, isSupportedResolution, minuteConfig, pluginBuilds, servesTicks, symbolMinutes } from "./datafeed-resolutions";
 import { inSession, sessionBaseMinutes, sessionBars } from "./datafeed-session-bars";
 import { bucketLiveTick, bucketPluginTrade, bucketSecondBar, bucketTrade, type LiveBar } from "./datafeed-live-bars";
 
@@ -582,7 +582,7 @@ export async function subscribeBars(
   getSession: () => SessionId = () => "ETH",
 ): Promise<UnlistenFn> {
   // A charted formula takes its legs' bars (see ./spread-symbol).
-  const spread = new SpreadLiveBars((leg) => legCloses.get(leg));
+  const spread = new SpreadLiveBars((leg) => legCloses.get(leg), () => serverNow() / 1000 - dataDelaySec(spreadLegs(getSymbol() ?? "")[0]));
   /** Pass on the bar of a tick for the charted symbol, or for a leg of the charted formula. */
   const deliver = (symbol: string, make: () => LiveBar | null) => {
     const sym = getSymbol()?.toUpperCase();
@@ -593,7 +593,7 @@ export async function subscribeBars(
       if (bar) onBar(bar);
       return;
     }
-    if (!spread.hasLeg(sym, s)) return;
+    if (!spread.hasLeg(sym, s, `${getResolution()}|${getSession()}`)) return;
     const bar = make();
     if (!bar) return;
     legCloses.set(s, bar.close);

@@ -205,6 +205,12 @@ export function setRealtimeData(read: () => boolean): void {
   realtimeData = read;
 }
 
+/** How late a symbol's data comes, seconds: the app's own is 15 minutes late unless it comes real-time, a data plugin's
+ *  is its source's. */
+export function dataDelaySec(symbol: string | null | undefined): number {
+  return pluginIntervals(symbol) !== null || realtimeData() ? 0 : 15 * 60;
+}
+
 /** Whether a symbol has ticks: its data plugin lists "1T" among its intervals; the app's own symbols while market
  *  data comes real-time (the gateway serves trades to real-time accounts only). True while its session is not known
  *  yet, so a restored tick chart keeps its interval. Reactive: reads the real-time state. */

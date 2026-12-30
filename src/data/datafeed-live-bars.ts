@@ -23,6 +23,9 @@ export type LiveBar = {
    *  cumulative — this lets the consumer reset its per-day volume baseline
    *  when the day advances (see ChartView's applyLiveBar). */
   dayTime?: number;
+  /** Start of the minute the tick is in (minute family only): in a bar of several minutes the tick's `volume` covers
+   *  that MINUTE only, which the consumer puts on top of the minutes before (#475). */
+  minuteTime?: number;
   /** `volume` covers only part of the bucket (a 1-second stream bar inside a
    *  5S…45S bucket): the consumer ADDS it to the bucket instead of replacing. */
   volumeIsIncrement?: boolean;
@@ -94,6 +97,7 @@ export function bucketLiveTick(
     low: tick.low,
     close: tick.close,
     volume: tick.volume,
+    minuteTime: tick.time,
   };
 }
 
@@ -131,7 +135,7 @@ export function bucketTrade(resolution: string, trade: ChartTrade, session: Sess
     return { time: dailyCfg.aggregate ? periodStart(dayTime, dailyCfg.aggregate, sessions.regular) : dayTime, ...prices, volume: 0, dayTime };
   }
   const time = minuteBucket(sessions, resolution, trade.time, session);
-  return time === null ? null : { time, ...prices, volume: trade.volume };
+  return time === null ? null : { time, ...prices, volume: trade.volume, minuteTime: Math.floor(trade.time / 60) * 60 };
 }
 
 /** Bucket a 1-second stream bar into a bar for a second-family `resolution`

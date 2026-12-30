@@ -40,7 +40,8 @@ import {
   type LiveBar,
 } from "../../../data/datafeed";
 import { onTicks, setTickSubscription } from "../../../data/datafeed-live";
-import { mergeLiveBar, type LiveVolumeBase } from "../../../data/live-merge";
+import { loadedSpan, mergeLiveBar, type LiveVolumeBase } from "../../../data/live-merge";
+import { serverNow } from "../../../data/server-clock";
 import { mergeTick, tickCount, type TickFill } from "../../../data/tick-bars";
 import { retryTransient } from "../../../data/connection";
 import type { Tick } from "../../../bindings";
@@ -80,6 +81,8 @@ type Entry = {
   extending: boolean;
   /** Per-day volume baseline of a forming week / month bar (live). */
   volBase: LiveVolumeBase | null;
+  /** When its bars were loaded (UNIX seconds). */
+  loadedAt: number;
   /** The newest daily bar the loaded week / month bars were made of: when it is the current day's, its volume so far
    *  is in the last bar already. */
   lastDay: { time: number; volume: number } | null;
@@ -239,7 +242,7 @@ export class OtherSymbolBars {
     const key = this.entryKey(sym, resolution);
     let e = this.entries.get(key);
     if (!e) {
-      e = { symbol: sym, resolution, session: this.sessionOf(sym), lower: false, wantFrom: Infinity, bars: null, seen: null, failed: false, exhausted: false, extending: false, volBase: null, lastDay: null, tickBar: null, stopLive: null, idle: null };
+      e = { symbol: sym, resolution, session: this.sessionOf(sym), lower: false, wantFrom: Infinity, bars: null, seen: null, failed: false, exhausted: false, extending: false, volBase: null, loadedAt: 0, lastDay: null, tickBar: null, stopLive: null, idle: null };
       this.entries.set(key, e);
       this.load(key, e);
     }
@@ -262,7 +265,7 @@ export class OtherSymbolBars {
     const key = this.lowerKey(sym, resolution, session);
     let e = this.entries.get(key);
     if (!e) {
-      e = { symbol: sym, resolution, session, lower: true, wantFrom: from, bars: null, seen: null, failed: false, exhausted: false, extending: false, volBase: null, lastDay: null, tickBar: null, stopLive: null, idle: null };
+      e = { symbol: sym, resolution, session, lower: true, wantFrom: from, bars: null, seen: null, failed: false, exhausted: false, extending: false, volBase: null, loadedAt: 0, lastDay: null, tickBar: null, stopLive: null, idle: null };
       this.entries.set(key, e);
       this.load(key, e);
     } else if (from < e.wantFrom) {
@@ -428,6 +431,8 @@ export class OtherSymbolBars {
         const day = r.daily?.[r.daily.length - 1];
         e.lastDay = day?.time != null ? { time: day.time, volume: day.volume ?? 0 } : null;
         e.seen = null;
+        e.volBase = null;
+        e.loadedAt = serverNow() / 1000;
         this.startLive(key, e);
         this.extend(key, e);
         this.changed(new Set([key]), false);
@@ -544,7 +549,7 @@ export class OtherSymbolBars {
   private mergeLive(e: Entry, bar: LiveBar): boolean {
     const bars = e.bars!;
     // Today's loaded volume: the last daily bar of the load, when it is the update's day.
-    const merged = mergeLiveBar(bars[bars.length - 1], bar, e.resolution, e.volBase, (day) => (e.lastDay?.time === day ? e.lastDay.volume : 0));
+    const merged = mergeLiveBar(bars[bars.length - 1], bar, e.resolution, e.volBase, { ...loadedSpan(e.symbol, e.loadedAt), todayVolume: (day) => (e.lastDay?.time === day ? e.lastDay.volume : 0) });
     if (!merged) return false;
     e.volBase = merged.volBase;
     if (!merged.changed) return false;

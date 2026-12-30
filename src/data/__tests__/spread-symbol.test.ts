@@ -7,6 +7,7 @@ import {
   parseSpread,
   spreadLegs,
   spreadShortName,
+  SpreadLiveBars,
 } from "../spread-symbol";
 
 const bar = (time: number, open: number, high: number, low: number, close: number, volume: number) => ({ time, open, high, low, close, volume });
@@ -100,5 +101,42 @@ describe("closed listings in formulas", () => {
   it("takes a closed listing as one leg", () => {
     expect(isSpreadSymbol("NASDAQ:DRAM~20170623")).toBe(false);
     expect(isSpreadSymbol("NASDAQ:DRAM~20170623/NASDAQ:MU")).toBe(true);
+  });
+});
+
+describe("live bars of a formula", () => {
+  /** A 5-minute chart of A+B whose legs were followed from 90 on; `[leg, bar, minute, volume so far]` give its bars' volumes. */
+  const chart = () => {
+    const live = new SpreadLiveBars(() => 1, () => 90);
+    return (leg: string, time: number, minuteTime: number, volume: number, series = "5|ETH") => {
+      if (!live.hasLeg("A+B", leg, series)) return null;
+      const b = live.update("A+B", leg, { ...bar(time, 1, 1, 1, 1, volume), minuteTime });
+      return b && [b.volume, b.volumeIsIncrement];
+    };
+  };
+
+  it("in the minute intervals gives what the leg traded since its update before (#475)", () => {
+    const at = chart();
+    // The minute under way at the start: the loaded bar may have it.
+    expect([at("A", 0, 60, 40), at("A", 0, 60, 55), at("A", 0, 60, 55)]).toEqual([[0, true], [15, true], [0, true]]);
+    // B's first minute started later: all of it.
+    expect([at("B", 0, 120, 7), at("B", 0, 120, 9), at("A", 0, 120, 5)]).toEqual([[7, true], [2, true], [5, true]]);
+    // The next 5 minutes.
+    expect([at("B", 300, 300, 6), at("A", 300, 300, 4)]).toEqual([[6, true], [4, true]]);
+  });
+
+  it("starts afresh on another interval, whose bar may start earlier", () => {
+    const at = chart();
+    at("A", 3900, 3900, 5);
+    expect(at("A", 3600, 3900, 8, "60|ETH")).toEqual([8, true]);
+  });
+
+  it("in the daily intervals sums the legs' days", () => {
+    const live = new SpreadLiveBars(() => 1);
+    const day = (leg: string, volume: number) => (live.hasLeg("A+B", leg), live.update("A+B", leg, { ...bar(0, 1, 1, 1, 1, volume), dayTime: 0 })!);
+    day("A", 100);
+    expect(day("B", 30)).toMatchObject({ volume: 130, dayTime: 0 });
+    expect(day("A", 110).volume).toBe(140);
+    expect(day("A", 110).volumeIsIncrement).toBeUndefined();
   });
 });

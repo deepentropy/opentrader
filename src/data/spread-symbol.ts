@@ -328,23 +328,37 @@ export type SpreadLiveBar = {
   close: number;
   volume: number;
   dayTime?: number;
+  minuteTime?: number;
   volumeIsIncrement?: boolean;
 };
 
 /** The live bars of a charted formula from its legs' live bars: each leg's forming bar merges its ticks, a leg
  *  without a bar at that time counts its last close (`lastClose` before its first live bar), and the formula's bar is
- *  {@link spreadBar} of them. */
+ *  {@link spreadBar} of them. In the minute intervals its volume is what the leg traded since its update before, to
+ *  add to the bar (#475): the legs' updates cover their current minute only, and one leg's say nothing of the others'
+ *  part of the loaded bar. */
 export class SpreadLiveBars {
   private symbol = "";
+  private series = "";
+  /** Up to when the loaded bars' data goes (UNIX seconds), as of the first update: they have nothing of a minute that
+   *  started later. */
+  private since = 0;
+  /** Each leg's current minute and its volume so far. */
+  private minutes = new Map<string, { time: number; volume: number }>();
   private tree: SpreadNode | null = null;
   private legs: string[] = [];
   private forming = new Map<string, SpreadLiveBar>();
 
-  constructor(private readonly lastClose: (leg: string) => number | undefined) {}
+  constructor(
+    private readonly lastClose: (leg: string) => number | undefined,
+    /** Up to when the feed's data goes now (UNIX seconds): the time, less its delay. */
+    private readonly now: () => number = () => Date.now() / 1000,
+  ) {}
 
-  /** True when `leg` is a leg of the formula `symbol`. */
-  hasLeg(symbol: string, leg: string): boolean {
-    this.follow(symbol);
+  /** True when `leg` is a leg of the formula `symbol`. `series`: the interval and session charted, whose bars start
+   *  afresh when it changes. */
+  hasLeg(symbol: string, leg: string, series = this.series): boolean {
+    this.follow(symbol, series);
     return !!this.tree && this.legs.includes(leg);
   }
 
@@ -366,6 +380,7 @@ export class SpreadLiveBars {
         : bar;
     this.forming.set(leg, merged);
     let volume = 0;
+    const gained = this.gained(leg, bar);
     const legBar = (l: string): Candle | undefined => {
       const f = this.forming.get(l);
       if (f && f.time === bar.time) return f;
@@ -378,12 +393,28 @@ export class SpreadLiveBars {
     }
     const out = spreadBar(this.tree, bar.time, legBar, volume);
     if (!out) return null;
-    return { time: bar.time, open: out.open!, high: out.high!, low: out.low!, close: out.close!, volume, dayTime: bar.dayTime };
+    const made = { time: bar.time, open: out.open!, high: out.high!, low: out.low!, close: out.close! };
+    return gained === null ? { ...made, volume, dayTime: bar.dayTime } : { ...made, volume: gained, volumeIsIncrement: true };
   }
 
-  private follow(symbol: string): void {
-    if (symbol === this.symbol) return;
+  /** What a leg traded since its update before; null outside the minute intervals. Of a minute under way when the leg
+   *  was first followed, nothing: the loaded bars may have it. */
+  private gained(leg: string, bar: SpreadLiveBar): number | null {
+    if (bar.minuteTime === undefined) return null;
+    if (bar.volumeIsIncrement) return bar.volume;
+    const before = this.minutes.get(leg);
+    if (before && bar.minuteTime < before.time) return 0;
+    this.minutes.set(leg, { time: bar.minuteTime, volume: bar.volume });
+    if (before?.time === bar.minuteTime) return Math.max(0, bar.volume - before.volume);
+    return bar.minuteTime >= this.since ? bar.volume : 0;
+  }
+
+  private follow(symbol: string, series: string): void {
+    if (symbol === this.symbol && series === this.series) return;
     this.symbol = symbol;
+    this.series = series;
+    this.since = this.now();
+    this.minutes.clear();
     this.tree = isSpreadSymbol(symbol) ? parseSpread(symbol) : null;
     this.legs = this.tree ? spreadLegs(symbol) : [];
     this.forming.clear();
