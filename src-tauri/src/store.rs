@@ -20,6 +20,12 @@ pub fn save_config<T: Serialize>(app: &AppHandle, file: &str, config: &T) -> Res
     files::save_json(&dir.join(file), config).map_err(|e| e.to_string())
 }
 
+/// Runs a call to the credential store on a thread of its own: on Linux the store's client starts an async runtime to
+/// wait for its answer, which panics on a thread that already runs one (every async command's).
+fn off_runtime<T: Send>(call: impl FnOnce() -> T + Send) -> T {
+    std::thread::scope(|threads| threads.spawn(call).join()).unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+}
+
 /// One secret of the app in the credential store, under the app's identifier.
 pub struct Secret {
     service: String,
@@ -52,7 +58,7 @@ impl Secret {
         if let Some(value) = self.unsaved() {
             return Ok(Some(value));
         }
-        match self.entry().and_then(|e| e.get_password()) {
+        match off_runtime(|| self.entry()?.get_password()) {
             Ok(value) => Ok(Some(value)),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(e),
@@ -62,7 +68,8 @@ impl Secret {
     /// Saves `value`; an empty one removes the entry. An error: the store refused, and the value lasts until the app
     /// closes when the secret has a slot for it.
     pub fn set(&self, value: &str) -> keyring::Result<()> {
-        let stored = if value.is_empty() { self.remove() } else { self.entry().and_then(|e| e.set_password(value)) };
+        let stored =
+            if value.is_empty() { self.remove() } else { off_runtime(|| self.entry()?.set_password(value)) };
         if let Some(slot) = self.unsaved {
             *slot.locked() = stored.is_err().then(|| value.to_string());
         }
@@ -78,9 +85,26 @@ impl Secret {
     }
 
     fn remove(&self) -> keyring::Result<()> {
-        match self.entry().and_then(|e| e.delete_credential()) {
+        match off_runtime(|| self.entry()?.delete_credential()) {
             Err(keyring::Error::NoEntry) => Ok(()),
             other => other,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the store's client does on Linux: block on a runtime of its own.
+    fn waits_on_a_runtime() -> u8 {
+        tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async { 7 })
+    }
+
+    #[test]
+    fn the_store_is_called_from_an_async_command() {
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).build().unwrap();
+        let read = runtime.block_on(async { tokio::spawn(async { off_runtime(waits_on_a_runtime) }).await });
+        assert_eq!(read.unwrap(), 7);
     }
 }
