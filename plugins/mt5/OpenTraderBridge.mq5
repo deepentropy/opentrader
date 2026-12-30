@@ -24,7 +24,7 @@
 input string InpConnectionFile = "OpenTrader\\mt5.json"; // Connection file (terminals' common folder)
 
 #define API_VERSION 1
-#define PLUGIN_VERSION "0.4.1"
+#define PLUGIN_VERSION "0.4.2"
 #define TOASTS_API 8             // the app's Plugin API that has toasts; older apps do without
 #define RECONNECT_MS 3000
 #define LOST_MS 5000             // the trade server away this long: said to the user
@@ -45,6 +45,9 @@ string   g_serverTime = "auto";
 //--- Streams
 string   g_tickers[];              // data.subscribe
 long     g_lastTick[];             // their last tick time (ms)
+datetime g_lastMinute[];           // the start of their last minute bar sent (server time)
+string   g_volumeSymbols[];        // the symbols whose volume kind is known (RealVolume)
+bool     g_volumeReal[];           // whether it is the traded volume
 string   g_watch[];                // broker.watchQuote
 string   g_tickWatch[];            // data.watchTicks: the tickers a tick chart shows
 long     g_tickFrom[];             // their last tick sent (server ms)
@@ -250,6 +253,9 @@ void Disconnect(void)
    ArrayResize(g_in, 0);
    ArrayResize(g_tickers, 0);
    ArrayResize(g_lastTick, 0);
+   ArrayResize(g_lastMinute, 0);
+   ArrayResize(g_volumeSymbols, 0);
+   ArrayResize(g_volumeReal, 0);
    ArrayResize(g_watch, 0);
    ArrayResize(g_tickWatch, 0);
    ArrayResize(g_tickFrom, 0);
@@ -533,6 +539,8 @@ void OnNotification(const string method, CJ *params)
          ArrayResize(g_tickers, n);
          ArrayResize(g_lastTick, n);
          ArrayInitialize(g_lastTick, 0);
+         ArrayResize(g_lastMinute, n);
+         ArrayInitialize(g_lastMinute, 0);
         }
       else
         {
@@ -779,7 +787,33 @@ long BarTime(const datetime server, const bool daily)
    return ToUtc(server + shift);
   }
 
-double Volume(const MqlRates &r) { return r.real_volume > 0 ? (double)r.real_volume : (double)r.tick_volume; }
+//--- What a symbol's bars count: the traded volume (exchange symbols whose server gives it) or the price changes. One
+//--- kind for all its bars, the forming one too: chosen bar by bar, a forming bar without its real volume yet counted
+//--- price changes next to closed bars of traded volume (#475).
+bool RealVolume(const string t)
+  {
+   if(!TradeTicks(t))
+      return false;
+   int k = IndexOf(g_volumeSymbols, t);
+   if(k >= 0)
+      return g_volumeReal[k];
+   MqlRates closed[];
+   int got = CopyRates(t, PERIOD_D1, 1, 20, closed);
+   // The history is still loading: decided at a later call.
+   if(got <= 0)
+      return true;
+   bool real = false;
+   for(int i = 0; i < got && !real; i++)
+      real = closed[i].real_volume > 0;
+   int n = ArraySize(g_volumeSymbols);
+   ArrayResize(g_volumeSymbols, n + 1);
+   ArrayResize(g_volumeReal, n + 1);
+   g_volumeSymbols[n] = t;
+   g_volumeReal[n] = real;
+   return real;
+  }
+
+double Volume(const MqlRates &r, const bool real) { return real ? (double)r.real_volume : (double)r.tick_volume; }
 
 string DataBars(CJ *p, string &error)
   {
@@ -816,6 +850,7 @@ string DataBars(CJ *p, string &error)
       return "";
      }
    int digits = (int)SymbolInfoInteger(t, SYMBOL_DIGITS);
+   bool real = RealVolume(t);
    CText out;
    out.Add("{\"bars\":[");
    int n = 0;
@@ -825,7 +860,7 @@ string DataBars(CJ *p, string &error)
       if(time < from || time > to)
          continue;
       out.Add((n > 0 ? ",[" : "[") + IntegerToString(time) + "," + JN(rates[i].open, digits) + "," + JN(rates[i].high, digits) + "," +
-              JN(rates[i].low, digits) + "," + JN(rates[i].close, digits) + "," + JN(Volume(rates[i]), 2) + "]");
+              JN(rates[i].low, digits) + "," + JN(rates[i].close, digits) + "," + JN(Volume(rates[i], real), 2) + "]");
       n++;
      }
    out.Add("]}");
@@ -1038,10 +1073,23 @@ void StreamTicks(void)
      }
   }
 
-string BarJson(const MqlRates &r, const bool daily, const int digits)
+string BarJson(const MqlRates &r, const bool daily, const int digits, const bool real)
   {
    return "[" + IntegerToString(BarTime(r.time, daily)) + "," + JN(r.open, digits) + "," + JN(r.high, digits) + "," + JN(r.low, digits) + "," + JN(r.close, digits) +
-          "," + JN(Volume(r), 2) + "]";
+          "," + JN(Volume(r, real), 2) + "]";
+  }
+
+//--- A data.quote at a price of the minute bar `m`, with the daily bar that minute is in.
+void SendQuote(const string t, const datetime time, const double price, const MqlRates &m, const MqlRates &days[], const int digits, const bool real)
+  {
+   string params = "{\"ticker\":" + JQ(t) + ",\"time\":" + IntegerToString(ToUtc(time)) + ",\"price\":" + JN(price, digits) +
+                   ",\"minute\":" + BarJson(m, false, digits, real);
+   int d = ArraySize(days) - 1;
+   while(d > 0 && days[d].time > m.time)
+      d--;
+   if(d > 0)
+      params += ",\"day\":" + BarJson(days[d], true, digits, real) + ",\"prevClose\":" + JN(days[d - 1].close, digits);
+   Notify("data.quote", params + "}");
   }
 
 //--- A data.quote for each subscribed ticker whose price moved.
@@ -1056,13 +1104,22 @@ void StreamQuotes(void)
       g_lastTick[i] = tick.time_msc;
       int digits = (int)SymbolInfoInteger(t, SYMBOL_DIGITS);
       double price = tick.last > 0 && (ENUM_SYMBOL_CHART_MODE)SymbolInfoInteger(t, SYMBOL_CHART_MODE) == SYMBOL_CHART_MODE_LAST ? tick.last : tick.bid;
+      bool real = RealVolume(t);
       MqlRates m[], d[];
-      string params = "{\"ticker\":" + JQ(t) + ",\"time\":" + IntegerToString(ToUtc(tick.time)) + ",\"price\":" + JN(price, digits);
-      if(CopyRates(t, PERIOD_M1, 0, 1, m) == 1)
-         params += ",\"minute\":" + BarJson(m[0], false, digits);
-      if(CopyRates(t, PERIOD_D1, 0, 2, d) == 2)
-         params += ",\"day\":" + BarJson(d[1], true, digits) + ",\"prevClose\":" + JN(d[0].close, digits);
-      Notify("data.quote", params + "}");
+      if(CopyRates(t, PERIOD_D1, 0, 3, d) < 0)
+         ArrayResize(d, 0);
+      int minutes = CopyRates(t, PERIOD_M1, 0, 2, m);
+      if(minutes <= 0)
+        {
+         Notify("data.quote", "{\"ticker\":" + JQ(t) + ",\"time\":" + IntegerToString(ToUtc(tick.time)) + ",\"price\":" + JN(price, digits) + "}");
+         continue;
+        }
+      MqlRates now = m[minutes - 1];
+      // A minute closed since the last quote: its final values first, with the ticks that came after that quote.
+      if(minutes == 2 && g_lastMinute[i] == m[0].time)
+         SendQuote(t, m[0].time + 59, m[0].close, m[0], d, digits, real);
+      g_lastMinute[i] = now.time;
+      SendQuote(t, tick.time, price, now, d, digits, real);
      }
    for(int i = 0; i < ArraySize(g_watch); i++)
      {

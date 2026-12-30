@@ -275,7 +275,7 @@ Send this for every subscribed ticker on each price change. Several per second a
 | Field | Meaning |
 |---|---|
 | `price` | The last price, or the bid when the source has no trades. |
-| `minute` | The forming 1-minute bar. It updates the chart's last bar at every minute-based interval. |
+| `minute` | The forming 1-minute bar, its volume the minute's so far. It updates the chart's last bar at every minute-based interval: a 5-minute or 1-hour bar adds its minutes up. When a minute closes, send its final values in a quote before the next minute's first one, and count the volume as in `data.bars` (traded volume in both, or price changes in both). |
 | `time` | When the price was quoted: the exchange's time when the source gives one, else the computer's clock plus the `offset` of `plugin.clock`. Left out, the app's server clock stamps it. On a seconds chart, the quote's price goes into the seconds bar of that time, with the volume the `minute` bar (else the `day` bar) gained since the quote before. |
 | `day` | The forming daily bar. It updates daily, weekly and monthly charts. |
 | `prevClose` | The previous session's close. It gives the change shown in watchlists. |

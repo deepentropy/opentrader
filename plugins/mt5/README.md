@@ -26,6 +26,7 @@ To trade, choose **Trade > Connect broker… > MetaTrader 5**, then **Trade > Tu
 ## Notes
 
 - **Quantities** are in units: 0.01 lot of EURUSD is 1,000 units. Orders are rounded to the symbol's volume step and refused below its minimum.
+- **Volume** is the traded volume for the exchange symbols whose server gives it, and the number of price changes (tick volume) for the others, forex and CFDs included. It is the same kind on all the bars of a symbol, the forming one too.
 - **Bar times.** MetaTrader gives the server's own times. The **Server clock** setting tells the plugin which clock the server runs on:
   - **Automatic** works for most brokers;
   - pick **New York close** or **Eastern European time** if bars look shifted by an hour.
