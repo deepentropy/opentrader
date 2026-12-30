@@ -11,6 +11,7 @@ import type { createNotificationsState } from "../alert-dialog-state";
 import { AdMenu, type MenuOption } from "./menus";
 import { arrow } from "./icons";
 import { Button } from "../../../components/Button";
+import { CheckMarkBox } from "../../../components/form";
 
 /** What the dialog gives the view: its notifications state, and the way back to its main view (Cancel, Apply). */
 export type NotificationsCx = { notify: ReturnType<typeof createNotificationsState>; setView: (view: "main") => void };
@@ -33,22 +34,30 @@ export function notificationsPage(cx: NotificationsCx): JSX.Element {
     },
   ];
 
+  /** The box of a check row: the kit's drawn box over the native check box, which keeps the keys and the click on
+   *  the row's texts. */
+  const checkBox = (checked: () => boolean, toggle: () => void) => (
+    <CheckMarkBox variant="drawing" checked={checked()}>
+      <input type="checkbox" checked={checked()} onChange={toggle} />
+    </CheckMarkBox>
+  );
+
   return (
     <>
       <div class="ad-body">
         <label class="ad-check">
-          <input type="checkbox" checked={notify.draft().popup} onChange={() => notify.edit({ popup: !notify.draft().popup })} />
+          {checkBox(() => notify.draft().popup, () => notify.edit({ popup: !notify.draft().popup }))}
           <span class="ad-check-title">Show desktop notification</span>
           <span class="ad-check-desc">Displays a notification of the operating system when your alert triggers.</span>
         </label>
         <label class="ad-check">
-          <input type="checkbox" checked={notify.draft().toast} onChange={() => notify.edit({ toast: !notify.draft().toast })} />
+          {checkBox(() => notify.draft().toast, () => notify.edit({ toast: !notify.draft().toast }))}
           <span class="ad-check-title">Show toast notification</span>
           <span class="ad-check-desc">Displays an onsite notification in the page corner.</span>
         </label>
         {/* Webhook — POSTs the fire payload as JSON (see data/alert-delivery). */}
         <label class="ad-check">
-          <input type="checkbox" checked={notify.draft().webhookOn} onChange={() => notify.edit({ webhookOn: !notify.draft().webhookOn })} />
+          {checkBox(() => notify.draft().webhookOn, () => notify.edit({ webhookOn: !notify.draft().webhookOn }))}
           <span class="ad-check-title">Webhook URL</span>
           <span class="ad-check-desc">Sends a POST request to your specified URL when your alert triggers.</span>
         </label>
@@ -65,7 +74,7 @@ export function notificationsPage(cx: NotificationsCx): JSX.Element {
           />
         </Show>
         <label class="ad-check">
-          <input type="checkbox" checked={notify.draft().soundOn} onChange={() => notify.edit({ soundOn: !notify.draft().soundOn })} />
+          {checkBox(() => notify.draft().soundOn, () => notify.edit({ soundOn: !notify.draft().soundOn }))}
           <span class="ad-check-title">Play sound</span>
           <span class="ad-check-desc">Plays an audio cue when your alert triggers.</span>
         </label>

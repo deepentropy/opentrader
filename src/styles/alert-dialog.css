@@ -567,7 +567,8 @@
 .ad-field:last-child { margin-bottom: 0; }
 .ad-field > .ad-label { display: block; margin-bottom: 8px; }
 .ad-check { display: grid; grid-template-columns: 18px 1fr; column-gap: 8px; row-gap: 6px; align-items: center; margin-bottom: 20px; }
-.ad-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ot-text); }
+/* The kit's drawn box is over the native check box: the ring of keyboard focus the native box had. */
+.ad-check .drawing-settings-checkbox-box:has(input:focus-visible) { outline: 2px solid var(--ot-line-accent); outline-offset: 2px; }
 .ad-check-title { font-weight: 600; }
 .ad-check-desc { grid-column: 1 / -1; font-size: 13px; color: var(--ot-text-muted); }
 .ad-indent { margin: -10px 0 20px; }
