@@ -159,6 +159,7 @@ impl Ibkr {
         self.sync_quotes(&conn);
         self.sync_depths(&conn);
         self.sync_streams(&conn);
+        self.sync_tick_streams(&conn);
         Ok(ended)
     }
 
@@ -206,12 +207,11 @@ impl Ibkr {
                 if let Some(a) = self.store.read(|t| t.account.clone()) {
                     self.start_account(&conn, a);
                 }
-                for (_, t) in lock(&conn.quotes).drain().chain(lock(&conn.depths).drain()).chain(lock(&conn.streams).drain()) {
-                    t.abort();
-                }
+                conn.abort_feeds();
                 self.sync_quotes(&conn);
                 self.sync_depths(&conn);
                 self.sync_streams(&conn);
+                self.sync_tick_streams(&conn);
                 self.load_lists(&conn).await;
                 continue;
             }

@@ -13,7 +13,8 @@
  *     itself. When either gives up, the supervisor starts over;
  *   • one market data feed per ticker the order ticket watches;
  *   • one order book feed per ticker the DOM watches;
- *   • one market data feed per chart symbol the app streams (`datafeed`: `data.quote`).
+ *   • one market data feed per chart symbol the app streams (`datafeed`: `data.quote`);
+ *   • one tick feed per symbol of a tick chart (`ticks`: `data.tick`).
  *
  * Requests that share an answer type (open / completed orders, executions) run one at a time behind `lists`.
  */
@@ -52,6 +53,8 @@ struct Conn {
     depths: Mutex<HashMap<String, JoinHandle<()>>>,
     /// The chart symbols' quotes (`data.subscribe`).
     streams: Mutex<HashMap<String, JoinHandle<()>>>,
+    /// The tick charts' ticks (`data.watchTicks`).
+    tick_streams: Mutex<HashMap<String, JoinHandle<()>>>,
     lists: tokio::sync::Mutex<()>,
     /// The contracts, on the venue they are routed to, whose order rules a direct login has (`learn_rules`).
     rules: Mutex<HashSet<(i32, String)>>,
@@ -69,6 +72,7 @@ impl Conn {
             quotes: Mutex::new(HashMap::new()),
             depths: Mutex::new(HashMap::new()),
             streams: Mutex::new(HashMap::new()),
+            tick_streams: Mutex::new(HashMap::new()),
             lists: tokio::sync::Mutex::new(()),
             rules: Mutex::new(HashSet::new()),
         }
@@ -81,8 +85,15 @@ impl Conn {
         if let Some(t) = lock(&self.account_task).take() {
             t.abort();
         }
-        for (_, t) in lock(&self.quotes).drain().chain(lock(&self.depths).drain()).chain(lock(&self.streams).drain()) {
-            t.abort();
+        self.abort_feeds();
+    }
+
+    /// Stop the market data feeds.
+    fn abort_feeds(&self) {
+        for tasks in [&self.quotes, &self.depths, &self.streams, &self.tick_streams] {
+            for (_, t) in lock(tasks).drain() {
+                t.abort();
+            }
         }
     }
 }
@@ -120,6 +131,8 @@ pub struct Ibkr {
     pub turns: Turns,
     /// The chart symbols whose quotes the app wants.
     streamed: Mutex<Vec<String>>,
+    /// The symbols of the tick charts.
+    tick_streamed: Mutex<Vec<String>>,
     config: watch::Sender<Option<Config>>,
     conn: Mutex<Option<Arc<Conn>>>,
     generation: AtomicU64,
@@ -146,6 +159,7 @@ impl Ibkr {
             data: DataFeed::new(std::env::var_os("OPENTRADER_PLUGIN_DATA").filter(|d| !d.is_empty()).map(PathBuf::from)),
             turns: Turns::default(),
             streamed: Mutex::new(Vec::new()),
+            tick_streamed: Mutex::new(Vec::new()),
             store: Arc::new(Store::new(out)),
             config: watch::Sender::new(None),
             conn: Mutex::new(None),

@@ -46,11 +46,14 @@ The plugin also serves `IBKR:` chart symbols with the broker's own data:
 - **Forex**: `IBKR:EURUSD` (midpoint bars, no volume).
 - **Futures**: the contract's code, `IBKR:ESZ6`, on its main exchange. Typing the root (`ES`) in the symbol search lists the next expiries first.
 
-Bars are 1, 5, 15, 30 and 60 minutes and days, extended hours included; the app builds the other sizes. One request goes at a time: the broker holds a burst of history requests for several seconds each, so scrolling far back on minute charts is slower than on other symbols. Minute history goes back a year, daily history as far as the broker has it. Quotes are real time where the account has the market data, delayed elsewhere. A symbol is looked up once, then kept in the plugin's data folder.
+Bars are 1, 5, 10, 15 and 30 seconds, 1, 5, 15, 30 and 60 minutes and days, extended hours included; the app builds the other sizes. One request goes at a time: the broker holds a burst of history requests for several seconds each, so scrolling far back on minute charts is slower than on other symbols. Minute history goes back a year, daily history as far as the broker has it. Quotes are real time where the account has the market data, delayed elsewhere. A symbol is looked up once, then kept in the plugin's data folder.
+
+- **Seconds.** The broker gives half an hour of 1-second bars per request and refuses them for some ten minutes after about fifty requests: they are read a little at a time, as the chart is scrolled back, and between two reads an open chart is completed by the live quotes. When the broker refuses, the chart fills in by itself later.
+- **Ticks.** 1T to 1000T and custom tick counts: the trades that count for the last price, or the bid/ask midpoint for forex. The broker gives about 1,000 past ticks per request, dated to the second, so a tick chart opens with its newest bars and loads older ones as it is scrolled back. It streams the ticks of about five symbols at a time: one more says so, and goes on by itself once another tick chart is closed. Live ticks need the symbol's real-time market data on the account.
 
 Chart data and trading can each be turned off in Settings > Plugins (under **Enabled**), for example to trade through the plugin and keep the charts on other data, or the other way round. Both use the same login.
 
-Not served yet: other countries' stocks, options, indexes, tick charts.
+Not served yet: other countries' stocks, options, indexes.
 
 ## Notes
 

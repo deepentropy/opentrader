@@ -5,12 +5,15 @@
  *   • forex: the two currencies ("EURUSD");
  *   • futures: the contract's local symbol ("ESZ6").
  * A ticker is looked up once and its contract id kept in the plugin's data folder, so a chart opened again finds its
- * contract at once. Bars come from the broker's historical data, one request at a time: the broker holds a burst of
- * them for seconds each. Live quotes come from its market data (delayed where the account has no subscription).
+ * contract at once. Bars and past ticks come from the broker's historical data, one request at a time: the broker holds
+ * a burst of them for seconds each (`seconds` and `ticks` say more of theirs). Live quotes come from its market data
+ * (delayed where the account has no subscription).
  */
-use crate::link::{BarTime, HistBar, HistError, HistQuery, HistSize, Link};
+use crate::link::{BarTime, HistBar, HistError, HistQuery, HistSize, Link, Span};
 use crate::rpc::{RpcError, FAILED};
+use crate::seconds::{Ask, Seconds};
 use crate::symbols::{main_listing, on_main_venue};
+use crate::ticks;
 use chrono::{Datelike, NaiveDate, TimeZone};
 use chrono_tz::Tz;
 use ibapi::contracts::tick_types::TickType;
@@ -22,7 +25,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, SemaphorePermit};
 
 pub use opentrader_plugin_api::codes::{BUSY, UNKNOWN_SYMBOL};
 /// How long a bars request waits for its turn before the app is told to ask again later.
@@ -35,7 +38,7 @@ const CURRENCIES: &[&str] = &["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "
 /// The primary exchanges of the US listings search keeps (others are the same company elsewhere, quoted in USD).
 const US_EXCHANGES: &[&str] = &["NASDAQ", "NYSE", "ARCA", "AMEX", "BATS", "IEX", "PINK", "NYSENAT", "MEMX", ""];
 /// The sizes the plugin serves (others are built by the app).
-pub const INTERVALS: &[&str] = &["1", "5", "15", "30", "60", "1D"];
+pub const INTERVALS: &[&str] = &["1T", "1S", "5S", "10S", "15S", "30S", "1", "5", "15", "30", "60", "1D"];
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -82,7 +85,45 @@ pub struct DataFeed {
     /// Ticker → contract id, kept in `file`.
     saved: Mutex<HashMap<String, i32>>,
     file: Option<PathBuf>,
-    turn: Semaphore,
+    turn: FeedTurn,
+    /// The last seconds bars of the open charts.
+    pub seconds: Arc<Seconds>,
+}
+
+/// The broker's historical requests, one at a time.
+pub struct FeedTurn(Semaphore);
+
+impl Default for FeedTurn {
+    fn default() -> Self {
+        Self(Semaphore::new(1))
+    }
+}
+
+pub async fn take_turn(turn: &FeedTurn) -> Result<SemaphorePermit<'_>, RpcError> {
+    match tokio::time::timeout(TURN_WAIT, turn.0.acquire()).await {
+        Ok(Ok(t)) => Ok(t),
+        _ => Err(RpcError::new(BUSY, "Interactive Brokers is busy with other history requests")),
+    }
+}
+
+/// A refused historical request as the app is told of it.
+pub fn hist_error(e: HistError) -> RpcError {
+    match e {
+        HistError::Busy(m) => RpcError::new(BUSY, m),
+        HistError::Unknown => RpcError::new(UNKNOWN_SYMBOL, "Interactive Brokers has no such contract"),
+        HistError::NoData => RpcError::new(FAILED, "Interactive Brokers has no data there"),
+        HistError::Failed(m) => RpcError::new(FAILED, m),
+    }
+}
+
+/// One historical request, in its turn; no data: no bars.
+pub async fn ask_history(turn: &FeedTurn, link: &Link, contract: &Contract, q: HistQuery) -> Result<Vec<HistBar>, RpcError> {
+    let _turn = take_turn(turn).await?;
+    match link.history(contract, q).await {
+        Ok(b) => Ok(b),
+        Err(HistError::NoData) => Ok(Vec::new()),
+        Err(e) => Err(hist_error(e)),
+    }
 }
 
 impl DataFeed {
@@ -90,7 +131,7 @@ impl DataFeed {
     pub fn new(dir: Option<PathBuf>) -> Self {
         let file = dir.map(|d| d.join("symbols.json"));
         let saved = file.as_ref().and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { symbols: Mutex::new(HashMap::new()), saved: Mutex::new(saved), file, turn: Semaphore::new(1) }
+        Self { symbols: Mutex::new(HashMap::new()), saved: Mutex::new(saved), file, turn: FeedTurn::default(), seconds: Arc::default() }
     }
 
     fn keep(&self, ticker: &str, s: Symbol) -> Arc<Symbol> {
@@ -198,6 +239,24 @@ impl DataFeed {
     /// `data.bars`: the bars whose start is in `[from, to]`, the newest `count_back`, oldest first.
     pub async fn bars(&self, link: &Link, ticker: &str, resolution: &str, from: i64, to: i64, count_back: usize) -> Result<Value, RpcError> {
         let s = self.resolve(link, ticker).await?;
+        let now = chrono::Utc::now().timestamp();
+        let to = to.min(now);
+        if from > to {
+            return Ok(json!({ "bars": [] }));
+        }
+        let midpoint = s.kind == Kind::Forex;
+        let seconds = match resolution {
+            "1S" => Some((HistSize::Sec1, 1)),
+            "5S" => Some((HistSize::Sec5, 5)),
+            "10S" => Some((HistSize::Sec10, 10)),
+            "15S" => Some((HistSize::Sec15, 15)),
+            "30S" => Some((HistSize::Sec30, 30)),
+            _ => None,
+        };
+        if let Some((size, secs)) = seconds {
+            let bars = self.seconds.bars(&self.turn, link, ticker, &s.contract, Ask { size, secs, from, to, midpoint }, now).await?;
+            return Ok(json!({ "bars": shape(&bars, s.tz, from, to, count_back, midpoint) }));
+        }
         let (size, secs, max_days) = match resolution {
             "1" => (HistSize::Min1, 60, 7),
             "5" => (HistSize::Min5, 300, 30),
@@ -207,23 +266,20 @@ impl DataFeed {
             "1D" | "D" => (HistSize::Day1, 86_400, 365 * 30),
             other => return Err(RpcError::new(crate::rpc::BAD_PARAMS, format!("Resolution {other} is not served"))),
         };
-        let now = chrono::Utc::now().timestamp();
-        let to = to.min(now);
-        if from > to {
-            return Ok(json!({ "bars": [] }));
+        let q = HistQuery { size, end: to + secs, span: Span::Days(request_days(from, to, secs, count_back, max_days)), midpoint };
+        let bars = ask_history(&self.turn, link, &s.contract, q).await?;
+        Ok(json!({ "bars": shape(&bars, s.tz, from, to, count_back, midpoint) }))
+    }
+
+    /// `data.ticks`: the newest `count_back` ticks before `to`, or with `from` the first ones from then on (UNIX
+    /// milliseconds), oldest first.
+    pub async fn ticks(&self, link: &Link, ticker: &str, from: Option<i64>, to: i64, count_back: usize) -> Result<Value, RpcError> {
+        let s = self.resolve(link, ticker).await?;
+        let midpoint = s.kind == Kind::Forex;
+        match from {
+            Some(from) => ticks::from(&self.turn, link, &s.contract, midpoint, from, to, count_back).await,
+            None => ticks::before(&self.turn, link, &s.contract, midpoint, to.min(chrono::Utc::now().timestamp_millis() + 1), count_back).await,
         }
-        let q = HistQuery { size, end: to + secs, days: request_days(from, to, secs, count_back, max_days), midpoint: s.kind == Kind::Forex };
-        let Ok(_turn) = tokio::time::timeout(TURN_WAIT, self.turn.acquire()).await else {
-            return Err(RpcError::new(BUSY, "Interactive Brokers is busy with other history requests"));
-        };
-        let bars = match link.history(&s.contract, q).await {
-            Ok(b) => b,
-            Err(HistError::NoData) => Vec::new(),
-            Err(HistError::Busy(m)) => return Err(RpcError::new(BUSY, m)),
-            Err(HistError::Unknown) => return Err(RpcError::new(UNKNOWN_SYMBOL, format!("Interactive Brokers has no {ticker}"))),
-            Err(HistError::Failed(m)) => return Err(RpcError::new(FAILED, m)),
-        };
-        Ok(json!({ "bars": shape(&bars, s.tz, from, to, count_back, q.midpoint) }))
     }
 }
 
@@ -489,6 +545,11 @@ impl Live {
             _ => self.minute = Some((start, price, price, price, price, self.volume)),
         }
         before != Some(price) || matches!(tt, TickType::Volume | TickType::DelayedVolume | TickType::Close | TickType::DelayedClose)
+    }
+
+    /// The day's volume so far.
+    pub fn volume(&self) -> Option<f64> {
+        self.volume
     }
 
     pub fn quote(&self, ticker: &str, now: i64) -> Option<Value> {

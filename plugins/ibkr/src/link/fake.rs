@@ -7,7 +7,7 @@
  * cancelled with their order nor a group's orders with one of them, and the account's positions are the test's to
  * write in the tables.
  */
-use super::Item;
+use super::{BarTime, BrokerTick, HistBar, HistError, HistQuery, HistSize, Item, Span, TickSpan, TICKS_PER_REQUEST};
 use ibapi::contracts::{Contract, ContractDetails};
 use ibapi::orders::{Action, Order, OrderData, OrderState, OrderStatus, OrderStatusKind, OrderUpdate};
 use ibapi::subscriptions::SubscriptionItem;
@@ -47,6 +47,9 @@ struct Book {
     orders: HashMap<i32, Held>,
     /// The answers told ahead: each for the next message whose line holds its text.
     told: Vec<(String, Answer)>,
+    /// The past trades, oldest first: the bars and ticks of the past are made of them.
+    tape: Vec<BrokerTick>,
+    cuts_seconds: bool,
 }
 
 pub struct Fake {
@@ -84,6 +87,16 @@ impl Fake {
     /// The one-cancels-all group of an order, as last sent.
     pub fn group_of(&self, order_id: i32) -> String {
         self.book().orders.get(&order_id).map(|h| h.order.oca_group.clone()).unwrap_or_default()
+    }
+
+    /// The trades of the past, oldest first.
+    pub fn traded(&self, tape: Vec<BrokerTick>) {
+        self.book().tape = tape;
+    }
+
+    /// A page of ticks stops at its count, within a second, as those of midpoints do.
+    pub fn cuts_seconds(&self) {
+        self.book().cuts_seconds = true;
     }
 
     /// The order fills whole.
@@ -169,6 +182,67 @@ impl Fake {
             return Err(IbError::Notice(Notice { request_id: None, code: 200, message, error_time: None, advanced_order_reject_json: String::new() }));
         }
         Ok(found)
+    }
+
+    /// Bars of the tape as the broker gives them: every slot of the span, the ones without trades empty. A span with
+    /// nothing before it has no data.
+    pub(super) fn history(&self, q: HistQuery) -> Result<Vec<HistBar>, HistError> {
+        let (n, unit) = q.duration();
+        if let Answer::Refuses(why) = self.hears(format!("bars {} {n} {unit} to {}", q.size.name(), q.end)) {
+            return Err(HistError::of_notice(162, why));
+        }
+        let secs = match q.size {
+            HistSize::Sec1 => 1,
+            HistSize::Sec5 => 5,
+            HistSize::Sec10 => 10,
+            HistSize::Sec15 => 15,
+            HistSize::Sec30 => 30,
+            HistSize::Min30 => 1800,
+            _ => return Err(HistError::Failed(NO_FEED.into())),
+        };
+        let span = match q.span {
+            Span::Secs(n) => i64::from(n),
+            Span::Days(n) => i64::from(n) * 86_400,
+        };
+        let book = self.book();
+        if book.tape.first().is_none_or(|t| t.second >= q.end) {
+            return Err(HistError::NoData);
+        }
+        let start = (q.end - span).div_euclid(secs) * secs;
+        Ok((start..q.end)
+            .step_by(secs as usize)
+            .map(|at| {
+                let t: Vec<&BrokerTick> = book.tape.iter().filter(|t| t.second >= at && t.second < (at + secs).min(q.end)).collect();
+                let price = |f: fn(f64, f64) -> f64| t.iter().map(|t| t.price).reduce(f).unwrap_or(0.0);
+                HistBar {
+                    time: BarTime::At(at),
+                    open: t.first().map_or(0.0, |t| t.price),
+                    high: price(f64::max),
+                    low: price(f64::min),
+                    close: t.last().map_or(0.0, |t| t.price),
+                    volume: t.iter().map(|t| t.size).sum(),
+                }
+            })
+            .collect())
+    }
+
+    /// Ticks of the tape, the seconds they start or end in whole.
+    pub(super) fn past_ticks(&self, span: TickSpan) -> Result<Vec<BrokerTick>, HistError> {
+        self.hears(format!("ticks {span:?}"));
+        let book = self.book();
+        let (tape, n, cut) = (&book.tape, TICKS_PER_REQUEST as usize, book.cuts_seconds);
+        Ok(match span {
+            TickSpan::Before(end) => {
+                let to = tape.partition_point(|t| t.second < end);
+                let from = if to > n && cut { to - n } else if to > n { tape.partition_point(|t| t.second < tape[to - n].second) } else { 0 };
+                tape[from..to].to_vec()
+            }
+            TickSpan::From(start) => {
+                let from = tape.partition_point(|t| t.second < start);
+                let to = if from + n < tape.len() && cut { from + n } else if from + n < tape.len() { tape.partition_point(|t| t.second <= tape[from + n - 1].second) } else { tape.len() };
+                tape[from..to].to_vec()
+            }
+        })
     }
 
     pub(super) fn next_order_id(&self) -> i32 {

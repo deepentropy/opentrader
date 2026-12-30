@@ -12,8 +12,10 @@ pub mod link;
 pub mod orders;
 pub mod prompt;
 pub mod rpc;
+pub mod seconds;
 pub mod state;
 pub mod symbols;
+pub mod ticks;
 pub mod turns;
 /// The Plugin API's broker shapes, the app's own (plugins/PROTOCOL.md, "Broker plugins").
 pub use opentrader_plugin_api::broker as wire;
@@ -191,6 +193,17 @@ struct BarsParams {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TicksParams {
+    ticker: String,
+    #[serde(default)]
+    from: Option<f64>,
+    to: f64,
+    #[serde(default)]
+    count_back: Option<f64>,
+}
+
+#[derive(Deserialize)]
 struct PromptAnswerParams {
     id: String,
     #[serde(default)]
@@ -242,6 +255,11 @@ async fn request(ib: &Arc<Ibkr>, method: &str, p: Value, held: Option<Held>) -> 
             let r: BarsParams = params(method, p)?;
             let count_back = r.count_back.filter(|c| c.is_finite() && *c >= 1.0).map_or(5000, |c| c as usize);
             ib.data.bars(&ib.data_link()?, &r.ticker, &r.resolution, r.from as i64, r.to as i64, count_back).await
+        }
+        methods::DATA_TICKS => {
+            let r: TicksParams = params(method, p)?;
+            let count_back = r.count_back.filter(|c| c.is_finite() && *c >= 1.0).map_or(1500, |c| c as usize);
+            ib.data.ticks(&ib.data_link()?, &r.ticker, r.from.map(|t| t as i64), r.to as i64, count_back).await
         }
         methods::BROKER_GET_STATE => Ok(ib.store.read(|t| serde_json::to_value(t.snapshot()).unwrap_or_default())),
         methods::BROKER_INSTRUMENT => {
@@ -305,6 +323,10 @@ fn notification(ib: &Arc<Ibkr>, method: &str, p: Value) {
         },
         methods::DATA_SUBSCRIBE => match params::<WatchParams>(method, p) {
             Ok(r) => ib.stream(r.tickers),
+            Err(e) => println!("[warn] {}", e.message),
+        },
+        methods::DATA_WATCH_TICKS => match params::<WatchParams>(method, p) {
+            Ok(r) => ib.stream_ticks(r.tickers),
             Err(e) => println!("[warn] {}", e.message),
         },
         methods::BROKER_WATCH_QUOTE => match params::<WatchParams>(method, p) {

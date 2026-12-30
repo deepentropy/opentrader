@@ -1,10 +1,11 @@
 //! The contracts the tickers stand for, and what streams of them: the order ticket's quotes, the charts' quotes and
 //! the DOM's order books.
 use super::{lock, sync_tasks, Conn, Ibkr};
-use crate::datafeed::{Live, UNKNOWN_SYMBOL};
+use crate::datafeed::{Live as LiveQuote, UNKNOWN_SYMBOL};
 use crate::orders;
 use crate::rpc::RpcError;
 use crate::symbols;
+use crate::ticks::LiveTimes;
 use crate::wire::*;
 use ibapi::contracts::tick_types::TickType;
 use ibapi::contracts::{Contract, ContractDetails};
@@ -21,8 +22,18 @@ const QUOTE_EVERY: Duration = Duration::from_millis(250);
 /// How long after a chart symbol's quote stopped it is asked again: twice as long each time, up to the maximum.
 const STREAM_RETRY: Duration = Duration::from_secs(15);
 const STREAM_RETRY_MAX: Duration = Duration::from_secs(300);
+/// The broker's refusal of a tick feed too many: it gives an account a few at a time (5 without a market data booster).
+const MAX_TICK_FEEDS: i32 = 10190;
+const TOO_MANY_TICKS: &str = "Interactive Brokers streams the ticks of a few symbols at a time. Close another tick chart: this one then goes on by itself.";
 /// Rows of each side of an order book: what IB gives by default.
 const DEPTH_ROWS: i32 = 10;
+
+/// What a chart symbol streams.
+#[derive(Clone, Copy)]
+enum Live {
+    Quote,
+    Ticks,
+}
 
 impl Ibkr {
     // ── Contracts ──────────────────────────────────────────────────────────
@@ -202,28 +213,54 @@ impl Ibkr {
         sync_tasks(&mut lock(&conn.streams), wanted, false, |ticker| {
             let me = self.clone();
             let c = conn.clone();
-            tokio::spawn(async move { me.run_stream(c, ticker).await })
+            tokio::spawn(async move { me.run_stream(c, ticker, Live::Quote).await })
         });
     }
 
-    /// A chart symbol's quote, asked again when it stops (a refused request, another session using the market data),
-    /// later each time. A reason is told once.
-    async fn run_stream(self: Arc<Self>, conn: Arc<Conn>, ticker: String) {
+    /// `data.watchTicks`: the whole set of tickers to send `data.tick` for.
+    pub fn stream_ticks(self: &Arc<Self>, tickers: Vec<String>) {
+        *lock(&self.tick_streamed) = tickers;
+        if let Ok(conn) = self.current() {
+            self.sync_tick_streams(&conn);
+        }
+    }
+
+    pub(super) fn sync_tick_streams(self: &Arc<Self>, conn: &Arc<Conn>) {
+        let wanted: HashSet<String> = lock(&self.tick_streamed).iter().cloned().collect();
+        sync_tasks(&mut lock(&conn.tick_streams), wanted, false, |ticker| {
+            let me = self.clone();
+            let c = conn.clone();
+            tokio::spawn(async move { me.run_stream(c, ticker, Live::Ticks).await })
+        });
+    }
+
+    /// A chart symbol's quote or ticks, asked again when they stop (a refused request, another session using the market
+    /// data), later each time. A reason is told once.
+    async fn run_stream(self: Arc<Self>, conn: Arc<Conn>, ticker: String, live: Live) {
+        let what = match live {
+            Live::Quote => "live quote",
+            Live::Ticks => "live ticks",
+        };
         let mut wait = STREAM_RETRY;
         let mut told = String::new();
         loop {
             let asked = tokio::time::Instant::now();
-            let why = match self.stream_quote(&conn, &ticker).await {
+            let ended = match live {
+                Live::Quote => self.stream_quote(&conn, &ticker).await,
+                Live::Ticks => self.stream_ticks_of(&conn, &ticker).await,
+            };
+            let why = match ended {
                 Ok(()) => String::new(),
-                Err(e) if e.code == UNKNOWN_SYMBOL => return println!("[warn] no quote for {}:{ticker}: {}", crate::EXCHANGE, e.message),
+                Err(e) if e.code == UNKNOWN_SYMBOL => return println!("[warn] no {what} for {}:{ticker}: {}", crate::EXCHANGE, e.message),
                 Err(e) => e.message,
             };
             // Without the connection there is nothing to say: it tells its own loss, and its return asks again.
             if !why.is_empty() && why != told && conn.client.is_connected() {
-                self.store.update(|t| t.notice("warn", format!("No live quote for {}:{ticker}: {why}", crate::EXCHANGE)));
+                self.store.update(|t| t.notice("warn", format!("No {what} for {}:{ticker}: {why}", crate::EXCHANGE)));
                 told = why;
             }
-            if asked.elapsed() > STREAM_RETRY_MAX {
+            // Too many tick charts: one may be closed any moment.
+            if asked.elapsed() > STREAM_RETRY_MAX || told == TOO_MANY_TICKS {
                 wait = STREAM_RETRY;
             }
             tokio::time::sleep(wait).await;
@@ -239,13 +276,22 @@ impl Ibkr {
     async fn stream_quote(&self, conn: &Conn, ticker: &str) -> Result<(), RpcError> {
         let s = self.data.resolve(&conn.client, ticker).await?;
         let mut sub = conn.client.quotes(&s.contract).await?;
-        let mut live = Live::new(s.tz, s.kind == crate::datafeed::Kind::Forex);
+        let seconds = self.data.seconds.quotes(ticker, chrono::Utc::now().timestamp());
+        let mut live = LiveQuote::new(s.tz, s.kind == crate::datafeed::Kind::Forex);
         let mut sent = tokio::time::Instant::now() - QUOTE_EVERY;
         let mut pending = false;
         loop {
             tokio::select! {
                 item = sub.next() => match item {
-                    Some(Ok(SubscriptionItem::Data(tick))) => pending |= live.apply(&tick, chrono::Utc::now().timestamp()),
+                    Some(Ok(SubscriptionItem::Data(tick))) => {
+                        let now = chrono::Utc::now().timestamp();
+                        if live.apply(&tick, now) {
+                            pending = true;
+                            if let Some(price) = live.price() {
+                                seconds.add(now, price, live.volume());
+                            }
+                        }
+                    }
                     Some(Ok(SubscriptionItem::Notice(_))) => {}
                     Some(Err(e)) => return Err(e.to_string().into()),
                     None => return Ok(()),
@@ -255,6 +301,30 @@ impl Ibkr {
                         self.out().notify(methods::DATA_QUOTE, q);
                     }
                     pending = false;
+                    sent = tokio::time::Instant::now();
+                }
+            }
+        }
+    }
+
+    /// One request of a symbol's ticks, until it stops, sent at most every `QUOTE_EVERY`.
+    async fn stream_ticks_of(&self, conn: &Conn, ticker: &str) -> Result<(), RpcError> {
+        let s = self.data.resolve(&conn.client, ticker).await?;
+        let mut times = LiveTimes::new(chrono::Utc::now().timestamp());
+        let mut sub = conn.client.live_ticks(&s.contract, s.kind == crate::datafeed::Kind::Forex).await?;
+        let mut sent = tokio::time::Instant::now() - QUOTE_EVERY;
+        let mut rows = Vec::new();
+        loop {
+            tokio::select! {
+                item = sub.next() => match item {
+                    Some(Ok(SubscriptionItem::Data(tick))) => rows.extend(times.row(&tick, chrono::Utc::now().timestamp_millis())),
+                    Some(Ok(SubscriptionItem::Notice(_))) => {}
+                    Some(Err(IbError::Notice(n))) if n.code == MAX_TICK_FEEDS => return Err(TOO_MANY_TICKS.into()),
+                    Some(Err(e)) => return Err(e.to_string().into()),
+                    None => return Ok(()),
+                },
+                _ = tokio::time::sleep_until(sent + QUOTE_EVERY), if !rows.is_empty() => {
+                    self.out().notify(methods::DATA_TICK, json!({ "ticker": ticker, "ticks": std::mem::take(&mut rows) }));
                     sent = tokio::time::Instant::now();
                 }
             }

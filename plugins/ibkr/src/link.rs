@@ -13,8 +13,8 @@ use futures_util::{Stream, StreamExt};
 use ibapi::accounts::types::{AccountGroup, AccountId, ContractId};
 use ibapi::accounts::{AccountSummaryResult, AccountSummaryTags, AccountUpdate, PnL, PnLSingle};
 use ibapi::contracts::{Contract, ContractDetails};
-use ibapi::market_data::realtime::{MarketDepths, TickTypes};
-use ibapi::market_data::historical::{BarSize, BarTimestamp, Duration as IbDuration, WhatToShow};
+use ibapi::market_data::historical::{BarSize, BarTimestamp, Duration as IbDuration, TickLast, TickMidpoint, WhatToShow};
+use ibapi::market_data::realtime::{MarketDepths, MidPoint, TickTypes, Trade};
 use ibapi::market_data::{MarketDataType, SmartDepth, TradingHours};
 use ibapi::orders::{ExecutionFilter, Executions, Order, OrderState, OrderUpdate, Orders, PlaceOrder};
 use ibapi::subscriptions::{NoticeStream, SubscriptionItem};
@@ -36,6 +36,9 @@ pub const EXECUTION_DAYS: i32 = 7;
 /// How long a historical request may wait: the broker holds a burst of them for seconds each.
 pub const HISTORY_TIMEOUT: Duration = Duration::from_secs(90);
 
+/// How long a request for past ticks may wait: held about 5 seconds each after the first ones.
+pub const TICKS_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// A bar of the past: intraday at its start (UNIX seconds), daily on its trading day.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BarTime {
@@ -54,8 +57,13 @@ pub struct HistBar {
 }
 
 /// The bar sizes the plugin serves.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HistSize {
+    Sec1,
+    Sec5,
+    Sec10,
+    Sec15,
+    Sec30,
     Min1,
     Min5,
     Min15,
@@ -68,6 +76,11 @@ impl HistSize {
     /// The broker's name of the size.
     pub fn name(self) -> &'static str {
         match self {
+            HistSize::Sec1 => "1 secs",
+            HistSize::Sec5 => "5 secs",
+            HistSize::Sec10 => "10 secs",
+            HistSize::Sec15 => "15 secs",
+            HistSize::Sec30 => "30 secs",
             HistSize::Min1 => "1 min",
             HistSize::Min5 => "5 mins",
             HistSize::Min15 => "15 mins",
@@ -79,6 +92,11 @@ impl HistSize {
 
     fn gateway(self) -> BarSize {
         match self {
+            HistSize::Sec1 => BarSize::Sec,
+            HistSize::Sec5 => BarSize::Sec5,
+            HistSize::Sec10 => BarSize::Sec10,
+            HistSize::Sec15 => BarSize::Sec15,
+            HistSize::Sec30 => BarSize::Sec30,
             HistSize::Min1 => BarSize::Min,
             HistSize::Min5 => BarSize::Min5,
             HistSize::Min15 => BarSize::Min15,
@@ -89,25 +107,53 @@ impl HistSize {
     }
 }
 
-/// One historical request: `days` of bars ending at `end` (UNIX seconds), extended hours. `midpoint` for what has no
-/// trades (forex).
+/// The time a historical request covers.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Span {
+    Secs(u32),
+    Days(u32),
+}
+
+/// One historical request: the bars of `span` ending at `end` (UNIX seconds), extended hours. `midpoint` for what has
+/// no trades (forex).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HistQuery {
     pub size: HistSize,
     pub end: i64,
-    pub days: u32,
+    pub span: Span,
     pub midpoint: bool,
 }
 
 impl HistQuery {
-    /// The duration as the broker takes it: days up to a year, whole years beyond.
+    /// The duration as the broker takes it: seconds, days up to a year, whole years beyond.
     pub fn duration(&self) -> (u32, char) {
-        if self.days <= 365 {
-            (self.days.max(1), 'D')
-        } else {
-            (self.days.div_ceil(365), 'Y')
+        match self.span {
+            Span::Secs(n) => (n, 'S'),
+            Span::Days(n) if n <= 365 => (n.max(1), 'D'),
+            Span::Days(n) => (n.div_ceil(365), 'Y'),
         }
     }
+}
+
+/// Ticks asked in one request: the broker's most. It answers whole seconds, so a few more.
+pub const TICKS_PER_REQUEST: i32 = 1000;
+
+/// Which past ticks a request reads, in UNIX seconds: the newest before a time, or the first from a time on.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TickSpan {
+    Before(i64),
+    From(i64),
+}
+
+/// A trade, or a midpoint of bid and ask (`size` 0): the broker gives its second only.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BrokerTick {
+    pub second: i64,
+    pub price: f64,
+    pub size: f64,
+    /// Whether it counts for the last price: odd lots, average price and out of sequence trades don't, and the live
+    /// ticks leave them out.
+    pub reported: bool,
 }
 
 /// Why a historical request has no bars.
@@ -418,7 +464,11 @@ impl Link {
                 let end = time::OffsetDateTime::from_unix_timestamp(q.end).map_err(|e| HistError::Failed(e.to_string()))?;
                 let (n, unit) = q.duration();
                 let n = n as i32;
-                let duration = if unit == 'Y' { IbDuration::years(n) } else { IbDuration::days(n) };
+                let duration = match unit {
+                    'Y' => IbDuration::years(n),
+                    'S' => IbDuration::seconds(n),
+                    _ => IbDuration::days(n),
+                };
                 let what = if q.midpoint { WhatToShow::MidPoint } else { WhatToShow::Trades };
                 let fetch = c.historical_data(contract, q.size.gateway()).what_to_show(what).trading_hours(TradingHours::Extended).duration(duration).ending(end).fetch();
                 match tokio::time::timeout(HISTORY_TIMEOUT, fetch).await {
@@ -446,7 +496,57 @@ impl Link {
             }
             Link::Direct(d) => d.history(contract, q).await,
             #[cfg(test)]
-            Link::Fake(_) => Err(HistError::Failed(fake::NO_FEED.into())),
+            Link::Fake(f) => f.history(q),
+        }
+    }
+
+    /// Past ticks, oldest first, extended hours: about `TICKS_PER_REQUEST` of them, whole seconds. None left: empty.
+    pub async fn past_ticks(&self, contract: &Contract, span: TickSpan, midpoint: bool) -> Result<Vec<BrokerTick>, HistError> {
+        match self {
+            Link::Gateway(c) => {
+                let at = |t: i64| time::OffsetDateTime::from_unix_timestamp(t).map_err(|e| HistError::Failed(e.to_string()));
+                let ask = c.historical_ticks(contract, TICKS_PER_REQUEST).trading_hours(TradingHours::Extended);
+                let ask = match span {
+                    TickSpan::Before(t) => ask.ending(at(t)?),
+                    TickSpan::From(t) => ask.starting(at(t)?),
+                };
+                let read = async {
+                    if midpoint {
+                        gather(ask.mid_point().await, |t: TickMidpoint| BrokerTick { second: t.timestamp.unix_timestamp(), price: t.price, size: 0.0, reported: true }).await
+                    } else {
+                        gather(ask.trade().await, |t: TickLast| BrokerTick {
+                            second: t.timestamp.unix_timestamp(),
+                            price: t.price,
+                            size: t.size.unwrap_or(0.0),
+                            reported: !t.tick_attribute_last.unreported,
+                        })
+                        .await
+                    }
+                };
+                tokio::time::timeout(TICKS_TIMEOUT, read).await.unwrap_or_else(|_| Err(HistError::Busy("The broker did not answer in time".into())))
+            }
+            Link::Direct(d) => d.past_ticks(contract, span, midpoint).await,
+            #[cfg(test)]
+            Link::Fake(f) => f.past_ticks(span),
+        }
+    }
+
+    /// Every trade as it happens, or every change of the midpoint.
+    pub async fn live_ticks(&self, contract: &Contract, midpoint: bool) -> Result<Feed<BrokerTick>, String> {
+        match self {
+            Link::Gateway(c) if midpoint => {
+                let sub = c.tick_by_tick(contract, 0).mid_point().await.map_err(|e| e.to_string())?;
+                Ok(Feed::gateway(sub.map(|i| i.map(|i| data_as(i, |t: MidPoint| BrokerTick { second: t.time.unix_timestamp(), price: t.mid_point, size: 0.0, reported: true })))))
+            }
+            Link::Gateway(c) => {
+                let sub = c.tick_by_tick(contract, 0).last().await.map_err(|e| e.to_string())?;
+                Ok(Feed::gateway(sub.map(|i| {
+                    i.map(|i| data_as(i, |t: Trade| BrokerTick { second: t.time.unix_timestamp(), price: t.price, size: t.size, reported: !t.trade_attribute.unreported }))
+                })))
+            }
+            Link::Direct(d) => d.live_ticks(contract, midpoint).await.map(Feed::Direct),
+            #[cfg(test)]
+            Link::Fake(_) => Err(fake::NO_FEED.into()),
         }
     }
 
@@ -467,6 +567,33 @@ impl Link {
             Link::Fake(_) => Ok(Vec::new()),
         }
     }
+}
+
+/// A subscription's item with its data as `f` makes it.
+fn data_as<A, B>(item: SubscriptionItem<A>, f: impl Fn(A) -> B) -> SubscriptionItem<B> {
+    match item {
+        SubscriptionItem::Data(d) => SubscriptionItem::Data(f(d)),
+        SubscriptionItem::Notice(n) => SubscriptionItem::Notice(n),
+    }
+}
+
+/// Every tick of a historical ticks answer.
+async fn gather<A, S>(sub: Result<S, IbError>, f: impl Fn(A) -> BrokerTick) -> Result<Vec<BrokerTick>, HistError>
+where
+    S: Stream<Item = Item<A>> + Unpin,
+{
+    let failed = |e: IbError| match e {
+        IbError::Notice(n) => HistError::of_notice(n.code, &n.message),
+        e => HistError::Failed(e.to_string()),
+    };
+    let mut sub = sub.map_err(failed)?;
+    let mut out = Vec::new();
+    while let Some(item) = sub.next().await {
+        if let SubscriptionItem::Data(t) = item.map_err(failed)? {
+            out.push(f(t));
+        }
+    }
+    Ok(out)
 }
 
 /// A cancel's answer that refuses it, rather than confirming or warning.

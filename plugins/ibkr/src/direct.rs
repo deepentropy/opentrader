@@ -7,7 +7,7 @@
  * the list being read, to the order updates (order ids and new fills) or to the connection's notices. Requests are
  * sent from blocking threads: ibx may hold one for its pacing.
  */
-use crate::link::{BarTime, HistBar, HistError, HistQuery, Item, Match, EXECUTION_DAYS, HISTORY_TIMEOUT, LIST_TIMEOUT};
+use crate::link::{BarTime, BrokerTick, HistBar, HistError, HistQuery, Item, Match, TickSpan, EXECUTION_DAYS, HISTORY_TIMEOUT, LIST_TIMEOUT, TICKS_PER_REQUEST, TICKS_TIMEOUT};
 use crate::prompt::{Prompt, Prompts};
 use ibapi::accounts::{AccountPortfolioValue, AccountSummary, AccountSummaryResult, AccountUpdate, AccountValue, PnL, PnLSingle};
 use ibapi::contracts::tick_types::TickType;
@@ -21,6 +21,7 @@ use ibapi::subscriptions::SubscriptionItem;
 use ibapi::{Error as IbError, Notice, NoticeCategory};
 use ibx::api::types as x;
 use ibx::api::{EClient, EClientConfig, Wrapper};
+use ibx::types::HistoricalTickData;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
@@ -38,6 +39,8 @@ const APPROVAL_NOTICE_AFTER: Duration = Duration::from_secs(3);
 const FIRST_REQUEST_ID: i64 = 1_000_000_000;
 const MARKET_DEPTH_RESET: i64 = 317;
 const NO_DEPTH_TO_CANCEL: i64 = 310;
+/// The cancel of a request the broker does not have.
+const NOTHING_TO_CANCEL: i64 = 300;
 
 /// A direct login's settings.
 #[derive(Clone, PartialEq, Eq)]
@@ -178,6 +181,8 @@ struct Routes {
     what_ifs: HashMap<i64, oneshot::Sender<Result<OrderState, String>>>,
     history: HashMap<i64, Reading<HistBar, Result<Vec<HistBar>, HistError>>>,
     matches: HashMap<i64, oneshot::Sender<Vec<Match>>>,
+    past_ticks: HashMap<i64, Reading<BrokerTick, Result<Vec<BrokerTick>, HistError>>>,
+    ticks: HashMap<i64, Tx<BrokerTick>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -457,6 +462,44 @@ impl Direct {
         }
     }
 
+    pub async fn past_ticks(&self, contract: &Contract, span: TickSpan, midpoint: bool) -> Result<Vec<BrokerTick>, HistError> {
+        let id = self.request_id();
+        let (tx, rx) = oneshot::channel();
+        lock(&self.routes).past_ticks.insert(id, (Vec::new(), tx));
+        let contract = to_contract(contract);
+        let at = |t: i64| chrono::DateTime::from_timestamp(t, 0).unwrap_or_default().format("%Y%m%d-%H:%M:%S").to_string();
+        let (start, end) = match span {
+            TickSpan::Before(t) => (String::new(), at(t)),
+            TickSpan::From(t) => (at(t), String::new()),
+        };
+        let what = if midpoint { "MIDPOINT" } else { "TRADES" };
+        let sent = self.call(move |c| c.req_historical_ticks(id, &contract, &start, &end, TICKS_PER_REQUEST, what, false, false, &[])).await;
+        if let Err(e) | Ok(Err(e)) = sent {
+            lock(&self.routes).past_ticks.remove(&id);
+            return Err(HistError::Failed(e));
+        }
+        match tokio::time::timeout(TICKS_TIMEOUT, rx).await {
+            Ok(Ok(answer)) => answer,
+            _ => {
+                lock(&self.routes).past_ticks.remove(&id);
+                Err(HistError::Busy("The broker did not answer in time".into()))
+            }
+        }
+    }
+
+    pub async fn live_ticks(&self, contract: &Contract, midpoint: bool) -> Result<Feed<BrokerTick>, String> {
+        let id = self.request_id();
+        let (tx, rx) = mpsc::unbounded_channel();
+        lock(&self.routes).ticks.insert(id, tx);
+        let contract = to_contract(contract);
+        let kind = if midpoint { "MidPoint" } else { "Last" };
+        if let Err(e) = self.call(move |c| c.req_tick_by_tick_data(id, &contract, kind, 0, false)).await.and_then(|r| r) {
+            lock(&self.routes).ticks.remove(&id);
+            return Err(e);
+        }
+        Ok(self.feed(rx, move |r| drop(r.ticks.remove(&id)), move |c| drop(c.cancel_tick_by_tick_data(id))))
+    }
+
     pub async fn matching_symbols(&self, pattern: &str) -> Result<Vec<Match>, String> {
         let id = self.request_id();
         let (tx, rx) = oneshot::channel();
@@ -538,6 +581,22 @@ impl Router {
         lock(&self.routes)
     }
 
+    /// A part of a past ticks answer; the last one answers the request.
+    fn past_ticks(&self, req_id: i64, ticks: &HistoricalTickData, done: bool) {
+        let mut r = self.routes();
+        let Some((list, _)) = r.past_ticks.get_mut(&req_id) else { return };
+        match ticks {
+            HistoricalTickData::Last(t) => list.extend(t.iter().map(|t| BrokerTick { second: t.time, price: t.price, size: t.size, reported: !t.tick_attrib_last.unreported })),
+            HistoricalTickData::Midpoint(t) => list.extend(t.iter().map(|t| BrokerTick { second: t.time, price: t.price, size: 0.0, reported: true })),
+            HistoricalTickData::BidAsk(_) => {}
+        }
+        if done {
+            if let Some((list, tx)) = r.past_ticks.remove(&req_id) {
+                let _ = tx.send(Ok(list));
+            }
+        }
+    }
+
     fn order_update(&self, u: OrderUpdate) {
         if let Some(tx) = &self.routes().orders {
             let _ = tx.send(Ok(SubscriptionItem::Data(u)));
@@ -574,6 +633,16 @@ impl Wrapper for Router {
             if let Some((_, tx)) = r.history.remove(&req_id) {
                 let _ = tx.send(Err(HistError::of_notice(n.code, &n.message)));
             }
+        } else if r.past_ticks.contains_key(&req_id) {
+            if !keeps_running(&n) {
+                if let Some((_, tx)) = r.past_ticks.remove(&req_id) {
+                    let _ = tx.send(Err(HistError::of_notice(n.code, &n.message)));
+                }
+            }
+        } else if r.ticks.contains_key(&req_id) {
+            notice_to(&mut r.ticks, req_id, n);
+        } else if error_code == NOTHING_TO_CANCEL && req_id >= FIRST_REQUEST_ID {
+            // The cancel of a feed the broker refused: it is told already.
         } else if let Some(tx) = r.matches.remove(&req_id) {
             println!("[warn] symbol search: {} (code {})", n.message, n.code);
             let _ = tx.send(Vec::new());
@@ -634,6 +703,22 @@ impl Wrapper for Router {
         if let Some((list, tx)) = self.routes().history.remove(&req_id) {
             let _ = tx.send(Ok(list));
         }
+    }
+
+    fn historical_ticks_last(&mut self, req_id: i64, ticks: &HistoricalTickData, done: bool) {
+        self.past_ticks(req_id, ticks, done);
+    }
+
+    fn historical_ticks(&mut self, req_id: i64, ticks: &HistoricalTickData, done: bool) {
+        self.past_ticks(req_id, ticks, done);
+    }
+
+    fn tick_by_tick_all_last(&mut self, req_id: i64, _tick_type: i32, time: i64, price: f64, size: f64, attrib: &x::TickAttribLast, _exchange: &str, _special_conditions: &str) {
+        data(&self.routes().ticks, req_id, BrokerTick { second: time, price, size, reported: !attrib.unreported });
+    }
+
+    fn tick_by_tick_mid_point(&mut self, req_id: i64, time: i64, mid_point: f64) {
+        data(&self.routes().ticks, req_id, BrokerTick { second: time, price: mid_point, size: 0.0, reported: true });
     }
 
     fn symbol_samples(&mut self, req_id: i64, descriptions: &[x::ContractDescription]) {

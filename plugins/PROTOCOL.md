@@ -246,7 +246,7 @@ For a plugin that lists `"1T"` in `intervals`: the ticks of tick charts.
 
 `{"ticker":"EURUSD","to":1730600123456,"countBack":20000}` → `{"ticks":[[1730600100015,1.08113,1],[1730600100230,1.08115,1],…]}`
 
-A tick is `[time, price, volume]`: `time` in UNIX milliseconds, `price` the trade price (the bid when the source has no trades), `volume` the traded quantity (the tick count, 1, when the source has none). Return the newest `countBack` ticks whose time is before `to`, oldest first. Return fewer when the history ends there, an empty list when there are none. The app asks for older ticks, before the oldest you returned, when the chart scrolls back.
+A tick is `[time, price, volume]`: `time` in UNIX milliseconds, `price` the trade price (the bid when the source has no trades), `volume` the traded quantity (the tick count, 1, when the source has none). Return the newest `countBack` ticks whose time is before `to`, oldest first. Return fewer when the history ends there, or when your source is slow to give them (what you have after a few seconds, 1,000 at least: a bar of the largest usual size), and an empty list only when there are none before `to`: that ends the history. The app asks for older ticks, before the oldest you returned, when the chart scrolls back.
 
 With `from` (UNIX milliseconds), return instead the first `countBack` ticks whose time is at or after `from` (and before `to`), oldest first: Bar Replay reads the ticks after its replay time this way. Fewer than `countBack` means there are no more ticks yet.
 
@@ -550,4 +550,4 @@ There are also two notifications (app → plugin), each with the whole set of ti
 
 Answer a request once the broker has accepted or refused it. Report what happens afterwards (fills, cancellations) through `broker.state` and `broker.event`.
 
-Errors use the JSON-RPC codes: `-32700` parse error, `-32601` unknown method, `-32602` bad parameters, `-32004` unknown symbol (`data.symbolInfo`) and `-32005` busy, try again later (`data.bars`). Use `-32000` for anything else. The `message` is shown to the user.
+Errors use the JSON-RPC codes: `-32700` parse error, `-32601` unknown method, `-32602` bad parameters, `-32004` unknown symbol (`data.symbolInfo`) and `-32005` busy, try again later (`data.bars`, `data.ticks`). Use `-32000` for anything else. The `message` is shown to the user.

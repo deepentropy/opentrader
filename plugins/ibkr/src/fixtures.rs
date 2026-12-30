@@ -182,7 +182,7 @@ fn what_the_app_sends_reads() {
     assert_eq!(rpc::params::<crate::AccountParams>("broker.selectAccount", sent(case(&f, "another account"))).unwrap().account, "51234567");
     let f = fixture("broker.instrument");
     assert_eq!(rpc::params::<crate::InstrumentParams>("broker.instrument", sent(case(&f, "every field"))).unwrap().ticker, "NIFTY25NOVFUT");
-    for method in ["broker.watchQuote", "broker.watchDepth", "data.subscribe"] {
+    for method in ["broker.watchQuote", "broker.watchDepth", "data.subscribe", "data.watchTicks"] {
         for c in cases(&fixture(method)) {
             let tickers = rpc::params::<crate::WatchParams>(method, sent(c)).unwrap().tickers;
             assert_eq!(json!(tickers), sent(c)["tickers"]);
@@ -202,6 +202,11 @@ fn what_the_app_sends_reads() {
     let f = fixture("data.bars");
     let b = rpc::params::<crate::BarsParams>("data.bars", sent(case(&f, "bars with volume"))).unwrap();
     assert_eq!((b.ticker.as_str(), b.resolution.as_str(), b.from, b.to, b.count_back), ("EURUSD", "5", 1730000000.0, 1730600000.0, Some(2000.0)));
+    let f = fixture("data.ticks");
+    let ticks = |name: &str| rpc::params::<crate::TicksParams>("data.ticks", sent(case(&f, name))).unwrap();
+    let t = ticks("the newest before a time");
+    assert_eq!((t.ticker.as_str(), t.from, t.to, t.count_back), ("EURUSD", None, 1730600123456.0, Some(20000.0)));
+    assert_eq!(ticks("the first from a time").from, Some(1730600100000.0));
 }
 
 /// Every request the app sends has its name here, but those the plugin leaves to the app's fallback, which it answers
@@ -217,5 +222,5 @@ async fn the_requests_are_known_by_their_fixture_names() {
             unknown.push(method.to_string());
         }
     }
-    assert_eq!(unknown, ["data.ticks", "data.events"]);
+    assert_eq!(unknown, ["data.events"]);
 }
