@@ -800,9 +800,6 @@ html.theme-light .scr-table-scroll.is-scrolled-x .scr-th-symbol::before {
   cursor: default;
   line-height: 18px;
 }
-.scr-item.has-desc {
-  min-height: 48px;
-}
 .scr-item:hover:not(.is-disabled) {
   background: var(--ot-surface-hover);
 }
