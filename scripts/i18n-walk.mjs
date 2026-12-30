@@ -712,7 +712,7 @@ state("strategy tester › properties", {
 
 // The chart.
 async function closeStudyDialog() {
-  const cancel = '[data-qa-id="indicator-properties-dialog"] .cp3-footer-actions .cp3-btn:not(.is-primary)';
+  const cancel = '[data-qa-id="indicator-properties-dialog"] .cp3-footer-actions .ot-btn--outline';
   if (await exists(cancel)) await click(cancel);
   await dismiss('[data-qa-id="indicator-properties-dialog"]');
 }
