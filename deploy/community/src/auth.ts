@@ -12,7 +12,9 @@
  *   3. The browser goes on to `redirect`: the desktop app's loopback address
  *      (http://127.0.0.1:<port>/community-auth, RFC 8252) or the web version's
  *      page. It carries the code; only the app holding the verifier can trade
- *      it for a session at POST /auth/token.
+ *      it for a session at POST /auth/token. The phone app has an address of
+ *      its own instead (APP_REDIRECT): Android cuts the network of an app that
+ *      is out of sight, so the browser cannot reach a loopback address there.
  *
  * Before the provider, the browser passes a bot check (Cloudflare Turnstile,
  * when TURNSTILE_SITE_KEY is set). A connection makes at most
@@ -90,8 +92,12 @@ export function enabledProviders(env: Env): string[] {
   return list;
 }
 
-/** Where a login may end: the desktop app's loopback listener, or a listed web page. */
+/** The phone app's address: opening it brings the app to the front, with the answer. */
+export const APP_REDIRECT = "opentrader-mobile://signed-in";
+
+/** Where a login may end: the desktop app's loopback listener, the phone app, or a listed web page. */
 export function redirectAllowed(env: Env, redirect: string): boolean {
+  if (redirect === APP_REDIRECT) return true;
   let u: URL;
   try {
     u = new URL(redirect);
@@ -125,9 +131,21 @@ button{font:inherit;padding:8px 16px;background:#2962ff;color:#fff;border:0;bord
   });
 }
 
+/** A page that opens the phone app: at once where the browser allows it, else with a tap (browsers follow no plain
+ *  redirect to an app when the last tap is too old). */
+function toApp(address: string, ok: boolean): Response {
+  return page(
+    ok ? "Signed in" : "Sign-in cancelled",
+    `<p>${ok ? "Return to OpenTrader to continue." : "The sign-in did not complete. Return to OpenTrader and try again."}</p>
+<p><a id="app" href="${escapeHtml(address)}" style="display:inline-block;padding:10px 18px;background:#2962ff;color:#fff;border-radius:6px;text-decoration:none">Return to OpenTrader</a></p>
+<script>location.href=document.getElementById("app").href</script>`,
+  );
+}
+
 function finish(redirect: string, params: Record<string, string>): Response {
   const u = new URL(redirect);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  if (redirect === APP_REDIRECT) return toApp(u.toString(), !!params.code);
   return Response.redirect(u.toString(), 302);
 }
 

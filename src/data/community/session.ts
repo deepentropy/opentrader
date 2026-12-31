@@ -96,6 +96,11 @@ export async function refreshMe(): Promise<void> {
 // ── The browser's return ────────────────────────────────────────────────
 
 let cancelWeb: (() => void) | null = null;
+let cancelOwn: (() => void) | null = null;
+
+/** A way to the browser and back: the address the sign-in ends on; `open` shows the page and gives the query the
+ *  browser brings (`state`, then `code` or `error`), until `cancel` makes it reject with "cancelled". */
+export type BrowserReturn = { redirect: string; open: (url: string) => Promise<string>; cancel: () => void };
 
 /** Desktop: the loopback address and a wait for the browser's query. */
 async function desktopReturn(): Promise<{ redirect: string; query: () => Promise<string> }> {
@@ -148,8 +153,9 @@ function webReturn(): { redirect: string; open: (url: string) => Promise<string>
 let attempt = 0;
 
 /** Signs in with `provider`. Rejects with "cancelled" when the user gave up, or started again: a click while a
- *  sign-in waits for the browser (its tab was closed, or lost) ends that one and opens the browser again. */
-export async function signIn(provider: string): Promise<void> {
+ *  sign-in waits for the browser (its tab was closed, or lost) ends that one and opens the browser again.
+ *  `own`: the app's own way to the browser and back (the phone's), instead of the ones above. */
+export async function signIn(provider: string, own?: BrowserReturn): Promise<void> {
   const mine = ++attempt;
   const stale = () => {
     if (attempt !== mine) throw new Error("cancelled");
@@ -160,10 +166,14 @@ export async function signIn(provider: string): Promise<void> {
     const state = randomString();
     const verifier = randomString();
     const challenge = await challengeOf(verifier);
+    stale();
     const start = (redirect: string) =>
       `${COMMUNITY_URL}/auth/start?` + new URLSearchParams({ provider, state, challenge, redirect }).toString();
     let query: string;
-    if (WEB) {
+    if (own) {
+      cancelOwn = own.cancel;
+      query = await own.open(start(own.redirect));
+    } else if (WEB) {
       const w = webReturn();
       query = await w.open(start(w.redirect));
     } else {
@@ -188,7 +198,10 @@ export async function signIn(provider: string): Promise<void> {
 }
 
 async function cancelPending(): Promise<void> {
-  if (WEB) cancelWeb?.();
+  if (cancelOwn) {
+    cancelOwn();
+    cancelOwn = null;
+  } else if (WEB) cancelWeb?.();
   else await commands.communityAuthCancel();
 }
 

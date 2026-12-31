@@ -72,4 +72,25 @@ describe("sign-in in the browser", () => {
     expect(me()).toEqual({ id: "u1" });
     expect(signingIn()).toBe(false);
   });
+
+  it("goes the app's own way when it has one", async () => {
+    const shown: string[] = [];
+    let answer: { resolve: (q: string) => void; reject: (e: Error) => void };
+    const own = {
+      redirect: "opentrader-mobile://signed-in",
+      open: (url: string) => (shown.push(url), new Promise<string>((resolve, reject) => (answer = { resolve, reject }))),
+      cancel: () => answer.reject(new Error("cancelled")),
+    };
+    const first = signIn("google", own);
+    await vi.waitFor(() => expect(shown).toHaveLength(1));
+    expect(new URL(shown[0]).searchParams.get("redirect")).toBe(own.redirect);
+    expect(desk.opened).toHaveLength(0);
+
+    const second = signIn("google", own);
+    await expect(first).rejects.toThrow("cancelled");
+    await vi.waitFor(() => expect(shown).toHaveLength(2));
+    answer!.resolve(`state=${stateOf(shown[1])}&code=c1`);
+    await second;
+    expect(signingIn()).toBe(false);
+  });
 });
