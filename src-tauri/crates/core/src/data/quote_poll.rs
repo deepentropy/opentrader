@@ -22,7 +22,9 @@
  *
  * Outside the session (trading days 04:00-20:20 New York, the delayed feed
  * lagging 15 minutes) the snapshot does not move: one poll per
- * `QUIET_INTERVAL` then, instead of one per `POLL_INTERVAL` all night.
+ * `QUIET_INTERVAL` then, instead of one per `POLL_INTERVAL` all night. A
+ * failed poll is the exception: it is tried again at the next `POLL_INTERVAL`,
+ * or a start without network would leave the lists empty for a minute.
  *
  * It always runs. When the probe grants 1-second bars, the second-bars
  * stream (`market_stream::spawn_second_bars`) runs next to it for the
@@ -73,10 +75,12 @@ struct Poller {
     /// Tickers the last poll asked for.
     polled: HashSet<String>,
     last_poll: Option<Instant>,
+    /// The last poll got no answer: the views may have no value at all.
+    failed: bool,
 }
 
 async fn run_poller(app: HostRef, mut rx: mpsc::Receiver<SubscribeMsg>) {
-    let mut p = Poller { app, state: SubscriptionState::default(), last: HashMap::new(), polled: HashSet::new(), last_poll: None };
+    let mut p = Poller { app, state: SubscriptionState::default(), last: HashMap::new(), polled: HashSet::new(), last_poll: None, failed: false };
 
     let mut ticker = interval(POLL_INTERVAL);
     // If a poll runs long (slow network), don't fire a burst of catch-up
@@ -121,14 +125,16 @@ fn in_session(utc: DateTime<Utc>) -> bool {
     ny::in_window(utc, 4 * 60..20 * 60 + 20)
 }
 
+/// A timer tick polls in the session and after a failed poll, else once per
+/// `QUIET_INTERVAL` (a tick of slack: the timer may fire a little early).
+/// `since` is the time since the last poll, `None` before the first.
+fn due(since: Option<Duration>, failed: bool, in_session: bool) -> bool {
+    since.is_none_or(|t| in_session || failed || t + POLL_INTERVAL / 2 >= QUIET_INTERVAL)
+}
+
 impl Poller {
-    /// A timer tick polls in the session, else once per `QUIET_INTERVAL`
-    /// (a tick of slack: the timer may fire a little early).
     fn due(&self, now: DateTime<Utc>) -> bool {
-        match self.last_poll {
-            None => true,
-            Some(t) => in_session(now) || t.elapsed() + POLL_INTERVAL / 2 >= QUIET_INTERVAL,
-        }
+        due(self.last_poll.map(|t| t.elapsed()), self.failed, in_session(now))
     }
 
     /// The last values of the symbols `msg` subscribes, to its owner only,
@@ -197,6 +203,7 @@ impl Poller {
         self.last_poll = Some(Instant::now());
         self.last.retain(|t, _| tickers.contains(t));
         self.polled = tickers.clone();
+        self.failed = false;
         if tickers.is_empty() {
             return;
         }
@@ -210,6 +217,7 @@ impl Poller {
             Ok(t) => t,
             Err(e) => {
                 eprintln!("[quote_poll] snapshot poll failed: {e:#}");
+                self.failed = true;
                 return;
             }
         };
@@ -308,8 +316,17 @@ fn chart_aggregate(symbol: &str, t: &LiveTick) -> Option<ChartAggregate> {
 
 #[cfg(test)]
 mod tests {
-    use super::in_session;
+    use super::{due, in_session, POLL_INTERVAL, QUIET_INTERVAL};
     use chrono::{TimeZone, Utc};
+
+    #[test]
+    fn quiet_hours_poll_slowly_but_a_failed_poll_is_tried_again_at_once() {
+        assert!(due(None, false, false), "the first poll");
+        assert!(due(Some(POLL_INTERVAL), false, true), "in the session");
+        assert!(!due(Some(POLL_INTERVAL), false, false), "outside it");
+        assert!(due(Some(QUIET_INTERVAL), false, false), "outside it, a minute later");
+        assert!(due(Some(POLL_INTERVAL), true, false), "outside it, the last poll failed");
+    }
 
     #[test]
     fn session_window() {
