@@ -1,8 +1,8 @@
 import { translate, translateWith } from "../../../i18n/translator";
 /*
  * The undo text of one change in a study's Settings dialog, by what changed (the reference app's texts): an input
- * ("change <input> property"), a plot's visibility, colour, thickness, plot type or price line, the precision or
- * the values in the status line; anything else is "change <study> style". `key` names the field, so that the
+ * ("change <input> property"), a plot's visibility, colour, thickness, line style, plot type or price line, the
+ * precision or the values in the status line; anything else is "change <study> style". `key` names the field, so that the
  * keystrokes of one field make one undo step.
  */
 import type { IndicatorStyleOverrides, PlotStyleOverride } from "./indicator-layer";
@@ -18,6 +18,7 @@ const STYLE_TEXTS: [keyof PlotStyleOverride, string][] = [
   ["colorUp", "change color"],
   ["colorDown", "change color"],
   ["lineWidth", "change thickness"],
+  ["lineStyle", "change line style"],
   ["plotType", "change plot type"],
   ["priceLine", "change price line visibility"],
 ];

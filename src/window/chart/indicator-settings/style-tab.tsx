@@ -1,8 +1,8 @@
 /*
  * Style tab of the study Settings dialog, one function per kind of study:
  *  - a study: one row group per output in the reference order (style-outputs.ts): a line plot = visible check box,
- *    colour and thickness (the thickness is in the colour panel), plot type; the other outputs (../StyleOutputRows);
- *    the drawing groups under "Graphic objects"; then "Output values" and "Input values";
+ *    colour, thickness and line style (the last two are in the colour panel), plot type; the other outputs
+ *    (../StyleOutputRows); the drawing groups under "Graphic objects"; then "Output values" and "Input values";
  *  - a strategy: the same outputs, then the trade marks on the price pane and "Input values";
  *  - a volume profile study: the profile rows, its lines, the developing POC / VA plots, the histogram box, then the
  *    study options (no Precision row);
@@ -18,7 +18,7 @@ import { OutputRows } from "../StyleOutputRows";
 import type { ProfileDialogConfig, SettingsCx } from "./context";
 import { PlotTypeControl } from "./plot-type-control";
 import { selectWidth } from "./select-width";
-import { paletteOf } from "./style-rows";
+import { LINE_STYLES, hasLineStyle, paletteOf } from "./style-rows";
 
 /** Full-width 34 px check row (Style-tab output / input options). */
 function checkRow(label: string, checked: () => boolean, toggle: () => void) {
@@ -35,6 +35,10 @@ function checkRow(label: string, checked: () => boolean, toggle: () => void) {
 /** The rows the Style tab of a study and of a strategy share: the outputs, and the value options under them. */
 function outputRows(cx: SettingsCx) {
   const { styleDraft, setStyleDraft, outDraft, setOut, setOutPalette, items, valueRows, optDraft, setOptDraft } = cx;
+
+  /** The plot's line style for the colour control; undefined (no choice shown) for a plot type without a line. */
+  const lineStyleIndex = (p: PlotConfig) =>
+    hasLineStyle(styleDraft[p.id].plotType) ? LINE_STYLES.indexOf(styleDraft[p.id].lineStyle) : undefined;
 
   /** A palette plot (Volume): its visible check row, then one colour row per
    *  palette entry (the first also holds the plot type button). */
@@ -56,9 +60,11 @@ function outputRows(cx: SettingsCx) {
               <ColorControl
                 color={styleDraft[p.id].palette?.[i()] ?? c.color}
                 width={styleDraft[p.id].lineWidth}
+                style={lineStyleIndex(p)}
                 onChange={(patch) => {
                   if (patch.color) setStyleDraft(p.id, "palette", i(), patch.color);
                   if (patch.width !== undefined) setStyleDraft(p.id, "lineWidth", Math.max(1, Math.min(4, Math.round(patch.width))));
+                  if (patch.style !== undefined) setStyleDraft(p.id, "lineStyle", LINE_STYLES[patch.style]);
                 }}
               />
               <Show when={i() === 0}>
@@ -75,7 +81,8 @@ function outputRows(cx: SettingsCx) {
       </For>
     </>
   );
-  /** One line plot: visible check box, colour + thickness, plot type (palette plots: a row per palette colour). */
+  /** One line plot: visible check box, colour + thickness + line style, plot type (palette plots: a row per palette
+   *  colour). */
   const plotRow = (p: PlotConfig) => (
     <Show when={!paletteOf(p)} fallback={paletteRows(p)}>
       <div class="cp3-cell cp3-label">
@@ -88,9 +95,11 @@ function outputRows(cx: SettingsCx) {
         <ColorControl
           color={styleDraft[p.id].color}
           width={styleDraft[p.id].lineWidth}
+          style={lineStyleIndex(p)}
           onChange={(patch) => {
             if (patch.color) setStyleDraft(p.id, "color", patch.color);
             if (patch.width !== undefined) setStyleDraft(p.id, "lineWidth", Math.max(1, Math.min(4, Math.round(patch.width))));
+            if (patch.style !== undefined) setStyleDraft(p.id, "lineStyle", LINE_STYLES[patch.style]);
           }}
         />
         <PlotTypeControl

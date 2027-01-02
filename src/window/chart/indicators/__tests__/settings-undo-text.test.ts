@@ -14,6 +14,7 @@ describe("undo text of a Settings dialog change (the reference app's texts)", ()
     expect(settingsUndoText(base, style({ visible: false }), inputs, "Vol").label).toBe("change visibility");
     expect(settingsUndoText(base, style({ color: "#000000" }), inputs, "Vol").label).toBe("change color");
     expect(settingsUndoText(base, style({ lineWidth: 3 }), inputs, "Vol").label).toBe("change thickness");
+    expect(settingsUndoText(base, style({ lineStyle: "dashed" }), inputs, "Vol").label).toBe("change line style");
     expect(settingsUndoText(base, style({ plotType: "histogram" }), inputs, "Vol").label).toBe("change plot type");
     expect(settingsUndoText(base, style({ priceLine: true }), inputs, "Vol").label).toBe("change price line visibility");
     expect(settingsUndoText(base, style({ shape: "circle" }), inputs, "Vol").label).toBe("change Vol style");

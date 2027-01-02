@@ -110,11 +110,25 @@ function plotStyleOf(plotType: string | undefined): PlotStyle | undefined {
 /** Plot styles the renderer draws with a primitive on an anchor series, not with a plot series. */
 const ANCHOR_STYLES = new Set<string>(['cross', 'linebr', 'steplinebr']);
 
+/** Dash pattern of a plot's line (the script's `linestyle`). */
+export type PlotLineStyle = "solid" | "dashed" | "dotted";
+
+/** The plots with the line styles of the Style tab. The renderer takes a line style from the plot's declaration only,
+ *  not from its overrides. */
+export function applyLineStyles(plots: PlotConfig[], styles: IndicatorStyleOverrides): PlotConfig[] {
+  return plots.map((plot) => {
+    const lineStyle = styles[plot.id]?.lineStyle;
+    return lineStyle === undefined || lineStyle === plot.linestyle ? plot : { ...plot, linestyle: lineStyle };
+  });
+}
+
 /** A user override for one plot (Settings → Style). Any field left undefined
  *  falls back to the registry's plotConfig default. */
 export type PlotStyleOverride = {
   color?: string;
   lineWidth?: number;
+  /** Line plots and hlines: solid, dashed or dotted. */
+  lineStyle?: PlotLineStyle;
   visible?: boolean;
   /** Settings -> Style plot-type button (plot types: line, linebr,
    *  stepline, steplinebr, steplinediamond, histogram, cross, area, areabr,
@@ -140,9 +154,8 @@ export type PlotStyleOverride = {
   borderColor?: string;
   wickPalette?: string[];
   borderPalette?: string[];
-  /** Hline: value, line style. */
+  /** Hline: value. */
   price?: number;
-  lineStyle?: "solid" | "dashed" | "dotted";
   /** Gradient fill: top / bottom colours. */
   topColor?: string;
   bottomColor?: string;
@@ -408,10 +421,11 @@ export class StudyDrawing {
     ownScale: boolean,
     reuseSeries: boolean,
   ): void {
+    const plotConfig = applyLineStyles(this.frame.plotDefs(), this.frame.styles);
     renderer.render(
       {
         overlay: this.rendererOverlay,
-        plotConfig: library ? translatedPlotConfig(this.frame.plotDefs()) : this.frame.plotDefs(),
+        plotConfig: library ? translatedPlotConfig(plotConfig) : plotConfig,
         hlineConfig: styled.hlineConfig as IndicatorRegistryEntry["hlineConfig"],
         fillConfig: styled.fillConfig as IndicatorRegistryEntry["fillConfig"],
         arrowConfig: (entry as { arrowConfig?: never }).arrowConfig,

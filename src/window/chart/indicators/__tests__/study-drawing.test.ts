@@ -1,13 +1,14 @@
 // The drawing half of a study (study-drawing.ts) on a stand-in chart: a result handed to `draw` becomes chart objects,
 // and nothing is calculated on the way.
 import { describe, expect, it, vi } from "vitest";
+import { LineStyle } from "lightweight-charts";
 import type { Bar } from "oakscriptjs";
 import type { IndicatorRegistryEntry } from "lightweight-charts-indicators";
 import { fakeChart } from "../../__tests__/fake-chart";
 
 vi.mock("../registry", () => ({ isLibraryEntry: () => false, getIndicatorEntry: () => undefined }));
 
-import { StudyDrawing, plotPaletteOverride, plotShown, type StudyFrame } from "../study-drawing";
+import { StudyDrawing, plotPaletteOverride, plotShown, type PlotLineStyle, type StudyFrame } from "../study-drawing";
 
 const DAY = 86_400;
 const T0 = 1_700_000_000;
@@ -56,6 +57,17 @@ describe("StudyDrawing", () => {
     expect([c.series(), c.drawing.firstSeries() === first]).toEqual([[["Line:12:true"]], true]);
     c.drawing.clear();
     expect(c.series()).toEqual([[]]);
+  });
+
+  it("draws the line style of the Style tab, else the script's", () => {
+    const chart = setup();
+    const entry = { ...frameOf().entry!, plotConfig: [{ ...frameOf().entry!.plotConfig[0], linestyle: "dashed" }] } as IndicatorRegistryEntry;
+    const drawLineStyle = (lineStyle?: PlotLineStyle) => {
+      chart.drawing.draw(frameOf({ entry, plotDefs: () => entry.plotConfig, styles: { plot0: { lineStyle } } }), true);
+      return (chart.drawing.firstSeries()!.options() as { lineStyle: LineStyle }).lineStyle;
+    };
+
+    expect([drawLineStyle(), drawLineStyle("dotted"), drawLineStyle("solid")]).toEqual([LineStyle.Dashed, LineStyle.Dotted, LineStyle.Solid]);
   });
 
   it("holds the pane of a study that draws nothing, and nothing in the price pane", () => {
