@@ -92,6 +92,7 @@ export function IndicatorSettingsDialog(props: IndicatorSettingsProps) {
         return [p.id, {
           color: ov?.color ?? p.color,
           lineWidth: ov?.lineWidth ?? seedWidth(p.lineWidth),
+          lineStyle: ov?.lineStyle ?? p.linestyle ?? "solid",
           visible: ov?.visible ?? (p as PlotConfig & PlotDefaultVisible).defaultVisible ?? p.display !== "none",
           plotType: ov?.plotType ?? p.style ?? "line",
           priceLine: ov?.priceLine ?? false,
@@ -237,7 +238,7 @@ export function IndicatorSettingsDialog(props: IndicatorSettingsProps) {
     if (props.tpo) setTpoDraft(defaultTpoStyle());
     setOutDraft(reconcile(Object.fromEntries(Object.keys(outDraft).map((key) => [key, {}]))));
     for (const p of stylePlots) {
-      setStyleDraft(p.id, { color: p.color, lineWidth: seedWidth(p.lineWidth), visible: (p as PlotConfig & PlotDefaultVisible).defaultVisible ?? p.display !== "none", plotType: p.style ?? "line", priceLine: false, palette: paletteOf(p)?.map((c) => c.color) });
+      setStyleDraft(p.id, { color: p.color, lineWidth: seedWidth(p.lineWidth), lineStyle: p.linestyle ?? "solid", visible: (p as PlotConfig & PlotDefaultVisible).defaultVisible ?? p.display !== "none", plotType: p.style ?? "line", priceLine: false, palette: paletteOf(p)?.map((c) => c.color) });
     }
     setOptDraft(defaultIndicatorOptions());
   };

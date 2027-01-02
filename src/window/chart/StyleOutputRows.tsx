@@ -11,6 +11,7 @@ import { For, Show, createSignal, type JSX } from "solid-js";
 import { CheckBox, ColorControl, NumberField, SelectControl } from "../../components/form";
 import { Menu, MenuItem } from "../../components/Menu";
 import { createPopover } from "../../components/popover";
+import { LINE_STYLES } from "./indicator-settings/style-rows";
 import type { PlotStyleOverride } from "./indicators/indicator-layer";
 import type { ShapeLocation, ShapeStyle, StyleItem } from "./indicators/style-outputs";
 
@@ -38,7 +39,6 @@ const LOCATIONS: { id: ShapeLocation; label: string }[] = [
   { id: "bottom", label: "Bottom" },
   { id: "absolute", label: "Absolute" },
 ];
-const LINE_STYLES = ["solid", "dashed", "dotted"] as const;
 
 /** Our own 18 px outline glyph of each shape. */
 function ShapeGlyph(props: { shape: ShapeStyle }) {
@@ -302,7 +302,7 @@ export function OutputRows(props: OutputRowsProps): JSX.Element {
       }
       case "hline": {
         const d = item.decl;
-        const style = () => LINE_STYLES.indexOf((props.ov.lineStyle ?? d.linestyle ?? "solid") as (typeof LINE_STYLES)[number]);
+        const style = () => LINE_STYLES.indexOf(props.ov.lineStyle ?? d.linestyle ?? "solid");
         return (
           <>
             <CheckLabel title={d.title ?? "Level"} checked={visible()} toggle={toggle} />
