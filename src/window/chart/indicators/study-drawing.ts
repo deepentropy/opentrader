@@ -348,7 +348,8 @@ export class StudyDrawing {
       const palette = plotPaletteOverride(def as PlotConfig & PlotPalette, ov);
       const shown = plotShown(def as PlotDefaultVisible, ov);
       overrides[def.id] = {
-        ...(shown ? {} : { visible: false }),
+        // A plot hidden by its script (display none) and checked in the Style tab: the renderer draws it only if told so.
+        ...(!shown ? { visible: false } : def.display === 'none' ? { visible: true } : {}),
         ...(ov?.color !== undefined && { color: ov.color }),
         ...(ov?.lineWidth !== undefined && { lineWidth: ov.lineWidth }),
         ...(style && { style }),

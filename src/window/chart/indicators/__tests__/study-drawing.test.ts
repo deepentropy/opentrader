@@ -58,6 +58,17 @@ describe("StudyDrawing", () => {
     expect(c.series()).toEqual([[]]);
   });
 
+  it("draws a plot its script hides (display none) once it is checked in the Style tab", () => {
+    const plotDefs = () => [{ ...entry.plotConfig[0], display: "none" as const }];
+    const hidden = { ...entry, plotConfig: plotDefs() } as IndicatorRegistryEntry;
+    const drawn = (styles: StudyFrame["styles"]) => {
+      const c = setup();
+      c.drawing.draw(frameOf({ entry: hidden, plotDefs, styles }));
+      return c.series();
+    };
+    expect([drawn({}), drawn({ plot0: { visible: true } }), drawn({ plot0: { visible: false } })]).toEqual([[[]], [["Line:20:true"]], [[]]]);
+  });
+
   it("holds the pane of a study that draws nothing, and nothing in the price pane", () => {
     const own = setup(1);
     expect(own.drawing.draw(frameOf({ shown: false }))).toBeNull();

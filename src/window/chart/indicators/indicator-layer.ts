@@ -376,7 +376,7 @@ export class IndicatorLayer {
         title: plotDef.title || plotDef.id,
         value: typeof value === 'number' ? value : NaN,
         color: point?.color ?? plotDef.color ?? '#787b86',
-        shown: plotDef.display !== 'none' && this.isPlotVisible(plotDef, result, this.lastInputs) && plotShown(plotDef as PlotDefaultVisible, this.lastStyles[plotDef.id]),
+        shown: this.isPlotVisible(plotDef, result, this.lastInputs) && plotShown(plotDef as PlotDefaultVisible, this.lastStyles[plotDef.id]),
       });
     }
     return out;
@@ -399,7 +399,7 @@ export class IndicatorLayer {
     const loadingPlots = (): IndicatorLegendPlot[] =>
       withNa && entry && this.calc.loading
         ? this.plotDefs().flatMap((p, index) =>
-            p.display !== 'none' && (p.style ?? 'line') !== 'cross' && plotShown(p as PlotDefaultVisible, this.lastStyles[p.id]) ? [{ color: p.color ?? '#787b86', value: NaN, index, title: p.title || p.id }] : [],
+            (p.style ?? 'line') !== 'cross' && plotShown(p as PlotDefaultVisible, this.lastStyles[p.id]) ? [{ color: p.color ?? '#787b86', value: NaN, index, title: p.title || p.id }] : [],
           )
         : [];
     if (!entry || !result?.plots) return loadingPlots();
