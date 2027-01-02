@@ -12,6 +12,11 @@
 // own line, its text as written. It also writes a parameter as "name — text" while the documentation writes
 // "name - text": the hover and the parameter hints showed "— -". The fix: the text's own leading dash is dropped.
 //
+// Script polylines: a point sits on a bar only, so a step line drawn by a script has its corners on the bars, while the
+// reference app centres each step on its bar. The fix: a point's bar index can be half-way between two bars (10.5: between
+// bars 10 and 11). The script API gives such a point the time of the bar before it and `half`, and the renderer draws it
+// half a bar further right. Before, a point with such an index was dropped.
+//
 // Each fix names the exact text it replaces; a library update that changes it stops the install, so the fix is looked
 // at again instead of silently dropped.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -58,6 +63,32 @@ export const FIXES = [
     to: `          documentation: {
             value: displayPartsToString(p.documentation).replace(/^\\s*-\\s+/, "")
           }`,
+  },
+  {
+    file: "oakscriptjs/dist/esm/drawing/output.js",
+    from: `            const time = x === null ? NaN : xTime(x, p.xloc);
+            if (ok(time, point.price))
+                points.push({ time, price: point.price });`,
+    to: `            const half = p.xloc === 'bar_index' && x !== null && x - Math.floor(x) === 0.5;
+            const time = x === null ? NaN : xTime(half ? Math.floor(x) : x, p.xloc);
+            if (ok(time, point.price))
+                points.push(half ? { time, price: point.price, half } : { time, price: point.price });`,
+  },
+  {
+    file: "lightweight-charts-indicators/dist/render.mjs",
+    from: `  const pts = [];
+  for (const p of poly.points) {
+    const x = drawingX(env, poly, p.time);
+    const y = drawingY(env, poly, p.price);
+    if (x != null && y != null)
+      pts.push([x, y]);`,
+    to: `  const pts = [];
+  const halfBar = poly.points.some((p) => p.half) ? (env.timeScale.logicalToCoordinate(1) - env.timeScale.logicalToCoordinate(0)) / 2 : 0;
+  for (const p of poly.points) {
+    const x = drawingX(env, poly, p.time);
+    const y = drawingY(env, poly, p.price);
+    if (x != null && y != null)
+      pts.push([p.half ? x + halfBar : x, y]);`,
   },
 ];
 
